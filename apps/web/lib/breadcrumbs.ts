@@ -3,7 +3,7 @@ export const routeLabels: Record<string, string> = {
     dashboard: "Dashboard",
     agenda: "Agenda",
     clases: "Clases",
-    repositorio: "Repositorio",
+    repository: "Repositorio",
     mensajes: "Mensajes",
     constructor: "Constructor de formatos",
     configuracion: "Configuración",

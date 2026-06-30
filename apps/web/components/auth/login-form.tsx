@@ -17,6 +17,7 @@ import { ArrowLeft, RefreshCwIcon } from "lucide-react"
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@workspace/ui/components/input-otp"
 import { useSendOtp } from "@/hooks/auth/use-send-otp"
 import { useVerifyOtp } from "@/hooks/auth/use-verify-otp"
+import { externalLinks } from "@/lib/links"
 
 export function LoginForm({
   className,
@@ -164,17 +165,17 @@ export function LoginForm({
       </form>
 
       <FieldDescription className="text-center text-xs leading-snug">
-        © 2026 Lenio, un producto de{" "}
-        <a href="https://ceti.team" target="_blank" rel="noopener noreferrer">
+        © {new Date().getFullYear()} Lenio, un producto de{" "}
+        <a href={externalLinks.ceti.website} target="_blank" rel="noopener noreferrer">
           CETI Team
         </a>.
         <br />
         Al continuar, aceptas los{" "}
-        <a href="https://policies.ceti.team/terminos-de-servicio" target="_blank" rel="noopener noreferrer">
+        <a href={externalLinks.ceti.terms} target="_blank" rel="noopener noreferrer">
           Términos
         </a>{" "}
         y la{" "}
-        <a href="https://policies.ceti.team/politica-de-privacidad" target="_blank" rel="noopener noreferrer">
+        <a href={externalLinks.ceti.privacy} target="_blank" rel="noopener noreferrer">
           Política de Privacidad
         </a>.
       </FieldDescription>
