@@ -10,6 +10,7 @@ import { SortBy, TypeFilter } from "./repository-filters"
 import { normalizeText } from "@/lib/normalizeText"
 import { RepoNode } from "@/types/RepoNode"
 import { RepositoryBreadcrumb } from "./repository-breadcrumbs"
+import { X } from "lucide-react"
 
 
 export type ViewMode = "list" | "grid"
@@ -22,7 +23,7 @@ export type Section =
     | "trash"
 
 export default function RepositoryContainer() {
-    const [selected, setSelected] = useState<boolean>(false)
+    const [selected, setSelected] = useState<RepoNode | null>(null)
     const [view, setView] = useState<ViewMode>("list")
     const [section, setSection] = useState<Section>("mine")
     const [currentFolderId, setCurrentFolderId] = useState<string | null>(null)
@@ -96,21 +97,16 @@ export default function RepositoryContainer() {
                     search={search}
                     onSearchChange={setSearch}
                 />
-                {/*  <Button
-                    onClick={() => setSelected(prev => !prev)}
-                >
-                    Mostrar detalles
-                </Button> */}
                 <RepositoryToolbar
                     view={view}
                     activeSection={section}
                     onViewChange={setView}
-                    onSectionChange={setSection}
+                    onSectionChange={handleSectionChange}
                     sortBy={sortBy}
                     typeFilter={typeFilter}
                     onSortChange={setSortBy}
                     onTypeFilterChange={setTypeFilter} />
-
+                <div className="border-b my-4" />
                 <RepositoryBreadcrumb
                     section={section}
                     path={folderPath}
@@ -121,19 +117,29 @@ export default function RepositoryContainer() {
                     activeSection={section}
                     items={sortedAndFilteredItems}
                     isLoading={isLoading}
-                    onOpenFolder={handleOpenFolder} />
-
-
+                    onOpenFolder={handleOpenFolder}
+                    onSelect={setSelected}
+                    selected={selected} />
             </div>
 
             <div
                 className={cn(
-                    "absolute right-0 top-30 h-full w-80 bg-background border-l shadow-lg transition-transform duration-300 ease-in-out",
+                    "border-t absolute right-0 top-32 h-full w-120 bg-background border-l shadow-lg transition-transform duration-300 ease-in-out",
                     selected ? "translate-x-0" : "translate-x-full"
                 )}
             >
-                jejej
+                <Button variant="ghost" size="icon" onClick={() => setSelected(null)}>
+                    <X className="size-4" />
+                </Button>
+                {selected && (
+                    <div className="p-4">
+                        <p className="font-medium">{selected.name}</p>
+                        <p className="text-sm text-muted-foreground">{selected.type}</p>
+                    </div>
+                )}
             </div>
+
+
         </div>
     )
 }

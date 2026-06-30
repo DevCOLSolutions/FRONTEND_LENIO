@@ -13,14 +13,18 @@ import { RepoIcon } from "@/lib/repositorio-icons"
 import { formatDate } from "@/lib/dateFormat"
 import { RepoNode } from "@/types/RepoNode"
 import { cn } from "@workspace/ui/lib/utils"
+import RepositoryOptionsItem from "./repository-options-item"
 
 type RepositoryGridProps = {
     items: RepoNode[]
     isLoading: boolean
     onOpenFolder: (folder: RepoNode) => void
+    onSelect: (node: RepoNode | null) => void
+    selected: RepoNode | null
+
 }
 
-export const RepositoryGrid = ({ items, isLoading, onOpenFolder }: RepositoryGridProps) => {
+export const RepositoryGrid = ({ items, isLoading, onOpenFolder, onSelect, selected }: RepositoryGridProps) => {
 
 
     return (
@@ -51,13 +55,7 @@ export const RepositoryGrid = ({ items, isLoading, onOpenFolder }: RepositoryGri
 
                         </div>
 
-                        <Button
-                            size="icon"
-                            variant="ghost"
-                            className="opacity-0 transition-opacity group-hover:opacity-100"
-                        >
-                            <EllipsisIcon className="size-4" />
-                        </Button>
+                        <RepositoryOptionsItem node={item} onSelect={onSelect} selected={selected} />
                     </div>
 
 

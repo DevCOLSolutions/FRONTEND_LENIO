@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Folder, BookOpen, CheckSquare, StickyNote, FolderOpen, Star, Search, Plus, List, LayoutGrid, Trash2, Users, SearchIcon, Clock } from "lucide-react"
+import { Folder, BookOpen, CheckSquare, StickyNote, FolderOpen, Star, Search, Plus, List, LayoutGrid, Trash2, Users, SearchIcon, Clock, PackageOpen } from "lucide-react"
 import { Button } from '@workspace/ui/components/button'
 import { cn } from '@workspace/ui/lib/utils'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@workspace/ui/components/input-group'
@@ -10,9 +10,10 @@ import {
 } from "@workspace/ui/components/button-group"
 import RepositoryFilters, { SortBy, TypeFilter } from './repository-filters'
 import { Section } from './repository-container'
+import RepositoryCreate from './repository-create'
 
 const sections = [
-    { id: "all", label: "Mi unidad", icon: Folder },
+    { id: "mine", label: "Mi unidad", icon: PackageOpen },
     { id: "shared", label: "Compartidos conmigo", icon: Users },
     { id: "trash", label: "Papelera", icon: Trash2 },
     { id: "favorites", label: "Favoritos", icon: Star },
@@ -56,10 +57,11 @@ const RepositoryToolbar = ({ view, activeSection, onViewChange, onSectionChange,
                         ))}
                     </div>
                     <div className="flex items-center gap-3">
-                        <Button >
-                            <Plus className="size-4" />
-                            Nuevo
-                        </Button>
+                        <RepositoryCreate trigger={
+                            <Button >
+                                <Plus className="size-4" />
+                                Nuevo
+                            </Button>} />
                         <RepositoryFilters
                             sortBy={sortBy}
                             typeFilter={typeFilter}

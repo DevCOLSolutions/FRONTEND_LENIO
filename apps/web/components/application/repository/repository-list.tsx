@@ -16,13 +16,16 @@ import { formatDate } from '@/lib/dateFormat'
 import { RepoIcon } from '@/lib/repositorio-icons'
 import { RepoNode } from '@/types/RepoNode'
 import { formatBytes } from '@/lib/bytesFormat'
+import RepositoryOptionsItem from './repository-options-item'
 
 type RepositoryListProps = {
     items: RepoNode[]
     isLoading: boolean
     onOpenFolder: (folder: RepoNode) => void
+    onSelect: (node: RepoNode | null) => void
+    selected: RepoNode | null
 }
-export const RepositoryList = ({ items, isLoading, onOpenFolder }: RepositoryListProps) => {
+export const RepositoryList = ({ items, isLoading, onOpenFolder, onSelect, selected }: RepositoryListProps) => {
 
     return (
         <div>
@@ -64,7 +67,7 @@ export const RepositoryList = ({ items, isLoading, onOpenFolder }: RepositoryLis
                                 <TableCell className='text-muted-foreground'>{formatBytes(item.size)}</TableCell>
                                 <TableCell className='text-muted-foreground'>{formatDate(item.modifiedAt)}</TableCell>
                                 <TableCell className="text-right flex justify-end text-muted-foreground">
-                                    <EllipsisIcon className="size-5 cursor-pointer" />
+                                    <RepositoryOptionsItem node={item} onSelect={onSelect} selected={selected} />
                                 </TableCell>
                             </TableRow>
                         )
