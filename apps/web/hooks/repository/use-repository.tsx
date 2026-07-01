@@ -1,4 +1,4 @@
-import { Section } from "@/components/application/repository/repository-container"
+import { Section } from "@/context/context-repository"
 import { RepoNode } from "@/types/RepoNode"
 import { useQuery } from "@tanstack/react-query"
 
@@ -17,7 +17,7 @@ async function fetchRepositorio(section: Section, parentId: string | null) {
     return res.json() as Promise<RepositorioResponse>
 }
 
-export function useRepositorio(section: Section, parentId: string | null) {
+export function useRepositoryQuery(section: Section, parentId: string | null) {
     return useQuery({
         queryKey: ["repositorio", section, parentId],
         queryFn: () => fetchRepositorio(section, parentId),

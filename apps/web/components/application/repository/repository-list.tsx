@@ -1,32 +1,14 @@
 import React from 'react'
-import {
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@workspace/ui/components/table"
-import { EllipsisIcon, Folder } from 'lucide-react'
-import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar"
-import { useRepositorio } from '@/hooks/repository/use-repository'
-import { useState } from 'react'
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
+import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { formatDate } from '@/lib/dateFormat'
 import { RepoIcon } from '@/lib/repositorio-icons'
-import { RepoNode } from '@/types/RepoNode'
 import { formatBytes } from '@/lib/bytesFormat'
 import RepositoryOptionsItem from './repository-options-item'
+import { useRepository } from '@/context/context-repository'
 
-type RepositoryListProps = {
-    items: RepoNode[]
-    isLoading: boolean
-    onOpenFolder: (folder: RepoNode) => void
-    onSelect: (node: RepoNode | null) => void
-    selected: RepoNode | null
-}
-export const RepositoryList = ({ items, isLoading, onOpenFolder, onSelect, selected }: RepositoryListProps) => {
-
+export const RepositoryList = () => {
+    const { items, handleOpenFolder } = useRepository()
     return (
         <div>
             <Table>
@@ -48,7 +30,7 @@ export const RepositoryList = ({ items, isLoading, onOpenFolder, onSelect, selec
                                 className={item.type === "folder" ? "cursor-pointer" : ""}
                                 onDoubleClick={() => {
                                     if (item.type === "folder") {
-                                        onOpenFolder(item)
+                                        handleOpenFolder(item)
                                     }
                                 }}
                             >
@@ -67,7 +49,7 @@ export const RepositoryList = ({ items, isLoading, onOpenFolder, onSelect, selec
                                 <TableCell className='text-muted-foreground'>{formatBytes(item.size)}</TableCell>
                                 <TableCell className='text-muted-foreground'>{formatDate(item.modifiedAt)}</TableCell>
                                 <TableCell className="text-right flex justify-end text-muted-foreground">
-                                    <RepositoryOptionsItem node={item} onSelect={onSelect} selected={selected} />
+                                    <RepositoryOptionsItem node={item} />
                                 </TableCell>
                             </TableRow>
                         )

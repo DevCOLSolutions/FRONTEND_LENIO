@@ -1,46 +1,25 @@
-import { useState } from "react"
-import {
-    EllipsisIcon,
-    UserIcon,
-    CalendarIcon,
-} from "lucide-react"
-
-import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
-import { Button } from "@workspace/ui/components/button"
-
-import { useRepositorio } from "@/hooks/repository/use-repository"
 import { RepoIcon } from "@/lib/repositorio-icons"
-import { formatDate } from "@/lib/dateFormat"
-import { RepoNode } from "@/types/RepoNode"
 import { cn } from "@workspace/ui/lib/utils"
 import RepositoryOptionsItem from "./repository-options-item"
+import { useRepository } from "@/context/context-repository"
 
-type RepositoryGridProps = {
-    items: RepoNode[]
-    isLoading: boolean
-    onOpenFolder: (folder: RepoNode) => void
-    onSelect: (node: RepoNode | null) => void
-    selected: RepoNode | null
-
-}
-
-export const RepositoryGrid = ({ items, isLoading, onOpenFolder, onSelect, selected }: RepositoryGridProps) => {
-
+export const RepositoryGrid = () => {
+    const { items, handleOpenFolder } = useRepository()
 
     return (
         <div className="grid gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {items.map((item) => (
                 <div
                     key={item.id}
-                    onDoubleClick={() => {
-                        if (item.type === "folder") {
-                            onOpenFolder(item)
-                        }
-                    }}
                     className={cn(
                         "group rounded-2xl border bg-background p-3 transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md",
                         item.type === "folder" && "cursor-pointer"
                     )}
+                    onDoubleClick={() => {
+                        if (item.type === "folder") {
+                            handleOpenFolder(item)
+                        }
+                    }}
                 >
                     <div className=" flex items-center justify-between">
                         <div className="flex gap-3 items-center justify-center">
@@ -52,15 +31,9 @@ export const RepositoryGrid = ({ items, isLoading, onOpenFolder, onSelect, selec
                             <h3 className="line-clamp-2 text-sm font-base leading-6 truncate">
                                 {item.name}
                             </h3>
-
                         </div>
-
-                        <RepositoryOptionsItem node={item} onSelect={onSelect} selected={selected} />
+                        <RepositoryOptionsItem node={item} />
                     </div>
-
-
-
-
                 </div>
             ))}
         </div>

@@ -1,16 +1,10 @@
-import React, { useState } from 'react'
-import { Folder, BookOpen, CheckSquare, StickyNote, FolderOpen, Star, Search, Plus, List, LayoutGrid, Trash2, Users, SearchIcon, Clock, PackageOpen } from "lucide-react"
+import { Star, Plus, List, LayoutGrid, Trash2, Users, Clock, PackageOpen } from "lucide-react"
 import { Button } from '@workspace/ui/components/button'
 import { cn } from '@workspace/ui/lib/utils'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@workspace/ui/components/input-group'
-import {
-    ButtonGroup,
-    ButtonGroupSeparator,
-    ButtonGroupText,
-} from "@workspace/ui/components/button-group"
-import RepositoryFilters, { SortBy, TypeFilter } from './repository-filters'
-import { Section } from './repository-container'
+import { ButtonGroup } from "@workspace/ui/components/button-group"
+import RepositoryFilters from './repository-filters'
 import RepositoryCreate from './repository-create'
+import { Section, useRepository } from '@/context/context-repository'
 
 const sections = [
     { id: "mine", label: "Mi unidad", icon: PackageOpen },
@@ -20,39 +14,29 @@ const sections = [
     { id: "recent", label: "Recientes", icon: Clock }
 ]
 
-interface RepositoryToolbarProps {
-    view: "list" | "grid"
-    activeSection: Section
-    onViewChange: (view: "list" | "grid") => void
-    onSectionChange: (section: Section) => void
-    sortBy: SortBy
-    typeFilter: TypeFilter
-    onSortChange: (value: SortBy) => void
-    onTypeFilterChange: (value: TypeFilter) => void
-}
-
-const RepositoryToolbar = ({ view, activeSection, onViewChange, onSectionChange, sortBy, typeFilter, onSortChange, onTypeFilterChange }: RepositoryToolbarProps) => {
+const RepositoryToolbar = () => {
+    const {
+        view, setView,
+        section, handleSectionChange
+    } = useRepository()
 
     return (
         <div className='my-4 '>
             <div className="">
                 <div className="flex items-center justify-between ">
                     <div className="flex items-center gap-2 ">
-
-                        {sections.map((section) => (
+                        {sections.map((s) => (
                             <Button
-                                key={section.id}
-                                onClick={() => onSectionChange(section.id as Section)}
-                                variant={activeSection === section.id ? "outline" : "outline"}
+                                key={s.id}
+                                onClick={() => handleSectionChange(s.id as Section)}
+                                variant={section === s.id ? "outline" : "outline"}
                                 className={cn(
-                                    "flex items-center border gap-2 px-3 py-1.5 rounded-lg  text-sm whitespace-nowrap transition-colors",
-                                    activeSection === section.id
-                                        ? "bg-accent border text-primary"
-                                        : "text-muted-foreground hover:bg-muted"
+                                    "flex items-center border gap-2 px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors",
+                                    section === s.id ? "bg-accent" : ""
                                 )}
                             >
-                                <section.icon className="size-4" />
-                                {section.label}
+                                <s.icon className="size-4" />
+                                {s.label}
                             </Button>
                         ))}
                     </div>
@@ -62,27 +46,21 @@ const RepositoryToolbar = ({ view, activeSection, onViewChange, onSectionChange,
                                 <Plus className="size-4" />
                                 Nuevo
                             </Button>} />
-                        <RepositoryFilters
-                            sortBy={sortBy}
-                            typeFilter={typeFilter}
-                            onSortChange={onSortChange}
-                            onTypeFilterChange={onTypeFilterChange} />
-
+                        <RepositoryFilters />
 
                         <div className="flex items-center gap-2">
                             <ButtonGroup>
                                 <Button variant={view === "list" ? "outline" : "outline"}
                                     className={cn("rounded-r-none", view === "list" && "bg-accent")}
-                                    onClick={() => (onViewChange("list"))}>
+                                    onClick={() => (setView("list"))}>
                                     <List className="size-4" />
                                 </Button>
                                 <Button variant={view === "grid" ? "outline" : "outline"}
                                     className={cn("rounded-l-none border-l", view === "grid" && "bg-accent")}
-                                    onClick={() => (onViewChange("grid"))}>
+                                    onClick={() => (setView("grid"))}>
                                     <LayoutGrid className="size-4" />
                                 </Button>
                             </ButtonGroup>
-
                         </div>
                     </div>
                 </div>

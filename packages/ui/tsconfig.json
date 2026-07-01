@@ -2,9 +2,17 @@
   "extends": "@workspace/typescript-config/react-library.json",
   "compilerOptions": {
     "paths": {
-      "@workspace/ui/*": ["./src/*"]
+      "@workspace/ui/*": [
+        "./src/*"
+      ]
     }
   },
-  "include": ["."],
-  "exclude": ["node_modules", "dist"]
+  "include": [
+    ".",
+    "../../apps/web/components/application/color-picker.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
 }

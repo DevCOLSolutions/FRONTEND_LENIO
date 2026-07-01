@@ -1,28 +1,15 @@
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectLabel,
-    SelectTrigger,
-    SelectValue,
-} from "@workspace/ui/components/select"
+import { useRepository } from "@/context/context-repository"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { ArrowDown01, ArrowDownAZ, CalendarClock, ArrowUpAZ, ListFilterPlus, BookOpen, StickyNote, CheckSquare, FileStack } from 'lucide-react'
 
 export type SortBy = "name-asc" | "name-desc" | "date" | "size"
 export type TypeFilter = "all" | "folder" | "document" | "note" | "format"
 
-interface RepositoryFiltersProps {
-    sortBy: SortBy
-    typeFilter: TypeFilter
-    onSortChange: (value: SortBy) => void
-    onTypeFilterChange: (value: TypeFilter) => void
-}
-
-const RepositoryFilters = ({ sortBy, typeFilter, onSortChange, onTypeFilterChange }: RepositoryFiltersProps) => {
+const RepositoryFilters = () => {
+    const { sortBy, setSortBy, typeFilter, setTypeFilter } = useRepository()
     return (
         <div className="flex items-center gap-2">
-            <Select value={sortBy} onValueChange={(v) => onSortChange(v as SortBy)}>
+            <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortBy)}>
                 <SelectTrigger className="w-[200px]">
                     <SelectValue />
                 </SelectTrigger>
@@ -37,7 +24,7 @@ const RepositoryFilters = ({ sortBy, typeFilter, onSortChange, onTypeFilterChang
                 </SelectContent>
             </Select>
 
-            <Select value={typeFilter} onValueChange={(v) => onTypeFilterChange(v as TypeFilter)}>
+            <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as TypeFilter)}>
                 <SelectTrigger className="w-[180px]">
                     <SelectValue />
                 </SelectTrigger>

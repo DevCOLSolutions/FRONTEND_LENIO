@@ -1,14 +1,13 @@
 "use client"
 
+import { useRepository } from "@/context/context-repository"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@workspace/ui/components/input-group"
 import { SearchIcon } from "lucide-react"
 
-interface RepositoryHeaderProps {
-    search: string
-    onSearchChange: (value: string) => void
-}
 
-export function RepositoryHeader({ search, onSearchChange }: RepositoryHeaderProps) {
+export function RepositoryHeader() {
+    const { search, setSearch } = useRepository()
+
     return (
         <div className="flex items-center justify-between ">
             <div className="">
@@ -21,7 +20,7 @@ export function RepositoryHeader({ search, onSearchChange }: RepositoryHeaderPro
                         id="inline-start-input"
                         placeholder="Buscar en tu repositorio..."
                         value={search}
-                        onChange={(e) => onSearchChange(e.target.value)}
+                        onChange={(e) => setSearch(e.target.value)}
                     />
                     <InputGroupAddon align="inline-start">
                         <SearchIcon className="text-muted-foreground" />

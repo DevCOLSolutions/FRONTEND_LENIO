@@ -6,6 +6,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { Metadata } from "next";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { MswProvider } from "@/components/providers/msw-provider";
+import { Toaster } from "sileo";
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' })
 
@@ -36,6 +37,7 @@ export default function RootLayout({
       <body>
         <MswProvider>
           <QueryProvider>
+            <Toaster position="top-center" />
             <ThemeProvider>{children}</ThemeProvider>
           </QueryProvider>
         </MswProvider>

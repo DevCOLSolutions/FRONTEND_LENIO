@@ -1,5 +1,4 @@
 import React from 'react'
-import { Button } from "@workspace/ui/components/button"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -10,13 +9,17 @@ import {
     DropdownMenuShortcut,
     DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
-import { BookOpen, Bot, Brain, Folder, FolderOpen, FolderUp, Form, StickyNote, Upload } from 'lucide-react'
+import { Bot, Folder, FolderUp, Form, StickyNote, Upload } from 'lucide-react'
+import { useModalStore } from '@/store/modal-store'
+import { useRepository } from '@/context/context-repository'
 
 interface RepositoryCreateProps {
     trigger: React.ReactNode
 }
 
 const RepositoryCreate = ({ trigger }: RepositoryCreateProps) => {
+    const { open } = useModalStore()
+    const { currentFolderId } = useRepository()
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -25,7 +28,9 @@ const RepositoryCreate = ({ trigger }: RepositoryCreateProps) => {
             <DropdownMenuContent className='w-48'>
                 <DropdownMenuGroup>
                     <DropdownMenuLabel>Crear</DropdownMenuLabel>
-                    <DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => open("create-folder", {
+                        parentId: currentFolderId
+                    })}>
                         <Folder className='size-4' />Carpeta
                         <DropdownMenuShortcut>Ctrl+B</DropdownMenuShortcut>
                     </DropdownMenuItem>
