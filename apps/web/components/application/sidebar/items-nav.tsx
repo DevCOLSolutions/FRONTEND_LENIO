@@ -17,7 +17,7 @@ import { useSidebarNavigation } from '@/hooks/workspace/sidebar/use-sidebar-navi
 const navItems = [
     { label: "Inicio", icon: LayoutDashboard, path: "" },
     { label: "Agenda", icon: CalendarDays, path: "agenda" },
-    { label: "Clases", icon: BookOpen, path: "clases" },
+    { label: "Clases", icon: BookOpen, path: "classes" },
     { label: "Repositorio", icon: FolderOpen, path: "repository" },
     { label: "Mensajes", icon: MessageSquare, path: "mensajes" },
     { label: "Formatos ", icon: FileStack, path: "constructor" },

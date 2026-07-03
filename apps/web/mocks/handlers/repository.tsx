@@ -1,6 +1,6 @@
 import { http, HttpResponse, delay } from "msw"
 import { RepoNode } from "@/types/RepoNode"
-import { Section } from "@/components/application/repository/repository-container"
+import { Section } from "@/context/context-repository"
 
 const CURRENT_USER_ID = "usr_k7x9m2"
 

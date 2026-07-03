@@ -29,16 +29,17 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
     if (isLoading) return null
 
 
-    return <>
+    return (
         <TooltipProvider>
-            <SidebarProvider>
+            <SidebarProvider className="h-screen overflow-hidden">
                 <AppSidebar />
-                <main className="flex-1 my-2 mr-2 shadow-lg rounded-xl bg-white border overflow-hidden">
+                <main className="flex-1 my-2 mr-2 shadow-lg rounded-xl bg-white border overflow-hidden flex flex-col">
                     <Navbar />
-
-                    {children}
+                    <div className="flex-1 overflow-hidden">
+                        {children}
+                    </div>
                 </main>
             </SidebarProvider>
         </TooltipProvider>
-    </>
+    )
 }
