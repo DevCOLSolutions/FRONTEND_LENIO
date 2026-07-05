@@ -12,7 +12,6 @@ import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { useModalStore } from "@/store/modal-store"
 import { RepoIcon } from "@/lib/repositorio-icons"
-import { useRepository } from "@/context/context-repository"
 import { ColorPicker } from "../color-picker"
 
 export function CreateFolderModal() {

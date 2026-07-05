@@ -15,11 +15,11 @@ import { useRepository } from '@/context/context-repository'
 
 interface RepositoryCreateProps {
     trigger: React.ReactNode
+    currentFolderId: string | null
 }
 
-const RepositoryCreate = ({ trigger }: RepositoryCreateProps) => {
+const RepositoryCreate = ({ trigger, currentFolderId }: RepositoryCreateProps) => {
     const { open } = useModalStore()
-    const { currentFolderId } = useRepository()
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>

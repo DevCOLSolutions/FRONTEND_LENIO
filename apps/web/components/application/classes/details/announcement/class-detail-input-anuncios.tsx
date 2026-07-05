@@ -8,6 +8,10 @@ import { useAuthStore } from "@/store/auth-store"
 import { cn } from "@workspace/ui/lib/utils"
 import { lenioPalette } from "@/lib/palette"
 import { Clase } from "@/types/classes"
+import EmojiPicker, { EmojiClickData } from "emoji-picker-react"
+import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
+
+
 
 export function PublicacionInput({ clase }: { clase: Clase }) {
     const user = useAuthStore((s) => s.user)
@@ -19,6 +23,12 @@ export function PublicacionInput({ clase }: { clase: Clase }) {
         setContent("")
     }
     const color = lenioPalette.find(c => c.id === clase.paletteId)
+
+    const [emoji, setEmoji] = useState("🎓")
+
+    function handleEmojiClick(data: EmojiClickData) {
+        setContent((prev) => prev + data.emoji)
+    }
     return (
         <div className={cn(
             "border rounded-xl p-3 bg-background transition-all duration-200"
@@ -55,7 +65,20 @@ export function PublicacionInput({ clase }: { clase: Clase }) {
                                 <Link className="size-4" />
                             </Button>
                             <Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-foreground">
-                                <Smile className="size-4" />
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button variant="ghost" size="icon" >
+                                            <Smile />
+                                        </Button>
+                                    </PopoverTrigger>
+
+                                    <PopoverContent className="w-auto p-0">
+                                        <EmojiPicker
+                                            onEmojiClick={handleEmojiClick}
+                                            lazyLoadEmojis
+                                        />
+                                    </PopoverContent>
+                                </Popover>
                             </Button>
                         </div>
                         <div className="flex items-center gap-2">
@@ -63,7 +86,7 @@ export function PublicacionInput({ clase }: { clase: Clase }) {
                                 Ctrl+Enter para publicar
                             </span>
                             <Button
-                                style={{ backgroundColor: `${color?.hex}`, color: `${color?.text}` }}
+
                                 size="sm"
                                 onClick={handlePublish}
                                 disabled={!content.trim()}

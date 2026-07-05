@@ -44,17 +44,16 @@ export default function ListClasses() {
 
     if (allClases.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center py-20 text-center border rounded-xl">
-                <BookOpen className="size-10 text-muted-foreground mb-3" />
-                <p className="text-sm font-medium">No tienes clases en {anio}</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                    Crea tu primera clase para comenzar
-                </p>
-                <Button className="mt-4">
-                    <Plus className="size-4" />
-                    Nueva clase
-                </Button>
-            </div>
+            <>
+                <div className='flex flex-row'>
+                    <ListClassFilters anio={anio} setAnio={setAnio} />
+                </div>
+                <div className="flex flex-col items-center justify-center py-20 text-center border rounded-xl">
+                    <BookOpen className="size-10 text-muted-foreground mb-3" />
+                    <p className="text-sm font-medium">No tienes clases registradas en el año {anio}</p>
+
+                </div>
+            </>
         )
     }
 

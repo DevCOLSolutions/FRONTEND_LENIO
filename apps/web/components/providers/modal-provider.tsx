@@ -1,5 +1,6 @@
 "use client"
 
+import { AddStudentClassModal } from "../application/modals/addStudentsClass/add-student-class"
 import { CreateFolderModal } from "../application/modals/create-folder-modal"
 import { DeleteModal } from "../application/modals/delete-modal"
 import { EditFolderModal } from "../application/modals/edit-folder-modal"
@@ -12,6 +13,7 @@ export function ModalProvider() {
             <EditFolderModal />
             <ShareModal />
             <CreateFolderModal />
+            <AddStudentClassModal />
         </>
     )
 }

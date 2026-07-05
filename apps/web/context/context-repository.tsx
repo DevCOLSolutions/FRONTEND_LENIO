@@ -9,7 +9,7 @@ import { SortBy, TypeFilter } from "@/components/application/repository/reposito
 export type ViewMode = "list" | "grid"
 export type Section = "mine" | "shared" | "favorites" | "recent" | "trash"
 
-interface FolderPath {
+export interface FolderPath {
     id: string
     name: string
 }

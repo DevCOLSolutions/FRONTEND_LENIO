@@ -1,5 +1,6 @@
 import { http, HttpResponse, delay } from "msw"
 import { Clase } from "@/types/classes"
+import { RepoNode } from "@/types/RepoNode"
 
 const mockClases: Clase[] = [
     {
@@ -104,6 +105,100 @@ const mockClases: Clase[] = [
     },
 ]
 
+const mockClassFolders: Record<string, RepoNode[]> = {
+    a1b2c3: [
+        {
+            id: "folder_shared_a1b2c3",
+            parentId: null,
+            name: "Compartido",
+            type: "folder",
+            size: null,
+            modifiedAt: "2026-01-15T08:00:00Z",
+            owner: { id: "usr_k7x9m2", name: "Andrés Castillo" },
+            isShared: true,
+            sharedWithMe: false,
+            isFavorite: false,
+            isDeleted: false,
+            paletteId: "forest",
+        },
+        {
+            id: "folder_private_a1b2c3",
+            parentId: null,
+            name: "Privado",
+            type: "folder",
+            size: null,
+            modifiedAt: "2026-01-15T08:00:00Z",
+            owner: { id: "usr_k7x9m2", name: "Andrés Castillo" },
+            isShared: false,
+            sharedWithMe: false,
+            isFavorite: false,
+            isDeleted: false,
+            paletteId: "navy",
+        },
+    ],
+}
+
+const mockClassFilesContent: Record<string, RepoNode[]> = {
+    folder_shared_a1b2c3: [
+        {
+            id: "pub_1",
+            parentId: "folder_shared_a1b2c3",
+            name: "Guías de Álgebra",
+            type: "folder",
+            size: null,
+            modifiedAt: "2026-06-28T09:30:00Z",
+            owner: { id: "usr_k7x9m2", name: "Andrés Castillo" },
+            isShared: true,
+            sharedWithMe: false,
+            isFavorite: false,
+            isDeleted: false,
+            paletteId: "amber",
+        },
+        {
+            id: "pub_2",
+            parentId: "folder_shared_a1b2c3",
+            name: "Planeación Semana 1.pdf",
+            type: "document",
+            size: 2450000,
+            modifiedAt: "2026-06-29T12:15:00Z",
+            owner: { id: "usr_k7x9m2", name: "Andrés Castillo" },
+            isShared: true,
+            sharedWithMe: false,
+            isFavorite: false,
+            isDeleted: false,
+        },
+    ],
+    folder_private_a1b2c3: [
+        {
+            id: "pri_1",
+            parentId: "folder_private_a1b2c3",
+            name: "Evaluaciones",
+            type: "folder",
+            size: null,
+            modifiedAt: "2026-06-26T11:00:00Z",
+            owner: { id: "usr_k7x9m2", name: "Andrés Castillo" },
+            isShared: false,
+            sharedWithMe: false,
+            isFavorite: false,
+            isDeleted: false,
+            paletteId: "clay",
+        },
+        {
+            id: "pri_2",
+            parentId: "folder_private_a1b2c3",
+            name: "Observaciones.docx",
+            type: "document",
+            size: 180000,
+            modifiedAt: "2026-06-30T10:10:00Z",
+            owner: { id: "usr_k7x9m2", name: "Andrés Castillo" },
+            isShared: false,
+            sharedWithMe: false,
+            isFavorite: false,
+            isDeleted: false,
+        },
+    ],
+}
+
 export const clasesHandlers = [
     // Listar clases del workspace
     http.get("/api/clases", async ({ request }) => {
@@ -135,5 +230,23 @@ export const clasesHandlers = [
         }
 
         return HttpResponse.json(clase)
+    }),
+
+    http.get("/api/clases/:classId/files", async ({ request, params }) => {
+        await delay(300)
+        const { classId } = params
+        const url = new URL(request.url)
+        const parentId = url.searchParams.get("parentId")
+
+        // si no hay parentId o es null, devuelve las dos carpetas raíz
+        if (!parentId || parentId === "null") {
+            const folders = mockClassFolders[classId as string]
+            if (!folders) return HttpResponse.json({ message: "Clase no encontrada" }, { status: 404 })
+            return HttpResponse.json(folders)
+        }
+
+        // si hay parentId, devuelve el contenido de esa carpeta
+        const content = mockClassFilesContent[parentId] ?? []
+        return HttpResponse.json(content)
     }),
 ]

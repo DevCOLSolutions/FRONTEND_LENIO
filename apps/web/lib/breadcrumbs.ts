@@ -7,5 +7,6 @@ export const routeLabels: Record<string, string> = {
     mensajes: "Mensajes",
     constructor: "Constructor de formatos",
     configuracion: "Configuración",
+    files: "Archivos",
 }
 

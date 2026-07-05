@@ -2,7 +2,8 @@
 import { ChevronDown, ChevronRight } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import RepositoryCreate from "./repository-create"
-import { useRepository } from "@/context/context-repository"
+import { FolderPath, useRepository } from "@/context/context-repository"
+
 
 const sectionLabels: Record<string, string> = {
     mine: "Mi unidad",
@@ -10,10 +11,17 @@ const sectionLabels: Record<string, string> = {
     favorites: "Favoritos",
     recent: "Recientes",
     trash: "Papelera",
+    files: "Archivos"
 }
 
-export function RepositoryBreadcrumb() {
-    const { section, folderPath, handleBreadcrumbNavigate } = useRepository()
+type RepositoryBreadcrumbProps = {
+    section: string
+    folderPath: FolderPath[]
+    handleBreadcrumbNavigate: (index: number) => void
+    currentFolderId: string | null
+}
+
+export function RepositoryBreadcrumb({ section, folderPath, handleBreadcrumbNavigate, currentFolderId }: RepositoryBreadcrumbProps) {
 
     const hasPath = folderPath.length > 0
 
@@ -25,6 +33,7 @@ export function RepositoryBreadcrumb() {
                 </Button>
             ) : (
                 <RepositoryCreate
+                    currentFolderId={currentFolderId}
                     trigger={
                         <Button
                             className="text-sm font-medium bg-accent"
@@ -45,6 +54,7 @@ export function RepositoryBreadcrumb() {
 
                         {isLast ? (
                             <RepositoryCreate
+                                currentFolderId={currentFolderId}
                                 trigger={
                                     <Button
                                         className="text-sm font-medium bg-accent"

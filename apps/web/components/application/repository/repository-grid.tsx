@@ -1,10 +1,21 @@
 import { RepoIcon } from "@/lib/repositorio-icons"
 import { cn } from "@workspace/ui/lib/utils"
 import RepositoryOptionsItem from "./repository-options-item"
-import { useRepository } from "@/context/context-repository"
+import { RepoNode } from "@/types/RepoNode"
 
-export const RepositoryGrid = () => {
-    const { items, handleOpenFolder } = useRepository()
+type RepositoryGridProps = {
+    items: RepoNode[]
+    onOpenFolder: (folder: RepoNode) => void
+    onSelect: (item: RepoNode | null) => void
+    selected: RepoNode | null
+}
+export const RepositoryGrid = ({
+    items,
+    onOpenFolder,
+    onSelect,
+    selected
+}: RepositoryGridProps) => {
+
 
     return (
         <div className="grid gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
@@ -17,7 +28,7 @@ export const RepositoryGrid = () => {
                     )}
                     onDoubleClick={() => {
                         if (item.type === "folder") {
-                            handleOpenFolder(item)
+                            onOpenFolder(item)
                         }
                     }}
                 >
@@ -32,7 +43,7 @@ export const RepositoryGrid = () => {
                                 {item.name}
                             </h3>
                         </div>
-                        <RepositoryOptionsItem node={item} />
+                        <RepositoryOptionsItem node={item} onSelect={onSelect} selected={selected} />
                     </div>
                 </div>
             ))}

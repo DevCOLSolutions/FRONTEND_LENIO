@@ -4,18 +4,18 @@ import { RepositoryGrid } from './repository-grid'
 import { useRepository } from '@/context/context-repository'
 
 const RepositoryContent = () => {
-    const { view } = useRepository()
+    const { view, items, handleOpenFolder, setSelected, selected } = useRepository()
 
     if (view === "grid") {
         return (
             <div className='flex-1'>
-                <RepositoryGrid />
+                <RepositoryGrid items={items} onOpenFolder={handleOpenFolder} onSelect={setSelected} selected={selected} />
             </div>
         )
     }
     return (
         <div className='flex-1'>
-            <RepositoryList />
+            <RepositoryList items={items} onOpenFolder={handleOpenFolder} onSelect={setSelected} selected={selected} />
         </div>
     )
 }

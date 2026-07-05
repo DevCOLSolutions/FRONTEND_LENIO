@@ -17,7 +17,7 @@ const ClassDetailHeaderContent = ({ clase }: { clase: Clase }) => {
                     <Button
 
                         variant="outline"><SquarePen /> Editar clase</Button>
-                    <Button style={{ backgroundColor: `${color?.hex}`, color: `${color?.text}` }}><Plus />Crear anuncio</Button>
+                    <Button ><Plus />Crear anuncio</Button>
                 </div>
             </div>
         </div>

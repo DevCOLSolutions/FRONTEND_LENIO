@@ -10,9 +10,14 @@ import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { useRepository } from "@/context/context-repository"
 import { InlineEdit } from "@workspace/ui/components/InlineEdit"
 import { useModalStore } from "@/store/modal-store"
+import { RepoNode } from "@/types/RepoNode"
 
-export function RepositoryDetailPanel() {
-    const { selected, setSelected } = useRepository()
+interface RepositoryDetailPanelProps {
+    selected: RepoNode | null
+    onClose: () => void
+}
+
+export function RepositoryDetailPanel({ selected, onClose }: RepositoryDetailPanelProps) {
     const { open } = useModalStore()
 
     const handleRename = async (newName: string) => {
@@ -29,7 +34,7 @@ export function RepositoryDetailPanel() {
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b">
                 <span className="text-sm font-medium">Detalles</span>
-                <Button variant="ghost" size="icon" onClick={() => setSelected(null)}>
+                <Button variant="ghost" size="icon" onClick={onClose}>
                     <X className="size-4" />
                 </Button>
             </div>

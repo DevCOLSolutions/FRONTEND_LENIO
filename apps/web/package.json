@@ -16,6 +16,7 @@
     "@tanstack/react-query-devtools": "^5.101.2",
     "@workspace/ui": "workspace:*",
     "date-fns": "^4.4.0",
+    "emoji-picker-react": "^4.19.1",
     "input-otp": "^1.4.2",
     "lucide-react": "^1.22.0",
     "next": "16.2.6",

@@ -1,5 +1,5 @@
 import React from 'react'
-import ClassDetailHeaderContent from './class-detail-header-content'
+import ClassDetailHeaderContent from './class-detail-header-content-anuncios'
 import { Clase } from '@/types/classes'
 import { BookOpen, FileText, Users, ClipboardList, Plus, Pin, Calendar, FolderOpen, ArrowUpRight } from 'lucide-react'
 import { Button } from '@workspace/ui/components/button'
@@ -53,7 +53,7 @@ const ClassDetailAnuncios = ({ clase }: { clase: Clase }) => {
             <div className="grid grid-cols-3 gap-4 p-4 flex-1 min-h-0">
 
                 {/* Tablero de publicaciones */}
-                <div className="col-span-2 flex flex-col gap-3 min-h-0 bg-sidebar rounded-lg p-3">
+                <div className="col-span-2 flex flex-col gap-3 min-h-0 bg-sidebar border rounded-lg p-3">
 
 
                     {/* Publicaciones con scroll propio */}
@@ -61,7 +61,7 @@ const ClassDetailAnuncios = ({ clase }: { clase: Clase }) => {
                         {mockAnuncios.map((anuncio) => (
                             <div
                                 key={anuncio.id}
-                                className="border rounded-xl p-4 bg-background flex flex-col gap-2 shrink-0"
+                                className="border rounded-xl bg-background p-4 flex flex-col gap-2 shrink-0"
                             >
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-2">
@@ -123,9 +123,9 @@ const ClassDetailAnuncios = ({ clase }: { clase: Clase }) => {
                                 <span className="text-muted-foreground">Última actividad</span>
                                 <span className="font-medium">{clase.año}</span>
                             </div>
-                            <div className="flex items-center justify-between text-sm">
+                            <div className="flex items-center justify-between text-sm mt-2">
                                 <Button
-                                    style={{ backgroundColor: `${color?.hex}`, color: `${color?.text}` }}
+                                    variant="secondary"
                                     className='w-full'>
                                     Ver resumen completo <ArrowUpRight className='size-4' />
                                 </Button>

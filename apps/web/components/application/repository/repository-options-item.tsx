@@ -3,16 +3,16 @@ import { Button } from "@workspace/ui/components/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuPortal, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { Download, EllipsisIcon, FolderInput, Info, Link, Share2, SquarePen, Star, Trash, UserPlus } from 'lucide-react'
 import { RepoNode } from '@/types/RepoNode'
-import { useRepository } from '@/context/context-repository'
 import { useModalStore } from '@/store/modal-store'
 import { sileo } from 'sileo'
 
 type RepositoryOptionsItemProps = {
     node: RepoNode
+    onSelect: (item: RepoNode | null) => void
+    selected: RepoNode | null
 }
 
-const RepositoryOptionsItem = ({ node }: RepositoryOptionsItemProps) => {
-    const { selected, setSelected, } = useRepository()
+const RepositoryOptionsItem = ({ node, onSelect, selected }: RepositoryOptionsItemProps) => {
     const { open } = useModalStore()
 
     const downloadResouce = () => {
@@ -41,9 +41,9 @@ const RepositoryOptionsItem = ({ node }: RepositoryOptionsItemProps) => {
                 <DropdownMenuGroup>
                     <DropdownMenuItem onClick={() => {
                         if (selected?.id === node.id) {
-                            setSelected(null)
+                            onSelect(null)
                         } else {
-                            setSelected(node)
+                            onSelect(node)
                         }
                     }}>
                         <Info />

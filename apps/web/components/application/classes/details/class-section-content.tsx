@@ -1,6 +1,9 @@
 import { Clase } from "@/types/classes"
 import { ClassSection } from "./class-detail-sidebar"
-import ClassDetailAnuncios from "./class-detail-anuncios";
+import ClassDetailAnuncios from "./announcement/class-detail-anuncios";
+import ClassDetailRepository from "./files/class-detail-repository";
+import ClassStudentsContainer from "./students/class-students-container";
+import ClassHomeworksContainer from "./homeworks/class-homework-container";
 
 // ── Sección placeholders ──────────────────────────────────────────────────────
 function SectionPlaceholder({ title, description }: { title: string; description: string }) {
@@ -18,19 +21,19 @@ function Anuncios({ clase }: { clase: Clase }) {
 }
 
 function Archivos({ clase }: { clase: Clase }) {
-    return <SectionPlaceholder title="Archivos" description="Organiza y comparte documentos, guías y recursos de la clase." />
+    return <ClassDetailRepository clase={clase} />
 }
 
 function Estudiantes({ clase }: { clase: Clase }) {
-    return <SectionPlaceholder title="Estudiantes" description={`Gestiona los ${clase.cantidadEstudiantes ?? 0} estudiantes inscritos en esta clase.`} />
+    return <ClassStudentsContainer clase={clase} />
 }
 
 function Planeacion() {
     return <SectionPlaceholder title="Planeación" description="Planifica tus unidades, semanas y objetivos de aprendizaje." />
 }
 
-function Tareas() {
-    return <SectionPlaceholder title="Tareas" description="Crea, asigna y revisa las tareas de tus estudiantes." />
+function Tareas({ clase }: { clase: Clase }) {
+    return <ClassHomeworksContainer clase={clase} />
 }
 
 function Valoraciones() {
@@ -59,7 +62,7 @@ const SECTION_MAP: Record<ClassSection, (clase: Clase) => React.ReactNode> = {
     archivos: (c) => <Archivos clase={c} />,
     estudiantes: (c) => <Estudiantes clase={c} />,
     planeacion: () => <Planeacion />,
-    tareas: () => <Tareas />,
+    tareas: (c) => <Tareas clase={c} />,
     valoraciones: () => <Valoraciones />,
     asistencia: () => <Asistencia />,
     calificaciones: () => <Calificaciones />,

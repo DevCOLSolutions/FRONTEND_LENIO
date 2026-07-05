@@ -14,3 +14,4 @@ export interface RepoNode {
 }
 
 export type Section = "mine" | "shared" | "favorites" | "recent" | "trash"
+export type Visibility = "public" | "private"

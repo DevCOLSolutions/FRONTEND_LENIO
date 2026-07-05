@@ -5,8 +5,13 @@ import { ArrowDown01, ArrowDownAZ, CalendarClock, ArrowUpAZ, ListFilterPlus, Boo
 export type SortBy = "name-asc" | "name-desc" | "date" | "size"
 export type TypeFilter = "all" | "folder" | "document" | "note" | "format"
 
-const RepositoryFilters = () => {
-    const { sortBy, setSortBy, typeFilter, setTypeFilter } = useRepository()
+type RepositoryFilterProps = {
+    sortBy: SortBy
+    setSortBy: (sortBy: SortBy) => void
+    typeFilter: TypeFilter
+    setTypeFilter: (typeFilter: TypeFilter) => void
+}
+const RepositoryFilters = ({ sortBy, setSortBy, typeFilter, setTypeFilter }: RepositoryFilterProps) => {
     return (
         <div className="flex items-center gap-2">
             <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortBy)}>

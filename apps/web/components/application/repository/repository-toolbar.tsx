@@ -14,10 +14,16 @@ const sections = [
     { id: "recent", label: "Recientes", icon: Clock }
 ]
 
-const RepositoryToolbar = () => {
+type repositoryToolbarProps = {
+    currentFolderId: string | null
+}
+
+const RepositoryToolbar = ({ currentFolderId }: repositoryToolbarProps) => {
     const {
         view, setView,
-        section, handleSectionChange
+        section, handleSectionChange,
+        sortBy, setSortBy,
+        typeFilter, setTypeFilter
     } = useRepository()
 
     return (
@@ -41,12 +47,19 @@ const RepositoryToolbar = () => {
                         ))}
                     </div>
                     <div className="flex items-center gap-3">
-                        <RepositoryCreate trigger={
-                            <Button >
-                                <Plus className="size-4" />
-                                Nuevo
-                            </Button>} />
-                        <RepositoryFilters />
+                        <RepositoryCreate
+                            currentFolderId={currentFolderId}
+                            trigger={
+                                <Button >
+                                    <Plus className="size-4" />
+                                    Nuevo
+                                </Button>} />
+                        <RepositoryFilters
+                            sortBy={sortBy}
+                            setSortBy={setSortBy}
+                            typeFilter={typeFilter}
+                            setTypeFilter={setTypeFilter}
+                        />
 
                         <div className="flex items-center gap-2">
                             <ButtonGroup>

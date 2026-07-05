@@ -4,6 +4,7 @@ export type ModalType =
     | "share"
     | "edit-folder"
     | "create-folder"
+    | "add-student-class"
     | null
 
 export interface ModalData {
@@ -14,4 +15,5 @@ export interface ModalData {
     isPermanent?: boolean
     parentId?: string | null
     paletteId?: string
+    className?: string
 }

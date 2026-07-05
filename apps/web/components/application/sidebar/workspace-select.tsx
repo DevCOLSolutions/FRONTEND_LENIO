@@ -6,6 +6,7 @@ import React from 'react'
 import { Workspace } from '@/types/workspace'
 import { useWorkspaceStore } from '@/store/workspace-store'
 import { WorkspaceIcon } from '../workspace/workspace-icons'
+import { useRouter } from 'next/navigation'
 
 
 
@@ -13,6 +14,7 @@ function WorkspaceSelect({ workspaces, }: {
     workspaces: Workspace[]
 }) {
     const { isMobile } = useSidebar()
+    const router = useRouter()
 
     const activeWorkspaceUser = useWorkspaceStore((s) => s.active)
     const setActive = useWorkspaceStore((s) => s.setActive)
@@ -33,14 +35,16 @@ function WorkspaceSelect({ workspaces, }: {
         if (items.length === 0) return null
         return (
             <>
-                <DropdownMenuLabel className="text-xs text-muted-foreground">{label}</DropdownMenuLabel>
+                <DropdownMenuLabel
+
+                    className="text-xs text-muted-foreground">{label}</DropdownMenuLabel>
                 {items.map((workspace) => {
                     const isActive = workspace.nanoId === activeWorkspaceUser.nanoId
                     const itemColor = lenioPalette.find(c => c.id === workspace.paletteId)
                     return (
                         <DropdownMenuItem
                             key={workspace.nanoId}
-                            onClick={() => setActive(workspace)}
+                            onClick={() => { setActive(workspace); router.push(`/w/${workspace.nanoId}`) }}
                             className="gap-1 py-0.5 cursor-pointer focus:opacity-90"
                             style={{
                                 backgroundColor: isActive ? itemColor?.hex : undefined,

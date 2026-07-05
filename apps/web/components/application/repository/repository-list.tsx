@@ -5,20 +5,32 @@ import { formatDate } from '@/lib/dateFormat'
 import { RepoIcon } from '@/lib/repositorio-icons'
 import { formatBytes } from '@/lib/bytesFormat'
 import RepositoryOptionsItem from './repository-options-item'
-import { useRepository } from '@/context/context-repository'
+import { RepoNode } from '@/types/RepoNode'
 
-export const RepositoryList = () => {
-    const { items, handleOpenFolder } = useRepository()
+type RepositoryListProps = {
+    items: RepoNode[]
+    onOpenFolder: (folder: RepoNode) => void
+    onSelect: (item: RepoNode | null) => void
+    selected: RepoNode | null
+    extraActions?: (item: RepoNode) => React.ReactNode
+}
+export const RepositoryList = ({
+    items,
+    onOpenFolder,
+    onSelect,
+    selected,
+    extraActions,
+}: RepositoryListProps) => {
     return (
         <div>
             <Table>
                 <TableCaption></TableCaption>
                 <TableHeader>
                     <TableRow>
-                        <TableHead className='w-full'>Nombre</TableHead>
-                        <TableHead className="min-w-xs">Propietario</TableHead>
-                        <TableHead className="min-w-xs">Tamaño</TableHead>
-                        <TableHead className="min-w-xs">Fecha de modificación</TableHead>
+                        <TableHead className='min-w-md'>Nombre</TableHead>
+                        <TableHead className="">Propietario</TableHead>
+                        <TableHead className="">Tamaño</TableHead>
+                        <TableHead className="">Fecha de modificación</TableHead>
                         <TableHead className="text-right">Opciones</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -30,7 +42,7 @@ export const RepositoryList = () => {
                                 className={item.type === "folder" ? "cursor-pointer" : ""}
                                 onDoubleClick={() => {
                                     if (item.type === "folder") {
-                                        handleOpenFolder(item)
+                                        onOpenFolder(item)
                                     }
                                 }}
                             >
@@ -49,7 +61,10 @@ export const RepositoryList = () => {
                                 <TableCell className='text-muted-foreground'>{formatBytes(item.size)}</TableCell>
                                 <TableCell className='text-muted-foreground'>{formatDate(item.modifiedAt)}</TableCell>
                                 <TableCell className="text-right flex justify-end text-muted-foreground">
-                                    <RepositoryOptionsItem node={item} />
+                                    {extraActions && (
+                                        <div>{extraActions(item)}</div>
+                                    )}
+                                    <RepositoryOptionsItem node={item} onSelect={onSelect} selected={selected} />
                                 </TableCell>
                             </TableRow>
                         )
