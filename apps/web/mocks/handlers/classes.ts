@@ -21,7 +21,11 @@ const mockClases: Clase[] = [
         iconId: "emoji-globe",
         creadoEn: "2026-01-15T08:00:00Z",
         modificadoEn: "2026-06-25T10:00:00Z",
-        cantidadEstudiantes: 28
+        cantidadEstudiantes: 28,
+        horario: [
+            { dia: "martes", horaInicio: "06:50", horaFin: "08:20" },
+            { dia: "jueves", horaInicio: "06:50", horaFin: "08:20" },
+        ],
     },
     {
         id: "cls_2",

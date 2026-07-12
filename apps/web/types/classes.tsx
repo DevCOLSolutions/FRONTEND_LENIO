@@ -7,6 +7,21 @@ export type NivelEducativo =
     | "otro"
 
 export type EstadoClase = "activa" | "archivada"
+export type DiaSemana =
+    | "lunes"
+    | "martes"
+    | "miercoles"
+    | "jueves"
+    | "viernes"
+    | "sabado"
+
+export interface HorarioClase {
+    dia: DiaSemana
+    horaInicio: string  // "06:50"
+    horaFin: string     // "08:20"
+}
+
+
 
 export interface Clase {
     // Identidad
@@ -38,4 +53,5 @@ export interface Clase {
     paletteId?: string
     lugar?: string
     iconId: string
+    horario?: HorarioClase[]
 }

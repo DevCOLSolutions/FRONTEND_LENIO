@@ -35,7 +35,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
                 <AppSidebar />
                 <main className="flex-1 my-2 mr-2 shadow-lg rounded-xl bg-white border overflow-hidden flex flex-col">
                     <Navbar />
-                    <div className="flex-1 overflow-hidden">
+                    <div className="flex-1 min-h-0  overflow-hidden">
                         {children}
                     </div>
                 </main>

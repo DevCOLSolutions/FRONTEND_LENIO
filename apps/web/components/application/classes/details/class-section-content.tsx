@@ -4,6 +4,7 @@ import ClassDetailAnuncios from "./announcement/class-detail-anuncios";
 import ClassDetailRepository from "./files/class-detail-repository";
 import ClassStudentsContainer from "./students/class-students-container";
 import ClassHomeworksContainer from "./homeworks/class-homework-container";
+import AttendanceContainer from "./attendance/attendance-container";
 
 // ── Sección placeholders ──────────────────────────────────────────────────────
 function SectionPlaceholder({ title, description }: { title: string; description: string }) {
@@ -40,8 +41,8 @@ function Valoraciones() {
     return <SectionPlaceholder title="Valoraciones" description="Configura rúbricas y criterios de evaluación para las actividades." />
 }
 
-function Asistencia() {
-    return <SectionPlaceholder title="Asistencia" description="Registra y consulta la asistencia de los estudiantes por sesión." />
+function Asistencia({ clase }: { clase: Clase }) {
+    return <AttendanceContainer clase={clase} />
 }
 
 function Calificaciones() {
@@ -64,7 +65,7 @@ const SECTION_MAP: Record<ClassSection, (clase: Clase) => React.ReactNode> = {
     planeacion: () => <Planeacion />,
     tareas: (c) => <Tareas clase={c} />,
     valoraciones: () => <Valoraciones />,
-    asistencia: () => <Asistencia />,
+    asistencia: (c) => <Asistencia clase={c} />,
     calificaciones: () => <Calificaciones />,
     informes: () => <Informes />,
     configuracion: (c) => <Configuracion clase={c} />,

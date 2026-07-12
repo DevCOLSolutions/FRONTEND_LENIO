@@ -4,6 +4,9 @@ import { workspaceHandlers } from "./workspace"
 import { clasesHandlers } from "./classes"
 import { estudiantesHandlers } from "./studentClass"
 import { tareasHandlers } from "./homeworks"
+import { sesionesHandlers } from "./sesiones"
+import { templatesHandlers } from "./builderFormat/templates"
+import { templateVersionsHandlers } from "./builderFormat/template-versions"
 
 export const handlers = [
     ...authHandlers,
@@ -11,5 +14,8 @@ export const handlers = [
     ...repositorioHandlers,
     ...clasesHandlers,
     ...estudiantesHandlers,
-    ...tareasHandlers
+    ...tareasHandlers,
+    ...sesionesHandlers,
+    ...templatesHandlers,
+    ...templateVersionsHandlers,
 ]
