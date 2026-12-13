@@ -1,0 +1,74 @@
+{
+    "meta": {
+        "description": "Your workspace for education.",
+        "loginTitle": "Sign in"
+    },
+    "auth": {
+        "title": "Your all-in-one workspace for education.",
+        "subtitle": "Sign in to your <lenio>Lenio</lenio> account.",
+        "form": {
+            "email": "Email address",
+            "password": "Password",
+            "signIn": "Continue"
+        },
+        "o": "Or sign in with",
+        "errors": {
+            "sendOtp": "We couldn't send the code. Please try again.",
+            "invalidOtp": "Invalid code. Please try again."
+        },
+        "otp": {
+            "sentTo": "Check your inbox. We have sent a 6-digit code to your email address <primary>{email}</primary>.",
+            "label": "Verification code",
+            "resend": "Resend code",
+            "resending": "Resending...",
+            "submit": "Sign in"
+        },
+        "legal": {
+            "productOf": "a product of",
+            "continue": "By continuing, you agree to the <termsLink>Terms</termsLink> and the <privacyLink>Privacy Policy</privacyLink>."
+        },
+        "workspace": "Workspace",
+        "settings": "Settings"
+    },
+    "academicSidebar": {
+        "title": "Academic Settings",
+        "toggleMenu": "Toggle menu",
+        "openMenu": "Open sidebar",
+        "closeMenu": "Collapse sidebar",
+        "groups": {
+            "institution": {
+                "title": "Institution",
+                "description": "configured once"
+            },
+            "academicYear": {
+                "title": "Academic Operations",
+                "description": "filtered by the selected school year"
+            }
+        },
+        "items": {
+            "institution": "Institutional data",
+            "members": "Members and roles",
+            "teams": "Teams and departments",
+            "gradesLevels": "Grades and levels",
+            "academicYears": "Academic years",
+            "calendarPeriods": "Academic years",
+            "gradingScale": "Grading scale",
+            "areas": "Academic areas",
+            "annualSubjects": "Subjects",
+            "subjects": "Subjects",
+            "coursesGroups": "Courses",
+            "enrollments": "Enrollments and assignment",
+            "workload": "Academic workload",
+            "schedule": "School schedule",
+            "students": "Students",
+            "seats": "Capacity and seats"
+        },
+        "badges": {
+            "noActiveYear": "No active year",
+            "inPlanning": "In planning",
+            "active": "Active",
+            "closed": "Closed"
+        },
+        "pendingAria": "Pending setup"
+    }
+}

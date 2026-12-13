@@ -1,44 +1,58 @@
 "use client"
 
-import { useEffect } from "react"
-import { useRouter, useParams } from "next/navigation"
+import { Suspense, useEffect } from "react"
+import { useParams } from "next/navigation"
 import { useWorkspaceStore } from "@/store/workspace-store"
+import { useAcademicYearStore } from "@/store/academic-year-store"
 import { useWorkspace } from "@/hooks/workspace/use-workspace"
+import { useContextPanelStore } from "@/store/context-panel-store"
 import { TooltipProvider } from "@workspace/ui/components/tooltip"
-import { SidebarProvider, SidebarTrigger } from "@workspace/ui/components/sidebar"
-import { AppSidebar } from "@/components/application/sidebar/app-sidebar"
+import { SidebarProvider } from "@workspace/ui/components/sidebar"
+import { AppShell } from "@workspace/ui/components/app-shell"
+import { WorkspaceRail } from "@/components/application/sidebar/workspace-rail"
+import { WorkspacePanel } from "@/components/application/sidebar/workspace-panel"
 import Navbar from "@/components/application/navbar/navbar"
 
-
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
-    const router = useRouter()
     const { nanoId } = useParams<{ nanoId: string }>()
-    const { data, isError, isLoading } = useWorkspace(nanoId)
+    const { data } = useWorkspace(nanoId)
+    const active = useWorkspaceStore((s) => s.active)
     const setActive = useWorkspaceStore((s) => s.setActive)
 
     useEffect(() => {
-        if (data) setActive(data)
-        if (isError) router.replace("/404")
-    }, [data, isError])
+        useContextPanelStore.persist.rehydrate()
+    }, [])
+
     useEffect(() => {
-        if (data) {
-            document.title = `${data.name} | Lenio`
+        useAcademicYearStore.getState().reset()
+    }, [nanoId])
+
+    useEffect(() => {
+        if (data) setActive(data)
+    }, [data, setActive])
+
+    useEffect(() => {
+        const wsName = data?.name || active?.name
+        if (wsName) {
+            document.title = `${wsName} | Lenio`
         }
-    }, [data])
-
-    if (isLoading) return null
-
+    }, [data, active])
 
     return (
         <TooltipProvider>
-            <SidebarProvider className="h-screen overflow-hidden">
-                <AppSidebar />
-                <main className="flex-1 my-2 mr-2 shadow-lg rounded-xl bg-white border overflow-hidden flex flex-col">
-                    <Navbar />
-                    <div className="flex-1 min-h-0  overflow-hidden">
-                        {children}
-                    </div>
-                </main>
+            <SidebarProvider className="h-svh min-h-0 overflow-hidden">
+                <AppShell
+                    className="h-full w-full"
+                    navbar={
+                        <Suspense fallback={<div className="h-14 w-full" />}>
+                            <Navbar />
+                        </Suspense>
+                    }
+                    rail={<WorkspaceRail />}
+                    panel={<WorkspacePanel />}
+                >
+                    {children}
+                </AppShell>
             </SidebarProvider>
         </TooltipProvider>
     )

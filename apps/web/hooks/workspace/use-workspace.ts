@@ -1,17 +1,23 @@
 import { useQuery } from "@tanstack/react-query"
-
-async function fetchWorkspace(nanoId: string) {
-    const res = await fetch(`/api/workspaces/${nanoId}`)
-    if (res.status === 404) throw new Error("Workspace no encontrado")
-    if (res.status === 403) throw new Error("Sin acceso")
-    if (!res.ok) throw new Error("Error inesperado")
-    return res.json()
-}
+import { apiClient } from "@/lib/api"
+import { queryKeys } from "@/lib/query-keys"
+import { Workspace, WorkspaceDetailsResponse } from "@/types/workspace"
 
 export function useWorkspace(nanoId: string) {
     return useQuery({
-        queryKey: ["workspace", nanoId],
-        queryFn: () => fetchWorkspace(nanoId),
+        queryKey: queryKeys.workspaces.detail(nanoId),
+        queryFn: async () => {
+            const res = await apiClient.get<WorkspaceDetailsResponse | Workspace>(`/workspaces/${nanoId}`)
+            const rawWs = ("workspace" in res ? res.workspace : res) as Workspace
+            const ws: Workspace = {
+                ...rawWs,
+                nanoId: rawWs.nanoId || rawWs.publicId || nanoId,
+                publicId: rawWs.publicId || rawWs.nanoId || nanoId,
+                paletteId: rawWs.paletteId || "default",
+                iconId: rawWs.iconId || "default",
+            }
+            return ws
+        },
         enabled: !!nanoId,
     })
 }

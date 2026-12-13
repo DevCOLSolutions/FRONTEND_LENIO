@@ -1,0 +1,74 @@
+{
+    "meta": {
+        "description": "Espacio de trabajo para la educación.",
+        "loginTitle": "Iniciar sesión"
+    },
+    "auth": {
+        "title": "Tu espacio de trabajo para la educación.",
+        "subtitle": "Ingresa a tu cuenta de <lenio>Lenio</lenio>.",
+        "form": {
+            "email": "Correo electrónico",
+            "password": "Contraseña",
+            "signIn": "Continuar"
+        },
+        "o": "O bien, ingresa con",
+        "errors": {
+            "sendOtp": "Error al enviar el código. Intenta de nuevo.",
+            "invalidOtp": "Código inválido. Intenta de nuevo."
+        },
+        "otp": {
+            "sentTo": "Hemos enviado un código de 6 dígitos al correo electrónico <primary>{email}</primary>.",
+            "label": "Código de verificación",
+            "resend": "Reenviar código",
+            "resending": "Reenviando...",
+            "submit": "Ingresar"
+        },
+        "legal": {
+            "productOf": "un producto de",
+            "continue": "Al continuar, aceptas los <termsLink>Términos</termsLink> y la <privacyLink>Política de Privacidad</privacyLink>."
+        },
+        "workspace": "Espacio de trabajo",
+        "settings": "Configuración"
+    },
+    "academicSidebar": {
+        "title": "Configuración Académica",
+        "toggleMenu": "Alternar menú",
+        "openMenu": "Abrir menú lateral",
+        "closeMenu": "Ocultar menú lateral",
+        "groups": {
+            "institution": {
+                "title": "Institución",
+                "description": "se configura una vez"
+            },
+            "academicYear": {
+                "title": "Operación Académica",
+                "description": "filtrado por el año escolar en consulta"
+            }
+        },
+        "items": {
+            "institution": "Datos institucionales",
+            "members": "Miembros y roles",
+            "teams": "Equipos",
+            "gradesLevels": "Niveles y grados escolares",
+            "academicYears": "Años escolares",
+            "calendarPeriods": "Años escolares",
+            "gradingScale": "Escala de valoración",
+            "areas": "Áreas académicas",
+            "annualSubjects": "Asignaturas",
+            "subjects": "Asignaturas",
+            "coursesGroups": "Cursos",
+            "enrollments": "Matrículas y asignación",
+            "workload": "Asignación académica",
+            "schedule": "Horario escolar",
+            "students": "Estudiantes",
+            "seats": "Plazas y capacidad"
+        },
+        "badges": {
+            "noActiveYear": "Sin año activo",
+            "inPlanning": "En planeación",
+            "active": "Activo",
+            "closed": "Cerrado"
+        },
+        "pendingAria": "Configuración pendiente"
+    }
+}

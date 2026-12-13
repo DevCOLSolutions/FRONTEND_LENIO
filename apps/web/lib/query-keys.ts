@@ -1,0 +1,38 @@
+/**
+ * Fábrica centralizada de Query Keys para TanStack Query.
+ * Garantiza consistencia entre `useQuery`, `prefetchQuery` e `invalidateQueries`.
+ */
+export const queryKeys = {
+    auth: {
+        me: () => ["me"] as const,
+    },
+    workspaces: {
+        all: () => ["workspaces"] as const,
+        detail: (nanoId: string | undefined) => ["workspace", nanoId] as const,
+        members: (workspaceId: string | undefined) => ["workspace-members", workspaceId] as const,
+        invitations: (workspaceId: string | undefined) => ["workspace-invitations", workspaceId] as const,
+    },
+    teams: {
+        all: (workspaceId: string | undefined) => ["teams", workspaceId] as const,
+        detail: (workspaceId: string | undefined, teamId: string | undefined) =>
+            ["team", workspaceId, teamId] as const,
+        members: (workspaceId: string | undefined, teamId: string | undefined) =>
+            ["team-members", workspaceId, teamId] as const,
+    },
+    classes: {
+        all: () => ["classes"] as const,
+        list: <TParams = Record<string, unknown>>(workspaceId: string | undefined, params?: TParams) =>
+            ["classes", workspaceId, params] as const,
+        detail: (nanoId: string | undefined, workspaceId: string | undefined) =>
+            ["clase", nanoId, workspaceId] as const,
+    },
+    templates: {
+        all: () => ["templates"] as const,
+        list: (categoria?: string) => ["templates", { categoria }] as const,
+        detail: (nanoId: string | undefined) => ["templates", nanoId] as const,
+        versions: (templateId: string | undefined) => ["templates", templateId, "versions"] as const,
+        publishedVersion: (templateId: string | undefined) =>
+            ["templates", templateId, "versions", "published"] as const,
+    },
+} as const
+

@@ -1,7 +1,6 @@
 import React from 'react'
-import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar"
-import { ChevronDown, CircleUser, CreditCard, DollarSign, LogOut, Settings, Sparkles } from 'lucide-react'
-import { Button } from "@workspace/ui/components/button"
+import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
+import { ChevronDown, CircleUser, CreditCard, LogOut, Settings } from 'lucide-react'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -14,15 +13,20 @@ import {
 import { useAuthStore } from "@/store/auth-store"
 import { useRouter } from "next/navigation"
 import { useLogout } from "@/hooks/auth/use-logout"
+import { useSidebarNavigation } from "@/hooks/workspace/sidebar/use-sidebar-navigation"
 
 const AvatarOptions = () => {
     const user = useAuthStore((s) => s.user)
     const router = useRouter()
     const logout = useLogout()
+    const { navigate } = useSidebarNavigation()
 
     async function handleLogout() {
-        await logout.mutateAsync()
-        router.replace("/auth")
+        try {
+            await logout.mutateAsync()
+        } finally {
+            router.replace("/auth")
+        }
     }
     return (
         <div className='flex items-center gap-2 cursor-pointer hover:bg-muted/40  py-1 rounded-md'>
@@ -36,9 +40,9 @@ const AvatarOptions = () => {
                         <ChevronDown size={15} className='text-muted-foreground' />
                     </div>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent side="bottom" sideOffset={5} align="end" className='w-48'>
+                <DropdownMenuContent side="bottom" sideOffset={5} align="end">
                     <DropdownMenuGroup>
-                        <DropdownMenuItem className='cursor-default! flex  items-start gap-3 leading-none'>
+                        <DropdownMenuItem className='cursor-default! flex items-start leading-none'>
                             <Avatar>
 
                                 <AvatarFallback>{user?.name?.charAt(0).toUpperCase()}</AvatarFallback>
@@ -51,14 +55,14 @@ const AvatarOptions = () => {
                     </DropdownMenuGroup>
                     <DropdownMenuGroup>
                         <DropdownMenuLabel>Mi cuenta</DropdownMenuLabel>
-                        <DropdownMenuItem ><CircleUser /> Perfil</DropdownMenuItem>
-                        <DropdownMenuItem ><CreditCard /> Suscripción</DropdownMenuItem>
-                        <DropdownMenuItem ><Settings /> Configuración</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => navigate("settings")}><CircleUser /> Perfil</DropdownMenuItem>
+                        <DropdownMenuItem><CreditCard /> Suscripción</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => navigate("settings")}><Settings /> Configuración</DropdownMenuItem>
                     </DropdownMenuGroup>
                     <DropdownMenuSeparator />
                     <DropdownMenuGroup>
                         <DropdownMenuItem
-                            className="text-destructive cursor-pointer"
+                            className="text-destructive"
                             onClick={handleLogout}
                             disabled={logout.isPending}
                         >

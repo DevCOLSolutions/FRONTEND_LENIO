@@ -2,21 +2,28 @@ import { SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '
 import { HelpCircle, Settings } from 'lucide-react'
 import React from 'react'
 import AdvertisingSpace from './advertising-space'
-import { Avatar, AvatarFallback } from '@workspace/ui/components/avatar'
-import { useAuthStore } from '@/store/auth-store'
 import { useSidebarNavigation } from '@/hooks/workspace/sidebar/use-sidebar-navigation'
+import Link from 'next/link'
 import AvatarOptions from './avatar-options'
+import { StorageIndicator } from '../repository/storage-indicator'
+import { cn } from '@workspace/ui/lib/utils'
 
 const FooterSidebar = () => {
-    const user = useAuthStore((s) => s.user)
-    const { navigate } = useSidebarNavigation()
+    const { nanoId, isActive } = useSidebarNavigation()
+    const isSettingsActive = isActive("settings")
     return (
         <SidebarFooter>
             <SidebarMenu>
                 <SidebarMenuItem>
-                    <SidebarMenuButton onClick={() => navigate("configuracion")}>
-                        <Settings />
-                        <span>Configuración</span>
+                    <SidebarMenuButton
+                        asChild
+                        isActive={isSettingsActive}
+                        className={cn(isSettingsActive && "border ")}
+                    >
+                        <Link href={nanoId ? `/w/${nanoId}/settings` : "#"} prefetch={true}>
+                            <Settings />
+                            <span>Configuración</span>
+                        </Link>
                     </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
@@ -26,6 +33,10 @@ const FooterSidebar = () => {
                     </SidebarMenuButton>
                 </SidebarMenuItem>
                 <AdvertisingSpace />
+
+                <div className="mt-2 px-1">
+                    <StorageIndicator compact={true} />
+                </div>
 
                 <div className="mt-2">
                     <AvatarOptions />

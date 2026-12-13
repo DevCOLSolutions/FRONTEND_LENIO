@@ -14,6 +14,7 @@ export function ColorPicker({ value, onChange }: ColorPickerProps) {
         <div className="flex flex-wrap gap-2">
             {lenioPalette.map((color) => (
                 <button
+                    type="button"
                     key={color.id}
                     onClick={() => onChange(color.id)}
                     title={color.name}

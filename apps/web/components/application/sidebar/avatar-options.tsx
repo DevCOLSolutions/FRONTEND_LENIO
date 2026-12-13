@@ -1,7 +1,6 @@
 import React from 'react'
-import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar"
-import { ChevronDown, ChevronsUpDown, CircleFadingArrowUp, CircleUser, CreditCard, DollarSign, Info, LogOut, Settings, Sparkles, SquareArrowOutUpRight } from 'lucide-react'
-import { Button } from "@workspace/ui/components/button"
+import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
+import { ChevronsUpDown, CircleFadingArrowUp, CircleUser, Info, LogOut, Settings, SquareArrowOutUpRight } from 'lucide-react'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -22,39 +21,52 @@ import { useLogout } from "@/hooks/auth/use-logout"
 import Link from 'next/link'
 import { externalLinks } from '@/lib/links'
 import { useSidebarNavigation } from '@/hooks/workspace/sidebar/use-sidebar-navigation'
+import { cn } from '@workspace/ui/lib/utils'
 
-const AvatarOptions = () => {
+interface AvatarOptionsProps {
+    isExpanded?: boolean
+}
+
+const AvatarOptions = ({ isExpanded = true }: AvatarOptionsProps) => {
     const user = useAuthStore((s) => s.user)
     const router = useRouter()
     const logout = useLogout()
     const { navigate } = useSidebarNavigation()
 
     async function handleLogout() {
-        await logout.mutateAsync()
-        router.replace("/auth")
+        try {
+            await logout.mutateAsync()
+        } finally {
+            router.replace("/auth")
+        }
     }
     return (
-        <div className='flex w-full items-center gap-2 cursor-pointer hover:bg-muted/40 py-2  rounded-md  '>
+        <div className="flex w-full items-center cursor-pointer hover:bg-sidebar-accent/50 text-sidebar-foreground/75 hover:text-sidebar-accent-foreground transition-all rounded-lg h-10">
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <div className="flex w-full gap-3 items-center justify-between">
-                        <div className="flex gap-3">
-                            <Avatar className="size-9">
-                                <AvatarFallback className="text-xs">
-                                    {user?.name?.charAt(0)}
+                    <div className="flex w-full items-center">
+                        <div className="w-10 h-10 flex items-center justify-center shrink-0">
+                            <Avatar className="size-7 shrink-0">
+                                <AvatarFallback className="text-xs font-medium">
+                                    {user?.name?.charAt(0) || "U"}
                                 </AvatarFallback>
                             </Avatar>
-                            <div className="flex flex-col text-left leading-tight">
-                                <span className="text-sm font-medium truncate">{user?.name}</span>
-                                <span className="text-xs text-muted-foreground truncate">{user?.email}</span>
-                            </div>
                         </div>
-                        <ChevronsUpDown size={32} />
+                        <div className={cn(
+                            "flex items-center justify-between flex-1 min-w-0 pr-2 transition-[opacity,transform] duration-200 ease-out",
+                            isExpanded ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-2 pointer-events-none w-0"
+                        )}>
+                            <div className="flex flex-col text-left leading-tight min-w-0 truncate">
+                                <span className="text-xs font-medium truncate text-sidebar-foreground">{user?.name}</span>
+                                <span className="text-[10px] text-muted-foreground truncate">{user?.email}</span>
+                            </div>
+                            <ChevronsUpDown size={15} className="text-muted-foreground shrink-0 ml-1.5" />
+                        </div>
                     </div>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent side="top" align="end" className='w-52'>
+                <DropdownMenuContent side="bottom" align="end">
                     <DropdownMenuGroup>
-                        <DropdownMenuItem className='cursor-default! flex justify-center items-center gap-2 leading-none'>
+                        <DropdownMenuItem className='cursor-default! flex justify-center items-center leading-none'>
                             <Avatar className="size-9">
                                 <AvatarFallback className="text-xs">
                                     {user?.name?.charAt(0)}
@@ -69,11 +81,11 @@ const AvatarOptions = () => {
                     <DropdownMenuGroup>
                         <DropdownMenuItem ><CircleUser /> Perfil</DropdownMenuItem>
                         <DropdownMenuItem ><CircleFadingArrowUp /> Mejorar plan</DropdownMenuItem>
-                        <DropdownMenuItem ><Settings /> Configuración</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => navigate("settings")} className="cursor-pointer"><Settings /> Configuración</DropdownMenuItem>
                         <DropdownMenuSub>
                             <DropdownMenuSubTrigger><Info /> Más información</DropdownMenuSubTrigger>
                             <DropdownMenuPortal>
-                                <DropdownMenuSubContent className='w-56' sideOffset={10} align="end">
+                                <DropdownMenuSubContent sideOffset={10} align="end">
                                     <DropdownMenuLabel>Acerca de</DropdownMenuLabel>
                                     <DropdownMenuItem><Link href={externalLinks.ceti.about} className='flex gap-1 justify-between w-full items-center'>Sobre CETI Team <DropdownMenuShortcut><SquareArrowOutUpRight /></DropdownMenuShortcut></Link></DropdownMenuItem>
                                     <DropdownMenuItem><Link href={externalLinks.lenio.tutorials} className='flex gap-1 justify-between w-full items-center'>Tutoriales <DropdownMenuShortcut><SquareArrowOutUpRight /></DropdownMenuShortcut></Link></DropdownMenuItem>
@@ -82,7 +94,7 @@ const AvatarOptions = () => {
                                     <DropdownMenuLabel>Politicas de CETI Team</DropdownMenuLabel>
                                     <DropdownMenuItem><Link href={externalLinks.ceti.terms} className='flex gap-1 justify-between w-full items-center'>Términos de servicio <DropdownMenuShortcut><SquareArrowOutUpRight /></DropdownMenuShortcut></Link></DropdownMenuItem>
                                     <DropdownMenuItem><Link href={externalLinks.ceti.privacy} className='flex gap-1 justify-between w-full items-center'>Política de privacidad <DropdownMenuShortcut><SquareArrowOutUpRight /></DropdownMenuShortcut></Link></DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => navigate("/settings/privacy")}>Sus opciones de privacidad <DropdownMenuShortcut></DropdownMenuShortcut></DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => navigate("settings/privacy")}>Sus opciones de privacidad <DropdownMenuShortcut></DropdownMenuShortcut></DropdownMenuItem>
 
                                 </DropdownMenuSubContent>
                             </DropdownMenuPortal>
@@ -91,7 +103,7 @@ const AvatarOptions = () => {
                     <DropdownMenuSeparator />
                     <DropdownMenuGroup>
                         <DropdownMenuItem
-                            className="text-destructive cursor-pointer"
+                            className="text-destructive"
                             onClick={handleLogout}
                             disabled={logout.isPending}
                         >

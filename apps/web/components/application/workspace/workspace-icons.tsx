@@ -1,12 +1,12 @@
 import { lenioIcons, lucideIconMap } from "@/lib/icons"
 
 interface WorkspaceIconProps {
-    iconId: string
+    iconId?: string | null
     size?: number
 }
 
 export function WorkspaceIcon({ iconId, size = 16 }: WorkspaceIconProps) {
-    const icon = lenioIcons.find(i => i.id === iconId)
+    const icon = lenioIcons.find(i => i.id === iconId) || lenioIcons[0]
     if (!icon) return null
 
     if (icon.type === "emoji") {
