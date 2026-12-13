@@ -1,17 +1,22 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-
-async function logout() {
-    const res = await fetch("/api/auth/logout", { method: "POST" })
-    if (!res.ok) throw new Error("Error al cerrar sesión")
-}
+import { apiClient } from "@/lib/api"
+import { useAuthStore } from "@/store/auth-store"
+import { useWorkspaceStore } from "@/store/workspace-store"
+import { LogoutResponse } from "@/types/auth"
 
 export function useLogout() {
     const queryClient = useQueryClient()
+    const clearAuth = useAuthStore((s) => s.clearAuth)
 
     return useMutation({
-        mutationFn: logout,
-        onSuccess: () => {
-            queryClient.clear()
+        mutationFn: async () => {
+            try {
+                return await apiClient.post<LogoutResponse>("/auth/logout", {}, { skipAuthRefresh: true })
+            } finally {
+                clearAuth()
+                useWorkspaceStore.setState({ active: null, all: [] })
+                queryClient.clear()
+            }
         },
     })
 }

@@ -1,11 +1,24 @@
 import { Workspace } from "./workspace"
 
-
-export interface Me {
-    id: string
-    name: string
+/**
+ * Perfil de usuario devuelto por GET /api/v1/auth/me
+ */
+export interface UserMe {
+    id?: string
+    publicId: string
     email: string
-    role: string
-    workspaces: Workspace[]
-    lastActiveWorkspace: string
+    firstName: string
+    lastName: string
+    name?: string
+    role?: string
+    isOnboarded: boolean
+    primaryWorkspaceId?: string | null
+    createdAtUtc: string
+    workspaces?: Workspace[]
+    lastActiveWorkspace?: string
 }
+
+/**
+ * Alias de compatibilidad
+ */
+export type Me = UserMe

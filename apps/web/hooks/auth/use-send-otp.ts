@@ -1,17 +1,8 @@
-import { useMutation } from "@tanstack/react-query"
+import { useRequestOtp } from "./use-request-otp"
 
-async function sendOtp(email: string) {
-    const res = await fetch("/api/auth/send-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-    })
-    if (!res.ok) throw new Error("Error al enviar OTP")
-    return res.json() as Promise<{ exists: boolean; message: string }>
-}
-
+/**
+ * Hook de compatibilidad que delega en useRequestOtp (/api/v1/auth/request-otp).
+ */
 export function useSendOtp() {
-    return useMutation({
-        mutationFn: sendOtp,
-    })
+    return useRequestOtp()
 }
