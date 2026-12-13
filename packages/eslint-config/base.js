@@ -19,6 +19,18 @@ export const config = [
     },
     rules: {
       "turbo/no-undeclared-env-vars": "warn",
+      "no-restricted-imports": [
+        "warn",
+        {
+          patterns: [
+            {
+              group: ["**/apps/*"],
+              message:
+                "No importes archivos de apps/ desde paquetes compartidos. Mueve el código compartido a packages/.",
+            },
+          ],
+        },
+      ],
     },
   },
   {

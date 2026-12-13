@@ -5,6 +5,8 @@
   "scripts": {
     "build": "turbo build",
     "dev": "turbo dev",
+    "dev:clean": "pnpm --filter web clean && turbo dev",
+    "clean": "pnpm --filter web clean",
     "lint": "turbo lint",
     "format": "turbo format",
     "typecheck": "turbo typecheck"

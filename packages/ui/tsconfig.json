@@ -8,8 +8,7 @@
     }
   },
   "include": [
-    ".",
-    "../../apps/web/components/application/color-picker.tsx"
+    "."
   ],
   "exclude": [
     "node_modules",
