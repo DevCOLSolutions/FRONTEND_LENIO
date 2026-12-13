@@ -1,16 +1,23 @@
 import { useQuery } from "@tanstack/react-query"
 import { TemplateVersion } from "@/types/builderTemplate/template-version"
-
-async function fetchTemplateVersions(templateId: string) {
-    const res = await fetch(`/api/templates/${templateId}/versions`)
-    if (!res.ok) throw new Error("Error al cargar versiones")
-    return res.json() as Promise<{ items: TemplateVersion[] }>
-}
+import { apiClient } from "@/lib/api"
+import { TemplateStorageService } from "@/lib/builderTemplate/template-storage-service"
 
 export function useTemplateVersions(templateId: string) {
     return useQuery({
         queryKey: ["templates", templateId, "versions"],
-        queryFn: () => fetchTemplateVersions(templateId),
+        queryFn: async () => {
+            const localVersions = TemplateStorageService.getVersions(templateId)
+            if (localVersions && localVersions.length > 0) {
+                return { items: localVersions }
+            }
+
+            try {
+                return await apiClient.get<{ items: TemplateVersion[] }>(`/templates/${templateId}/versions`)
+            } catch (err) {
+                return { items: localVersions || [] }
+            }
+        },
         enabled: Boolean(templateId),
     })
 }

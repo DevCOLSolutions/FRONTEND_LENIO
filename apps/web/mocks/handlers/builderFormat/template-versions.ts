@@ -1,7 +1,7 @@
 import { http, HttpResponse, delay } from "msw"
 import { nanoid } from "nanoid"
 import { TemplateNode } from "@/types/builderTemplate/template-node"
-import { TemplatePage } from "@/types/builderTemplate/template-page"
+import { TemplateCanvas } from "@/types/builderTemplate/canvas/template-canvas"
 import { TemplateVariable } from "@/types/builderTemplate/template-variable"
 import { mockTemplateVersions } from "./templates-data"
 import { obtenerVersionPublicada, obtenerBorradorActivo } from "@/lib/builderTemplate/template-version-rules"
@@ -18,18 +18,11 @@ export const templateVersionsHandlers = [
     http.get("/api/templates/:templateId/versions/published", async ({ params }) => {
         await delay(300)
 
-        console.log("templateId:", params.templateId)
-        console.log("Todas las versiones:", mockTemplateVersions)
-
         const versiones = mockTemplateVersions.filter(
             (v) => v.templateId === params.templateId
         )
 
-        console.log("Versiones encontradas:", versiones)
-
         const publicada = obtenerVersionPublicada(versiones)
-
-        console.log("Publicada:", publicada)
 
         if (!publicada) {
             return HttpResponse.json(
@@ -51,15 +44,13 @@ export const templateVersionsHandlers = [
         return HttpResponse.json(version)
     }),
 
-
-
     // Crear/actualizar el borrador (autoguardado del builder)
     // Si ya existe un borrador para este template, lo actualiza. Si no, lo crea.
     http.put("/api/templates/:templateId/versions/draft", async ({ params, request }) => {
         await delay(300)
         const body = (await request.json()) as {
             root: TemplateNode
-            page: TemplatePage
+            canvas: TemplateCanvas
             variables: TemplateVariable[]
         }
 
@@ -71,7 +62,7 @@ export const templateVersionsHandlers = [
             mockTemplateVersions[index] = {
                 ...borradorExistente,
                 root: body.root,
-                page: body.page,
+                canvas: body.canvas,
                 variables: body.variables,
             }
             return HttpResponse.json(mockTemplateVersions[index])
@@ -81,13 +72,13 @@ export const templateVersionsHandlers = [
         const nuevaVersion = {
             id: `tplv_${nanoid(6)}`,
             templateId: params.templateId as string,
-            version: (publicada?.version ?? 0) + 1,
-            status: "borrador" as const,
+            versionNumber: (publicada?.versionNumber ?? 0) + 1,
+            status: "draft" as const,
             root: body.root,
-            page: body.page,
+            canvas: body.canvas,
             variables: body.variables,
-            creadoEn: new Date().toISOString(),
-            creadoPor: "usr_1",
+            createdAt: new Date().toISOString(),
+            createdBy: "usr_1",
         }
 
         mockTemplateVersions.push(nuevaVersion)
@@ -101,7 +92,7 @@ export const templateVersionsHandlers = [
         const borrador = versiones.find((v) => v.id === params.versionId)
 
         if (!borrador) return HttpResponse.json({ message: "Versión no encontrada" }, { status: 404 })
-        if (borrador.status !== "borrador") {
+        if (borrador.status !== "draft") {
             return HttpResponse.json({ message: "Solo se puede publicar un borrador" }, { status: 400 })
         }
 
@@ -112,8 +103,8 @@ export const templateVersionsHandlers = [
             if (idx !== -1 && versionAArchivar) {
                 mockTemplateVersions[idx] = {
                     ...versionAArchivar,
-                    status: "archivado",
-                    archivadoEn: new Date().toISOString(),
+                    status: "archived",
+                    archivedAt: new Date().toISOString(),
                 }
             }
         }
@@ -126,8 +117,8 @@ export const templateVersionsHandlers = [
 
         mockTemplateVersions[idxBorrador] = {
             ...versionABorrador,
-            status: "publicado",
-            publicadoEn: new Date().toISOString(),
+            status: "published",
+            publishedAt: new Date().toISOString(),
         }
 
         return HttpResponse.json(mockTemplateVersions[idxBorrador])

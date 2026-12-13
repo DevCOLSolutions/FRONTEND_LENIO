@@ -1,17 +1,25 @@
 // types/template-node.ts
-import { TemplateNodeLayout } from "./template-layout"
-import { TemplateNodeStyle } from "./template-style"
+import { TemplateNodeStyle } from "./node/template-style"
 import {
     SectionProps, SpacerProps, DividerProps, PageBreakProps,
     TitleProps, SubtitleProps, TextProps,
     ImageProps, QrProps,
     InputProps, TextareaProps, CheckboxProps, DateProps, SignatureProps,
-    TableProps,
-} from "./template-node-props"
+    TableProps, CodigoNumeracionProps,
+} from "./node/template-node-props"
+import { NodePlacement } from "./node/node-placement"
 
 interface BaseNode {
     id: string
-    layout: TemplateNodeLayout
+
+    /**
+     * Ubicación del nodo dentro del grid.
+     */
+    placement: NodePlacement
+
+    /**
+     * Apariencia visual.
+     */
     style: TemplateNodeStyle
 }
 
@@ -37,6 +45,7 @@ export interface CheckboxNode extends BaseNode { type: "checkbox"; props: Checkb
 export interface DateNode extends BaseNode { type: "date"; props: DateProps }
 export interface SignatureNode extends BaseNode { type: "signature"; props: SignatureProps }
 export interface TableNode extends BaseNode { type: "table"; props: TableProps }
+export interface CodigoNumeracionNode extends BaseNode { type: "codigoNumeracion"; props: CodigoNumeracionProps }
 
 export type TemplateNode =
     | SectionNode
@@ -54,3 +63,4 @@ export type TemplateNode =
     | DateNode
     | SignatureNode
     | TableNode
+    | CodigoNumeracionNode

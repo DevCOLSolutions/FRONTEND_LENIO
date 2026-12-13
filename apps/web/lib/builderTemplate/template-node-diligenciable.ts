@@ -9,6 +9,8 @@ export function esDiligenciable(node: TemplateNode): boolean {
         case "checkbox":
         case "date":
             return true
+        case "codigoNumeracion":
+            return !node.props.autoAsignar
         default:
             return false
     }

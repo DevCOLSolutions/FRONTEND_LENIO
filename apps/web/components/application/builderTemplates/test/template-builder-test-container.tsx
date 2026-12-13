@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
+import { useShallow } from "zustand/react/shallow"
 import { useTemplateBuilderStore } from "@/store/builderTemplate/template-builder-store"
 import { createNode } from "@/lib/builderTemplate/template-node-factory"
 import { MARGENES_DEFAULT } from "@/types/builderTemplate/template-page"
@@ -10,7 +11,7 @@ export default function TemplateBuilderTestContainer() {
     const {
         root,
         selectedNodeId,
-        cargarVersion,
+        loadVersion,
         agregarNodo,
         actualizarPropsNodo,
         eliminarNodoSeleccionado,
@@ -21,18 +22,41 @@ export default function TemplateBuilderTestContainer() {
         redo,
         puedeDeshacer,
         puedeRehacer,
-    } = useTemplateBuilderStore()
+    } = useTemplateBuilderStore(
+        useShallow((s) => ({
+            root: s.root,
+            selectedNodeId: s.selectedNodeId,
+            loadVersion: s.loadVersion,
+            agregarNodo: s.agregarNodo,
+            actualizarPropsNodo: s.actualizarPropsNodo,
+            eliminarNodoSeleccionado: s.eliminarNodoSeleccionado,
+            seleccionarNodo: s.seleccionarNodo,
+            copiarNodo: s.copiarNodo,
+            pegarNodo: s.pegarNodo,
+            undo: s.undo,
+            redo: s.redo,
+            puedeDeshacer: s.puedeDeshacer,
+            puedeRehacer: s.puedeRehacer,
+        }))
+    )
 
     // Carga un árbol inicial vacío (solo section raíz) al montar
     useEffect(() => {
         if (root) return
         const raiz = createNode("section")
-        cargarVersion({
+        loadVersion({
+            id: "test_version",
             templateId: "test_tpl",
-            versionId: "test_version",
+            versionNumber: 1,
+            status: "draft",
             root: raiz,
-            page: { tamano: "carta", margenes: MARGENES_DEFAULT },
+            canvas: {
+                page: { tamano: "carta", margenes: MARGENES_DEFAULT },
+                grid: { columns: 12, rowHeightMm: 5 },
+            },
             variables: [],
+            createdAt: new Date().toISOString(),
+            createdBy: "test_usr",
         })
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])

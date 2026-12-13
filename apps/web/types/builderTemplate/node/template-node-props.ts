@@ -2,7 +2,7 @@
 
 import { TextAlign } from "./template-style"
 
-
+export type VerticalAlign = "top" | "middle" | "bottom"
 
 export interface BaseInputProps {
     label: string
@@ -33,7 +33,7 @@ export interface DividerProps {
     marginBottom?: number
 }
 
-export interface PageBreakProps { }
+export type PageBreakProps = Record<string, never>
 
 export type TituloNivel = 1 | 2 | 3
 
@@ -41,18 +41,21 @@ export interface TitleProps {
     value: string
     level: TituloNivel
     align?: TextAlign
+    verticalAlign?: VerticalAlign
 }
 
 export interface SubtitleProps {
     value: string
     level: TituloNivel
     align?: TextAlign
+    verticalAlign?: VerticalAlign
 }
 
 export interface TextProps {
     value: string
     align?: TextAlign
     permitirSaltosDeLinea?: boolean
+    verticalAlign?: VerticalAlign
 }
 
 export type ImagenFuente = "upload" | "url"
@@ -132,6 +135,24 @@ export interface TableProps {
     permitirAgregarFilas?: boolean
 }
 
+export type CodigoSegmentoTipo = "fijo" | "contador"
+
+export interface CodigoSegmento {
+    id: string
+    type: CodigoSegmentoTipo
+    value: string
+}
+
+export interface CodigoNumeracionProps {
+    segmentos: CodigoSegmento[]
+    separador: string
+    inicio: number
+    rellenoCeros?: number
+    autoAsignar: boolean
+    valorManual?: string
+    valorActual?: string
+}
+
 export type TemplateNodeProps =
     | SectionProps
     | SpacerProps
@@ -148,3 +169,4 @@ export type TemplateNodeProps =
     | DateProps
     | SignatureProps
     | TableProps
+    | CodigoNumeracionProps

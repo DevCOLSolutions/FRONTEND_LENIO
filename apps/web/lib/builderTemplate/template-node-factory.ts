@@ -1,15 +1,15 @@
 import { nanoid } from "nanoid"
 import { TemplateNodeType } from "@/types/builderTemplate/template-node-type"
 import { TemplateNode } from "@/types/builderTemplate/template-node"
-import { TemplateNodeLayout } from "@/types/builderTemplate/template-layout"
-import { TemplateNodeStyle } from "@/types/builderTemplate/template-style"
+import { TemplateNodeStyle } from "@/types/builderTemplate/node/template-style"
 import { TEMPLATE_NODE_DEFINITIONS, TemplateNodeDefinitionsRegistry } from "./template-node-registry"
+import { NodePlacement } from "@/types/builderTemplate/node/node-placement"
 
 type NodeOfType<T extends TemplateNodeType> = Extract<TemplateNode, { type: T }>
 
 interface CreateNodeOverrides<T extends TemplateNodeType> {
-    layout?: Partial<TemplateNodeLayout>
     style?: Partial<TemplateNodeStyle>
+    placement?: Partial<NodePlacement>
     props?: Partial<TemplateNodeDefinitionsRegistry[T]["defaultProps"]>
     children?: TemplateNode[]
 }
@@ -22,9 +22,16 @@ export function createNode<T extends TemplateNodeType>(
 
     const base = {
         id: nanoid(),
-        layout: { ...def.defaultLayout, ...overrides?.layout },
+        placement: {
+            row: 1,
+            column: 1,
+            rowSpan: def.defaultPlacement.rowSpan ?? 1,
+            colSpan: def.defaultPlacement.colSpan ?? 12,
+            ...overrides?.placement,
+        },
         style: { ...def.defaultStyle, ...overrides?.style },
         props: { ...def.defaultProps, ...overrides?.props },
+
     }
 
     if (type === "section") {

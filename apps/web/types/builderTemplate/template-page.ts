@@ -1,4 +1,5 @@
-export type TamanoPagina = "a4" | "carta"
+export type TamanoPagina = "a4" | "carta" | "oficio" | "circular"
+export type OrientacionPagina = "portrait" | "landscape"
 
 export interface TemplateMargenes {
     top: number // mm
@@ -16,5 +17,7 @@ export const MARGENES_DEFAULT: TemplateMargenes = {
 
 export interface TemplatePage {
     tamano: TamanoPagina
+    orientacion?: OrientacionPagina
     margenes: TemplateMargenes
+    fontFamily?: string
 }

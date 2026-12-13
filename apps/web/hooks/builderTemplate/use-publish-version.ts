@@ -1,25 +1,21 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { TemplateVersion } from "@/types/builderTemplate/template-version"
+import { apiClient } from "@/lib/api"
+import { TemplateStorageService } from "@/lib/builderTemplate/template-storage-service"
 
 export function usePublishVersion(templateId: string) {
     const queryClient = useQueryClient()
 
     return useMutation({
         mutationFn: async (versionId: string) => {
-            const res = await fetch(
-                `/api/templates/${templateId}/versions/${versionId}/publish`,
-                {
-                    method: "POST",
-                }
-            )
-
-            if (!res.ok) {
-                throw new Error("Error al publicar la versión")
+            const published = TemplateStorageService.publishVersion(templateId, versionId)
+            try {
+                await apiClient.post<TemplateVersion>(`/templates/${templateId}/versions/${versionId}/publish`)
+            } catch {
+                // Silently fallback to local publication
             }
-
-            return res.json() as Promise<TemplateVersion>
+            return published
         },
-
         onSuccess: () => {
             queryClient.invalidateQueries({
                 queryKey: ["templates", templateId, "versions"],

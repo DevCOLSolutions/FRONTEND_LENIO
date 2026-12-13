@@ -1,33 +1,38 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { TemplateNode } from "@/types/builderTemplate/template-node"
-import { TemplatePage } from "@/types/builderTemplate/template-page"
 import { TemplateVariable } from "@/types/builderTemplate/template-variable"
 import { TemplateVersion } from "@/types/builderTemplate/template-version"
+import { TemplateCanvas } from "@/types/builderTemplate/canvas/template-canvas"
+import { apiClient } from "@/lib/api"
+import { TemplateStorageService } from "@/lib/builderTemplate/template-storage-service"
 
 interface SaveDraftInput {
     templateId: string
     root: TemplateNode
-    page: TemplatePage
+    canvas: TemplateCanvas
     variables: TemplateVariable[]
-}
-
-async function saveDraft({ templateId, root, page, variables }: SaveDraftInput) {
-    const res = await fetch(`/api/templates/${templateId}/versions/draft`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ root, page, variables }),
-    })
-    if (!res.ok) throw new Error("Error al guardar el borrador")
-    return res.json() as Promise<TemplateVersion>
 }
 
 export function useSaveDraft() {
     const queryClient = useQueryClient()
 
     return useMutation({
-        mutationFn: saveDraft,
+        mutationFn: async ({ templateId, root, canvas, variables }: SaveDraftInput) => {
+            const saved = TemplateStorageService.saveDraft(templateId, root, canvas, variables)
+            try {
+                await apiClient.put<TemplateVersion>(`/templates/${templateId}/versions/draft`, {
+                    root,
+                    canvas,
+                    variables,
+                })
+            } catch {
+                // Silently fallback to local version in frontend-first mode
+            }
+            return saved
+        },
         onSuccess: (_, { templateId }) => {
             queryClient.invalidateQueries({ queryKey: ["templates", templateId, "versions"] })
+            queryClient.invalidateQueries({ queryKey: ["templates"] })
         },
     })
 }

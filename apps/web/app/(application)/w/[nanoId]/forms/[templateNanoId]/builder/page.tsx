@@ -1,5 +1,10 @@
 import BuilderContainer from "@/components/application/builderTemplates/builder/builder-container"
 
-export default function Page({ params }: { params: { templateNanoId: string } }) {
-    return <BuilderContainer templateNanoId={params.templateNanoId} />
+interface PageProps {
+    params: Promise<{ templateNanoId: string }>
+}
+
+export default async function Page({ params }: PageProps) {
+    const { templateNanoId } = await params
+    return <BuilderContainer templateNanoId={templateNanoId} />
 }

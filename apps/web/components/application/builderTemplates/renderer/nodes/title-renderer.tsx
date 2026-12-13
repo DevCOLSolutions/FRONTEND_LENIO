@@ -1,7 +1,6 @@
 
 import { TitleNode } from "@/types/builderTemplate/template-node"
-import NodeWrapper from "../node-wrapper"
-import { nodeStyleToCss } from "@/lib/builderTemplate/template-node-css"
+import { TituloNivel } from "@/types/builderTemplate/node/template-node-props"
 
 interface TitleRendererProps {
     node: TitleNode
@@ -9,14 +8,41 @@ interface TitleRendererProps {
 
 const TAG_POR_NIVEL = { 1: "h1", 2: "h2", 3: "h3" } as const
 
+const FONT_SIZE_POR_NIVEL: Record<TituloNivel, number> = { 1: 20, 2: 16, 3: 13 }
+
 export default function TitleRenderer({ node }: TitleRendererProps) {
     const Tag = TAG_POR_NIVEL[node.props.level]
+    const fontSizeDefault = FONT_SIZE_POR_NIVEL[node.props.level]
+    const fontSize = node.style.fontSize ?? fontSizeDefault
+
+    const verticalAlignMap = {
+        top: "flex-start",
+        middle: "center",
+        bottom: "flex-end",
+    } as const
+
+    const vertical = node.style.verticalAlign ?? node.props.verticalAlign ?? "top"
+    const align = node.style.align ?? node.props.align ?? "left"
 
     return (
-        <NodeWrapper node={node}>
-            <Tag style={nodeStyleToCss(node.style)}>
-                {node.props.value || <span className="text-muted-foreground/40 italic">Título vacío</span>}
-            </Tag>
-        </NodeWrapper>
+        <Tag
+            style={{
+                margin: 0,
+                padding: 0,
+                fontSize: `${fontSize}pt`,
+                fontWeight: node.style.bold ? 700 : undefined,
+                fontStyle: node.style.italic ? "italic" : undefined,
+                textDecoration: node.style.underline ? "underline" : undefined,
+                textAlign: align,
+                color: node.style.color,
+                height: "100%",
+                width: "100%",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: verticalAlignMap[vertical],
+            }}
+        >
+            {node.props.value || <span className="text-muted-foreground/40 italic">Título vacío</span>}
+        </Tag>
     )
 }

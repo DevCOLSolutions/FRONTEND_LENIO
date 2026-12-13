@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Template, TemplateGenerationStrategy, Frecuencia } from "@/types/builderTemplate/template"
+import { apiClient } from "@/lib/api"
 
 interface CreateTemplateInput {
     nombre: string
@@ -9,21 +10,12 @@ interface CreateTemplateInput {
     frecuencia?: Frecuencia
 }
 
-async function createTemplate(input: CreateTemplateInput) {
-    const res = await fetch("/api/templates", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-    })
-    if (!res.ok) throw new Error("Error al crear el formato")
-    return res.json() as Promise<Template>
-}
-
 export function useCreateTemplate() {
     const queryClient = useQueryClient()
 
     return useMutation({
-        mutationFn: createTemplate,
+        mutationFn: (input: CreateTemplateInput) =>
+            apiClient.post<Template>("/templates", input),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["templates"] })
         },

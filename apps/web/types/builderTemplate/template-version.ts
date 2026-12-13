@@ -1,21 +1,26 @@
+import { TemplateCanvas } from "./canvas/template-canvas"
 import { TemplateNode } from "./template-node"
-import { TemplatePage } from "./template-page"
 import { TemplateVariable } from "./template-variable"
 
-export type TemplateVersionStatus = "borrador" | "publicado" | "archivado"
+export type TemplateVersionStatus =
+    | "draft"
+    | "review"
+    | "approved"
+    | "published"
+    | "archived"
 
 export interface TemplateVersion {
     id: string
     templateId: string
-    version: number // 1, 2, 3... incremental por Template
+    versionNumber: number // 1, 2, 3... incremental por Template
     status: TemplateVersionStatus
 
     root: TemplateNode
-    page: TemplatePage
+    canvas: TemplateCanvas
     variables: TemplateVariable[]
 
-    creadoEn: string
-    creadoPor: string
-    publicadoEn?: string
-    archivadoEn?: string
+    createdAt: string
+    createdBy: string
+    publishedAt?: string
+    archivedAt?: string
 }

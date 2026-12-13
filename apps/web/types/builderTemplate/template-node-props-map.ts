@@ -3,8 +3,8 @@ import {
     TitleProps, SubtitleProps, TextProps,
     ImageProps, QrProps,
     InputProps, TextareaProps, CheckboxProps, DateProps, SignatureProps,
-    TableProps,
-} from "./template-node-props"
+    TableProps, CodigoNumeracionProps,
+} from "./node/template-node-props"
 
 export interface TemplateNodePropsMap {
     section: SectionProps
@@ -22,4 +22,5 @@ export interface TemplateNodePropsMap {
     date: DateProps
     signature: SignatureProps
     table: TableProps
+    codigoNumeracion: CodigoNumeracionProps
 }

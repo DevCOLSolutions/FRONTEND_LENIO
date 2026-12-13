@@ -14,6 +14,7 @@ export const TEMPLATE_NODE_TYPES = [
     "signature",
     "qr",
     "pageBreak",
+    "codigoNumeracion",
 ] as const
 
 export type TemplateNodeType = typeof TEMPLATE_NODE_TYPES[number]

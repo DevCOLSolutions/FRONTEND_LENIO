@@ -1,16 +1,22 @@
 import { useQuery } from "@tanstack/react-query"
 import { Template } from "@/types/builderTemplate/template"
-
-async function fetchTemplate(nanoId: string) {
-    const res = await fetch(`/api/templates/${nanoId}`)
-    if (!res.ok) throw new Error("Formato no encontrado")
-    return res.json() as Promise<Template>
-}
+import { apiClient } from "@/lib/api"
+import { TemplateStorageService } from "@/lib/builderTemplate/template-storage-service"
 
 export function useTemplate(nanoId: string) {
     return useQuery({
         queryKey: ["templates", nanoId],
-        queryFn: () => fetchTemplate(nanoId),
+        queryFn: async () => {
+            const local = TemplateStorageService.getTemplateByNanoId(nanoId)
+            if (local) return local
+
+            try {
+                return await apiClient.get<Template>(`/templates/${nanoId}`)
+            } catch (err) {
+                if (local) return local
+                throw err
+            }
+        },
         enabled: Boolean(nanoId),
     })
 }

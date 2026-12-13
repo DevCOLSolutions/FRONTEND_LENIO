@@ -15,6 +15,7 @@ import {
     CalendarDays,
     PenTool,
     Table as TableIcon,
+    Hash,
 } from "lucide-react"
 import { TemplateNodeDefinitions } from "@/types/builderTemplate/template-node-definition"
 
@@ -24,7 +25,10 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         displayName: "Sección",
         icon: LayoutGrid,
         canHaveChildren: true,
-        defaultLayout: { colSpan: 12 },
+        defaultPlacement: {
+            colSpan: 12,
+            rowSpan: 3
+        },
         defaultStyle: {},
         defaultProps: {},
     },
@@ -33,7 +37,10 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         displayName: "Espaciador",
         icon: Space,
         canHaveChildren: false,
-        defaultLayout: { colSpan: 12, rowSpan: 1 },
+        defaultPlacement: {
+            colSpan: 12,
+            rowSpan: 1
+        },
         defaultStyle: {},
         defaultProps: { height: 10 },
     },
@@ -42,7 +49,10 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         displayName: "Divisor",
         icon: Minus,
         canHaveChildren: false,
-        defaultLayout: { colSpan: 12, rowSpan: 1 },
+        defaultPlacement: {
+            colSpan: 12,
+            rowSpan: 1
+        },
         defaultStyle: {},
         defaultProps: {},
     },
@@ -51,7 +61,10 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         displayName: "Salto de página",
         icon: FileText,
         canHaveChildren: false,
-        defaultLayout: { colSpan: 12, rowSpan: 1 },
+        defaultPlacement: {
+            colSpan: 12,
+            rowSpan: 1
+        },
         defaultStyle: {},
         defaultProps: {},
     },
@@ -60,7 +73,10 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         displayName: "Título",
         icon: Heading,
         canHaveChildren: false,
-        defaultLayout: { colSpan: 12, rowSpan: 2 },
+        defaultPlacement: {
+            colSpan: 12,
+            rowSpan: 2
+        },
         defaultStyle: { fontSize: 20, bold: true },
         defaultProps: { value: "", level: 1 },
     },
@@ -69,7 +85,10 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         displayName: "Subtítulo",
         icon: Heading2,
         canHaveChildren: false,
-        defaultLayout: { colSpan: 12 },
+        defaultPlacement: {
+            colSpan: 12,
+            rowSpan: 2
+        },
         defaultStyle: { fontSize: 16, bold: false },
         defaultProps: { value: "", level: 2 },
     },
@@ -78,7 +97,10 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         displayName: "Texto",
         icon: Type,
         canHaveChildren: false,
-        defaultLayout: { colSpan: 12 },
+        defaultPlacement: {
+            colSpan: 12,
+            rowSpan: 2
+        },
         defaultStyle: { fontSize: 12 },
         defaultProps: { value: "" },
     },
@@ -87,7 +109,10 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         displayName: "Imagen",
         icon: ImageIcon,
         canHaveChildren: false,
-        defaultLayout: { colSpan: 6 },
+        defaultPlacement: {
+            colSpan: 3,
+            rowSpan: 6
+        },
         defaultStyle: {},
         defaultProps: { fuente: "upload", src: "", ajuste: "contain" },
     },
@@ -96,7 +121,10 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         displayName: "Código QR",
         icon: QrCode,
         canHaveChildren: false,
-        defaultLayout: { colSpan: 3 },
+        defaultPlacement: {
+            colSpan: 3,
+            rowSpan: 5
+        },
         defaultStyle: {},
         defaultProps: { value: "", size: 120, nivelCorreccion: "M" },
     },
@@ -105,7 +133,10 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         displayName: "Campo de texto",
         icon: TextCursorInput,
         canHaveChildren: false,
-        defaultLayout: { colSpan: 6 },
+        defaultPlacement: {
+            colSpan: 6,
+            rowSpan: 4
+        },
         defaultStyle: {},
         defaultProps: { label: "" },
     },
@@ -114,7 +145,10 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         displayName: "Área de texto",
         icon: AlignLeft,
         canHaveChildren: false,
-        defaultLayout: { colSpan: 12 },
+        defaultPlacement: {
+            colSpan: 12,
+            rowSpan: 4
+        },
         defaultStyle: {},
         defaultProps: { label: "", rows: 3 },
     },
@@ -123,7 +157,10 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         displayName: "Casilla de verificación",
         icon: CheckSquare,
         canHaveChildren: false,
-        defaultLayout: { colSpan: 6 },
+        defaultPlacement: {
+            colSpan: 4,
+            rowSpan: 2
+        },
         defaultStyle: {},
         defaultProps: { label: "" },
     },
@@ -132,7 +169,10 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         displayName: "Fecha",
         icon: CalendarDays,
         canHaveChildren: false,
-        defaultLayout: { colSpan: 4 },
+        defaultPlacement: {
+            colSpan: 3,
+            rowSpan: 4
+        },
         defaultStyle: {},
         defaultProps: { label: "" },
     },
@@ -141,7 +181,10 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         displayName: "Firma",
         icon: PenTool,
         canHaveChildren: false,
-        defaultLayout: { colSpan: 6 },
+        defaultPlacement: {
+            colSpan: 6,
+            rowSpan: 5
+        },
         defaultStyle: {},
         defaultProps: {
             firmante: {},
@@ -154,12 +197,38 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         displayName: "Tabla",
         icon: TableIcon,
         canHaveChildren: false,
-        defaultLayout: { colSpan: 12 },
+        defaultPlacement: {
+            colSpan: 12,
+            rowSpan: 8
+        },
         defaultStyle: {},
         defaultProps: {
             columns: [],
             mostrarEncabezado: true,
             filasIniciales: 3,
+        },
+    },
+    codigoNumeracion: {
+        type: "codigoNumeracion",
+        displayName: "Código / Numeración",
+        icon: Hash,
+        canHaveChildren: false,
+        defaultPlacement: {
+            colSpan: 4,
+            rowSpan: 2,
+        },
+        defaultStyle: { fontSize: 13, bold: true },
+        defaultProps: {
+            segmentos: [
+                { id: "seg-1", type: "fijo", value: "ISN" },
+                { id: "seg-2", type: "fijo", value: "EM" },
+                { id: "seg-3", type: "contador", value: "" },
+            ],
+            separador: "-",
+            inicio: 1,
+            rellenoCeros: 0,
+            autoAsignar: true,
+            valorManual: "",
         },
     },
 } as const
