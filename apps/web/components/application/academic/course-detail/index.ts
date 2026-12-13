@@ -1,0 +1,8 @@
+export { CourseDetailView } from "./course-detail-view"
+export { CourseDetailHeader } from "./course-detail-header"
+export { CourseInfoCard } from "./course-info-card"
+export { CourseCapacityCard } from "./course-capacity-card"
+export { CourseStudentsTable } from "./course-students-table"
+export { CourseSubjectsTable } from "./course-subjects-table"
+export { CourseEditDialog } from "./course-edit-dialog"
+export type { CourseDetailViewProps } from "./course-detail-view"
