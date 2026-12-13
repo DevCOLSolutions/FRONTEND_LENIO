@@ -2,7 +2,7 @@
 import { ChevronDown, ChevronRight } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import RepositoryCreate from "./repository-create"
-import { FolderPath, useRepository } from "@/context/context-repository"
+import { FolderPath } from "@/context/context-repository"
 
 
 const sectionLabels: Record<string, string> = {
@@ -31,6 +31,10 @@ export function RepositoryBreadcrumb({ section, folderPath, handleBreadcrumbNavi
                 <Button className="text-sm font-medium " variant="ghost" onClick={() => handleBreadcrumbNavigate(-1)}>
                     {sectionLabels[section] ?? section}
                 </Button>
+            ) : section === "trash" ? (
+                <span className="text-sm font-semibold px-2 py-1 flex items-center gap-2 text-foreground">
+                    Papelera de reciclaje
+                </span>
             ) : (
                 <RepositoryCreate
                     currentFolderId={currentFolderId}

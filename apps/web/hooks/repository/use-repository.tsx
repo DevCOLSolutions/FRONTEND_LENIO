@@ -1,25 +1,27 @@
 import { Section } from "@/context/context-repository"
 import { RepoNode } from "@/types/RepoNode"
 import { useQuery } from "@tanstack/react-query"
-
+import { useWorkspaceStore } from "@/store/workspace-store"
+import { apiClient } from "@/lib/api"
 
 interface RepositorioResponse {
     items: RepoNode[]
 }
 
-async function fetchRepositorio(section: Section, parentId: string | null) {
-    const params = new URLSearchParams()
-    params.set("section", section)
-    params.set("parentId", parentId ?? "null")
+export function useRepositoryQuery(section: Section, parentId: string | null, explicitWorkspaceId?: string) {
+    const activeWorkspace = useWorkspaceStore((s) => s.active)
+    const workspaceId = explicitWorkspaceId ?? activeWorkspace?.nanoId
 
-    const res = await fetch(`/api/repositorio?${params.toString()}`)
-    if (!res.ok) throw new Error("Error al cargar el repositorio")
-    return res.json() as Promise<RepositorioResponse>
-}
-
-export function useRepositoryQuery(section: Section, parentId: string | null) {
     return useQuery({
-        queryKey: ["repositorio", section, parentId],
-        queryFn: () => fetchRepositorio(section, parentId),
+        queryKey: ["repositorio", workspaceId, section, parentId],
+        queryFn: () =>
+            apiClient.get<RepositorioResponse>("/repositorio", {
+                params: {
+                    section,
+                    parentId: parentId ?? "null",
+                    workspaceId,
+                },
+            }),
+        enabled: !!workspaceId,
     })
 }

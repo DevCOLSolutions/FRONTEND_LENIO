@@ -1,43 +1,42 @@
 import React from 'react'
 import { Button } from "@workspace/ui/components/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuPortal, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
-import { Download, EllipsisIcon, FolderInput, Info, Link, Share2, SquarePen, Star, Trash, UserPlus } from 'lucide-react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
+import { Download, EllipsisIcon, Info, Share2, SquarePen, Star, Trash, Eye } from 'lucide-react'
 import { RepoNode } from '@/types/RepoNode'
 import { useModalStore } from '@/store/modal-store'
-import { sileo } from 'sileo'
+import { useFileDownload } from '@/hooks/repository/use-file-download'
 
 type RepositoryOptionsItemProps = {
     node: RepoNode
     onSelect: (item: RepoNode | null) => void
     selected: RepoNode | null
+    /** Carpeta del sistema: no se puede eliminar ni renombrar. */
+    locked?: boolean
 }
 
-const RepositoryOptionsItem = ({ node, onSelect, selected }: RepositoryOptionsItemProps) => {
-    const { open } = useModalStore()
+const RepositoryOptionsItem = ({ node, onSelect, selected, locked = false }: RepositoryOptionsItemProps) => {
+    const open = useModalStore((state) => state.open)
+    const downloadMutation = useFileDownload()
 
     const downloadResouce = () => {
-
-        sileo.action({
-            title: "Descargando",
-            fill: "black",
-            icon: <Download className="size-3.5 text-white!" />,
-            styles: {
-                title: "text-white!",
-                description: "text-white/75!",
-                badge: "bg-white/20!",
-                button: "bg-white/10! hover:bg-white/15!",
-            },
-            description: "Comenzando la descarga de tu archivo",
-        });
+        const nodeId = node.publicId || node.id
+        if (nodeId) {
+            downloadMutation.mutate({ nodeId, fileName: node.name })
+        }
     }
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
-                    <EllipsisIcon className="size-5 cursor-pointer" />
+                <Button
+                    variant="ghost"
+                    className="size-10 text-muted-foreground"
+                    aria-label={`Más opciones de ${node.name}`}
+                    title="Más opciones"
+                >
+                    <EllipsisIcon className="size-5" />
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align='end' className='w-48'>
+            <DropdownMenuContent align='end'>
                 <DropdownMenuGroup>
                     <DropdownMenuItem onClick={() => {
                         if (selected?.id === node.id) {
@@ -49,6 +48,21 @@ const RepositoryOptionsItem = ({ node, onSelect, selected }: RepositoryOptionsIt
                         <Info />
                         Detalles
                     </DropdownMenuItem>
+                    {node.type !== "folder" && (
+                        <DropdownMenuItem onClick={() => {
+                            const isPdf = node.mimeType === "application/pdf" || node.name?.toLowerCase().endsWith(".pdf")
+                            open(isPdf ? "preview-pdf" : "preview-file", {
+                                node,
+                                resourceId: node.publicId || node.id,
+                                resourceName: node.name,
+                                mimeType: node.mimeType || undefined,
+                                sizeInBytes: node.sizeInBytes || node.size || undefined,
+                            })
+                        }}>
+                            <Eye className="size-4" />
+                            Vista previa
+                        </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem onClick={downloadResouce}>
                         <Download />
                         Descargar
@@ -58,6 +72,7 @@ const RepositoryOptionsItem = ({ node, onSelect, selected }: RepositoryOptionsIt
                         resourceName: node.name,
                         resourceType: node.type,
                         paletteId: node.paletteId,
+                        nameLocked: locked,
                     })}>
                         <SquarePen />
                         Propiedades
@@ -81,19 +96,23 @@ const RepositoryOptionsItem = ({ node, onSelect, selected }: RepositoryOptionsIt
                         Añadir a favoritos
                     </DropdownMenuItem>
                 </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                    <DropdownMenuItem
-                        onClick={() => open("delete", {
-                            resourceId: node.id,
-                            resourceName: node.name,
-                            resourceType: node.type,
-                        })}
-                        className='text-destructive'>
-                        <Trash />
-                        Eliminar
-                    </DropdownMenuItem>
-                </DropdownMenuGroup>
+                {!locked && (
+                    <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                        <DropdownMenuItem
+                            onClick={() => open("delete", {
+                                resourceId: node.publicId || node.id,
+                                resourceName: node.name,
+                                resourceType: node.type,
+                            })}
+                            variant="destructive">
+                            <Trash />
+                            Mover a la papelera
+                        </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                    </>
+                )}
             </DropdownMenuContent>
         </DropdownMenu>
     )
