@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { cn } from "@workspace/ui/lib/utils"
 import { Button } from "@workspace/ui/components/button"
+import { BrandGlow } from "@workspace/ui/components/brand-glow"
 import { XIcon } from "lucide-react"
 
 function Dialog({
@@ -51,9 +52,12 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  showGlow = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  /** Difuminado de los colores de Lenio en la parte superior. */
+  showGlow?: boolean
 }) {
   return (
     <DialogPortal>
@@ -66,6 +70,7 @@ function DialogContent({
         )}
         {...props}
       >
+        {showGlow && <BrandGlow />}
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>

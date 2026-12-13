@@ -32,7 +32,11 @@ export function InlineEdit({
     const [isSaving, startTransition] = useTransition()
     const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null)
 
-    useEffect(() => setDraft(value), [value])
+    const startEditing = () => {
+        if (isSaving || isEditing) return
+        setDraft(value)
+        setIsEditing(true)
+    }
 
     useEffect(() => {
         if (isEditing) {
@@ -109,21 +113,21 @@ export function InlineEdit({
 
     return (
         <Tag
-            {...(props as any)}
+            {...(props as React.HTMLAttributes<HTMLElement>)}
             role="button"
             tabIndex={isEditing ? -1 : 0} // Desactiva el foco del contenedor si ya estás editando
             aria-label={`Editar: ${value || placeholder}`}
-            onClick={() => !isSaving && !isEditing && setIsEditing(true)}
+            onClick={startEditing}
             onKeyDown={(e: React.KeyboardEvent) => {
                 if (!isEditing && (e.key === "Enter" || e.key === " ")) {
                     e.preventDefault()
-                    setIsEditing(true)
+                    startEditing()
                 }
             }}
             // Mantenemos siempre las mismas clases de altura, padding y estructura flex
             className={cn(
-                "group inline-flex items-center rounded  transition-colors outline-none w-full max-w-[40ch]",
-                !isEditing && "cursor-text  focus-visible:ring-2 focus-visible:ring-amber-500",
+                "group inline-flex items-center rounded transition-colors outline-none w-full max-w-[40ch]",
+                !isEditing && "cursor-text focus-visible:ring-2 focus-visible:ring-ring",
                 isSaving && "opacity-60 pointer-events-none",
                 className
             )}
