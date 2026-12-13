@@ -1,0 +1,523 @@
+// ==========================================
+// 1. Esquemas de Evaluación Jerárquicos (Evaluation Schemes)
+// ==========================================
+
+export type EvaluationNodeType = 0 | 1 | 2 | "Leaf" | "Group"
+
+export interface EvaluationNodeDto {
+    id: string // PublicId o GUID
+    publicId?: string
+    schemeId?: string
+    parentId?: string | null
+    parentNodeId?: string | null
+    name: string
+    weightBps: number // Puntos básicos: 10000 = 100%, 100 = 1%
+    orderIndex: number
+    nodeType: EvaluationNodeType // 0/2 = Leaf (Calificable), 1 = Group (Agrupador)
+    isLeaf?: boolean
+    weightPercentage?: number // Peso relativo entre hermanos directos (suma 100% por nivel)
+    globalWeightPercentage?: number // Peso acumulado efectivo en el 100% total del esquema
+    totalLeavesCount?: number // Cantidad total de actividades terminales (Leaf) dentro del nodo o su subárbol
+    directChildrenCount?: number // Cantidad de subnodos/hijos directos
+    averageLeafGlobalWeightPercentage?: number // Ponderado promedio por actividad bajo este subnodo
+    dueDate?: string | null
+    description?: string | null
+    color?: string | null
+    colorHex?: string | null
+    children?: EvaluationNodeDto[]
+    createdAtUtc?: string
+    lastModifiedAtUtc?: string | null
+}
+
+export type EvaluationNodeResponse = EvaluationNodeDto
+
+export interface EvaluationSchemeDto {
+    id: string // PublicId del esquema
+    publicId?: string
+    workspaceId?: string
+    classId?: string | null
+    academicPeriodId?: string | null
+    periodId?: string | null
+    name: string
+    description?: string | null
+    scaleMin: number // ej. 1.00
+    scaleMax: number // ej. 5.00
+    passingScore: number // ej. 3.00
+    decimalPlaces: number // 0 a 4
+    isTemplate: boolean
+    nodesCount?: number
+    rootNodes?: EvaluationNodeDto[]
+    gradeEntries?: GradeEntryDto[]
+    createdAtUtc?: string
+    lastModifiedAtUtc?: string | null
+}
+
+export type EvaluationSchemeSummaryResponse = EvaluationSchemeDto
+
+export interface InitialNodeDraft {
+    name: string
+    weightBps: number
+    nodeType: 1 | 2 | 0 | "Leaf" | "Group"
+    orderIndex?: number
+    color?: string | null
+    colorHex?: string | null
+    children?: InitialNodeDraft[]
+}
+
+export interface CreateEvaluationSchemeRequest {
+    name: string
+    description?: string | null
+    scaleMin?: number
+    scaleMax?: number
+    passingScore?: number
+    decimalPlaces?: number
+    isTemplate?: boolean
+    classId?: string | null
+    academicPeriodId?: string | null
+    periodId?: string | null
+    initialNodes?: InitialNodeDraft[] | null
+}
+
+export interface SiblingWeightAdjustmentDto {
+    nodeId: string
+    weightBps: number
+    newWeightBps?: number
+}
+
+export interface AddEvaluationNodeRequest {
+    schemeId?: string
+    parentNodeId?: string | null
+    name: string
+    weightBps: number
+    nodeType: 1 | 2 | 0 | "Leaf" | "Group"
+    orderIndex?: number
+    siblingWeightAdjustments?: SiblingWeightAdjustmentDto[]
+    // Compatibilidad adicional
+    dueDate?: string | null
+    description?: string | null
+    color?: string | null
+    colorHex?: string | null
+    weightPercentage?: number
+    localWeightPercentage?: number
+    type?: "Leaf" | "Group" | number
+    parentId?: string | null
+}
+
+export interface UpdateNodeWeightRequest {
+    newWeightBps: number
+    siblingWeightAdjustments?: SiblingWeightAdjustmentDto[]
+}
+
+export interface RemoveEvaluationNodeRequest {
+    siblingWeightAdjustments?: SiblingWeightAdjustmentDto[]
+}
+
+export interface CloneEvaluationSchemeRequest {
+    newName: string
+    asTemplate?: boolean
+    targetClassId?: string | null
+    targetPeriodId?: string | null
+    academicPeriodId?: string | null
+}
+
+export interface BulkEvaluationNodeItem {
+    name: string
+    weightBps: number
+    nodeType: "Group" | "Leaf" | 1 | 2 | 0
+    orderIndex?: number
+    dueDate?: string | null
+    description?: string | null
+    color?: string | null
+    colorHex?: string | null
+    children?: BulkEvaluationNodeItem[]
+}
+
+export interface BulkCreateEvaluationNodesRequest {
+    parentNodeId?: string | null
+    replaceExisting: boolean
+    nodes: BulkEvaluationNodeItem[]
+    siblingWeightAdjustments?: SiblingWeightAdjustmentDto[] | null
+}
+
+// ==========================================
+// 2. Configuración de Calificación (Grading Setup de la Clase)
+// ==========================================
+export interface AcademicPeriodDto {
+    id?: string // PublicId del periodo (si ya existe)
+    name: string // ej. "Periodo 1"
+    periodNumber?: number // 1, 2, 3...
+    weightPercentage: number // Ponderación % (ej. 25 o 100 si es periodo único)
+    startDate?: string | null // "YYYY-MM-DD"
+    endDate?: string | null // "YYYY-MM-DD"
+    isClosed?: boolean
+}
+
+export interface EvaluationCategoryDto {
+    id?: string // PublicId de la categoría (si ya existe)
+    name: string // ej. "Evaluaciones Parciales", "Talleres"
+    weightPercentage: number // Ponderación % (ej. 40)
+    colorHex?: string // ej. "#3B82F6"
+    dropLowestScore?: boolean
+}
+
+export interface PerformanceLevelDto {
+    name: string // ej. "Bajo", "Básico", "Alto", "Superior"
+    shortCode?: string // ej. "BAJ", "BAS", "ALT", "SUP"
+    minScore: number // ej. 1.0
+    maxScore: number // ej. 2.9
+    isPassing: boolean // false si reprueba, true si aprueba
+    colorHex: string // ej. "#EF4444"
+    description?: string
+}
+
+export interface ClassGradingSetup {
+    classPublicId?: string
+    classId?: string
+    minGrade: number // ej. 1.0
+    maxGrade: number // ej. 5.0
+    passingGrade: number // ej. 3.0
+    decimalPlaces: number // 0 a 4
+    gradingScaleType: "Numeric" | "Percentage" | "Qualitative" | number
+    roundingMethod?: "RoundHalfUp" | "Floor" | "Ceiling" | "standard" | "truncate" | string
+    structureType?: string
+    isFullyConfigured?: boolean
+    totalPeriodsWeight?: number
+    totalCategoriesWeight?: number
+    academicPeriods: AcademicPeriodDto[]
+    evaluationCategories: EvaluationCategoryDto[]
+    performanceLevels: PerformanceLevelDto[]
+}
+
+export interface UpdateGradingSetupRequest {
+    minGrade: number
+    maxGrade: number
+    passingGrade: number
+    decimalPlaces: number
+    gradingScaleType: number // 0: Numeric, 1: Percentage, 2: Qualitative
+    roundingMethod?: string
+    academicPeriods: AcademicPeriodDto[]
+    evaluationCategories: EvaluationCategoryDto[]
+    performanceLevels?: PerformanceLevelDto[]
+}
+
+// ==========================================
+// 3. Matriz de Calificaciones (Gradebook Grid)
+// ==========================================
+export interface GradebookColumn {
+    id: string // Identificador principal
+    publicId?: string
+    nodeId?: string
+    evaluationNodeId?: string
+    name: string // Nombre de la columna / actividad / categoría
+    type: "Group" | "Leaf" // Group: Periodo/Categoría con sub-nodos | Leaf: Actividad calificada
+    parentId?: string | null // ID del nodo padre (ej. ID del Periodo o Categoría)
+    parentNodeId?: string | null
+    periodId?: string | null // ID del periodo al que pertenece
+    weightBps?: number // Puntos básicos (10000 = 100%)
+    localWeightPercentage: number // Peso relativo al padre (ej. 40%)
+    weightPercentage?: number // Helper calculado en % (relativo a hermanos)
+    globalWeightPercentage: number // Peso sobre la nota anual o final (ej. 10%)
+    totalLeavesCount?: number // Total de actividades calificables en este subárbol
+    directChildrenCount?: number // Cantidad de subnodos directos
+    averageLeafGlobalWeightPercentage?: number // Ponderación promedio por actividad
+    orderIndex: number
+    dueDate?: string | null
+    description?: string | null
+    isClosed?: boolean
+    color?: string | null
+    colorHex?: string
+    paletteId?: string
+    aliases?: string[]
+}
+
+export interface GradebookStudent {
+    id: string // Identificador principal
+    studentId?: string
+    publicId?: string
+    studentCode?: string // Código de matrícula
+    firstName: string
+    lastName: string
+    fullName: string
+    avatarUrl?: string
+    aliases?: string[]
+    finalGrade?: number | null
+    finalScore?: number | null
+    definitiveScore?: number | null
+    isPassing?: boolean
+    gradedWeightPercentage?: number
+    performanceLevel?: string
+    performanceDescriptor?: string | null
+    observation?: string | null
+    teacherObservation?: string | null
+    cells?: GradebookCellEntry[]
+}
+
+export interface GradebookCellEntry {
+    nodeId: string // PublicId de la columna/nodo hoja
+    studentId?: string // PublicId del estudiante
+    score?: number | null // Calificación numérica asignada
+    isExcused: boolean // Si está justificado / exonerado
+    feedback?: string | null
+    gradedBy?: string | null
+    gradedAtUtc?: string | null
+    updatedAtUtc?: string | null
+}
+
+export interface ClassGradebookGridResponse {
+    classId: string
+    className?: string
+    schemeId?: string | null // PublicId del esquema de evaluación (null si no existe esquema)
+    hasScheme?: boolean
+    schemeName?: string
+    academicPeriodId?: string | null
+    periodId?: string | null
+    scaleMin: number
+    scaleMax: number
+    passingScore: number
+    decimalPlaces: number
+    roundingMethod?: string
+    columns: GradebookColumn[]
+    students: GradebookStudent[]
+    grades: GradebookCellEntry[] // Matriz de notas registradas
+    academicPeriods?: AcademicPeriodDto[]
+    performanceLevels?: PerformanceLevelDto[]
+}
+
+// ==========================================
+// 4. Registro de Notas (Individual y Masivo)
+// ==========================================
+export interface GradeEntryDto {
+    id: string
+    publicId?: string
+    nodeId: string
+    studentId: string
+    score: number
+    isExcused: boolean
+    gradedBy?: string | null
+    feedback?: string | null
+    gradedAtUtc?: string | null
+}
+
+export interface RecordGradeRequest {
+    schemeId: string // PublicId del esquema
+    nodeId: string // PublicId del nodo hoja a calificar
+    studentId: string // PublicId del estudiante
+    score?: number | null // Valor numérico de la calificación (null para limpiar/dejar en blanco)
+    isExcused?: boolean
+    feedback?: string | null
+}
+
+export interface BulkGradeItem {
+    nodeId: string
+    studentId: string
+    score?: number | null
+    isExcused?: boolean
+    feedback?: string | null
+}
+
+export interface BulkRecordGradesRequest {
+    schemeId: string
+    nodeId?: string
+    grades: BulkGradeItem[]
+}
+
+export interface NodeBreakdownDto {
+    nodeId: string
+    parentId?: string | null
+    nodeName: string
+    nodeType?: "Group" | "Leaf" | number | string
+    relativeWeightBps?: number
+    weightPercentage?: number
+    relativeWeightPercentage?: number
+    globalWeightFraction?: number
+    globalWeightPercentage: number
+    totalLeavesCount?: number
+    directChildrenCount?: number
+    averageLeafGlobalWeightPercentage?: number
+    depth?: number
+    score?: number | null
+    isExcused?: boolean
+    weightedContribution?: number | null
+    contribution?: number
+    feedback?: string | null
+    gradedAtUtc?: string | null
+    gradedBy?: string | null
+}
+
+export type NodeGradeBreakdownDto = NodeBreakdownDto
+
+export interface StudentFinalGradeResponse {
+    schemeId: string
+    schemeName?: string
+    studentId: string
+    scaleMin: number
+    scaleMax: number
+    passingScore: number
+    finalGrade: number
+    isPassing: boolean
+    gradedWeightPercentage: number
+    breakdown: NodeBreakdownDto[]
+}
+
+export type CalculateFinalGradeResponse = StudentFinalGradeResponse
+
+export interface EvaluationSchemeDetailResponse extends EvaluationSchemeDto {
+    id: string
+    workspaceId: string
+    name: string
+    description?: string | null
+    scaleMin: number
+    scaleMax: number
+    passingScore: number
+    decimalPlaces: number
+    isTemplate: boolean
+    classId?: string | null
+    academicPeriodId?: string | null
+    rootNodes: EvaluationNodeDto[]
+    gradeEntries: GradeEntryDto[]
+}
+
+// ==========================================
+// 5. Cierre y Consolidación de Periodos (Snapshots JSONB)
+// ==========================================
+export interface StudentPeriodSummary {
+    studentId: string
+    firstName: string
+    lastName: string
+    fullName: string
+    studentCode?: string
+    finalScore: number // Nota definitiva del periodo
+    isPassing: boolean // ¿Aprobó el periodo?
+    performanceLevel?: string // "Bajo" | "Básico" | "Alto" | "Superior"
+    performanceDescriptor?: string | null // Juicio valorativo correspondiente al nivel
+    teacherObservation?: string | null // Observación cualitativa personal del profesor
+    consolidatedAtUtc: string
+    treeSnapshot?: unknown
+}
+
+export interface AcademicPeriodConsolidatedResponse {
+    periodId: string
+    periodName: string
+    periodNumber: number
+    classId: string
+    className: string
+    isClosed: boolean
+    closedAtUtc?: string
+    closedBy?: string
+    students?: StudentPeriodSummary[]
+    studentSummaries?: StudentPeriodSummary[]
+}
+
+// ==========================================
+// 5.1 Descriptores de Desempeño y Observaciones Cualitativas
+// ==========================================
+export interface PerformanceDescriptorDto {
+    levelName: string // "Superior" | "Alto" | "Básico" | "Bajo"
+    descriptorText: string
+    recommendations?: string | null
+}
+
+export interface PeriodDescriptorsResponse {
+    value?: PerformanceDescriptorDto[]
+}
+
+export interface SavePeriodDescriptorsRequest {
+    descriptors: PerformanceDescriptorDto[]
+}
+
+export interface StudentObservationDto {
+    studentId: string
+    observation: string
+}
+
+export interface SaveStudentObservationsRequest {
+    observations: StudentObservationDto[]
+}
+
+export interface CloseAcademicPeriodRequest {
+    periodId: string
+    studentObservations?: StudentObservationDto[]
+}
+
+// ==========================================
+// 6. Creación / Gestión de Nodos (Leafs y Groups)
+// ==========================================
+export interface CreateEvaluationNodeRequest {
+    schemeId: string
+    parentNodeId?: string | null
+    parentId?: string | null
+    name: string
+    type?: "Group" | "Leaf" | number
+    nodeType?: 1 | 2 | 0 | "Group" | "Leaf"
+    weightBps?: number // Puntos básicos (1% = 100, 100% = 10000)
+    weightPercentage?: number
+    localWeightPercentage?: number
+    weight?: number
+    dueDate?: string | null
+    description?: string | null
+    color?: string | null
+    colorHex?: string | null
+    orderIndex?: number
+    siblingWeightAdjustments?: SiblingWeightAdjustmentDto[]
+}
+
+export interface UpdateEvaluationNodeRequest {
+    name?: string
+    description?: string | null
+    color?: string | null
+    colorHex?: string | null
+    dueDate?: string | null
+    weightBps?: number
+    localWeightPercentage?: number
+    weightPercentage?: number
+    siblingWeightAdjustments?: SiblingWeightAdjustmentDto[]
+}
+
+// ==========================================
+// 7. Plantillas de Calificación (Grading Templates)
+// ==========================================
+export interface GradingTemplateDto {
+    id: string
+    publicId?: string
+    name: string
+    description?: string | null
+    isDefault?: boolean
+    scaleType?: number
+    gradingScaleType?: number
+    minGrade: number
+    maxGrade: number
+    passingGrade: number
+    decimalPlaces: number
+    academicPeriods?: AcademicPeriodDto[]
+    periods?: AcademicPeriodDto[]
+    evaluationCategories?: EvaluationCategoryDto[]
+    categories?: EvaluationCategoryDto[]
+    performanceLevels?: PerformanceLevelDto[]
+    attendanceStatusOptions?: unknown
+}
+
+export interface CreateGradingTemplateRequest {
+    name: string
+    description?: string | null
+    isDefault?: boolean
+    minGrade?: number
+    maxGrade?: number
+    passingGrade?: number
+    decimalPlaces?: number
+    scaleType?: number
+    periods?: AcademicPeriodDto[]
+    categories?: EvaluationCategoryDto[]
+    performanceLevels?: PerformanceLevelDto[]
+    attendanceStatusOptions?: unknown
+}
+
+export interface SaveTemplateFromClassRequest {
+    classId: string
+    name: string
+    description?: string | null
+    isDefault?: boolean
+}
+
+export interface ApplyTemplateRequest {
+    templateId: string
+}

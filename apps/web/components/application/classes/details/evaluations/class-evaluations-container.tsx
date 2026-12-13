@@ -1,0 +1,543 @@
+"use client"
+
+import React, { useState, useMemo, useCallback, useEffect } from "react"
+import dynamic from "next/dynamic"
+import { Clase } from "@/types/classes"
+import { AcademicPeriodDto, SiblingWeightAdjustmentDto } from "@/types/gradebook"
+import { useGradebookGrid } from "@/hooks/evaluations/use-gradebook-grid"
+import { useRecordGrade, useBulkRecordGrades } from "@/hooks/evaluations/use-record-grade"
+import { useCreateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
+import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
+import { useClassEvaluationSchemes, useCloneEvaluationScheme } from "@/hooks/evaluations/use-evaluation-schemes"
+import { GradebookToolbar } from "./gradebook-toolbar"
+import { GradebookSpreadsheet } from "./gradebook-spreadsheet"
+import { GradebookEmptyState } from "./gradebook-empty-state"
+
+const AnnualGradebookSpreadsheet = dynamic(
+    () => import("./annual-gradebook-spreadsheet").then((m) => m.AnnualGradebookSpreadsheet),
+    { ssr: false }
+)
+const CreateEvaluationSchemeDialog = dynamic(
+    () => import("./dialogs/create-evaluation-scheme-dialog").then((m) => m.CreateEvaluationSchemeDialog),
+    { ssr: false }
+)
+const CreateEvaluationGroupDialog = dynamic(
+    () => import("./dialogs/create-evaluation-group-dialog").then((m) => m.CreateEvaluationGroupDialog),
+    { ssr: false }
+)
+const AddEvaluationActivityDialog = dynamic(
+    () => import("./dialogs/add-evaluation-activity-dialog").then((m) => m.AddEvaluationActivityDialog),
+    { ssr: false }
+)
+const ClosePeriodDialog = dynamic(
+    () => import("./dialogs/close-period-dialog").then((m) => m.ClosePeriodDialog),
+    { ssr: false }
+)
+const ConsolidatedPeriodDialog = dynamic(
+    () => import("./dialogs/consolidated-period-dialog").then((m) => m.ConsolidatedPeriodDialog),
+    { ssr: false }
+)
+const GradingSetupDialog = dynamic(
+    () => import("./dialogs/grading-setup-dialog").then((m) => m.GradingSetupDialog),
+    { ssr: false }
+)
+const ApplyTemplateDialog = dynamic(
+    () => import("./dialogs/apply-template-dialog").then((m) => m.ApplyTemplateDialog),
+    { ssr: false }
+)
+const PeriodDescriptorsDialog = dynamic(
+    () => import("./dialogs/period-descriptors-dialog").then((m) => m.PeriodDescriptorsDialog),
+    { ssr: false }
+)
+import { Skeleton } from "@workspace/ui/components/skeleton"
+import { sileo } from "sileo"
+import { findCurrentAcademicPeriod, isPeriodActiveDate } from "@/lib/academic-periods"
+import { useEstudiantes } from "@/hooks/classes/use-students"
+import { AcademicPeriodOption } from "../students/class-students-filters"
+
+interface ClassEvaluationsContainerProps {
+    clase: Clase
+}
+
+export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerProps) {
+    const classId = clase.id || clase.nanoId
+
+    // Estados de filtros y búsqueda
+    const [selectedPeriodId, setSelectedPeriodId] = useState<string>("")
+    const [searchTerm, setSearchTerm] = useState<string>("")
+    const { data: students, isLoading: isLoadingStudents } = useEstudiantes(classId, selectedPeriodId)
+
+    // Estado del modo lectura vs ingreso de calificaciones
+    const [isEditMode, setIsEditMode] = useState<boolean>(false)
+    const [pendingGrades, setPendingGrades] = useState<
+        Map<string, { nodeId: string; studentId: string; score: number | null; isExcused?: boolean; feedback?: string | null }>
+    >(new Map())
+
+    // Consultas React Query parametrizadas por clase y periodo
+    const { data: gradingSetup } = useClassGradingSetup(classId)
+    const { data: allSchemes = [] } = useClassEvaluationSchemes(classId)
+    const { data: gridData, isLoading, isError, error } = useGradebookGrid(classId, selectedPeriodId)
+
+    const recordGrade = useRecordGrade(classId)
+    const bulkRecordGrades = useBulkRecordGrades(classId)
+    const createNode = useCreateEvaluationNode(classId)
+    const cloneScheme = useCloneEvaluationScheme(classId)
+
+    // Modales y diálogos separados
+    const [isCreateSchemeOpen, setIsCreateSchemeOpen] = useState(false)
+    const [isAddActivityOpen, setIsAddActivityOpen] = useState(false)
+    const [addActivityParentId, setAddActivityParentId] = useState<string | null>(null)
+    const [addActivityParentColor, setAddActivityParentColor] = useState<string | null>(null)
+    const [isAddGroupOpen, setIsAddGroupOpen] = useState(false)
+    const [addGroupParentId, setAddGroupParentId] = useState<string | null>(null)
+
+    const [isClosePeriodOpen, setIsClosePeriodOpen] = useState(false)
+    const [isConsolidatedOpen, setIsConsolidatedOpen] = useState(false)
+    const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+    const [isDescriptorsOpen, setIsDescriptorsOpen] = useState(false)
+    const [isTemplateOpen, setIsTemplateOpen] = useState(false)
+
+
+
+
+    // Inicializar por defecto el periodo correspondiente a la fecha actual según los datos
+    useEffect(() => {
+        const availablePeriods = gridData?.academicPeriods || gradingSetup?.academicPeriods || (clase as any)?.academicPeriods || []
+        if (availablePeriods.length > 0) {
+            const isValidCurrent = selectedPeriodId === "all" || availablePeriods.some((p: any) => p.id === selectedPeriodId)
+            if (!isValidCurrent) {
+                const currentPeriod = findCurrentAcademicPeriod(availablePeriods)
+                if (currentPeriod?.id) {
+                    setSelectedPeriodId(currentPeriod.id)
+                }
+            }
+        }
+    }, [gridData?.academicPeriods, gradingSetup?.academicPeriods, clase, selectedPeriodId])
+
+    // Reiniciar modo edición al cambiar de periodo
+    useEffect(() => {
+        setIsEditMode(false)
+        setPendingGrades(new Map())
+    }, [selectedPeriodId])
+
+    const periods: AcademicPeriodDto[] = gridData?.academicPeriods || gradingSetup?.academicPeriods || (clase as any)?.academicPeriods || []
+    const currentPeriod = periods.find((p) => p.id === selectedPeriodId) || periods[0] || null
+
+    const activePeriod = periods.find((p) => p.id === selectedPeriodId)
+    const activePeriodName = selectedPeriodId === "all"
+        ? "Todos los periodos (Anual)"
+        : (activePeriod?.name || "")
+    const isCurrentDateActive = activePeriod ? isPeriodActiveDate(activePeriod) : false
+
+    // Esquema de otro periodo disponible para clonar hacia el periodo actual
+    const previousScheme = useMemo(() => {
+        return allSchemes.find((s) => s.academicPeriodId && s.academicPeriodId !== selectedPeriodId)
+    }, [allSchemes, selectedPeriodId])
+
+    const previousPeriodName = useMemo(() => {
+        if (!previousScheme) return undefined
+        const p = periods.find((x) => x.id === previousScheme.academicPeriodId)
+        return p?.name || previousScheme.name
+    }, [previousScheme, periods])
+
+    const handleCloneFromPreviousPeriod = async () => {
+        if (!previousScheme || !selectedPeriodId || selectedPeriodId === "all") return
+        try {
+            await cloneScheme.mutateAsync({
+                schemeId: previousScheme.id,
+                newName: `Esquema de Evaluación - ${currentPeriod?.name || "Periodo"}`,
+                targetClassId: classId,
+                targetPeriodId: selectedPeriodId,
+            })
+            sileo.success({
+                title: "Estructura clonada",
+                description: `Se copió la estructura evaluativa de ${previousPeriodName} a ${currentPeriod?.name || "este periodo"}.`,
+            })
+        } catch (err: any) {
+            sileo.error({
+                title: "Error al clonar",
+                description: err?.message || "No se pudo duplicar la estructura del periodo anterior.",
+            })
+        }
+    }
+
+    // Registrar cambios en memoria durante el modo edición
+    const handleRecordGrade = useCallback(
+        async (nodeId: string, studentId: string, score: number | null, isExcused = false, feedback: string | null = null) => {
+            setPendingGrades((prev) => {
+                const next = new Map(prev)
+                const key = `${nodeId}_${studentId}`
+                next.set(key, {
+                    nodeId,
+                    studentId,
+                    score: score ?? null,
+                    isExcused: Boolean(isExcused),
+                    feedback: feedback || null,
+                })
+                return next
+            })
+        },
+        []
+    )
+
+    // Iniciar modo edición
+    const handleStartEditMode = () => {
+        setIsEditMode(true)
+    }
+
+    // Cancelar modo edición y descartar cambios no guardados
+    const handleCancelEditMode = () => {
+        setPendingGrades(new Map())
+        setIsEditMode(false)
+        sileo.info({
+            title: "Modo edición cancelado",
+            description: "Se descartaron los cambios no guardados.",
+        })
+    }
+
+    // Enviar todas las calificaciones pendientes a la base de datos
+    const handleSaveGrades = async () => {
+        if (!gridData?.schemeId) {
+            sileo.error({ title: "Error", description: "No se encontró el esquema de evaluación activo." })
+            return
+        }
+
+        if (pendingGrades.size === 0) {
+            setIsEditMode(false)
+            return
+        }
+
+        const gradesArray = Array.from(pendingGrades.values())
+
+        try {
+            await bulkRecordGrades.mutateAsync({
+                schemeId: gridData.schemeId,
+                grades: gradesArray,
+            })
+
+            sileo.success({
+                title: "Calificaciones guardadas",
+                description: `Se registraron exitosamente ${gradesArray.length} calificación(es) en la base de datos.`,
+            })
+
+            setPendingGrades(new Map())
+            setIsEditMode(false)
+        } catch (err: any) {
+            sileo.error({
+                title: "Error al guardar calificaciones",
+                description:
+                    err?.message ||
+                    "Ocurrió un error al persistir las notas en la base de datos. Por favor verifica que las notas estén dentro del rango permitido.",
+            })
+        }
+    }
+
+    // Inicializar estructura estándar rápida si el calificador está vacío
+    const handleInitializeDefaultStructure = async () => {
+        if (!gridData?.schemeId) return
+
+        try {
+            const categories = gradingSetup?.evaluationCategories?.length
+                ? gradingSetup.evaluationCategories
+                : [
+                    { name: "Evaluaciones Parciales", weightPercentage: 40 },
+                    { name: "Talleres y Tareas", weightPercentage: 40 },
+                    { name: "Autoevaluación", weightPercentage: 20 },
+                ]
+
+            const createdNodes: Array<{ id: string; name: string; weightBps: number }> = []
+
+            for (let i = 0; i < categories.length; i++) {
+                const cat = categories[i]!
+
+                if (i === 0) {
+                    // El primer nodo nace con 10,000 bps (100%)
+                    const res = await createNode.mutateAsync({
+                        schemeId: gridData.schemeId,
+                        parentId: null,
+                        name: cat.name,
+                        type: "Group",
+                        weightBps: 10000,
+                        localWeightPercentage: 100,
+                        orderIndex: 1,
+                    })
+                    const newNodeId = (res as any)?.id || (res as any)?.publicId
+                    createdNodes.push({ id: newNodeId, name: cat.name, weightBps: 10000 })
+                } else {
+                    // Nodos subsecuentes: ajustan proporcionalmente a los existentes para sumar 10,000 bps
+                    const targetWeightBps = Math.max(100, Math.round((cat.weightPercentage || 20) * 100))
+                    const remainingBps = Math.max(100, 10000 - targetWeightBps)
+                    const prevSumBps = createdNodes.reduce((sum, n) => sum + n.weightBps, 0) || 10000
+
+                    let allocated = 0
+                    const siblingAdjustments: SiblingWeightAdjustmentDto[] = []
+
+                    createdNodes.forEach((prevNode, idx) => {
+                        const isLastPrev = idx === createdNodes.length - 1
+                        const adjustedBps = isLastPrev
+                            ? Math.max(1, remainingBps - allocated)
+                            : Math.max(1, Math.round((prevNode.weightBps / prevSumBps) * remainingBps))
+                        allocated += adjustedBps
+
+                        prevNode.weightBps = adjustedBps
+                        siblingAdjustments.push({
+                            nodeId: prevNode.id,
+                            weightBps: adjustedBps,
+                            newWeightBps: adjustedBps,
+                        })
+                    })
+
+                    const res = await createNode.mutateAsync({
+                        schemeId: gridData.schemeId,
+                        parentId: null,
+                        name: cat.name,
+                        type: "Group",
+                        weightBps: targetWeightBps,
+                        localWeightPercentage: Number((targetWeightBps / 100).toFixed(1)),
+                        orderIndex: i + 1,
+                        siblingWeightAdjustments: siblingAdjustments,
+                    })
+                    const newNodeId = (res as any)?.id || (res as any)?.publicId
+                    createdNodes.push({ id: newNodeId, name: cat.name, weightBps: targetWeightBps })
+                }
+            }
+
+            sileo.success({
+                title: "Estructura generada",
+                description: "Se crearon los ejes de evaluación iniciales.",
+            })
+        } catch (err: any) {
+            sileo.error({ title: "Error", description: err?.message || "No se pudo generar la estructura inicial." })
+        }
+    }
+
+    const handleOpenAddActivity = (parentId?: string | null, parentColor?: string | null) => {
+        const firstGroup = gridData?.columns?.find((c) => c.type === "Group")
+        const effectiveId = parentId || firstGroup?.id || null
+        setAddActivityParentId(effectiveId)
+
+        const col = gridData?.columns?.find((c) => c.id === effectiveId)
+        const effectiveColor = parentColor || (col as any)?.color || col?.colorHex || null
+        setAddActivityParentColor(effectiveColor)
+
+        setIsAddActivityOpen(true)
+    }
+
+    const handleOpenAddComponent = (parentId?: string | null) => {
+        setAddGroupParentId(parentId || null)
+        setIsAddGroupOpen(true)
+    }
+
+    // Exportar a CSV
+    const handleExportCsv = () => {
+        if (!gridData || !gridData.students?.length) return
+
+        // Escapa comas, comillas y saltos de línea según RFC 4180
+        const csvCell = (value: string | number | null | undefined) => {
+            const text = value === null || value === undefined ? "" : String(value)
+            return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+        }
+        const pct = (n: number | undefined) => (typeof n === "number" ? ` (${Number(n.toFixed(1))}%)` : "")
+
+        const leafCols = (gridData.columns || []).filter((c) => c.type === "Leaf")
+        const headers = ["Estudiante", "Código", ...leafCols.map((c) => `${c.name}${pct(c.localWeightPercentage)}`)]
+
+        const gradesByKey = new Map((gridData.grades || []).map((g) => [`${g.nodeId}_${g.studentId}`, g]))
+
+        const rows = gridData.students.map((student) => [
+            student.fullName,
+            student.studentCode || "",
+            ...leafCols.map((col) => {
+                const entry = gradesByKey.get(`${col.id}_${student.id}`)
+                if (entry?.isExcused) return "EX"
+                return entry?.score !== undefined && entry?.score !== null ? entry.score : ""
+            }),
+        ])
+
+        const csvContent = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")
+        // BOM para que Excel respete las tildes; Blob para no depender del largo de una URL de datos
+        const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" })
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement("a")
+        link.href = url
+        link.download = `Calificaciones_${clase.nombre || clase.name || "Clase"}_${currentPeriod?.name || "Periodo"}.csv`
+        document.body.appendChild(link)
+        link.click()
+        document.body.removeChild(link)
+        URL.revokeObjectURL(url)
+    }
+
+    if (isLoading) {
+        return (
+            <div className="space-y-4 p-4">
+                <div className="flex items-center justify-between">
+                    <Skeleton className="h-9 w-64 rounded-lg" />
+                    <Skeleton className="h-9 w-48 rounded-lg" />
+                </div>
+                <Skeleton className="h-[400px] w-full rounded-lg" />
+            </div>
+        )
+    }
+
+    if (isError) {
+        return (
+            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-lg border border-red-200 dark:border-red-900/50 space-y-3">
+                <p className="text-sm font-bold text-red-600 dark:text-red-400">
+                    No se pudo cargar el calificador de la clase
+                </p>
+                <p className="text-xs text-slate-500">
+                    {error?.message || "Ocurrió un error inesperado al consultar la sábana de notas."}
+                </p>
+            </div>
+        )
+    }
+
+    const hasScheme = Boolean(gridData?.hasScheme && gridData?.schemeId)
+    const hasColumns = (gridData?.columns || []).length > 0
+
+    return (
+        <div className="w-full space-y-3">
+            {/* Barra de herramientas superior */}
+            <div className="px-3">
+                <GradebookToolbar
+                    periods={periods}
+                    selectedPeriodId={selectedPeriodId}
+                    onSelectPeriod={setSelectedPeriodId}
+                    currentPeriodId={activePeriod?.id}
+                    searchTerm={searchTerm}
+                    onSearchChange={setSearchTerm}
+                    onAddActivity={() => handleOpenAddActivity()}
+                    onAddComponent={() => handleOpenAddComponent()}
+                    onOpenClosePeriodDialog={() => setIsClosePeriodOpen(true)}
+                    onOpenConsolidatedDialog={() => setIsConsolidatedOpen(true)}
+                    onOpenSettingsDialog={() => setIsSettingsOpen(true)}
+                    onOpenDescriptorsDialog={() => setIsDescriptorsOpen(true)}
+                    onOpenTemplateDialog={() => setIsTemplateOpen(true)}
+                    onExportCsv={handleExportCsv}
+                    isEditMode={isEditMode}
+                    onStartEditMode={handleStartEditMode}
+                    onCancelEditMode={handleCancelEditMode}
+                    onSaveGrades={handleSaveGrades}
+                    isSavingGrades={bulkRecordGrades.isPending}
+                    pendingChangesCount={pendingGrades.size}
+                    hasScheme={hasScheme}
+                    hasColumns={hasColumns}
+                />
+            </div>
+
+            {/* Vista Sábana Anual (Todos los periodos) o Vista de Periodo Individual */}
+            {selectedPeriodId === "all" ? (
+                <AnnualGradebookSpreadsheet
+                    classId={classId}
+                    periods={periods}
+                    searchTerm={searchTerm}
+                />
+            ) : (
+                <GradebookSpreadsheet
+                    gridData={gridData!}
+                    selectedPeriodId={selectedPeriodId}
+                    searchTerm={searchTerm}
+                    isEditMode={isEditMode}
+                    onRecordGrade={handleRecordGrade}
+                    onAddActivityInGroup={(groupId, colorHex) => handleOpenAddActivity(groupId, colorHex)}
+                    onAddSubcomponent={(groupId) => handleOpenAddComponent(groupId)}
+                    onAddRootGroup={() => {
+                        if (!hasScheme) {
+                            setIsCreateSchemeOpen(true)
+                        } else {
+                            handleOpenAddComponent(null)
+                        }
+                    }}
+                />
+            )}
+
+            {/* Diálogo para crear Esquema de Evaluación */}
+            <CreateEvaluationSchemeDialog
+                open={isCreateSchemeOpen}
+                onOpenChange={setIsCreateSchemeOpen}
+                classId={classId}
+                className={clase.nombre || clase.name}
+                defaultScaleMin={gradingSetup?.minGrade ?? gridData?.scaleMin ?? 1.0}
+                defaultScaleMax={gradingSetup?.maxGrade ?? gridData?.scaleMax ?? 5.0}
+                defaultPassingScore={gradingSetup?.passingGrade ?? gridData?.passingScore ?? 3.0}
+                defaultDecimalPlaces={gradingSetup?.decimalPlaces ?? gridData?.decimalPlaces ?? 1}
+                evaluationCategories={gradingSetup?.evaluationCategories || []}
+                academicPeriods={periods}
+                selectedPeriodId={selectedPeriodId}
+                existingSchemes={allSchemes}
+            />
+
+            {/* Diálogo especializado para crear Componentes / Categorías */}
+            {gridData?.schemeId && (
+                <CreateEvaluationGroupDialog
+                    open={isAddGroupOpen}
+                    onOpenChange={setIsAddGroupOpen}
+                    classId={classId}
+                    schemeId={gridData.schemeId}
+                    columns={gridData.columns || []}
+                    defaultParentId={addGroupParentId}
+                />
+            )}
+
+            {/* Diálogo especializado para añadir Actividades Calificables */}
+            {gridData?.schemeId && (
+                <AddEvaluationActivityDialog
+                    open={isAddActivityOpen}
+                    onOpenChange={setIsAddActivityOpen}
+                    classId={classId}
+                    schemeId={gridData.schemeId}
+                    columns={gridData.columns || []}
+                    defaultParentId={addActivityParentId}
+                    defaultParentColor={addActivityParentColor}
+                    onCreateComponentRequest={() => {
+                        setIsAddActivityOpen(false)
+                        setIsAddGroupOpen(true)
+                    }}
+                />
+            )}
+
+            <ClosePeriodDialog
+                open={isClosePeriodOpen}
+                onOpenChange={setIsClosePeriodOpen}
+                classId={classId}
+                period={currentPeriod}
+                onPeriodClosed={() => setIsConsolidatedOpen(true)}
+            />
+
+            <ConsolidatedPeriodDialog
+                open={isConsolidatedOpen}
+                onOpenChange={setIsConsolidatedOpen}
+                classId={classId}
+                periodId={currentPeriod?.id}
+                periodName={currentPeriod?.name}
+                passingScore={gridData?.passingScore ?? 3.0}
+                decimalPlaces={gridData?.decimalPlaces ?? 1}
+            />
+
+            <GradingSetupDialog
+                open={isSettingsOpen}
+                onOpenChange={setIsSettingsOpen}
+                classId={classId}
+                schemeId={gridData?.schemeId}
+                periodName={currentPeriod?.name || "Periodo Actual"}
+                selectedPeriodId={selectedPeriodId}
+                columns={gridData?.columns || []}
+            />
+
+            <ApplyTemplateDialog
+                open={isTemplateOpen}
+                onOpenChange={setIsTemplateOpen}
+                classId={classId}
+            />
+
+            <PeriodDescriptorsDialog
+                open={isDescriptorsOpen}
+                onOpenChange={setIsDescriptorsOpen}
+                classId={classId}
+                periodId={selectedPeriodId !== "all" ? selectedPeriodId : null}
+                periodName={currentPeriod?.name || "Periodo Actual"}
+                performanceLevels={gridData?.performanceLevels || gradingSetup?.performanceLevels || []}
+            />
+        </div>
+    )
+}
