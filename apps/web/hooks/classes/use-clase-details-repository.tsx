@@ -1,19 +1,20 @@
 import { useQuery } from "@tanstack/react-query"
+import { apiClient } from "@/lib/api"
+import { RepositoryNodeDto, mapRepositoryNodeDtoToRepoNode } from "@/types/repository"
 import { RepoNode } from "@/types/RepoNode"
 
-async function fetchClassFiles(classId: string, parentId: string | null) {
-    const params = new URLSearchParams()
-    params.set("parentId", parentId ?? "null")
+export function useClassFiles(folderNodePublicId?: string | null, parentId?: string | null) {
+    const effectiveParentId = parentId || folderNodePublicId || null
 
-    const res = await fetch(`/api/clases/${classId}/files?${params.toString()}`)
-    if (!res.ok) throw new Error("Error al cargar archivos")
-    return res.json() as Promise<RepoNode[]>
-}
-
-export function useClassFiles(classId: string, parentId: string | null = null) {
     return useQuery({
-        queryKey: ["class-files", classId, parentId],
-        queryFn: () => fetchClassFiles(classId, parentId),
-        enabled: !!classId,
+        queryKey: ["class-files", effectiveParentId ?? "root"],
+        queryFn: async () => {
+            const params = effectiveParentId ? { parentId: effectiveParentId } : undefined
+            const res = await apiClient.get<RepositoryNodeDto[] | { data: RepositoryNodeDto[] }>("/repository/nodes", {
+                params,
+            })
+            const list: RepositoryNodeDto[] = Array.isArray(res) ? res : res?.data || []
+            return list.map(mapRepositoryNodeDtoToRepoNode)
+        },
     })
-}
+}

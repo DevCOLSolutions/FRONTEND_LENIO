@@ -15,13 +15,16 @@ import { RepoIcon } from "@/lib/repositorio-icons"
 import { ColorPicker } from "../color-picker"
 
 export function EditFolderModal() {
-    const { type, data, close } = useModalStore()
+    const type = useModalStore((state) => state.type)
+    const data = useModalStore((state) => state.data)
+    const close = useModalStore((state) => state.close)
     const [name, setName] = useState("")
     const [paletteId, setPaletteId] = useState("forest")
     const [isPending, startTransition] = useTransition()
 
     useEffect(() => {
         if (type === "edit-folder") {
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- precarga los datos de la carpeta al editar
             setName(data.resourceName ?? "")
             setPaletteId(data.paletteId ?? "forest")
         }
@@ -63,8 +66,14 @@ export function EditFolderModal() {
                             onChange={(e) => setName(e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && handleSave()}
                             placeholder="Nombre de la carpeta"
-                            autoFocus
+                            disabled={data?.nameLocked}
+                            autoFocus={!data?.nameLocked}
                         />
+                        {data?.nameLocked && (
+                            <p className="text-xs text-muted-foreground">
+                                Esta carpeta la crea el sistema para la clase y no se puede renombrar.
+                            </p>
+                        )}
                     </div>
 
                     {/* Descripción harcodeada */}

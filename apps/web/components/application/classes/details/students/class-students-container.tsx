@@ -1,63 +1,177 @@
 "use client"
 
 import { Clase } from "@/types/classes"
-import { Button } from "@workspace/ui/components/button"
-import { FileDown, Plus, Search } from "lucide-react"
-import { useState } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { normalizeText } from "@/lib/normalizeText"
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@workspace/ui/components/input-group"
 import { useEstudiantes } from "@/hooks/classes/use-students"
+import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { ClassStudentsList } from "./class-students-list"
 import ClassStudentsToolbar from "./class-students-toolbar"
+import { ClassStudentsEmptyState } from "./class-students-empty-state"
+import {
+    AcademicPeriodOption,
+    SortOption,
+    findCurrentAcademicPeriod,
+} from "./class-students-filters"
 
 interface ClassStudentsContainerProps {
     clase: Clase
 }
 
 export default function ClassStudentsContainer({ clase }: ClassStudentsContainerProps) {
-    const { data, isLoading } = useEstudiantes(clase.id)
+    const classId = clase.id || clase.nanoId
+    const { data: gradingSetup } = useClassGradingSetup(classId)
+
+    // Estados de filtros
     const [search, setSearch] = useState("")
+    const [desempeno, setDesempeno] = useState("todos")
+    const [sortBy, setSortBy] = useState<SortOption>("name-asc")
+    const [selectedPeriodId, setSelectedPeriodId] = useState<string>("")
+
+    const { data, isLoading } = useEstudiantes(classId, selectedPeriodId)
 
     const items = data?.items ?? []
-    const enRiesgo = items.filter((e) => e.estado === "en-riesgo").length
 
-    const filtered = search.trim()
-        ? items.filter((e) =>
-            normalizeText(`${e.nombre} ${e.apellido}`).includes(normalizeText(search))
-        )
-        : items
+    // Obtener periodos reales de la clase desde el backend mediante TanStack Query
+    const periods: AcademicPeriodOption[] = useMemo(() => {
+        const raw = gradingSetup?.academicPeriods || (clase as any)?.academicPeriods
+        if (!raw || !Array.isArray(raw)) return []
 
+        return raw.map((p, idx) => ({
+            id: p.id || `p_${idx}`,
+            name: p.name,
+            weightPercentage: p.weightPercentage,
+            isClosed: p.isClosed,
+            startDate: p.startDate,
+            endDate: p.endDate,
+        }))
+    }, [gradingSetup?.academicPeriods, (clase as any)?.academicPeriods])
 
+    // Seleccionar por defecto el periodo correspondiente a la fecha actual según los datos del backend
+    useEffect(() => {
+        if (periods.length > 0) {
+            const isValidCurrent = selectedPeriodId === "all" || periods.some((p) => p.id === selectedPeriodId)
+            if (!isValidCurrent) {
+                const currentPeriod = findCurrentAcademicPeriod(periods)
+                if (currentPeriod?.id) {
+                    setSelectedPeriodId(currentPeriod.id)
+                }
+            }
+        }
+    }, [periods, selectedPeriodId])
+
+    const activePeriod = periods.find((p) => p.id === selectedPeriodId)
+    const activePeriodName = selectedPeriodId === "all"
+        ? "Todos los periodos (Anual)"
+        : (activePeriod?.name || "")
+
+    const hasActiveFilters = Boolean(
+        search.trim() ||
+        (desempeno && desempeno.toLowerCase() !== "todos") ||
+        sortBy !== "name-asc"
+    )
+
+    const handleResetFilters = () => {
+        setSearch("")
+        setDesempeno("todos")
+        setSortBy("name-asc")
+    }
+
+    // Filtrar y ordenar la lista de estudiantes
+    const filtered = useMemo(() => {
+        let result = [...items]
+
+        // 1. Filtro por búsqueda (nombre, apellido, código, email)
+        if (search.trim()) {
+            const term = normalizeText(search).toLowerCase()
+            result = result.filter((e) => {
+                const fullName = normalizeText(`${e.nombre} ${e.apellido}`).toLowerCase()
+                const reverseFullName = normalizeText(`${e.apellido} ${e.nombre}`).toLowerCase()
+                const codigo = normalizeText(e.codigo || "").toLowerCase()
+                const email = normalizeText(e.email || "").toLowerCase()
+                return (
+                    fullName.includes(term) ||
+                    reverseFullName.includes(term) ||
+                    codigo.includes(term) ||
+                    email.includes(term)
+                )
+            })
+        }
+
+        // 2. Filtro por desempeño
+        if (desempeno && desempeno.toLowerCase() !== "todos") {
+            const target = normalizeText(desempeno).toLowerCase()
+            result = result.filter((e) => {
+                // Sin notas no hay desempeño: no entra en ningún nivel
+                const grade = typeof e.finalGrade === "number" ? e.finalGrade : (typeof e.promedio === "number" ? e.promedio : 0)
+                if (grade <= 0) return false
+                const studentDesempeno = normalizeText(e.desempeno || "").toLowerCase()
+                const studentPerfLevel = normalizeText(e.performanceLevel || "").toLowerCase()
+                return studentDesempeno === target || studentPerfLevel === target
+            })
+        }
+
+        // 3. Ordenamiento
+        result.sort((a, b) => {
+            switch (sortBy) {
+                case "name-asc":
+                    return (a.nombre || "").localeCompare(a.nombre || "", "es", { sensitivity: "base" })
+                case "name-desc":
+                    return (b.nombre || "").localeCompare(a.nombre || "", "es", { sensitivity: "base" })
+                case "apellido-asc":
+                    return (a.apellido || "").localeCompare(b.apellido || "", "es", { sensitivity: "base" })
+                case "promedio": {
+                    const gradeA = a.finalGrade ?? a.promedio ?? 0
+                    const gradeB = b.finalGrade ?? b.promedio ?? 0
+                    return gradeB - gradeA
+                }
+                case "asistencia":
+                    return (b.asistencia ?? 0) - (a.asistencia ?? 0)
+                default:
+                    return 0
+            }
+        })
+
+        return result
+    }, [items, search, desempeno, sortBy])
 
     return (
-        <div className="flex flex-col h-full overflow-hidden">
-            {/* Header */}
-            <div className="flex items-center justify-between px-3 shrink-0">
-                <div className="flex items-center  justify-between">
-                    <div className="">
-                        <h2 className="text-2xl font-medium">Estudiantes de  {clase?.nombre}</h2>
-                        <p className="text-sm text-muted-foreground">
-                            {items.length} estudiantes
-                            {enRiesgo > 0 && (
-                                <span className="ml-2 text-destructive font-medium">
-                                    · {enRiesgo} en riesgo
-                                </span>
-                            )}
-                        </p>
-                    </div>
-                </div>
-
-            </div>
-
-            <ClassStudentsToolbar search={search} setSearch={setSearch} className={clase.nombre} />
-
-            {/* Lista */}
-            <div className="flex-1 overflow-y-auto px-3">
-                <ClassStudentsList
-                    items={filtered}
-                    isLoading={isLoading}
+        <div className="@container flex h-full flex-col overflow-hidden">
+            {items.length > 0 && (
+                <ClassStudentsToolbar
+                    search={search}
+                    setSearch={setSearch}
                     className={clase.nombre}
+                    claseId={classId}
+                    students={items}
+                    filteredStudents={filtered}
+                    desempeno={desempeno}
+                    setDesempeno={setDesempeno}
+                    sortBy={sortBy}
+                    setSortBy={setSortBy}
+                    selectedPeriodId={selectedPeriodId}
+                    setSelectedPeriodId={setSelectedPeriodId}
+                    periods={periods}
+                    hasActiveFilters={hasActiveFilters}
+                    onResetFilters={handleResetFilters}
                 />
+            )}
+
+            {/* Lista o Empty State con importador de Excel */}
+            <div className="min-h-0 flex-1 overflow-y-auto">
+                {items.length === 0 && !isLoading ? (
+                    <ClassStudentsEmptyState claseId={classId} className={clase.nombre} />
+                ) : (
+                    <ClassStudentsList
+                        items={filtered}
+                        isLoading={isLoading}
+                        className={clase.nombre}
+                        claseId={classId}
+                        periodName={activePeriodName}
+                        hasActiveFilters={hasActiveFilters}
+                        onResetFilters={handleResetFilters}
+                    />
+                )}
             </div>
         </div>
     )

@@ -1,28 +1,49 @@
 import { useQuery } from "@tanstack/react-query"
-import { Clase, EstadoClase } from "@/types/classes"
+import { Clase, ClassDto, EstadoClase, mapClassDtoToClase } from "@/types/classes"
+import { useWorkspaceStore } from "@/store/workspace-store"
+import { apiClient } from "@/lib/api"
+import { queryKeys } from "@/lib/query-keys"
+import { useParams } from "next/navigation"
 
-interface ClasesResponse {
+export interface ClasesResponse {
     items: Clase[]
 }
 
-interface UseClasesParams {
+export interface UseClasesParams {
     estado?: EstadoClase
     año?: number
-}
-
-async function fetchClases({ estado, año }: UseClasesParams) {
-    const params = new URLSearchParams()
-    if (estado) params.set("estado", estado)
-    if (año) params.set("año", año.toString())
-
-    const res = await fetch(`/api/clases?${params.toString()}`)
-    if (!res.ok) throw new Error("Error al cargar las clases")
-    return res.json() as Promise<ClasesResponse>
+    workspaceId?: string
 }
 
 export function useClases(params: UseClasesParams = {}) {
+    const routeParams = useParams<{ nanoId: string }>()
+    const activeWorkspace = useWorkspaceStore((s) => s.active)
+    const workspaceId = params.workspaceId ?? routeParams?.nanoId ?? activeWorkspace?.publicId ?? activeWorkspace?.nanoId
+
     return useQuery({
-        queryKey: ["clases", params],
-        queryFn: () => fetchClases(params),
+        queryKey: queryKeys.classes.list(workspaceId, params),
+        queryFn: async () => {
+            const res = await apiClient.get<ClassDto[] | { data?: ClassDto[]; items?: ClassDto[] }>(
+                "/classes",
+                {
+                    workspaceId,
+                }
+            )
+
+            let rawList: ClassDto[] = []
+            if (Array.isArray(res)) {
+                rawList = res
+            } else if (res && typeof res === "object") {
+                if (Array.isArray(res.data)) rawList = res.data
+                else if (Array.isArray(res.items)) rawList = res.items
+            }
+
+            const items: Clase[] = rawList.map(mapClassDtoToClase)
+
+            return {
+                items,
+            }
+        },
+        enabled: !!workspaceId,
     })
 }

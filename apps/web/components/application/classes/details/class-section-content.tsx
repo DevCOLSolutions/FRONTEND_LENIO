@@ -1,10 +1,11 @@
 import { Clase } from "@/types/classes"
 import { ClassSection } from "./class-detail-sidebar"
-import ClassDetailAnuncios from "./announcement/class-detail-anuncios";
+import ClassDetailBoard from "./board/class-detail-board";
 import ClassDetailRepository from "./files/class-detail-repository";
 import ClassStudentsContainer from "./students/class-students-container";
 import ClassHomeworksContainer from "./homeworks/class-homework-container";
 import AttendanceContainer from "./attendance/attendance-container";
+import ClassSettingsContainer from "./settings/class-settings-container";
 
 // ── Sección placeholders ──────────────────────────────────────────────────────
 function SectionPlaceholder({ title, description }: { title: string; description: string }) {
@@ -17,8 +18,8 @@ function SectionPlaceholder({ title, description }: { title: string; description
 }
 
 // ── Vistas de cada sección ────────────────────────────────────────────────────
-function Anuncios({ clase }: { clase: Clase }) {
-    return <ClassDetailAnuncios clase={clase} />
+function Tablero({ clase }: { clase: Clase }) {
+    return <ClassDetailBoard clase={clase} />
 }
 
 function Archivos({ clase }: { clase: Clase }) {
@@ -45,28 +46,23 @@ function Asistencia({ clase }: { clase: Clase }) {
     return <AttendanceContainer clase={clase} />
 }
 
-function Calificaciones() {
-    return <SectionPlaceholder title="Calificaciones" description="Visualiza y exporta el boletín de notas de tus estudiantes." />
-}
-
 function Informes() {
     return <SectionPlaceholder title="Informes" description="Genera reportes de rendimiento, asistencia y progreso del grupo." />
 }
 
 function Configuracion({ clase }: { clase: Clase }) {
-    return <SectionPlaceholder title="Configuración" description={`Administra los ajustes generales de la clase ${clase.nombre}.`} />
+    return <ClassSettingsContainer clase={clase} />
 }
 
 // ── Mapa de secciones ─────────────────────────────────────────────────────────
 const SECTION_MAP: Record<ClassSection, (clase: Clase) => React.ReactNode> = {
-    anuncios: (c) => <Anuncios clase={c} />,
+    tablero: (c) => <Tablero clase={c} />,
     archivos: (c) => <Archivos clase={c} />,
     estudiantes: (c) => <Estudiantes clase={c} />,
     planeacion: () => <Planeacion />,
     tareas: (c) => <Tareas clase={c} />,
     valoraciones: () => <Valoraciones />,
     asistencia: (c) => <Asistencia clase={c} />,
-    calificaciones: () => <Calificaciones />,
     informes: () => <Informes />,
     configuracion: (c) => <Configuracion clase={c} />,
 }

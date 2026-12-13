@@ -1,11 +1,9 @@
-import { lenioPalette } from '@/lib/palette'
 import { Clase } from '@/types/classes'
 import { Button } from '@workspace/ui/components/button'
 import { Plus, SquarePen } from 'lucide-react'
 import React from 'react'
 
 const ClassDetailHeaderContent = ({ clase }: { clase: Clase }) => {
-    const color = lenioPalette.find(c => c.id === clase.paletteId)
     return (
         <div className="px-3">
             <div className="flex items-center  justify-between">

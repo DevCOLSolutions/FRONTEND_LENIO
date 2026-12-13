@@ -1,7 +1,6 @@
 "use client"
 
 import { useClase } from "@/hooks/classes/use-claseDetails"
-import ClassDetailHeader from "./class-detail-header-sidebar"
 import ClassDetailContent from "./class-detail-content"
 import { useClaseStore } from "@/store/class-store"
 import { useEffect } from "react"
@@ -17,7 +16,7 @@ export default function ClassDetailContainer({ nanoId }: ClassDetailContainerPro
     useEffect(() => {
         if (clase) setActive(clase)
         return () => setActive(null) // limpia al salir
-    }, [clase])
+    }, [clase, setActive])
 
     if (isLoading) return <div className="p-6">Cargando...</div>
     if (isError) return <div className="p-6 text-red-500">Error: {error?.message}</div>

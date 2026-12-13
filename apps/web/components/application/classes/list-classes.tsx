@@ -1,110 +1,203 @@
 "use client"
 
-import React, { useState } from 'react'
-import { useClases } from '@/hooks/classes/use-clases'
-import { BookOpen, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { Button } from '@workspace/ui/components/button'
+import React, { useMemo, useState } from "react"
+import { ChevronLeft, ChevronRight, Search } from "lucide-react"
+import { Button } from "@workspace/ui/components/button"
+import { Skeleton } from "@workspace/ui/components/skeleton"
+import { useClases } from "@/hooks/classes/use-clases"
+import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
+import { ListEmptyState } from "@/components/application/layouts"
+import { CalendarYearIcon } from "@/components/application/icons/calendar-year-icon"
+import { PencilCaseIcon } from "@/components/application/icons/pencil-case-icon"
+import ClassRowDetails from "./card-class-row-school"
+import ListClassFilters, { ALL_GRADES, ALL_YEARS, type ClassSort } from "./list-class-filters"
+import { NewClassTrigger } from "./new-class-trigger"
 
-import {
-    Table,
-    TableBody,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@workspace/ui/components/table"
-import ClassRowDetails from './card-class-row-school'
+const PAGE_SIZE = 10
 
-import ListClassFilters from './list-class-filters'
+function normalize(text: string) {
+    return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+}
 
 export default function ListClasses() {
-    const [anio, setAnio] = useState(2026)
-    const { data, isLoading } = useClases({ año: anio })
-    const activas = data?.items.filter(c => c.estado === "activa") ?? []
-    const archivadas = data?.items.filter(c => c.estado === "archivada") ?? []
-    const allClases = [...activas, ...archivadas]
+    const { years, selectedYear, hasAcademicYear } = useActiveAcademicYear()
+    // Se traen las clases de todos los años y se filtra aquí, para poder mostrarlas todas juntas.
+    const { data, isLoading } = useClases({})
+    const [yearFilter, setYearFilter] = useState<string | null>(null)
+    const year = yearFilter ?? selectedYear?.id ?? ALL_YEARS
+    const yearNumber = year === ALL_YEARS ? null : (years.find((y) => y.id === year)?.yearNumber ?? null)
+
+    const [search, setSearch] = useState("")
+    const [grade, setGrade] = useState(ALL_GRADES)
+    const [sort, setSort] = useState<ClassSort>("name-asc")
+    const [page, setPage] = useState(1)
+
+    const allClases = useMemo(() => {
+        const items = (data?.items ?? []).filter((c) => yearNumber === null || c.año === yearNumber)
+        // Las activas primero, luego las archivadas.
+        return [...items.filter((c) => c.estado === "activa"), ...items.filter((c) => c.estado === "archivada")]
+    }, [data, yearNumber])
+
+    const visibleClases = useMemo(() => {
+        const query = normalize(search.trim())
+        const filtered = allClases.filter((c) => {
+            if (grade !== ALL_GRADES && c.grado !== grade) return false
+            if (!query) return true
+            return normalize(`${c.nombre} ${c.area ?? ""}`).includes(query)
+        })
+        const byName = (a: string, b: string) => a.localeCompare(b, "es")
+        const sorted = [...filtered].sort((a, b) => {
+            if (sort === "name-desc") return byName(b.nombre, a.nombre)
+            if (sort === "students-desc") return (b.cantidadEstudiantes ?? 0) - (a.cantidadEstudiantes ?? 0)
+            return byName(a.nombre, b.nombre)
+        })
+        // Se mantiene a las archivadas al final, sin importar el orden elegido.
+        return [...sorted.filter((c) => c.estado === "activa"), ...sorted.filter((c) => c.estado !== "activa")]
+    }, [allClases, search, grade, sort])
+
+    // Cada vez que cambia un filtro se vuelve a la primera página.
+    const withReset = <T,>(setter: (value: T) => void) => (value: T) => {
+        setter(value)
+        setPage(1)
+    }
 
     if (isLoading) {
         return (
-            <div className="border rounded-xl overflow-hidden">
-                <div className="border-b px-4 py-3 grid grid-cols-[2fr_1fr_1fr_2fr_1fr_auto] gap-4 bg-muted/30">
-                    {["Clase", "Grado", "Estudiantes", "Última actividad", "Estado", "Acciones"].map(h => (
-                        <div key={h} className="h-4 bg-muted rounded animate-pulse" />
+            <div className="space-y-4">
+                <Skeleton className="h-10 w-full rounded-lg" />
+                <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                    {[0, 1, 2].map((i) => (
+                        <div key={i} className="flex items-center gap-4 p-4">
+                            <Skeleton className="size-12 shrink-0 rounded-lg" />
+                            <div className="flex-1 space-y-2">
+                                <Skeleton className="h-4 w-1/3" />
+                                <Skeleton className="h-3 w-1/4" />
+                            </div>
+                            <Skeleton className="h-10 w-32 rounded-lg" />
+                        </div>
                     ))}
                 </div>
-                {[...Array(4)].map((_, i) => (
-                    <div key={i} className="px-4 py-4 border-b last:border-b-0 grid grid-cols-[2fr_1fr_1fr_2fr_1fr_auto] gap-4 items-center">
-                        {[...Array(6)].map((_, j) => (
-                            <div key={j} className="h-5 bg-muted rounded animate-pulse" />
-                        ))}
-                    </div>
-                ))}
             </div>
+        )
+    }
+
+    if (!hasAcademicYear) {
+        return (
+            <ListEmptyState
+                illustration={<CalendarYearIcon />}
+                title="Primero, crea tu año escolar"
+                description="Con tu año escolar listo podrás crear tus clases y organizar todo en un solo lugar."
+                action={
+                    <NewClassTrigger>
+                        <Button className="h-10 px-5 text-sm">Crear año escolar</Button>
+                    </NewClassTrigger>
+                }
+            />
         )
     }
 
     if (allClases.length === 0) {
         return (
-            <>
-                <div className='flex flex-row'>
-                    <ListClassFilters anio={anio} setAnio={setAnio} />
-                </div>
-                <div className="flex flex-col items-center justify-center py-20 text-center border rounded-xl">
-                    <BookOpen className="size-10 text-muted-foreground mb-3" />
-                    <p className="text-sm font-medium">No tienes clases registradas en el año {anio}</p>
-
-                </div>
-            </>
+            <ListEmptyState
+                illustration={<PencilCaseIcon />}
+                title={yearNumber ? `Aún no tienes clases en ${yearNumber}` : "Aún no tienes clases"}
+                description="Crea la primera y empieza a organizar a tus estudiantes, tareas y anuncios."
+                action={
+                    <NewClassTrigger>
+                        <Button className="h-10 px-5 text-sm">Crear mi primera clase</Button>
+                    </NewClassTrigger>
+                }
+            />
         )
     }
 
-
-
+    const isFiltering = search.trim() !== "" || grade !== ALL_GRADES
+    const totalPages = Math.max(1, Math.ceil(visibleClases.length / PAGE_SIZE))
+    const currentPage = Math.min(page, totalPages)
+    const firstIndex = (currentPage - 1) * PAGE_SIZE
+    const pageClases = visibleClases.slice(firstIndex, firstIndex + PAGE_SIZE)
+    const summary = isFiltering
+        ? `${visibleClases.length} de ${allClases.length} clases`
+        : allClases.length === 1
+          ? "1 clase"
+          : `${allClases.length} clases`
 
     return (
-        <>
-            <div className='flex flex-row'>
-                <ListClassFilters anio={anio} setAnio={setAnio} />
-            </div>
-            <div className="flex flex-col gap-0 border rounded-2xl ">
+        <div className="@container space-y-6">
+            <ListClassFilters
+                year={year}
+                onYearChange={withReset(setYearFilter)}
+                search={search}
+                onSearchChange={withReset(setSearch)}
+                grade={grade}
+                onGradeChange={withReset(setGrade)}
+                sort={sort}
+                onSortChange={withReset(setSort)}
+                summary={<span aria-live="polite">{summary}</span>}
+            />
 
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead className="px-8 w-[10px]">Clases</TableHead>
-                            <TableHead className='text-center'>Grado</TableHead>
-                            <TableHead className='text-center'>Estudiantes</TableHead>
-                            <TableHead className="text-center">Estado</TableHead>
-                            <TableHead className="text-right pr-4">Acciones</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {allClases.map((clase) => (
+            {visibleClases.length === 0 ? (
+                <ListEmptyState
+                    illustration={<Search className="size-10" />}
+                    title="No encontramos clases con eso"
+                    description="Prueba con otro nombre o cambia los filtros."
+                    action={
+                        <Button
+                            variant="outline"
+                            className="h-10 px-5 text-sm"
+                            onClick={() => {
+                                setSearch("")
+                                setGrade(ALL_GRADES)
+                                setPage(1)
+                            }}
+                        >
+                            Limpiar filtros
+                        </Button>
+                    }
+                />
+            ) : (
+                <>
+                    <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                        {pageClases.map((clase) => (
                             <ClassRowDetails key={clase.id} clase={clase} />
                         ))}
+                    </ul>
 
-                    </TableBody>
-                </Table>
-                {/* Tabla */}
-
-
-                {/* Footer de la tabla */}
-                {/* <div className="flex items-center justify-between mt-3 px-1">
-                <p className="text-xs text-muted-foreground">
-
-                </p>
-                <div className="flex items-center gap-2">
-                    <Button variant="outline" size="icon" className="size-7" disabled>
-                        <ChevronLeft className="size-3.5" />
-                    </Button>
-                    <span className="text-xs font-medium px-2 py-1 rounded-md bg-primary text-primary-foreground min-w-[28px] text-center">
-                        1
-                    </span>
-                    <Button variant="outline" size="icon" className="size-7" disabled>
-                        <ChevronRight className="size-3.5" />
-                    </Button>
-                </div>
-            </div> */}
-            </div>
-        </>
+                    {visibleClases.length > PAGE_SIZE && (
+                        <nav
+                            aria-label="Paginación de clases"
+                            className="flex flex-wrap items-center justify-between gap-3"
+                        >
+                            <p className="text-sm text-muted-foreground">
+                                Mostrando {firstIndex + 1} a {firstIndex + pageClases.length} de {visibleClases.length}
+                            </p>
+                            <div className="flex items-center gap-3">
+                                <span className="text-sm text-muted-foreground">
+                                    Página {currentPage} de {totalPages}
+                                </span>
+                                <Button
+                                    variant="outline"
+                                    className="h-10 gap-1.5 px-3 text-sm"
+                                    disabled={currentPage === 1}
+                                    onClick={() => setPage(currentPage - 1)}
+                                >
+                                    <ChevronLeft className="size-4" />
+                                    Anterior
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    className="h-10 gap-1.5 px-3 text-sm"
+                                    disabled={currentPage === totalPages}
+                                    onClick={() => setPage(currentPage + 1)}
+                                >
+                                    Siguiente
+                                    <ChevronRight className="size-4" />
+                                </Button>
+                            </div>
+                        </nav>
+                    )}
+                </>
+            )}
+        </div>
     )
 }

@@ -31,7 +31,9 @@ const permissions: { value: Permission; label: string; description: string }[] =
 ]
 
 export function ShareModal() {
-    const { type, data, close } = useModalStore()
+    const type = useModalStore((state) => state.type)
+    const data = useModalStore((state) => state.data)
+    const close = useModalStore((state) => state.close)
     const [email, setEmail] = useState("")
     const [permission, setPermission] = useState<Permission>("viewer")
     const [copied, setCopied] = useState(false)
@@ -118,7 +120,7 @@ export function ShareModal() {
                             <Input
                                 readOnly
                                 value={MOCK_LINK}
-                                className="text-xs text-muted-foreground flex-1"
+                                className="text-muted-foreground flex-1"
                             />
                             <Button
                                 variant="outline"

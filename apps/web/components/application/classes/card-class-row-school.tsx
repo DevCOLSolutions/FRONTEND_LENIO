@@ -1,78 +1,173 @@
 "use client"
 
-import { Button } from "@workspace/ui/components/button";
-import { Clase } from "@/types/classes";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu";
-import { BookOpen, Ellipsis, EllipsisIcon, EyeIcon, Users, Users2 } from "lucide-react";
-import { cn } from "@workspace/ui/lib/utils";
-import { TableCell, TableRow } from "@workspace/ui/components/table";
-import { lenioPalette } from "@/lib/palette";
-import { WorkspaceIcon } from "../workspace/workspace-icons";
-import { useRouter } from "next/navigation";
-
+import { useState } from "react"
+import Link from "next/link"
+import { useParams, useRouter } from "next/navigation"
+import {
+    ArrowUpRight,
+    CheckSquare,
+    Ellipsis,
+    Pencil,
+    Trash2,
+    Users,
+    Users2,
+} from "lucide-react"
+import { sileo } from "sileo"
+import { Badge } from "@workspace/ui/components/badge"
+import { Button } from "@workspace/ui/components/button"
+import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
+import { cn } from "@workspace/ui/lib/utils"
+import { Clase } from "@/types/classes"
+import { lenioPalette } from "@/lib/palette"
+import { getApiErrorMessage } from "@/lib/api/translator"
+import { useDeleteClass } from "@/hooks/classes/use-delete-class"
+import { WorkspaceIcon } from "../workspace/workspace-icons"
 
 interface ClaseRowDetailsProps {
     clase: Clase
 }
 
+/** Fila de la lista de clases: toda la fila abre la clase y el menú de tres puntos da acceso rápido. */
 export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
+    const params = useParams<{ nanoId: string }>()
     const router = useRouter()
-    const color = lenioPalette.find(c => c.id === clase.paletteId)
+    const deleteClass = useDeleteClass()
+    const [confirmOpen, setConfirmOpen] = useState(false)
+
+    const workspaceId = params?.nanoId || clase.workspaceId
+    const claseId = clase.nanoId || clase.id
+    const href = `/w/${workspaceId}/classes/${claseId}`
+    const color = lenioPalette.find((c) => c.id === clase.paletteId || c.hex === clase.colorHex)
+    const bgColor = color?.hex ?? clase.colorHex ?? lenioPalette[0]?.hex
+    const isActive = clase.estado === "activa"
+    const students = clase.cantidadEstudiantes ?? 0
+
+    async function handleDelete() {
+        try {
+            await deleteClass.mutateAsync(clase.id || clase.nanoId)
+            setConfirmOpen(false)
+            sileo.success({ title: "Listo, eliminamos la clase", duration: 5000 })
+        } catch (err) {
+            setConfirmOpen(false)
+            sileo.error({
+                title: "No pudimos eliminar la clase",
+                description: getApiErrorMessage(err, "Inténtalo de nuevo en un momento."),
+                duration: 5000,
+            })
+        }
+    }
 
     return (
-        <TableRow>
-            <TableCell className="font-medium px-8  ">
-                <div className="flex items-center gap-3 ">
-                    {/* Emoji con fondo de paleta */}
-                    <div
-                        className="size-12 rounded-xl flex items-center justify-center shrink-0 shadow-sm transition-transform hover:scale-105"
-                        style={{ backgroundColor: `${color?.hex}` }}
-                    >
-                        <div className="bg-white/80 dark:bg-zinc-950/90 rounded-lg w-9 h-9 flex items-center justify-center text-xl">
-                            <WorkspaceIcon iconId={clase.iconId} size={20} />
-                        </div>
-                    </div>
-
-                    {/* Info */}
-                    <div className="min-w-0">
-                        <p className="text-sm font-medium truncate">{clase.nombre}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                            {clase.area} {clase.lugar ? ` • ${clase.lugar}` : ""}
-                        </p>
-                    </div>
-                </div>
-            </TableCell>
-            <TableCell className="text-center text-muted-foreground">
-                {clase.grado}
-            </TableCell>
-            <TableCell className="">
-                <div className="flex items-center justify-center gap-1 text-muted-foreground"> <Users2 className="size-4" /> {clase.cantidadEstudiantes ?? 0} </div>
-            </TableCell>
-
-            <TableCell className="text-center text-muted-foreground">
-                {clase.estado === "activa" ? (
-                    <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">
-                        Activa
+        <>
+        <li
+            onClick={() => router.push(href)}
+            className={cn(
+                "flex cursor-pointer items-center gap-4 p-5 transition-colors hover:bg-muted/40",
+                !isActive && "opacity-80"
+            )}
+        >
+            <Link
+                href={href}
+                prefetch
+                onClick={(e) => e.stopPropagation()}
+                className="flex min-w-0 flex-1 items-center gap-5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+                <span
+                    className="flex size-12 shrink-0 items-center justify-center rounded-lg text-white"
+                    style={{ backgroundColor: bgColor }}
+                    aria-hidden="true"
+                >
+                    <WorkspaceIcon iconId={clase.iconId} size={22} />
+                </span>
+                <span className="min-w-0">
+                    <span className="block truncate text-base font-medium text-foreground">{clase.nombre}</span>
+                    <span className="block truncate text-sm text-muted-foreground">
+                        {[clase.area, clase.grado, clase.año ? String(clase.año) : null, clase.lugar]
+                            .filter(Boolean)
+                            .join(" · ")}
                     </span>
-                ) : (
-                    <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-800">
-                        Archivada
-                    </span>
-                )}
+                </span>
+            </Link>
 
-            </TableCell>
-            <TableCell className="">
-                <div className="flex justify-end ">
-                    <Button variant="outline"
-                        onClick={() => router.push(`/w/${clase.workspaceId}/classes/${clase.nanoId}`)}>
-                        Abrir clase
-                    </Button>
+            <div className="flex shrink-0 items-center gap-x-5">
+                <span className="hidden items-center gap-1.5 text-sm text-muted-foreground @xl:inline-flex">
+                    <Users2 className="size-4" aria-hidden="true" />
+                    {students === 1 ? "1 estudiante" : `${students} estudiantes`}
+                </span>
+                <Badge variant={isActive ? "success" : "secondary"}>{isActive ? "Activa" : "Archivada"}</Badge>
+            </div>
 
-                    <Button variant="ghost">
-                        <Ellipsis />
-                    </Button>
-                </div>
-            </TableCell>
-        </TableRow>
+            <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="size-10 text-muted-foreground"
+                            aria-label={`Más opciones de ${clase.nombre}`}
+                            title="Más opciones"
+                        >
+                            <Ellipsis className="size-5" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem onSelect={() => router.push(href)}>
+                            <ArrowUpRight className="size-4" />
+                            Abrir clase
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            onSelect={() => router.push(`${href}/students`)}
+                        >
+                            <Users className="size-4" />
+                            Ver estudiantes
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            onSelect={() => router.push(`${href}/attendance`)}
+                        >
+                            <CheckSquare className="size-4" />
+                            Tomar asistencia
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                            onSelect={() => router.push(`${href}/settings`)}
+                        >
+                            <Pencil className="size-4" />
+                            Editar clase
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            variant="destructive"
+                            onSelect={() => setConfirmOpen(true)}
+                        >
+                            <Trash2 className="size-4" />
+                            Eliminar clase
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
+
+        </li>
+        <ConfirmDialog
+            open={confirmOpen}
+            onOpenChange={setConfirmOpen}
+            title="¿Eliminar esta clase?"
+            description={
+                <>
+                    Vas a eliminar <strong>{clase.nombre}</strong>. Se borrarán también sus actividades, notas y
+                    asistencia, y no se puede deshacer.
+                </>
+            }
+            confirmLabel="Sí, eliminar clase"
+            variant="destructive"
+            isPending={deleteClass.isPending}
+            onConfirm={handleDelete}
+        />
+        </>
     )
 }

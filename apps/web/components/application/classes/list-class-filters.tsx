@@ -1,94 +1,132 @@
-import { Button } from '@workspace/ui/components/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@workspace/ui/components/dropdown-menu'
-import { ArrowDown01, ArrowDownAZ, ArrowUpAZ, CalendarClock, ChevronDown, Search } from 'lucide-react'
-import React from 'react'
-import { cn } from '@workspace/ui/lib/utils'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@workspace/ui/components/input-group'
-import { Field } from '@workspace/ui/components/field'
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@workspace/ui/components/select'
+"use client"
 
-type ListClassFiltersProps = {
-    anio: number,
-    setAnio: (anio: number) => void
+import React, { useMemo } from "react"
+import { ArrowUpDown, Search } from "lucide-react"
+import { Input } from "@workspace/ui/components/input"
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from "@workspace/ui/components/select"
+import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
+import { useCurriculum } from "@/hooks/curriculum/use-curriculum"
+
+export type ClassSort = "name-asc" | "name-desc" | "students-desc"
+export const ALL_GRADES = "all"
+export const ALL_YEARS = "all"
+
+interface ListClassFiltersProps {
+    year: string
+    onYearChange: (value: string) => void
+    search: string
+    onSearchChange: (value: string) => void
+    grade: string
+    onGradeChange: (value: string) => void
+    sort: ClassSort
+    onSortChange: (value: ClassSort) => void
+    /** Resumen (por ejemplo, cuántas clases hay); va al final de la barra, a la derecha. */
+    summary?: React.ReactNode
 }
 
-const anios = [2026, 2025, 2024, 2023]
-const ListClassFilters = ({ anio, setAnio }: ListClassFiltersProps) => {
+/** Barra de herramientas de la lista de clases: búsqueda, año, grado y orden. Todos los campos miden lo mismo. */
+export default function ListClassFilters({
+    year,
+    onYearChange,
+    search,
+    onSearchChange,
+    grade,
+    onGradeChange,
+    sort,
+    onSortChange,
+    summary,
+}: ListClassFiltersProps) {
+    const { years, hasAcademicYear } = useActiveAcademicYear()
+    // Los grados vienen completos del currículo (los mismos que se ofrecen al crear una clase).
+    const { data: curriculum } = useCurriculum()
+    const grades = useMemo(
+        () =>
+            [...(curriculum?.gradeLevels ?? [])]
+                .sort((a, b) => a.order - b.order),
+        [curriculum?.gradeLevels]
+    )
 
     return (
-        <div className='mb-3 flex items-center justify-between w-full'>
-            <div className="">
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="outline">
-                            Año lectivo: <b>{anio}</b>
-                            <ChevronDown className="size-4 ml-2" />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        {anios.map((a) => (
-                            <DropdownMenuItem
-                                key={a}
-                                onClick={() => setAnio(a)}
-                                className={cn(anio === a && "text-primary font-medium")}
-                            >
-                                {a}
-                            </DropdownMenuItem>
-                        ))}
-                    </DropdownMenuContent>
-                </DropdownMenu>
+        <div className="flex flex-wrap items-center gap-3">
+            <div className="relative min-w-40 max-w-56 flex-1">
+                <Search
+                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                />
+                <Input
+                    value={search}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    placeholder="Buscar clase"
+                    aria-label="Buscar clases"
+                    className="pl-9"
+                />
             </div>
-            <div className="flex gap-2 ">
-                <Field className="max-w-sm">
-                    <InputGroup>
-                        <InputGroupInput id="inline-start-input" placeholder="Buscar en tus clases..." />
-                        <InputGroupAddon align="inline-start">
-                            <Search className="text-muted-foreground" />
-                        </InputGroupAddon>
-                    </InputGroup>
-                </Field>
 
-                <Select defaultValue="name-asc">
-                    <SelectTrigger className="w-[200px]">
+            <>
+                {hasAcademicYear && (
+                    <Select value={year} onValueChange={onYearChange}>
+                        <SelectTrigger className="shrink-0" aria-label="Año escolar">
+                            <SelectValue placeholder="Año escolar" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                <SelectLabel className="text-xs text-muted-foreground">Año escolar</SelectLabel>
+                                <SelectItem value={ALL_YEARS} className="text-sm">Todos los años</SelectItem>
+                                {years.map((y) => (
+                                    <SelectItem key={y.id} value={y.id} className="text-sm">
+                                        {y.name || y.yearNumber}
+                                        {y.isCurrentActive || y.status === "active" ? " (Activo)" : ""}
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                )}
+
+                <Select value={grade} onValueChange={onGradeChange}>
+                    <SelectTrigger className="shrink-0" aria-label="Filtrar por grado">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                         <SelectGroup>
-                            <SelectLabel>Ordenar por</SelectLabel>
-                            <SelectItem value="name-asc"><ArrowDownAZ />Nombre ascendente</SelectItem>
-                            <SelectItem value="name-desc"><ArrowUpAZ /> Nombre descendente</SelectItem>
-                            <SelectItem value="date"><CalendarClock /> Fecha de modificación</SelectItem>
-                            <SelectItem value="size"><ArrowDown01 />Tamaño</SelectItem>
+                            <SelectLabel className="text-xs text-muted-foreground">Grado</SelectLabel>
+                            <SelectItem value={ALL_GRADES} className="text-sm">Todos los grados</SelectItem>
+                            {grades.map((g) => (
+                                <SelectItem key={g.id} value={g.name} className="text-sm">
+                                    {g.name}
+                                </SelectItem>
+                            ))}
                         </SelectGroup>
                     </SelectContent>
                 </Select>
-                <Select>
-                    <SelectTrigger className="w-[200px]">
-                        <SelectValue placeholder="Todos los grados" />
+
+                <Select value={sort} onValueChange={(v) => onSortChange(v as ClassSort)}>
+                    <SelectTrigger
+                        className="size-10 shrink-0 justify-center px-0 [&>svg:last-child]:hidden"
+                        aria-label="Ordenar clases"
+                        title="Ordenar clases"
+                    >
+                        <ArrowUpDown className="size-4 text-muted-foreground" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent position="popper" align="end" sideOffset={4}>
                         <SelectGroup>
-                            <SelectLabel>Todos los grados</SelectLabel>
-                            <SelectItem value="all">Todos</SelectItem>
-                            <SelectItem value="pre-school">Pre-escolar</SelectItem>
-                            <SelectItem value="1st-grade">1° grado</SelectItem>
-                            <SelectItem value="2nd-grade">2° grado</SelectItem>
-                            <SelectItem value="3rd-grade">3° grado</SelectItem>
-                            <SelectItem value="4th-grade">4° grado</SelectItem>
-                            <SelectItem value="5th-grade">5° grado</SelectItem>
-                            <SelectItem value="6th-grade">6° grado</SelectItem>
-                            <SelectItem value="7th-grade">7° grado</SelectItem>
-                            <SelectItem value="8th-grade">8° grado</SelectItem>
-                            <SelectItem value="9th-grade">9° grado</SelectItem>
-                            <SelectItem value="10th-grade">10° grado</SelectItem>
-                            <SelectItem value="11th-grade">11° grado</SelectItem>
-                            <SelectItem value="12th-grade">12° grado</SelectItem>
+                            <SelectLabel className="text-xs text-muted-foreground">Ordenar por</SelectLabel>
+                            <SelectItem value="name-asc" className="text-sm">Nombre (A a Z)</SelectItem>
+                            <SelectItem value="name-desc" className="text-sm">Nombre (Z a A)</SelectItem>
+                            <SelectItem value="students-desc" className="text-sm">Más estudiantes</SelectItem>
                         </SelectGroup>
                     </SelectContent>
                 </Select>
-            </div>
+            </>
+            {summary && <div className="ml-auto text-sm text-muted-foreground">{summary}</div>}
         </div>
     )
 }
-
-export default ListClassFilters

@@ -1,7 +1,6 @@
 import { Clase } from '@/types/classes'
 import { Button } from '@workspace/ui/components/button'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@workspace/ui/components/input-group'
-import { ArrowLeft, Cog, Plus, SearchIcon, Settings } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import React from 'react'
 import { useRouter } from 'next/navigation'
 import { WorkspaceIcon } from '../../workspace/workspace-icons'
@@ -17,7 +16,7 @@ const ClassDetailHeader = ({ clase }: ClassDetailHeaderProps) => {
 
     return (
         <div className="">
-            <Button variant="ghost" onClick={() => router.back()}><ArrowLeft /> Regresa a clases </Button>
+            <Button variant="ghost" onClick={() => router.push(`/w/${clase.workspaceId}/classes`)}><ArrowLeft /> Regresa a clases </Button>
             <div className="mt-6">
                 <div
                     className="size-16 rounded-xl flex items-center justify-center shrink-0 shadow-sm transition-transform hover:scale-105"

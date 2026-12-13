@@ -1,15 +1,17 @@
-import ClassDetailContainer from "@/components/application/classes/details/class-detail-container"
+"use client"
 
-export default async function Page({
-    params,
-}: {
-    params: Promise<{ nanoId: string; claseId: string }>
-}) {
-    const { claseId } = await params
+import ClassDetailBoard from "@/components/application/classes/details/board/class-detail-board"
+import { useClaseStore } from "@/store/class-store"
+import { useParams } from "next/navigation"
+import { useClase } from "@/hooks/classes/use-claseDetails"
 
-    return (
-        <div className="h-full">
-            <ClassDetailContainer nanoId={claseId} />
-        </div>
-    )
+export default function ClassBoardPage() {
+    const { claseId } = useParams<{ nanoId: string; claseId: string }>()
+    const storeClase = useClaseStore((s) => s.active)
+    const { data: queryClase } = useClase(claseId)
+
+    const clase = storeClase || queryClase
+    if (!clase) return null
+
+    return <ClassDetailBoard clase={clase} />
 }

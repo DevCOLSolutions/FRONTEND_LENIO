@@ -1,11 +1,13 @@
+"use client"
+
 import React from 'react'
 import ClassDetailHeaderContent from './class-detail-header-content-anuncios'
 import { Clase } from '@/types/classes'
-import { BookOpen, FileText, Users, ClipboardList, Plus, Pin, Calendar, FolderOpen, ArrowUpRight } from 'lucide-react'
+import { BookOpen, FileText, Users, ClipboardList, Pin, FolderOpen, ArrowUpRight } from 'lucide-react'
 import { Button } from '@workspace/ui/components/button'
 import { Avatar, AvatarFallback } from '@workspace/ui/components/avatar'
 import { PublicacionInput } from './class-detail-input-anuncios'
-import { lenioPalette } from '@/lib/palette'
+import { useRouter } from 'next/navigation'
 
 const mockAnuncios = [
     {
@@ -37,15 +39,16 @@ const mockArchivosRecientes = [
     { id: "3", nombre: "Rúbrica evaluación.xlsx", fecha: "18 jun" },
 ]
 
-const accionesRapidas = [
-    { label: "Nueva tarea", icon: ClipboardList },
-    { label: "Nuevo archivo", icon: FolderOpen },
-    { label: "Ver estudiantes", icon: Users },
-    { label: "Ver planeación", icon: BookOpen },
-]
-
 const ClassDetailAnuncios = ({ clase }: { clase: Clase }) => {
-    const color = lenioPalette.find(c => c.id === clase.paletteId)
+    const router = useRouter()
+    const basePath = `/w/${clase.workspaceId}/classes/${clase.nanoId}`
+
+    const accionesRapidas = [
+        { label: "Nueva tarea", icon: ClipboardList, path: `${basePath}/homeworks` },
+        { label: "Nuevo archivo", icon: FolderOpen, path: `${basePath}/repository` },
+        { label: "Ver estudiantes", icon: Users, path: `${basePath}/students` },
+        { label: "Ver planeación", icon: BookOpen, path: `${basePath}/planning` },
+    ]
 
     return (
         <div className="w-full h-full flex flex-col overflow-hidden">
@@ -54,7 +57,6 @@ const ClassDetailAnuncios = ({ clase }: { clase: Clase }) => {
 
                 {/* Tablero de publicaciones */}
                 <div className="col-span-2 flex flex-col gap-3 min-h-0 bg-sidebar border rounded-lg p-3">
-
 
                     {/* Publicaciones con scroll propio */}
                     <div className="flex-1 overflow-y-auto flex flex-col gap-3 pr-1">
@@ -97,7 +99,6 @@ const ClassDetailAnuncios = ({ clase }: { clase: Clase }) => {
 
                 {/* Panel lateral con su propio scroll */}
                 <div className="col-span-1 flex flex-col gap-4 overflow-y-auto">
-                    {/* Resumen, acciones rápidas y archivos recientes igual que antes */}
                     {/* Resumen de la clase */}
                     <div className="border rounded-xl p-4 bg-background flex flex-col gap-3">
                         <h3 className="text-sm font-medium">Resumen de la clase</h3>
@@ -112,7 +113,7 @@ const ClassDetailAnuncios = ({ clase }: { clase: Clase }) => {
                                 <span className="font-medium">{clase.cantidadEstudiantes ?? 0}</span>
                             </div>
                             <div className="flex items-center justify-between text-sm">
-                                <span className="text-muted-foreground">Estudaintes aprobados a la fecha </span>
+                                <span className="text-muted-foreground">Estudiantes aprobados a la fecha</span>
                                 <span className="font-medium">{clase.area ?? "—"}</span>
                             </div>
                             <div className="flex items-center justify-between text-sm">
@@ -126,7 +127,9 @@ const ClassDetailAnuncios = ({ clase }: { clase: Clase }) => {
                             <div className="flex items-center justify-between text-sm mt-2">
                                 <Button
                                     variant="secondary"
-                                    className='w-full'>
+                                    className='w-full'
+                                    onClick={() => router.push(`${basePath}/reports`)}
+                                >
                                     Ver resumen completo <ArrowUpRight className='size-4' />
                                 </Button>
                             </div>
@@ -141,7 +144,8 @@ const ClassDetailAnuncios = ({ clase }: { clase: Clase }) => {
                                 <Button
                                     key={accion.label}
                                     variant="outline"
-                                    className="gap-2 text-xs h-8  col-span-1"
+                                    className="gap-2 text-xs h-8 col-span-1"
+                                    onClick={() => router.push(accion.path)}
                                 >
                                     <accion.icon className="size-3.5" />
                                     {accion.label}
@@ -158,6 +162,7 @@ const ClassDetailAnuncios = ({ clase }: { clase: Clase }) => {
                                 <div
                                     key={archivo.id}
                                     className="flex items-center justify-between gap-2 cursor-pointer hover:bg-muted/50 rounded-lg px-1 py-1 transition-colors"
+                                    onClick={() => router.push(`${basePath}/repository`)}
                                 >
                                     <div className="flex items-center gap-2 min-w-0">
                                         <FileText className="size-3.5 text-muted-foreground shrink-0" />
@@ -169,7 +174,11 @@ const ClassDetailAnuncios = ({ clase }: { clase: Clase }) => {
                                 </div>
                             ))}
                         </div>
-                        <Button variant="ghost" className="text-xs h-7 text-muted-foreground justify-start px-1">
+                        <Button
+                            variant="ghost"
+                            className="text-xs h-7 text-muted-foreground justify-start px-1"
+                            onClick={() => router.push(`${basePath}/repository`)}
+                        >
                             Ver todos los archivos
                         </Button>
                     </div>
@@ -180,4 +189,4 @@ const ClassDetailAnuncios = ({ clase }: { clase: Clase }) => {
     )
 }
 
-export default ClassDetailAnuncios
+export default ClassDetailAnuncios

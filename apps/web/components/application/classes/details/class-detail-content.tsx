@@ -8,16 +8,11 @@ import ClassSectionContent from "./class-section-content"
 interface ClassDetailContentProps {
     clase: Clase
 }
-
 export default function ClassDetailContent({ clase }: ClassDetailContentProps) {
-    const [activeSection, setActiveSection] = useState<ClassSection>(() => {
-        if (typeof window === "undefined") return "anuncios"
-        return (sessionStorage.getItem(`clase-section-${clase.nanoId}`) as ClassSection) ?? "anuncios"
-    })
+    const [activeSection, setActiveSection] = useState<ClassSection>("tablero")
 
     const handleSectionChange = (section: ClassSection) => {
         setActiveSection(section)
-        sessionStorage.setItem(`clase-section-${clase.nanoId}`, section)
     }
 
     return (

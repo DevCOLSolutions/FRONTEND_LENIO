@@ -1,34 +1,25 @@
 import { useQuery } from "@tanstack/react-query"
 import { Sesion } from "@/types/sesion"
+import { apiClient } from "@/lib/api"
 
 interface SesionesResponse {
     items: Sesion[]
 }
 
-async function fetchSesiones(claseId: string, semana?: string) {
-    const params = new URLSearchParams()
-
-    if (semana) {
-        params.set("semana", semana)
-    }
-
-    const query = params.toString()
-
-    const res = await fetch(
-        `/api/clases/${claseId}/sesiones${query ? `?${query}` : ""}`
-    )
-
-    if (!res.ok) {
-        throw new Error("No se pudieron obtener las sesiones")
-    }
-
-    return res.json() as Promise<SesionesResponse>
-}
-
 export function useSesiones(claseId: string, semana?: string) {
     return useQuery({
         queryKey: ["sesiones", claseId, semana],
-        queryFn: () => fetchSesiones(claseId, semana),
+        queryFn: async () => {
+            try {
+                return await apiClient.get<SesionesResponse>(`/clases/${claseId}/sesiones`, {
+                    params: { semana },
+                })
+            } catch (err) {
+                // Endpoint aún no implementado en backend - fallback seguro
+                return { items: [] }
+            }
+        },
         enabled: !!claseId,
+        retry: false,
     })
 }

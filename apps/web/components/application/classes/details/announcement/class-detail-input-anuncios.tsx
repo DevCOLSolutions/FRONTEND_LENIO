@@ -6,14 +6,16 @@ import { Button } from "@workspace/ui/components/button"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { useAuthStore } from "@/store/auth-store"
 import { cn } from "@workspace/ui/lib/utils"
-import { lenioPalette } from "@/lib/palette"
 import { Clase } from "@/types/classes"
-import EmojiPicker, { EmojiClickData } from "emoji-picker-react"
+import dynamic from "next/dynamic"
+import type { EmojiClickData } from "emoji-picker-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
 
+const EmojiPicker = dynamic(() => import("emoji-picker-react"), { ssr: false })
 
 
-export function PublicacionInput({ clase }: { clase: Clase }) {
+
+export function PublicacionInput({ clase: _clase }: { clase: Clase }) {
     const user = useAuthStore((s) => s.user)
     const [content, setContent] = useState("")
 
@@ -22,10 +24,6 @@ export function PublicacionInput({ clase }: { clase: Clase }) {
         console.log("Publicar:", content)
         setContent("")
     }
-    const color = lenioPalette.find(c => c.id === clase.paletteId)
-
-    const [emoji, setEmoji] = useState("🎓")
-
     function handleEmojiClick(data: EmojiClickData) {
         setContent((prev) => prev + data.emoji)
     }
@@ -64,22 +62,20 @@ export function PublicacionInput({ clase }: { clase: Clase }) {
                             <Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-foreground">
                                 <Link className="size-4" />
                             </Button>
-                            <Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-foreground">
-                                <Popover>
-                                    <PopoverTrigger asChild>
-                                        <Button variant="ghost" size="icon" >
-                                            <Smile />
-                                        </Button>
-                                    </PopoverTrigger>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-foreground">
+                                        <Smile className="size-4" />
+                                    </Button>
+                                </PopoverTrigger>
 
-                                    <PopoverContent className="w-auto p-0">
-                                        <EmojiPicker
-                                            onEmojiClick={handleEmojiClick}
-                                            lazyLoadEmojis
-                                        />
-                                    </PopoverContent>
-                                </Popover>
-                            </Button>
+                                <PopoverContent className="w-auto p-0">
+                                    <EmojiPicker
+                                        onEmojiClick={handleEmojiClick}
+                                        lazyLoadEmojis
+                                    />
+                                </PopoverContent>
+                            </Popover>
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="text-xs text-muted-foreground">

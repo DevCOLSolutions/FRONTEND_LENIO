@@ -1,118 +1,569 @@
-import { Button } from '@workspace/ui/components/button'
-import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@workspace/ui/components/dialog'
-import { Field, FieldLabel } from '@workspace/ui/components/field'
-import { Input } from '@workspace/ui/components/input'
-import { externalLinks } from '@/lib/links'
-import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
-import React from 'react'
+"use client"
+
+import React, { useState } from "react"
+import { Button } from "@workspace/ui/components/button"
+import {
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@workspace/ui/components/dialog"
+import { Field, FieldLabel } from "@workspace/ui/components/field"
+import { Input } from "@workspace/ui/components/input"
+import { Textarea } from "@workspace/ui/components/textarea"
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@workspace/ui/components/select"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
+import {
+    UserPlus,
+    User,
+    Users,
+    HeartPulse,
+    Loader2,
+    Plus,
+    MapPin,
+    ShieldAlert,
+} from "lucide-react"
+import { sileo } from "sileo"
+import { getApiErrorMessage } from "@/lib/api/translator"
+import { useCreateStudent } from "@/hooks/students/use-create-student"
+import { StudentCodeInputWithOnboarding } from "@/components/application/students/student-code-input-with-onboarding"
+import { useParams } from "next/navigation"
+import { CreateStudentPayload } from "@/types/student"
 
 interface ManualMethodProps {
-    setStep: (step: "method" | "manual" | "agent") => void
+    onClose: () => void
+    data?: {
+        className?: string
+        claseId?: string
+        classId?: string
+    }
 }
-const ManualMethod = ({ setStep }: ManualMethodProps) => {
+
+const DOCUMENT_TYPES = [
+    { value: "0", label: "Cédula de Ciudadanía (CC)" },
+    { value: "1", label: "Tarjeta de Identidad (TI)" },
+    { value: "2", label: "Registro Civil (RC)" },
+    { value: "3", label: "Cédula de Extranjería (CE)" },
+    { value: "4", label: "Pasaporte" },
+    { value: "5", label: "Permiso Especial de Permanencia (PEP)" },
+    { value: "6", label: "Sin documento / Otro" },
+]
+
+const GENDER_OPTIONS = [
+    { value: "Masculino", label: "Masculino" },
+    { value: "Femenino", label: "Femenino" },
+    { value: "Otro", label: "Otro" },
+    { value: "No especificado", label: "No especificado" },
+]
+
+const BLOOD_TYPES = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"]
+
+export default function ManualMethod({ onClose, data }: ManualMethodProps) {
+    const routeParams = useParams<{ nanoId?: string; claseId?: string }>()
+    const classId = data?.claseId || data?.classId || routeParams?.claseId
+    const className = data?.className
+
+    const [activeTab, setActiveTab] = useState<string>("general")
+    const createStudentMutation = useCreateStudent()
+
+    const [form, setForm] = useState({
+        firstName: "",
+        lastName: "",
+        studentCode: "",
+        email: "",
+        documentType: "0",
+        documentNumber: "",
+        birthDate: "",
+        gender: "",
+        address: "",
+        city: "",
+        guardianName: "",
+        guardianEmail: "",
+        guardianPhone: "",
+        guardianRelationship: "",
+        emergencyContactName: "",
+        emergencyContactPhone: "",
+        bloodType: "",
+        medicalNotes: "",
+        generalObservations: "",
+    })
+
+    const [errors, setErrors] = useState<Record<string, string>>({})
+
+    const handleChange = (field: string, value: string) => {
+        setForm((prev) => ({ ...prev, [field]: value }))
+        if (errors[field]) {
+            setErrors((prev) => {
+                const updated = { ...prev }
+                delete updated[field]
+                return updated
+            })
+        }
+    }
+
+    const sanitize = (val?: string | null) => {
+        if (!val) return null
+        const trimmed = val.trim()
+        return trimmed.length > 0 ? trimmed : null
+    }
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault()
+
+        const newErrors: Record<string, string> = {}
+        if (!form.firstName.trim()) {
+            newErrors.firstName = "El primer nombre es obligatorio"
+        }
+        if (!form.lastName.trim()) {
+            newErrors.lastName = "Los apellidos son obligatorios"
+        }
+        if (!form.studentCode.trim()) {
+            newErrors.studentCode = "El código es obligatorio. Ingresa un código o haz clic en el botón para asignar uno automático."
+        }
+
+        if (Object.keys(newErrors).length > 0) {
+            setErrors(newErrors)
+            setActiveTab("general")
+            sileo.error({
+                title: "Campos requeridos",
+                description: "Por favor completa la información obligatoria del estudiante.",
+            })
+            return
+        }
+
+        const payload: CreateStudentPayload = {
+            firstName: form.firstName.trim().toUpperCase(),
+            lastName: form.lastName.trim().toUpperCase(),
+            studentCode: form.studentCode.trim().toUpperCase(),
+            email: sanitize(form.email),
+            documentType: Number(form.documentType) || 0,
+            documentNumber: sanitize(form.documentNumber),
+            birthDate: sanitize(form.birthDate),
+            gender: sanitize(form.gender),
+            address: sanitize(form.address),
+            city: sanitize(form.city),
+            guardianName: sanitize(form.guardianName),
+            guardianEmail: sanitize(form.guardianEmail),
+            guardianPhone: sanitize(form.guardianPhone),
+            guardianRelationship: sanitize(form.guardianRelationship),
+            emergencyContactName: sanitize(form.emergencyContactName),
+            emergencyContactPhone: sanitize(form.emergencyContactPhone),
+            bloodType: sanitize(form.bloodType),
+            medicalNotes: sanitize(form.medicalNotes),
+            generalObservations: sanitize(form.generalObservations),
+        }
+
+        try {
+            await createStudentMutation.mutateAsync({
+                payload,
+                claseId: classId ?? null,
+            })
+
+            sileo.success({
+                title: "Estudiante registrado",
+                description: `${payload.firstName} ${payload.lastName} ha sido registrado correctamente${className ? ` en ${className}` : ""}.`,
+            })
+            onClose()
+        } catch (err) {
+            const error = err as {
+                status?: number
+                statusCode?: number
+                response?: { status?: number }
+                data?: { status?: number; detail?: string }
+                detail?: string
+                message?: string
+            }
+            const isConflict =
+                error?.status === 409 ||
+                error?.statusCode === 409 ||
+                error?.response?.status === 409 ||
+                error?.data?.status === 409 ||
+                error?.detail?.includes("already exists") ||
+                error?.data?.detail?.includes("already exists") ||
+                error?.message?.includes("already exists") ||
+                error?.message?.includes("Conflict")
+            if (isConflict) {
+                setErrors((prev) => ({
+                    ...prev,
+                    studentCode: "Este código ya está en uso por otro estudiante en este espacio de trabajo.",
+                }))
+                setActiveTab("general")
+                return
+            }
+            const message = getApiErrorMessage(err) || error?.message || "No se pudo registrar el estudiante."
+            sileo.error({
+                title: "Error al registrar estudiante",
+                description: message,
+            })
+        }
+    }
+
     return (
-        <>
-            <DialogHeader>
-
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-fit -ml-2"
-                    onClick={() => setStep("method")}
-                >
-                    <ArrowLeft className="mr-2 size-4" />
-                    Volver
-                </Button>
-
-                <DialogTitle>
-                    Agregar estudiante manualmente
-                </DialogTitle>
-
-                <DialogDescription>
-                    Registra únicamente la información necesaria y revisa nuestros{" "}
-                    <Link
-                        href={externalLinks.ceti.terms}
-                        target="_blank"
-                        className="underline"
-                    >
-                        Términos de Uso
-                    </Link>{" "}
-                    y{" "}
-                    <Link
-                        href={externalLinks.ceti.privacy}
-                        target="_blank"
-                        className="underline"
-                    >
-                        Política de Privacidad
-                    </Link>.
-                </DialogDescription>
-
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <DialogHeader className="pb-2 border-b">
+                <div className="flex items-center gap-3">
+                    <div className="p-2.5 rounded-xl bg-primary/10 text-primary border border-primary/20">
+                        <UserPlus className="size-5" />
+                    </div>
+                    <div>
+                        <DialogTitle className="text-lg font-semibold">
+                            Registrar nuevo estudiante
+                        </DialogTitle>
+                        <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                            {className
+                                ? `Ingresa los datos para registrar y matricular al estudiante en ${className}.`
+                                : "Ingresa los datos personales y académicos del estudiante."}
+                        </DialogDescription>
+                    </div>
+                </div>
             </DialogHeader>
 
-            <div className="grid grid-cols-2 gap-4 ">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="grid grid-cols-3 h-10 w-full mb-3 bg-muted/60 p-1 rounded-xl">
+                    <TabsTrigger value="general" className="flex items-center gap-1.5 text-xs sm:text-sm">
+                        <User className="size-3.5" />
+                        <span>Datos Básicos</span>
+                    </TabsTrigger>
+                    <TabsTrigger value="guardian" className="flex items-center gap-1.5 text-xs sm:text-sm">
+                        <Users className="size-3.5" />
+                        <span>Contacto & Acudiente</span>
+                    </TabsTrigger>
+                    <TabsTrigger value="medical" className="flex items-center gap-1.5 text-xs sm:text-sm">
+                        <HeartPulse className="size-3.5" />
+                        <span>Salud & Notas</span>
+                    </TabsTrigger>
+                </TabsList>
 
-                <Field>
-                    <FieldLabel>
-                        Primer nombre <span className="text-red-500">*</span>
-                    </FieldLabel>
+                {/* TAB 1: DATOS BÁSICOS */}
+                <TabsContent value="general" className="space-y-4 focus-visible:outline-none py-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <Field>
+                            <FieldLabel className="text-xs font-medium">
+                                Nombres <span className="text-red-500">*</span>
+                            </FieldLabel>
+                            <Input
+                                placeholder="Ej. Juan Andrés"
+                                value={form.firstName}
+                                onChange={(e) => handleChange("firstName", e.target.value)}
+                                className={errors.firstName ? "border-red-500 focus-visible:ring-red-500" : ""}
+                                autoFocus
+                            />
+                            {errors.firstName && (
+                                <p className="text-[11px] text-red-500 mt-1">{errors.firstName}</p>
+                            )}
+                        </Field>
 
-                    <Input />
-                </Field>
+                        <Field>
+                            <FieldLabel className="text-xs font-medium">
+                                Apellidos <span className="text-red-500">*</span>
+                            </FieldLabel>
+                            <Input
+                                placeholder="Ej. Gómez Pérez"
+                                value={form.lastName}
+                                onChange={(e) => handleChange("lastName", e.target.value)}
+                                className={errors.lastName ? "border-red-500 focus-visible:ring-red-500" : ""}
+                            />
+                            {errors.lastName && (
+                                <p className="text-[11px] text-red-500 mt-1">{errors.lastName}</p>
+                            )}
+                        </Field>
 
-                <Field>
-                    <FieldLabel>
-                        Segundo nombre
-                    </FieldLabel>
+                        <Field>
+                            <FieldLabel className="text-xs font-medium">
+                                Tipo de documento
+                            </FieldLabel>
+                            <Select
+                                value={form.documentType}
+                                onValueChange={(val) => handleChange("documentType", val)}
+                            >
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Selecciona tipo de documento" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {DOCUMENT_TYPES.map((dt) => (
+                                        <SelectItem key={dt.value} value={dt.value}>
+                                            {dt.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
 
-                    <Input />
-                </Field>
+                        <Field>
+                            <FieldLabel className="text-xs font-medium">
+                                Número de documento
+                            </FieldLabel>
+                            <Input
+                                placeholder="Ej. 1020304050"
+                                value={form.documentNumber}
+                                onChange={(e) => handleChange("documentNumber", e.target.value)}
+                            />
+                        </Field>
 
-                <Field>
-                    <FieldLabel>
-                        Primer apellido <span className="text-red-500">*</span>
-                    </FieldLabel>
+                        <div className="sm:col-span-2">
+                            <StudentCodeInputWithOnboarding
+                                value={form.studentCode}
+                                onChange={(val) => handleChange("studentCode", val)}
+                                error={errors.studentCode}
+                                onErrorClear={() => {
+                                    if (errors.studentCode) {
+                                        setErrors((prev) => {
+                                            const updated = { ...prev }
+                                            delete updated.studentCode
+                                            return updated
+                                        })
+                                    }
+                                }}
+                            />
+                        </div>
 
-                    <Input />
-                </Field>
+                        <Field>
+                            <FieldLabel className="text-xs font-medium">
+                                Correo electrónico del estudiante
+                            </FieldLabel>
+                            <Input
+                                type="email"
+                                placeholder="estudiante@colegio.edu.co"
+                                value={form.email}
+                                onChange={(e) => handleChange("email", e.target.value)}
+                            />
+                        </Field>
 
-                <Field>
-                    <FieldLabel>
-                        Segundo apellido
-                    </FieldLabel>
+                        <Field>
+                            <FieldLabel className="text-xs font-medium">
+                                Fecha de nacimiento
+                            </FieldLabel>
+                            <Input
+                                type="date"
+                                value={form.birthDate}
+                                onChange={(e) => handleChange("birthDate", e.target.value)}
+                            />
+                        </Field>
 
-                    <Input />
-                </Field>
+                        <Field>
+                            <FieldLabel className="text-xs font-medium">
+                                Género
+                            </FieldLabel>
+                            <Select
+                                value={form.gender}
+                                onValueChange={(val) => handleChange("gender", val)}
+                            >
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Selecciona género" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {GENDER_OPTIONS.map((g) => (
+                                        <SelectItem key={g.value} value={g.value}>
+                                            {g.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                    </div>
+                </TabsContent>
 
-                <Field className="col-span-2">
-                    <FieldLabel>
-                        Correo electrónico
-                    </FieldLabel>
+                {/* TAB 2: CONTACTO & ACUDIENTE */}
+                <TabsContent value="guardian" className="space-y-4 focus-visible:outline-none py-1">
+                    {/* Ubicación */}
+                    <div>
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
+                            <MapPin className="size-3.5" /> Ubicación y Residencia
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <Field>
+                                <FieldLabel className="text-xs font-medium">
+                                    Dirección de residencia
+                                </FieldLabel>
+                                <Input
+                                    placeholder="Ej. Calle 45 # 12-34"
+                                    value={form.address}
+                                    onChange={(e) => handleChange("address", e.target.value)}
+                                />
+                            </Field>
 
-                    <Input
-                        type="email"
-                        placeholder=""
-                    />
-                </Field>
+                            <Field>
+                                <FieldLabel className="text-xs font-medium">
+                                    Ciudad
+                                </FieldLabel>
+                                <Input
+                                    placeholder="Ej. Bogotá / Medellín"
+                                    value={form.city}
+                                    onChange={(e) => handleChange("city", e.target.value)}
+                                />
+                            </Field>
+                        </div>
+                    </div>
 
-            </div>
+                    {/* Acudiente */}
+                    <div className="pt-2 border-t">
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
+                            <Users className="size-3.5" /> Acudiente o Representante Legal
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <Field>
+                                <FieldLabel className="text-xs font-medium">
+                                    Nombre del acudiente
+                                </FieldLabel>
+                                <Input
+                                    placeholder="Ej. María Elena Pérez"
+                                    value={form.guardianName}
+                                    onChange={(e) => handleChange("guardianName", e.target.value)}
+                                />
+                            </Field>
 
-            <DialogFooter>
+                            <Field>
+                                <FieldLabel className="text-xs font-medium">
+                                    Parentesco
+                                </FieldLabel>
+                                <Input
+                                    placeholder="Ej. Madre, Padre, Tutor legal"
+                                    value={form.guardianRelationship}
+                                    onChange={(e) => handleChange("guardianRelationship", e.target.value)}
+                                />
+                            </Field>
+
+                            <Field>
+                                <FieldLabel className="text-xs font-medium">
+                                    Teléfono del acudiente
+                                </FieldLabel>
+                                <Input
+                                    type="tel"
+                                    placeholder="Ej. 300 123 4567"
+                                    value={form.guardianPhone}
+                                    onChange={(e) => handleChange("guardianPhone", e.target.value)}
+                                />
+                            </Field>
+
+                            <Field>
+                                <FieldLabel className="text-xs font-medium">
+                                    Correo del acudiente
+                                </FieldLabel>
+                                <Input
+                                    type="email"
+                                    placeholder="acudiente@correo.com"
+                                    value={form.guardianEmail}
+                                    onChange={(e) => handleChange("guardianEmail", e.target.value)}
+                                />
+                            </Field>
+                        </div>
+                    </div>
+
+                    {/* Contacto de Emergencia */}
+                    <div className="pt-2 border-t">
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
+                            <ShieldAlert className="size-3.5" /> Contacto de Emergencia
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <Field>
+                                <FieldLabel className="text-xs font-medium">
+                                    Nombre de contacto
+                                </FieldLabel>
+                                <Input
+                                    placeholder="Ej. Carlos Mario Gómez"
+                                    value={form.emergencyContactName}
+                                    onChange={(e) => handleChange("emergencyContactName", e.target.value)}
+                                />
+                            </Field>
+
+                            <Field>
+                                <FieldLabel className="text-xs font-medium">
+                                    Teléfono de emergencia
+                                </FieldLabel>
+                                <Input
+                                    type="tel"
+                                    placeholder="Ej. 310 987 6543"
+                                    value={form.emergencyContactPhone}
+                                    onChange={(e) => handleChange("emergencyContactPhone", e.target.value)}
+                                />
+                            </Field>
+                        </div>
+                    </div>
+                </TabsContent>
+
+                {/* TAB 3: SALUD & NOTAS */}
+                <TabsContent value="medical" className="space-y-4 focus-visible:outline-none py-1">
+                    <Field>
+                        <FieldLabel className="text-xs font-medium">
+                            Grupo sanguíneo y factor RH
+                        </FieldLabel>
+                        <Select
+                            value={form.bloodType}
+                            onValueChange={(val) => handleChange("bloodType", val)}
+                        >
+                            <SelectTrigger>
+                                <SelectValue placeholder="Selecciona tipo de sangre" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {BLOOD_TYPES.map((bt) => (
+                                    <SelectItem key={bt} value={bt}>
+                                        {bt}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </Field>
+
+                    <Field>
+                        <FieldLabel className="text-xs font-medium">
+                            Notas médicas / Alergias / Condiciones
+                        </FieldLabel>
+                        <Textarea
+                            placeholder="Alergias a medicamentos, condiciones crónicas, restricciones alimenticias, etc."
+                            rows={3}
+                            value={form.medicalNotes}
+                            onChange={(e) => handleChange("medicalNotes", e.target.value)}
+                        />
+                    </Field>
+
+                    <Field>
+                        <FieldLabel className="text-xs font-medium">
+                            Observaciones generales
+                        </FieldLabel>
+                        <Textarea
+                            placeholder="Comentarios adicionales sobre el estudiante..."
+                            rows={3}
+                            value={form.generalObservations}
+                            onChange={(e) => handleChange("generalObservations", e.target.value)}
+                        />
+                    </Field>
+                </TabsContent>
+            </Tabs>
+
+            <DialogFooter className="pt-3 border-t flex items-center justify-between sm:justify-between gap-2">
+                <Button
+                    type="button"
+                    variant="outline"
+                    onClick={onClose}
+                    disabled={createStudentMutation.isPending}
+                >
+                    Cancelar
+                </Button>
 
                 <Button
-                    variant="outline"
-                    onClick={() => setStep("method")}
+                    type="submit"
+                    disabled={createStudentMutation.isPending}
+                    className="gap-2"
                 >
-                    Atrás
+                    {createStudentMutation.isPending ? (
+                        <>
+                            <Loader2 className="size-4 animate-spin" />
+                            <span>Guardando...</span>
+                        </>
+                    ) : (
+                        <>
+                            <Plus className="size-4" />
+                            <span>Registrar estudiante</span>
+                        </>
+                    )}
                 </Button>
-
-                <Button>
-                    Agregar estudiante
-                </Button>
-
             </DialogFooter>
-        </>
+        </form>
     )
 }
-
-export default ManualMethod

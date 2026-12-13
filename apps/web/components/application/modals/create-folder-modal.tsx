@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useState } from "react"
 import {
     Dialog,
     DialogContent,
@@ -13,28 +13,65 @@ import { Input } from "@workspace/ui/components/input"
 import { useModalStore } from "@/store/modal-store"
 import { RepoIcon } from "@/lib/repositorio-icons"
 import { ColorPicker } from "../color-picker"
+import { useCreateFolder } from "@/hooks/repository/use-repository-nodes"
+import { sileo } from "sileo"
 
 export function CreateFolderModal() {
-    const { type, data, close } = useModalStore()
+    const type = useModalStore((state) => state.type)
+    const data = useModalStore((state) => state.data)
+    const close = useModalStore((state) => state.close)
     const [name, setName] = useState("")
     const [description, setDescription] = useState("")
     const [paletteId, setPaletteId] = useState("forest")
-    const [isPending, startTransition] = useTransition()
 
-    const handleCreate = () => {
+    const createFolderMutation = useCreateFolder()
+
+    const handleCreate = async () => {
         const trimmed = name.trim()
-        if (!trimmed) return
+        if (!trimmed) {
+            sileo.error({
+                title: "Campo requerido",
+                description: "Por favor ingresa un nombre para la carpeta.",
+            })
+            return
+        }
 
-        startTransition(async () => {
-            // cuando el backend esté listo:
-            // await createFolder({ name: trimmed, description, paletteId, parentId: currentFolderId })
-            console.log("Crear carpeta:", { name: trimmed, description, paletteId, parentId: data.parentId })
+        try {
+            const parentId =
+                data?.parentId && data?.parentId !== "null" && data?.parentId !== ""
+                    ? data.parentId
+                    : null
+
+            await createFolderMutation.mutateAsync({
+                name: trimmed,
+                parentPublicId: parentId,
+                description: description.trim() || null,
+                color: paletteId || null,
+                icon: null,
+            })
+
+            sileo.success({
+                title: "Carpeta creada",
+                description: `La carpeta "${trimmed}" ha sido creada exitosamente.`,
+            })
+
             setName("")
             setDescription("")
             setPaletteId("forest")
             close()
-        })
+        } catch (err) {
+            const error = err as { response?: { data?: { message?: string } }; message?: string }
+            sileo.error({
+                title: "Error al crear carpeta",
+                description:
+                    error?.response?.data?.message ||
+                    error?.message ||
+                    "No se pudo crear la carpeta en este momento.",
+            })
+        }
     }
+
+    const isPending = createFolderMutation.isPending
 
     return (
         <Dialog open={type === "create-folder"} onOpenChange={close}>
@@ -44,7 +81,6 @@ export function CreateFolderModal() {
                 </DialogHeader>
 
                 <div className="flex flex-col gap-5 py-2">
-
                     {/* Preview */}
                     <div className="flex items-center gap-3">
                         <RepoIcon type="folder" paletteId={paletteId} size={32} />
@@ -59,7 +95,7 @@ export function CreateFolderModal() {
                         <Input
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+                            onKeyDown={(e) => e.key === "Enter" && !isPending && handleCreate()}
                             placeholder="Nombre de la carpeta"
                             autoFocus
                         />
@@ -80,14 +116,17 @@ export function CreateFolderModal() {
                         <label className="text-xs text-muted-foreground">Color</label>
                         <ColorPicker value={paletteId} onChange={setPaletteId} />
                     </div>
-
                 </div>
 
                 <DialogFooter>
                     <Button variant="outline" onClick={close} disabled={isPending}>
                         Cancelar
                     </Button>
-                    <Button onClick={handleCreate} disabled={isPending || !name.trim()}>
+                    <Button
+                        onClick={handleCreate}
+                        disabled={isPending || !name.trim()}
+                        className="!bg-[#19303E] !text-white"
+                    >
                         {isPending ? "Creando..." : "Crear carpeta"}
                     </Button>
                 </DialogFooter>

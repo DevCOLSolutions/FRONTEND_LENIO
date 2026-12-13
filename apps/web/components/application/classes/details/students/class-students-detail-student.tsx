@@ -7,153 +7,472 @@ import {
     SheetFooter,
     SheetHeader,
     SheetTitle,
-    SheetTrigger,
 } from '@workspace/ui/components/sheet'
-import React from 'react'
-import { DesempenoAcademico, Estudiante } from '@/types/student';
-import { EllipsisIcon } from 'lucide-react';
-import { formatDate } from '@/lib/dateFormat';
-import { Avatar, AvatarFallback, AvatarImage } from '@workspace/ui/components/avatar';
-import { desempenoConfig } from './class-students-list';
-import { cn } from '@workspace/ui/lib/utils';
+import React, { useState, useRef } from 'react'
+import { DesempenoAcademico, Estudiante, getStudentStatusInfo } from '@/types/student'
+import { Trash2, AlertTriangle, Loader2, Camera, Pencil, ChevronDown, ArrowRightLeft, Eye } from 'lucide-react'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@workspace/ui/components/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@workspace/ui/components/dropdown-menu'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@workspace/ui/components/collapsible'
+import { TransferStudentsDialog } from './transfer-students-dialog'
+import { formatDate } from '@/lib/dateFormat'
+import { Avatar, AvatarFallback, AvatarImage } from '@workspace/ui/components/avatar'
+import { desempenoConfig, sinNotasConfig } from './student-performance-config'
+import { cn } from '@workspace/ui/lib/utils'
+import { useRemoveStudentFromClass } from '@/hooks/classes/use-remove-student-from-class'
+import { useUploadStudentPhoto, useDeleteStudentPhoto, useStudentPhotoUrl, getStudentPhotoSource } from '@/hooks/classes/use-student-photo'
+import { EditStudentModal, DOCUMENT_TYPES } from './edit-student-modal'
+import { ENDPOINTS } from '@/lib/api/endpoints'
+import { useIsInstitutionalWorkspace } from '@/hooks/workspace/use-is-institutional-workspace'
+import { sileo } from 'sileo'
 
+export interface ClassStudentsDetailStudentProps {
+    estudiante: Estudiante | null
+    periodName?: string
+    open?: boolean
+    onOpenChange?: (open: boolean) => void
+}
 
-
-const ClassStudentsDetailStudent = ({ estudiante }: { estudiante: Estudiante }) => {
-    const desempeno = desempenoConfig[estudiante.desempeno]
+/** Fila de dato: etiqueta a la izquierda, valor a la derecha. */
+function DataRow({ label, children }: { label: string; children: React.ReactNode }) {
     return (
-        <Sheet>
-            <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-8">
-                    <EllipsisIcon className="size-4" />
-                </Button>
-            </SheetTrigger>
-            <SheetContent
-                side="right"
-                className="data-[side=bottom]:max-h-[50vh] data-[side=top]:max-h-[50vh]"
-            >
-                <SheetHeader>
-                    <SheetTitle className='pt-2 text-xl font-medium flex items-center gap-2'>
-                        <Avatar>
-                            <AvatarImage src="" />
-                            <AvatarFallback>{estudiante.nombre[0]! + estudiante.apellido[0]}</AvatarFallback>
-                        </Avatar>
-                        <h1 className='text-2xl font-medium'>{estudiante.nombre + ' ' + estudiante.apellido}</h1>
-                    </SheetTitle>
-                    <SheetDescription>
-                        <p className='text-md text-muted-foreground'>Miembro de tu clase desde {formatDate(estudiante.creadoEn)}</p>
-                    </SheetDescription>
+        <div className="flex items-center justify-between gap-4 py-3">
+            <dt className="shrink-0 text-muted-foreground">{label}</dt>
+            <dd className="flex min-w-0 items-center justify-end gap-2 text-right font-medium">{children}</dd>
+        </div>
+    )
+}
 
-                </SheetHeader>
-                <div className="no-scrollbar overflow-y-auto ">
+/** Fila de texto largo: la etiqueta arriba y el contenido debajo. */
+function TextRow({ label, children }: { label: string; children: React.ReactNode }) {
+    return (
+        <div className="space-y-1 py-3">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="font-medium break-words">{children}</dd>
+        </div>
+    )
+}
 
-                    <div className="space-y-6">
-                        {/* Información principal */}
-                        <div className="grid grid-cols-2 gap-4 px-4">
-                            <div>
-                                <p className="text-sm text-muted-foreground">Estado</p>
-                                <p className="font-medium text-green-600">Al día</p>
+/** Sección plegable: el título va suelto y solo el contenido lleva cuadro con borde. El padre decide cuál está abierta (solo una a la vez). */
+function Section({
+    title,
+    hint,
+    open,
+    onOpenChange,
+    children,
+}: {
+    title: string
+    hint?: string
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    children: React.ReactNode
+}) {
+    return (
+        <Collapsible open={open} onOpenChange={onOpenChange} className="group/section">
+            <CollapsibleTrigger className="flex w-full items-center justify-between gap-3 py-2 text-left">
+                <h3 className="text-sm font-medium text-foreground">{title}</h3>
+                <span className="flex min-w-0 items-center gap-2">
+                    {hint && <span className="truncate text-xs text-muted-foreground">{hint}</span>}
+                    <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]/section:rotate-180" />
+                </span>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+                <dl className="mt-1 divide-y divide-border rounded-lg border border-border bg-card px-4 text-sm">{children}</dl>
+            </CollapsibleContent>
+        </Collapsible>
+    )
+}
+
+const ClassStudentsDetailStudent = ({
+    estudiante,
+    periodName,
+    open: controlledOpen,
+    onOpenChange: setControlledOpen,
+}: ClassStudentsDetailStudentProps) => {
+    const isInstitutional = useIsInstitutionalWorkspace()
+    const [internalOpen, setInternalOpen] = useState(false)
+    const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false)
+    const [isTransferOpen, setIsTransferOpen] = useState(false)
+    const [isPhotoViewOpen, setIsPhotoViewOpen] = useState(false)
+    // Solo una sección abierta a la vez; Rendimiento es la que se ve al entrar
+    const [openSection, setOpenSection] = useState<string | null>("rendimiento")
+    const fileInputRef = useRef<HTMLInputElement>(null)
+
+    const removeMutation = useRemoveStudentFromClass(estudiante?.claseId)
+    const uploadPhotoMutation = useUploadStudentPhoto(estudiante?.claseId)
+    const deletePhotoMutation = useDeleteStudentPhoto(estudiante?.claseId)
+
+    const rawPhotoUrl = estudiante ? getStudentPhotoSource(estudiante) : null
+    const photoSrc = useStudentPhotoUrl(rawPhotoUrl)
+
+    const isControlled = controlledOpen !== undefined
+    const open = isControlled ? controlledOpen : internalOpen
+
+    const setOpen = (val: boolean) => {
+        if (!val) {
+            setIsConfirmingDelete(false)
+            setOpenSection("rendimiento")
+        }
+        if (isControlled) {
+            setControlledOpen?.(val)
+        } else {
+            setInternalOpen(val)
+        }
+    }
+
+    if (!estudiante) return null
+
+    const rawDesempeno = (estudiante.desempeno || "").toLowerCase()
+    const hasGrade = (typeof estudiante.finalGrade === "number" ? estudiante.finalGrade : (typeof estudiante.promedio === "number" ? estudiante.promedio : 0)) > 0
+    const desempeno = !hasGrade ? sinNotasConfig : desempenoConfig[rawDesempeno as DesempenoAcademico] || (
+        estudiante.performanceLevel?.toLowerCase().includes("super") ? desempenoConfig.superior :
+        estudiante.performanceLevel?.toLowerCase().includes("alt") ? desempenoConfig.alto :
+        estudiante.performanceLevel?.toLowerCase().includes("basic") ? desempenoConfig.basico :
+        desempenoConfig.bajo
+    )
+    const performanceLabel = hasGrade ? (estudiante.performanceLevel || desempeno.label) : sinNotasConfig.label
+    const studentId = estudiante.id || estudiante.studentId || estudiante.nanoId
+    const statusInfo = getStudentStatusInfo(estudiante.status ?? estudiante.isActive)
+    const finalGrade = typeof estudiante.finalGrade === "number"
+        ? estudiante.finalGrade
+        : (typeof estudiante.promedio === "number" ? estudiante.promedio : 0)
+    // Aprobado / reprobado lo define el backend; sin ese dato no se inventa un umbral
+    const isPassing = typeof estudiante.isPassing === "boolean" ? estudiante.isPassing : null
+
+    const docTypeObj = DOCUMENT_TYPES.find((d) => d.value === String(estudiante.documentType))
+
+    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]
+        if (!file || !studentId) return
+
+        if (file.size > 5 * 1024 * 1024) {
+            sileo.error({
+                title: "Archivo muy pesado",
+                description: "La imagen no debe superar los 5MB de tamaño.",
+            })
+            return
+        }
+
+        const validTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"]
+        if (!validTypes.includes(file.type)) {
+            sileo.error({
+                title: "Formato no válido",
+                description: "Solo se aceptan archivos .jpg, .jpeg, .png, .webp o .gif.",
+            })
+            return
+        }
+
+        try {
+            await uploadPhotoMutation.mutateAsync({
+                studentId,
+                file,
+                claseId: estudiante.claseId,
+            })
+        } finally {
+            if (fileInputRef.current) {
+                fileInputRef.current.value = ""
+            }
+        }
+    }
+
+    const handleDeletePhoto = async () => {
+        if (!studentId) return
+        await deletePhotoMutation.mutateAsync({
+            studentId,
+            claseId: estudiante.claseId,
+        })
+    }
+
+    const handleRemove = async () => {
+        if (!estudiante || !studentId) return
+
+        try {
+            await removeMutation.mutateAsync(studentId)
+            setOpen(false)
+            setIsConfirmingDelete(false)
+        } catch {
+            // El mensaje de error ya es manejado por el hook useRemoveStudentFromClass
+        }
+    }
+
+    // Dato que falta: en un espacio personal es opcional; en uno institucional queda pendiente
+    const empty = isInstitutional
+        ? <span className="font-normal text-warning">Pendiente</span>
+        : <span className="font-normal text-muted-foreground">Opcional</span>
+    const val = (v?: string | number | null) => (v !== undefined && v !== null && String(v).trim() !== "" ? v : empty)
+
+    const guardian = [
+        estudiante.guardianName,
+        estudiante.guardianRelationship ? `(${estudiante.guardianRelationship})` : null,
+    ].filter(Boolean).join(" ")
+    const emergency = [estudiante.emergencyContactName, estudiante.emergencyContactPhone].filter(Boolean).join(" · ")
+
+    return (
+        <>
+            <Sheet open={open} onOpenChange={setOpen}>
+                <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden p-0 md:min-w-xl">
+                    <SheetHeader className="border-b border-border p-6">
+                        <div className="flex items-start gap-4">
+                            <div className="group relative shrink-0">
+                                <Avatar className="size-14">
+                                    {photoSrc ? (
+                                        <AvatarImage
+                                            src={photoSrc}
+                                            alt={estudiante.fullName || estudiante.nombre}
+                                            className="object-cover"
+                                        />
+                                    ) : null}
+                                    <AvatarFallback className="bg-muted text-base font-medium text-foreground">
+                                        {(estudiante.nombre?.[0] || "") + (estudiante.apellido?.[0] || "") || "E"}
+                                    </AvatarFallback>
+                                </Avatar>
+
+                                {/* Al pulsar la foto: ver grande, cambiar o quitar */}
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <button
+                                            type="button"
+                                            disabled={uploadPhotoMutation.isPending || deletePhotoMutation.isPending}
+                                            title="Foto del estudiante"
+                                            aria-label="Opciones de la foto"
+                                            className="absolute inset-0 flex items-center justify-center rounded-full bg-foreground/60 text-background opacity-0 transition-opacity group-hover:opacity-100 data-[state=open]:opacity-100 disabled:opacity-50"
+                                        >
+                                            {uploadPhotoMutation.isPending || deletePhotoMutation.isPending ? (
+                                                <Loader2 className="size-5 animate-spin" />
+                                            ) : (
+                                                <Camera className="size-5" />
+                                            )}
+                                        </button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="start">
+                                        {photoSrc && (
+                                            <DropdownMenuItem onSelect={() => setIsPhotoViewOpen(true)}>
+                                                <Eye className="size-4" />
+                                                Ver foto
+                                            </DropdownMenuItem>
+                                        )}
+                                        <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
+                                            <Camera className="size-4" />
+                                            {photoSrc ? "Cambiar foto" : "Subir foto"}
+                                        </DropdownMenuItem>
+                                        {estudiante.profilePictureUrl && (
+                                            <>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem variant="destructive" onSelect={handleDeletePhoto}>
+                                                    <Trash2 className="size-4" />
+                                                    Quitar foto
+                                                </DropdownMenuItem>
+                                            </>
+                                        )}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    className="hidden"
+                                    accept="image/jpeg,image/png,image/webp,image/gif"
+                                    onChange={handleFileChange}
+                                />
                             </div>
 
-                            <div>
-                                <p className="text-sm text-muted-foreground">Promedio</p>
-                                <p className="font-medium"> <span className={cn(
-                                    "text-sm font-medium",
-                                    estudiante.promedio < 3.0 && "text-destructive",
-                                    estudiante.promedio >= 4.6 && "text-emerald-600"
-                                )}>
-                                    {estudiante.promedio.toFixed(1)}
-                                </span></p>
+                            <div className="min-w-0 flex-1 space-y-1">
+                                <SheetTitle className="truncate text-lg font-semibold">
+                                    {`${estudiante.apellido} ${estudiante.nombre}`.trim()}
+                                </SheetTitle>
+                                <SheetDescription className="truncate text-xs text-muted-foreground">
+                                    {[estudiante.codigo, `En la clase desde ${formatDate(estudiante.enrolledAtUtc || estudiante.creadoEn)}`].filter(Boolean).join(" · ")}
+                                </SheetDescription>
+                                <div className="flex items-center gap-2 pt-2">
+                                    <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(true)}>
+                                        <Pencil className="size-4" />
+                                        Editar datos
+                                    </Button>
+                                </div>
                             </div>
+                        </div>
+                    </SheetHeader>
 
-                            <div>
-                                <p className="text-sm text-muted-foreground">Desempeño</p>
-                                <span className={cn(
-                                    "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium",
-                                    desempeno.className
-                                )}>
-                                    {desempeno.label}
+                    <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-6">
+                        <Section
+                            title="Rendimiento"
+                            hint={periodName}
+                            open={openSection === "rendimiento"}
+                            onOpenChange={(o) => setOpenSection(o ? "rendimiento" : null)}
+                        >
+                            <DataRow label="Nota final">
+                                <span className={cn("tabular-nums", isPassing === false && hasGrade && "text-destructive")}>
+                                    {hasGrade ? finalGrade.toFixed(1) : "—"}
                                 </span>
-                            </div>
+                            </DataRow>
+                            <DataRow label="Aprobación">
+                                {!hasGrade || isPassing === null ? (
+                                    <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                                        Sin evaluar
+                                    </span>
+                                ) : isPassing ? (
+                                    <span className="rounded-md bg-success-subtle px-2 py-0.5 text-xs font-medium text-success">Aprobado</span>
+                                ) : (
+                                    <span className="rounded-md bg-destructive-subtle px-2 py-0.5 text-xs font-medium text-destructive">Reprobado</span>
+                                )}
+                            </DataRow>
+                            <DataRow label="Desempeño">
+                                <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium", desempeno.className)}>
+                                    {performanceLabel}
+                                </span>
+                            </DataRow>
+                            <DataRow label="Asistencia">
+                                <span className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-muted">
+                                    <span
+                                        className="block h-full rounded-full bg-primary"
+                                        style={{ width: `${Math.min(100, Math.max(0, estudiante.asistencia ?? 0))}%` }}
+                                    />
+                                </span>
+                                <span className="tabular-nums">{estudiante.asistencia ?? 0}%</span>
+                            </DataRow>
+                        </Section>
 
-                            <div>
-                                <p className="text-sm text-muted-foreground">Asistencia</p>
-                                <p className="font-medium">96%</p>
-                            </div>
+                        <Section
+                            title="Matrícula"
+                            open={openSection === "matricula"}
+                            onOpenChange={(o) => setOpenSection(o ? "matricula" : null)}
+                        >
+                            <DataRow label="Estado en la clase">
+                                <span className={cn("inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium", statusInfo.className)}>
+                                    <span className={cn("size-1.5 shrink-0 rounded-full", statusInfo.dotClassName)} />
+                                    {statusInfo.label}
+                                </span>
+                            </DataRow>
+                        </Section>
 
-                            <div>
-                                <p className="text-sm text-muted-foreground">Último acceso</p>
-                                <p className="font-medium">Hoy · 8:41 a. m.</p>
-                            </div>
-                        </div>
+                        <Section
+                            title="Identificación y contacto"
+                            open={openSection === "identificacion"}
+                            onOpenChange={(o) => setOpenSection(o ? "identificacion" : null)}
+                        >
+                            <DataRow label={docTypeObj?.label || "Documento"}>
+                                {docTypeObj && estudiante.documentNumber ? estudiante.documentNumber : empty}
+                            </DataRow>
+                            <DataRow label="Correo"><span className="truncate">{val(estudiante.email)}</span></DataRow>
+                            <DataRow label="Nacimiento">{estudiante.birthDate ? formatDate(estudiante.birthDate) : empty}</DataRow>
+                            <DataRow label="Ciudad">{val(estudiante.city)}</DataRow>
+                            <DataRow label="Dirección"><span className="truncate">{val(estudiante.address)}</span></DataRow>
+                        </Section>
 
-                        <div className="border-t" />
+                        <Section
+                            title="Acudiente y emergencia"
+                            open={openSection === "acudiente"}
+                            onOpenChange={(o) => setOpenSection(o ? "acudiente" : null)}
+                        >
+                            <DataRow label="Acudiente"><span className="truncate">{val(guardian)}</span></DataRow>
+                            <DataRow label="Teléfono">{val(estudiante.guardianPhone)}</DataRow>
+                            <DataRow label="Emergencia"><span className="truncate">{val(emergency)}</span></DataRow>
+                        </Section>
 
-                        {/* Actividad */}
-                        <div className="space-y-3 px-4">
-                            <h3 className="font-medium">Actividad reciente</h3>
-
-                            <div className="rounded-lg border p-3">
-                                <p className="font-medium">📄 Taller de Álgebra</p>
-                                <p className="text-sm text-muted-foreground">
-                                    Entregado hace 2 horas.
-                                </p>
-                            </div>
-
-                            <div className="rounded-lg border p-3">
-                                <p className="font-medium">📝 Quiz de Funciones</p>
-                                <p className="text-sm text-muted-foreground">
-                                    Calificación obtenida: <strong>4.8 / 5.0</strong>
-                                </p>
-                            </div>
-
-                            <div className="rounded-lg border p-3">
-                                <p className="font-medium">📣 Publicación</p>
-                                <p className="text-sm text-muted-foreground">
-                                    Leyó el anuncio "Evaluación del viernes" hace 1 día.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="border-t" />
-
-                        {/* Seguimiento */}
-                        <div className="grid grid-cols-2 gap-4 px-4">
-                            <div>
-                                <p className="text-sm text-muted-foreground">Tareas entregadas</p>
-                                <p className="font-medium">18 de 20</p>
-                            </div>
-
-                            <div>
-                                <p className="text-sm text-muted-foreground">Tareas pendientes</p>
-                                <p className="font-medium text-amber-600">2</p>
-                            </div>
-
-                        </div>
-
-                        <div className="border-t" />
-
-                        {/* Observación IA */}
-                        {/* <div className="rounded-lg border bg-muted/40 p-4">
-                            <p className="mb-2 font-medium">✨ Resumen IA</p>
-
-                            <p className="text-sm text-muted-foreground leading-relaxed">
-                                Juan ha mantenido un desempeño superior durante las últimas cuatro
-                                semanas. Presenta una asistencia sobresaliente y entrega la mayoría
-                                de sus actividades antes de la fecha límite. Se recomienda seguir
-                                fortaleciendo su participación en trabajos colaborativos.
-                            </p>
-                        </div> */}
+                        <Section
+                            title="Ficha médica y observaciones"
+                            open={openSection === "medica"}
+                            onOpenChange={(o) => setOpenSection(o ? "medica" : null)}
+                        >
+                            <DataRow label="Grupo sanguíneo">{val(estudiante.bloodType)}</DataRow>
+                            <TextRow label="Condiciones y alergias">{val(estudiante.medicalNotes)}</TextRow>
+                            <TextRow label="Observaciones generales">{val(estudiante.generalObservations)}</TextRow>
+                        </Section>
                     </div>
-                </div>
-                <SheetFooter>
-                    {/* <Button type="submit">Save changes</Button> */}
-                    <SheetClose asChild>
-                        <Button >Cerrar</Button>
-                    </SheetClose>
-                </SheetFooter>
-            </SheetContent>
-        </Sheet>
+
+                    <SheetFooter className="border-t border-border p-4">
+                        {!isConfirmingDelete ? (
+                            <div className="flex w-full items-center justify-between gap-2">
+                                <Button type="button" variant="destructive" onClick={() => setIsConfirmingDelete(true)}>
+                                    <Trash2 className="size-4" />
+                                    Eliminar de la clase
+                                </Button>
+                                <div className="flex items-center gap-2">
+                                    <Button type="button" variant="outline" onClick={() => setIsTransferOpen(true)}>
+                                        <ArrowRightLeft className="size-4" />
+                                        Trasladar de curso
+                                    </Button>
+                                    <SheetClose asChild>
+                                        <Button variant="outline">Cerrar</Button>
+                                    </SheetClose>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="w-full space-y-3 rounded-lg border border-destructive/30 bg-destructive-subtle p-3">
+                                <p className="flex items-center gap-2 text-sm font-medium text-destructive">
+                                    <AlertTriangle className="size-4 shrink-0" />
+                                    ¿Eliminar a {estudiante.nombre} {estudiante.apellido} de la clase?
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    Esta acción removerá al estudiante de esta clase.
+                                </p>
+                                <div className="flex items-center justify-end gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        disabled={removeMutation.isPending}
+                                        onClick={() => setIsConfirmingDelete(false)}
+                                    >
+                                        Cancelar
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="destructive"
+                                        disabled={removeMutation.isPending}
+                                        onClick={handleRemove}
+                                    >
+                                        {removeMutation.isPending ? (
+                                            <>
+                                                <Loader2 className="size-4 animate-spin" />
+                                                Eliminando…
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Trash2 className="size-4" />
+                                                Sí, eliminar
+                                            </>
+                                        )}
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+                    </SheetFooter>
+                </SheetContent>
+            </Sheet>
+
+            {/* Foto en grande sobre un fondo oscurecido */}
+            <Dialog open={isPhotoViewOpen} onOpenChange={setIsPhotoViewOpen}>
+                <DialogContent className="w-auto max-w-[min(90vw,32rem)] gap-0 overflow-hidden border-0 bg-transparent p-0 shadow-none sm:max-w-[min(90vw,32rem)]" showCloseButton>
+                    <DialogTitle className="sr-only">Foto de {estudiante.nombre} {estudiante.apellido}</DialogTitle>
+                    <DialogDescription className="sr-only">Vista ampliada de la foto del estudiante</DialogDescription>
+                    {photoSrc && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                            src={photoSrc}
+                            alt={`${estudiante.nombre} ${estudiante.apellido}`}
+                            className="max-h-[80vh] w-full rounded-lg object-contain shadow-2xl"
+                        />
+                    )}
+                </DialogContent>
+            </Dialog>
+
+            {/* Traslado a otro curso (solo interfaz por ahora) */}
+            <TransferStudentsDialog
+                open={isTransferOpen}
+                onOpenChange={setIsTransferOpen}
+                students={[estudiante]}
+                currentClaseId={estudiante.claseId}
+            />
+
+            {/* Modal de edición completa del estudiante */}
+            <EditStudentModal
+                open={isEditModalOpen}
+                onOpenChange={setIsEditModalOpen}
+                estudiante={estudiante}
+                claseId={estudiante?.claseId}
+            />
+        </>
     )
 }
 
