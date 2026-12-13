@@ -50,3 +50,10 @@ export function getNodeColorTheme(colorHex?: string | null) {
         headerBarStyle: { boxShadow: `inset 0 3px 0 ${hex}` },
     }
 }
+
+/** Alto base de una fila de estudiante (h-9). El alto real se mide en pantalla; esto solo es el valor inicial. */
+export const ROW_HEIGHT = 36
+/** Filas extra que se pintan arriba y abajo de lo visible para que el scroll no muestre huecos */
+export const ROW_OVERSCAN = 6
+/** Desde cuántos estudiantes se pintan solo las filas visibles. Con menos, se pintan todas. */
+export const VIRTUALIZE_MIN_ROWS = 60

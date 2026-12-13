@@ -2,10 +2,11 @@
 
 import React, { useState, useMemo, useCallback, useRef, useEffect } from "react"
 import { ClassGradebookGridResponse, GradebookColumn, GradebookStudent, GradebookCellEntry } from "@/types/gradebook"
+import { useRowWindow } from "./use-row-window"
 import { GradebookTableHeader } from "./gradebook-table-header"
 import { buildColumnTree } from "./gradebook-column-tree"
 import { GradebookRow, type RowSelectionInfo } from "./gradebook-row"
-import { DEFINITIVE_COL_WIDTH, EMPTY_GRADES, EMPTY_SUMMARIES, MIN_ACTIVITY_COL_WIDTH, MIN_EMPTY_GROUP_WIDTH, NARROW_CONTAINER_PX, STUDENT_COL_COMPACT_WIDTH, STUDENT_COL_WIDTH, SUMMARY_COL_WIDTH, getNodeColorTheme } from "./gradebook-layout"
+import { DEFINITIVE_COL_WIDTH, EMPTY_GRADES, EMPTY_SUMMARIES, MIN_ACTIVITY_COL_WIDTH, MIN_EMPTY_GROUP_WIDTH, NARROW_CONTAINER_PX, STUDENT_COL_COMPACT_WIDTH, STUDENT_COL_WIDTH, VIRTUALIZE_MIN_ROWS, SUMMARY_COL_WIDTH, getNodeColorTheme } from "./gradebook-layout"
 import { computeColumnAverages, computeFinalAverage, computeStudentSummaries as calcStudentSummaries, type DisplayCol } from "./gradebook-calculations"
 import { ActivityDetailsSheet } from "./dialogs/activity-details-sheet"
 import { DeleteEvaluationNodeDialog } from "./dialogs/delete-evaluation-node-dialog"
@@ -30,6 +31,15 @@ interface GradebookSpreadsheetProps {
     onAddActivityInGroup?: (groupId: string, colorHex?: string) => void
     onAddSubcomponent?: (groupId: string) => void
     onAddRootGroup?: () => void
+}
+
+/** Fila vacía que ocupa el alto de las filas que no se pintan (virtualización) */
+function RowSpacer({ height, colSpan }: { height: number; colSpan: number }) {
+    return (
+        <tr aria-hidden style={{ height }}>
+            <td colSpan={colSpan} style={{ height, padding: 0, border: 0 }} />
+        </tr>
+    )
 }
 
 export function GradebookSpreadsheet({
@@ -661,6 +671,18 @@ export function GradebookSpreadsheet({
 
     const containerRef = useRef<HTMLDivElement>(null)
     const tableContainerRef = useRef<HTMLDivElement>(null)
+    const shouldVirtualize = filteredStudents.length >= VIRTUALIZE_MIN_ROWS
+    const { window: rowWindow, scrollToRow } = useRowWindow({
+        containerRef: tableContainerRef,
+        rowCount: filteredStudents.length,
+        enabled: shouldVirtualize,
+    })
+
+    // Al mover el foco con el teclado, la fila enfocada debe estar pintada y a la vista
+    const focusedRowIndex = focusedPos?.studentIndex
+    useEffect(() => {
+        if (focusedRowIndex !== undefined) scrollToRow(focusedRowIndex)
+    }, [focusedRowIndex, scrollToRow])
     const [containerWidth, setContainerWidth] = useState<number>(1200)
     const [domOverflow, setDomOverflow] = useState<boolean>(false)
     const [domScrollWidth, setDomScrollWidth] = useState<number>(0)
@@ -1142,6 +1164,7 @@ export function GradebookSpreadsheet({
             <div
                 ref={tableContainerRef}
                 tabIndex={0}
+                style={shouldVirtualize ? { overflowAnchor: "none" } : undefined}
                 onPaste={handleContainerPaste}
                 onKeyDown={handleContainerKeyDown}
                 className={cn(
@@ -1202,7 +1225,10 @@ export function GradebookSpreadsheet({
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            filteredStudents.map((student, sIdx) => {
+                            <>
+                            {rowWindow.topPad > 0 && <RowSpacer height={rowWindow.topPad} colSpan={1 + displayColumns.length + (hasRootGroups ? 1 : 0)} />}
+                            {filteredStudents.slice(rowWindow.start, rowWindow.end).map((student, windowIdx) => {
+                                const sIdx = rowWindow.start + windowIdx
                                 const finalAvg = studentAverages.get(student.id) ?? null
                                 const focusedColIndex =
                                     focusedPos?.studentIndex === sIdx ? focusedPos.colIndex : null
@@ -1250,7 +1276,9 @@ export function GradebookSpreadsheet({
                                         onPasteAtCell={stableOnPaste}
                                     />
                                 )
-                            })
+                            })}
+                            {rowWindow.bottomPad > 0 && <RowSpacer height={rowWindow.bottomPad} colSpan={1 + displayColumns.length + (hasRootGroups ? 1 : 0)} />}
+                            </>
                         )}
                     </TableBody>
 

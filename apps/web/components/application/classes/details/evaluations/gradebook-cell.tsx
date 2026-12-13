@@ -230,6 +230,21 @@ function GradebookCellComponent({
         if (isSelectionRight) selectionShadows.push("inset -2px 0 0 0 rgb(16 185 129)")
     }
 
+    const optionsButton = (
+        <button
+            type="button"
+            tabIndex={-1}
+            onClick={isPopoverOpen ? undefined : () => setIsPopoverOpen(true)}
+            className={cn(
+                "absolute right-1 bottom-1 size-4 rounded flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 opacity-0 group-hover:opacity-100 cursor-pointer",
+                isPopoverOpen && "opacity-100"
+            )}
+            title="Añadir observación o justificar"
+        >
+            <MessageSquare className="size-3" />
+        </button>
+    )
+
     return (
         <div
             className={cn(
@@ -283,6 +298,8 @@ function GradebookCellComponent({
                             const text = e.clipboardData.getData("text")
                             if (text) {
                                 e.preventDefault()
+                                // Deja de "editar" para que el valor pegado se refleje aunque la celda tenga el foco
+                                setIsEditing(false)
                                 onPaste?.(text)
                             }
                         }}
@@ -305,22 +322,12 @@ function GradebookCellComponent({
                     />
                 )}
 
-                {/* Botón flotante para opciones de celda (Popover de Feedback / Excusado) */}
-                <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
-                    <PopoverTrigger asChild>
-                        <button
-                            type="button"
-                            tabIndex={-1}
-                            className={cn(
-                                "absolute right-1 bottom-1 size-4 rounded flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 opacity-0 group-hover:opacity-100 cursor-pointer",
-                                isPopoverOpen && "opacity-100"
-                            )}
-                            title="Añadir observación o justificar"
-                        >
-                            <MessageSquare className="size-3" />
-                        </button>
-                    </PopoverTrigger>
-                    {isPopoverOpen && (
+                {/* Botón flotante para opciones de celda (Feedback / Excusado).
+                    El Popover de Radix es costoso por celda, así que solo se monta cuando se abre:
+                    mientras está cerrado se pinta un botón simple idéntico. */}
+                {isPopoverOpen ? (
+                    <Popover open onOpenChange={setIsPopoverOpen}>
+                        <PopoverTrigger asChild>{optionsButton}</PopoverTrigger>
                         <PopoverContent
                             side="top"
                             align="center"
@@ -379,8 +386,10 @@ function GradebookCellComponent({
                                 </Button>
                             </div>
                         </PopoverContent>
-                    )}
-                </Popover>
+                    </Popover>
+                ) : (
+                    optionsButton
+                )}
             </div>
         </div>
     )
