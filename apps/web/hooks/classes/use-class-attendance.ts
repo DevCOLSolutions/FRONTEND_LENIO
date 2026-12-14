@@ -36,6 +36,7 @@ export function useRecordClassAttendance(classId?: string) {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["class-cycle-calendar"] })
+            queryClient.invalidateQueries({ queryKey: ["class-attendance-week"] })
             queryClient.invalidateQueries({ queryKey: ["class-attendance-sessions"] })
             queryClient.invalidateQueries({ queryKey: ["estudiantes", effectiveClassId] })
             sileo.success({

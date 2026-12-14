@@ -2,7 +2,15 @@
  * Tipos para Horarios Semanales, Ciclos Rotativos y Asistencia en Clases.
  */
 
-export type CycleShiftAction = 1 | 2 // 1 = SkipAndShift (Día no lectivo / Festivo que corre el ciclo), 2 = SetDay (Fuerza un día específico)
+/**
+ * 1 = SkipAndShift: día sin clase (en rotativo no consume un día del ciclo).
+ * 2 = SetDay: la fecha sigue el horario de otro día.
+ * 3 = Ignore: la clase sí se da aunque el colegio marque el día como sin clase.
+ */
+export type CycleShiftAction = 1 | 2 | 3
+
+/** Semanal: el horario es igual cada semana. Rotativo: Día 1 ... Día N, el ciclo se corre con los días sin clase. */
+export type ScheduleMode = "Weekly" | "Rotating"
 
 export interface ClassScheduleSlotInputDto {
     dayNumber: number // 1 = Lunes / Día 1, ..., 5 = Viernes / Día 5
@@ -25,8 +33,8 @@ export interface ClassPeriodCycleExceptionResponse {
     id: string // PublicId
     date: string // "YYYY-MM-DD"
     reason: string
-    action: CycleShiftAction // 1: SkipAndShift, 2: SetDay
-    newDayNumber: number | null // 1..5 si action === 2
+    action: CycleShiftAction
+    newDayNumber: number | null // obligatorio si action === 2
     createdAtUtc: string
     lastModifiedAtUtc: string | null
 }
@@ -34,8 +42,10 @@ export interface ClassPeriodCycleExceptionResponse {
 export interface ClassPeriodCycleConfigResponse {
     id: string
     academicPeriodPublicId: string
+    scheduleMode: ScheduleMode
+    cycleLength: number
     startDate: string // "YYYY-MM-DD"
-    initialDayNumber: number // 1..5
+    initialDayNumber: number // 1..cycleLength (solo rotativo)
     exceptions: ClassPeriodCycleExceptionResponse[]
     createdAtUtc: string
     lastModifiedAtUtc: string | null
@@ -69,10 +79,14 @@ export interface ClassAttendanceSessionResponse {
 export interface ClassPeriodCycleDayResponse {
     date: string // "YYYY-MM-DD"
     dayOfWeek: number // 1 = Lunes, ..., 7 = Domingo
-    cycleDayNumber: number | null // 1..5 (null si fin de semana o festivo SkipAndShift)
+    /** Semanal: día de la semana; rotativo: día del ciclo. Null si no hay clase ese día. */
+    cycleDayNumber: number | null
     isException: boolean
     exceptionAction: CycleShiftAction | null
     exceptionReason: string | null
+    /** Día sin clase cargado por el colegio (distinto de una excepción de la clase) */
+    isNonSchoolDay: boolean
+    nonSchoolReason: string | null
     scheduleSlots: ClassScheduleSlotResponse[]
     attendanceSession: ClassAttendanceSessionResponse | null
 }
@@ -82,6 +96,8 @@ export interface ClassPeriodCycleCalendarResponse {
     academicPeriodName: string
     startDate: string
     endDate: string
+    scheduleMode: ScheduleMode
+    cycleLength: number
     initialDayNumber: number
     days: ClassPeriodCycleDayResponse[]
 }
@@ -162,12 +178,27 @@ export const DAYS_OF_WEEK_MAP: Record<number, string> = {
     7: "Domingo",
 }
 
-export const CYCLE_DAYS_MAP: Record<number, string> = {
-    1: "Día 1",
-    2: "Día 2",
-    3: "Día 3",
-    4: "Día 4",
-    5: "Día 5",
+/** Nombre de un día del horario: "Lunes" en semanal, "Día 3" en rotativo. */
+export function scheduleDayLabel(mode: ScheduleMode | undefined, dayNumber: number): string {
+    if (mode === "Rotating") return `Día ${dayNumber}`
+    return DAYS_OF_WEEK_MAP[dayNumber] ?? `Día ${dayNumber}`
+}
+
+/** Días que tiene el horario según el modo: 7 en semanal (lunes a domingo), N en rotativo. */
+export function scheduleDayNumbers(mode: ScheduleMode | undefined, cycleLength: number): number[] {
+    const count = mode === "Rotating" ? cycleLength : Object.keys(DAYS_OF_WEEK_MAP).length
+    return Array.from({ length: count }, (_, i) => i + 1)
+}
+
+/** Primer día de fin de semana (ISO): sábado = 6, domingo = 7. */
+export const WEEKEND_START_DAY = 6
+
+/** Límites del largo de un ciclo rotativo, definidos y validados por el backend. */
+export const CYCLE_LENGTH_LIMITS = { min: 2, max: 10 } as const
+
+export interface WorkspaceScheduleSettings {
+    defaultScheduleMode: ScheduleMode
+    defaultCycleLength: number
 }
 
 export interface AcademicPeriodOption {
@@ -176,4 +207,74 @@ export interface AcademicPeriodOption {
     periodNumber?: number
     startDate?: string | null
     endDate?: string | null
+}
+
+export type NonSchoolDaySource = "Manual" | "NationalHoliday"
+
+export interface WorkspaceNonSchoolDay {
+    id: string
+    date: string // "YYYY-MM-DD"
+    reason: string
+    academicYearPublicId: string | null
+    source: NonSchoolDaySource
+    createdAtUtc: string
+    lastModifiedAtUtc: string | null
+}
+
+export interface NonSchoolDaySuggestion {
+    date: string // "YYYY-MM-DD"
+    name: string
+    alreadyLoaded: boolean
+}
+
+export interface ImportNonSchoolDaysResult {
+    created: number
+    skipped: number
+}
+
+/** Resumen de asistencia de una franja (sin lista de estudiantes). */
+export interface ClassAttendanceWeekSlotAttendance {
+    sessionId: string
+    totalStudents: number
+    /** Claves en mayúsculas según el código de estado de la clase ("PRESENT", "ABSENT"...). */
+    statusCounts: Record<string, number>
+}
+
+export interface ClassAttendanceWeekSlot {
+    scheduleSlotId: string
+    startTime: string // "HH:mm:ss"
+    endTime: string // "HH:mm:ss"
+    room: string | null
+    attendance: ClassAttendanceWeekSlotAttendance | null
+}
+
+export interface ClassAttendanceWeekDay {
+    date: string // "YYYY-MM-DD"
+    dayOfWeek: number // 1 = lunes ... 7 = domingo
+    periodId: string | null
+    cycleDayNumber: number | null
+    isNonSchoolDay: boolean
+    nonSchoolReason: string | null
+    isException: boolean
+    exceptionAction: "SkipAndShift" | "SetDay" | "Ignore" | null
+    exceptionReason: string | null
+    slots: ClassAttendanceWeekSlot[]
+}
+
+export interface ClassAttendanceWeekPeriod {
+    id: string
+    name: string
+    startDate: string
+    endDate: string
+    scheduleMode: ScheduleMode
+    cycleLength: number
+}
+
+export interface ClassAttendanceWeekResponse {
+    weekStart: string
+    weekEnd: string
+    previousWeekStart: string | null
+    nextWeekStart: string | null
+    periods: ClassAttendanceWeekPeriod[]
+    days: ClassAttendanceWeekDay[]
 }

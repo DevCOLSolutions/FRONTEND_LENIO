@@ -23,6 +23,8 @@ export const ENDPOINTS = {
     workspaces: {
         list: "/workspaces",
         byId: (nanoId: string) => `/workspaces/${nanoId}`,
+        scheduleSettings: (workspaceId: string) => `/workspaces/${workspaceId}/schedule-settings`,
+        nonSchoolDays: (workspaceId: string) => `/workspaces/${workspaceId}/non-school-days`,
         sidebarPending: (workspaceId: string) => `/workspaces/${workspaceId}/academic/sidebar-pending`,
     },
     classes: {
@@ -62,6 +64,8 @@ export const ENDPOINTS = {
         studentPhoto: (classId: string, studentId: string) => `/classes/${classId}/students/${studentId}/photo`,
         schedule: (classId: string) => `/classes/${classId}/schedule`,
         attendance: (classId: string) => `/classes/${classId}/attendance`,
+        attendanceWeek: (classId: string) => `/classes/${classId}/attendance-week`,
+        periodScheduleSlots: (classId: string, periodId: string) => `/classes/${classId}/periods/${periodId}/schedule-slots`,
         periodCycleConfig: (classId: string, periodId: string) => `/classes/${classId}/periods/${periodId}/cycle-config`,
         periodCycleExceptions: (classId: string, periodId: string) => `/classes/${classId}/periods/${periodId}/cycle-exceptions`,
         periodCycleException: (classId: string, periodId: string, date: string) => `/classes/${classId}/periods/${periodId}/cycle-exceptions/${date}`,

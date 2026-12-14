@@ -3,13 +3,15 @@
 import { useState, useEffect, useMemo } from "react"
 import { useEstudiantes } from "@/hooks/classes/use-students"
 import { useRecordClassAttendance } from "@/hooks/classes/use-class-attendance"
+import { STANDARD_ATTENDANCE_MARKS } from "@/lib/attendance-status-style"
+import { formatDate } from "@/lib/dateFormat"
 import {
     ClassScheduleSlotResponse,
     ClassAttendanceSessionResponse,
     ATTENDANCE_STATUSES,
     RecordClassAttendanceRequest,
-    DAYS_OF_WEEK_MAP,
-    CYCLE_DAYS_MAP,
+    scheduleDayLabel,
+    ScheduleMode,
 } from "@/types/schedule-cycles"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
@@ -23,26 +25,13 @@ import {
     DialogDescription,
     DialogFooter,
 } from "@workspace/ui/components/dialog"
-import {
-    ClipboardList,
-    Clock,
-    CheckCircle2,
-    Calendar,
-    DoorOpen,
-    Save,
-    RotateCw,
-    MessageSquare,
-    CheckCheck,
-    XCircle,
-    UserCheck,
-    Search,
-    AlertCircle,
-} from "lucide-react"
+import { Clock, DoorOpen, Save, RotateCw, MessageSquare, CheckCheck, X, Search, AlertCircle } from "lucide-react"
 
 export interface RecordAttendanceModalData {
     date: string // "YYYY-MM-DD"
     dayOfWeek?: number
     cycleDayNumber?: number | null
+    scheduleMode?: ScheduleMode
     academicPeriodPublicId?: string | null
     academicPeriodName?: string | null
     slot?: ClassScheduleSlotResponse | null
@@ -237,243 +226,188 @@ export default function RecordAttendanceDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
-                className="sm:max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden"
+                className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
                 onPointerDownOutside={(e) => e.preventDefault()}
             >
-                {/* Cabecera del diálogo */}
-                <DialogHeader className="p-5 pb-4 border-b bg-muted/30">
-                    <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                            <div className="size-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                                <ClipboardList className="size-5 text-primary" />
-                            </div>
-                            <div>
-                                <DialogTitle className="text-base font-semibold text-foreground flex items-center gap-2">
-                                    <span>Toma de Asistencia</span>
-                                    {modalData.cycleDayNumber && (
-                                        <Badge variant="secondary" className="text-xs">
-                                            {CYCLE_DAYS_MAP[modalData.cycleDayNumber] || `Día ${modalData.cycleDayNumber}`}
-                                        </Badge>
-                                    )}
-                                </DialogTitle>
-                                <DialogDescription className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
-                                    <span className="flex items-center gap-1">
-                                        <Calendar className="size-3" />
-                                        {modalData.date}
-                                        {modalData.dayOfWeek && ` (${DAYS_OF_WEEK_MAP[modalData.dayOfWeek]})`}
-                                    </span>
-                                    {startTimeFmt && endTimeFmt && (
-                                        <>
-                                            <span>•</span>
-                                            <span className="flex items-center gap-1 font-mono">
-                                                <Clock className="size-3" />
-                                                {startTimeFmt} - {endTimeFmt}
-                                            </span>
-                                        </>
-                                    )}
-                                    {modalData.slot?.room && (
-                                        <>
-                                            <span>•</span>
-                                            <span className="flex items-center gap-1 truncate max-w-[150px]">
-                                                <DoorOpen className="size-3" />
-                                                {modalData.slot.room}
-                                            </span>
-                                        </>
-                                    )}
-                                </DialogDescription>
-                            </div>
-                        </div>
-
-                        {modalData.academicPeriodName && (
-                            <Badge variant="outline" className="hidden sm:inline-flex text-xs bg-background">
-                                {modalData.academicPeriodName}
-                            </Badge>
+                <DialogHeader className="border-b border-border p-6 pb-4">
+                    <DialogTitle className="flex flex-wrap items-center gap-2">
+                        <span>Tomar asistencia</span>
+                        {modalData.cycleDayNumber && (
+                            <Badge variant="secondary">{scheduleDayLabel(modalData.scheduleMode, modalData.cycleDayNumber)}</Badge>
                         )}
-                    </div>
+                        {modalData.academicPeriodName && <Badge variant="outline">{modalData.academicPeriodName}</Badge>}
+                    </DialogTitle>
+                    <DialogDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span>{formatDate(modalData.date)}</span>
+                        {startTimeFmt && endTimeFmt && (
+                            <span className="flex items-center gap-1">
+                                <Clock className="size-3.5" />
+                                {startTimeFmt} – {endTimeFmt}
+                            </span>
+                        )}
+                        {modalData.slot?.room && (
+                            <span className="flex max-w-48 items-center gap-1 truncate">
+                                <DoorOpen className="size-3.5" />
+                                {modalData.slot.room}
+                            </span>
+                        )}
+                    </DialogDescription>
                 </DialogHeader>
 
-                {/* Contenido scrolleable */}
-                <div className="p-5 flex-1 overflow-y-auto space-y-4">
-                    {/* Campo Tema de la Clase */}
-                    <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-foreground">
-                            Tema o contenido de la sesión <span className="text-muted-foreground font-normal">(Opcional)</span>
-                        </label>
-                        <Input
-                            placeholder="Ej. Introducción a funciones cuadráticas, Repaso de examen..."
-                            value={topic}
-                            onChange={(e) => setTopic(e.target.value)}
-                            maxLength={150}
-                            className="bg-background"
-                        />
-                    </div>
-
-                    {/* Barra de estadísticas y atajos masivos */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-card border">
-                        <div className="flex items-center gap-3 text-xs flex-wrap">
-                            <span className="text-muted-foreground font-medium">Total: {stats.total}</span>
-                            <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                                {stats.present} Presentes
-                            </span>
-                            <span className="text-amber-600 dark:text-amber-400 font-medium">
-                                {stats.late} Tardanzas
-                            </span>
-                            <span className="text-red-600 dark:text-red-400 font-medium">
-                                {stats.absent} Ausentes
-                            </span>
-                            {stats.excused > 0 && (
-                                <span className="text-blue-600 dark:text-blue-400 font-medium">
-                                    {stats.excused} Justificados
+                <div className="flex-1 space-y-4 overflow-y-auto p-6">
+                    {/* Convenciones con su conteo en vivo */}
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                        <span className="text-muted-foreground">Total: {stats.total}</span>
+                        {ATTENDANCE_STATUSES.map((status) => {
+                            const count =
+                                status.code === "PRESENT"
+                                    ? stats.present
+                                    : status.code === "LATE"
+                                      ? stats.late
+                                      : status.code === "ABSENT"
+                                        ? stats.absent
+                                        : stats.excused
+                            const mark = STANDARD_ATTENDANCE_MARKS[status.code]
+                            const Icon = mark?.icon
+                            return (
+                                <span key={status.code} className="flex items-center gap-1.5 text-foreground">
+                                    {Icon && (
+                                        <span className={`inline-flex size-5 items-center justify-center rounded-full border ${mark?.className}`}>
+                                            <Icon className="size-3" />
+                                        </span>
+                                    )}
+                                    {status.label}: {count}
                                 </span>
-                            )}
-                        </div>
-
-                        <div className="flex items-center gap-2 self-start sm:self-auto">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="h-7 text-xs gap-1 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
-                                onClick={() => handleSetAllStatus("PRESENT")}
-                            >
-                                <CheckCheck className="size-3" />
-                                Todos Presentes
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="h-7 text-xs gap-1 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
-                                onClick={() => handleSetAllStatus("ABSENT")}
-                            >
-                                <XCircle className="size-3" />
-                                Todos Ausentes
-                            </Button>
-                        </div>
+                            )
+                        })}
                     </div>
 
-                    {/* Buscador de estudiantes */}
+                    {/* Atajos rápidos */}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm text-muted-foreground">Atajos:</span>
+                        <Button type="button" variant="outline" size="sm" onClick={() => handleSetAllStatus("PRESENT")}>
+                            <CheckCheck className="size-4" />
+                            Todos presentes
+                        </Button>
+                        <Button type="button" variant="outline" size="sm" onClick={() => handleSetAllStatus("ABSENT")}>
+                            <X className="size-4" />
+                            Todos ausentes
+                        </Button>
+                    </div>
+
                     <div className="relative">
-                        <Search className="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
-                            placeholder="Buscar estudiante por nombre o código..."
+                            placeholder="Buscar estudiante por nombre o código"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="pl-8 bg-background"
+                            className="pl-9"
                         />
                     </div>
 
-                    {/* Lista de estudiantes */}
-                    <div className="space-y-2">
-                        {isLoadingStudents ? (
-                            <div className="space-y-2">
-                                {[1, 2, 3, 4].map((i) => (
-                                    <Skeleton key={i} className="h-14 rounded-xl" />
-                                ))}
+                    {isLoadingStudents ? (
+                        <div className="space-y-2">
+                            {[1, 2, 3, 4].map((i) => (
+                                <Skeleton key={i} className="h-14 rounded-lg" />
+                            ))}
+                        </div>
+                    ) : filteredStudents.length === 0 ? (
+                        <div className="space-y-2 rounded-lg border border-dashed border-border p-8 text-center">
+                            <AlertCircle className="mx-auto size-6 text-muted-foreground" />
+                            <p className="text-sm text-muted-foreground">
+                                {students.length === 0
+                                    ? "No hay estudiantes matriculados en esta clase."
+                                    : "No se encontraron estudiantes con esa búsqueda."}
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="overflow-hidden rounded-lg border border-border">
+                            {/* Encabezado: las convenciones como columnas */}
+                            <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,2rem)_2rem] items-center gap-2 border-b border-border bg-muted/40 px-3 py-2">
+                                <span className="text-xs font-medium text-muted-foreground">Estudiante</span>
+                                {ATTENDANCE_STATUSES.map((status) => {
+                                    const mark = STANDARD_ATTENDANCE_MARKS[status.code]
+                                    const Icon = mark?.icon
+                                    return (
+                                        <span
+                                            key={status.code}
+                                            title={status.label}
+                                            className={`mx-auto inline-flex size-6 items-center justify-center rounded-full border ${mark?.className}`}
+                                        >
+                                            {Icon && <Icon className="size-3.5" />}
+                                        </span>
+                                    )
+                                })}
+                                <span />
                             </div>
-                        ) : filteredStudents.length === 0 ? (
-                            <div className="p-8 border border-dashed rounded-xl text-center space-y-2">
-                                <AlertCircle className="size-6 text-muted-foreground/40 mx-auto" />
-                                <p className="text-xs text-muted-foreground">
-                                    {students.length === 0
-                                        ? "No hay estudiantes matriculados en esta clase."
-                                        : "No se encontraron estudiantes coincidentes."}
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="divide-y rounded-xl border bg-background overflow-hidden">
+                            <div className="divide-y divide-border">
                                 {filteredStudents.map((std) => {
                                     const id = std.id || (std as any).studentId || (std as any).publicId
-                                    const fullName = std.nombre ? `${std.nombre} ${std.apellido || ""}`.trim() : ((std as any).fullName || "Estudiante")
-                                    const code = std.codigo || (std as any).studentCode
+                                    const fullName = std.nombre
+                                        ? `${std.nombre} ${std.apellido || ""}`.trim()
+                                        : (std as any).fullName || "Estudiante"
                                     const currentRecord = attendanceMap[id] || { studentPublicId: id, statusCode: "PRESENT", remarks: "" }
                                     const isRemarkOpen = expandedRemarks[id]
 
                                     return (
-                                        <div key={id} className="p-3 hover:bg-muted/30 transition-colors space-y-2">
-                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                                {/* Info estudiante */}
-                                                <div className="flex items-center gap-2.5 min-w-0">
-                                                    <div className="size-7 rounded-full bg-primary/10 text-primary font-semibold text-xs flex items-center justify-center shrink-0">
-                                                        {fullName.substring(0, 1).toUpperCase()}
-                                                    </div>
-                                                    <div className="min-w-0">
-                                                        <p className="text-xs font-medium text-foreground truncate">
-                                                            {fullName}
-                                                        </p>
-                                                        {code && (
-                                                            <p className="text-[10px] text-muted-foreground font-mono">
-                                                                {code}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                </div>
-
-                                                {/* Selector de estados */}
-                                                <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
-                                                    {ATTENDANCE_STATUSES.map((status) => {
-                                                        const isSelected = currentRecord.statusCode === status.code
-
-                                                        return (
-                                                            <button
-                                                                key={status.code}
-                                                                type="button"
-                                                                onClick={() => handleStudentStatusChange(id, status.code)}
-                                                                className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all border ${
-                                                                    isSelected
-                                                                        ? `${status.bgLightClass} ${status.textClass} ${status.borderClass} ring-1 ring-primary/20 shadow-xs`
-                                                                        : "bg-transparent text-muted-foreground border-transparent hover:bg-muted/60"
-                                                                }`}
-                                                                title={status.label}
-                                                            >
-                                                                {status.shortLabel}
-                                                                <span className="hidden md:inline ml-1 font-normal text-[11px]">
-                                                                    {status.label}
-                                                                </span>
-                                                            </button>
-                                                        )
-                                                    })}
-
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        className={`size-7 rounded-lg text-muted-foreground hover:bg-muted ${
-                                                            currentRecord.remarks ? "text-primary" : ""
-                                                        }`}
-                                                        onClick={() => toggleRemarkExpand(id)}
-                                                        title="Agregar observación"
-                                                    >
-                                                        <MessageSquare className="size-3.5" />
-                                                    </Button>
-                                                </div>
+                                        <div key={id} className="space-y-2 px-3 py-2">
+                                            <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,2rem)_2rem] items-center gap-2">
+                                                <p className="truncate text-sm text-foreground" title={fullName}>
+                                                    {fullName}
+                                                </p>
+                                                {ATTENDANCE_STATUSES.map((status) => {
+                                                    const isSelected = currentRecord.statusCode === status.code
+                                                    const mark = STANDARD_ATTENDANCE_MARKS[status.code]
+                                                    const Icon = mark?.icon
+                                                    return (
+                                                        <button
+                                                            key={status.code}
+                                                            type="button"
+                                                            role="radio"
+                                                            aria-checked={isSelected}
+                                                            aria-label={status.label}
+                                                            title={status.label}
+                                                            onClick={() => handleStudentStatusChange(id, status.code)}
+                                                            className={`mx-auto inline-flex size-7 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                                                                isSelected ? mark?.className : "border-border text-transparent hover:bg-muted"
+                                                            }`}
+                                                        >
+                                                            {Icon && <Icon className="size-4" />}
+                                                        </button>
+                                                    )
+                                                })}
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon-sm"
+                                                    className={currentRecord.remarks ? "text-primary" : "text-muted-foreground"}
+                                                    onClick={() => toggleRemarkExpand(id)}
+                                                    title="Agregar observación"
+                                                    aria-label="Agregar observación"
+                                                >
+                                                    <MessageSquare className="size-4" />
+                                                </Button>
                                             </div>
 
-                                            {/* Campo de observaciones por estudiante */}
                                             {isRemarkOpen && (
-                                                <div className="pl-9 pt-1">
-                                                    <Input
-                                                        placeholder="Observación del estudiante (ej. Llegó 15 min tarde, permiso de enfermería...)"
-                                                        value={currentRecord.remarks}
-                                                        onChange={(e) => handleStudentRemarksChange(id, e.target.value)}
-                                                        className="bg-muted/20"
-                                                    />
-                                                </div>
+                                                <Input
+                                                    placeholder="Observación (ej. llegó 15 minutos tarde, permiso de enfermería)"
+                                                    value={currentRecord.remarks}
+                                                    onChange={(e) => handleStudentRemarksChange(id, e.target.value)}
+                                                />
                                             )}
                                         </div>
                                     )
                                 })}
                             </div>
-                        )}
-                    </div>
+                        </div>
+                    )}
                 </div>
 
-                {/* Pie del modal */}
-                <DialogFooter className="p-4 border-t bg-muted/20 gap-2 sm:gap-0">
+                <DialogFooter className="mx-0 mb-0 gap-2 border-t border-border px-6 py-4">
                     <Button
                         type="button"
                         variant="outline"
-                        size="sm"
                         onClick={() => onOpenChange(false)}
                         disabled={recordAttendanceMutation.isPending}
                     >
@@ -481,17 +415,11 @@ export default function RecordAttendanceDialog({
                     </Button>
                     <Button
                         type="button"
-                        size="sm"
                         onClick={handleSave}
                         disabled={recordAttendanceMutation.isPending || students.length === 0}
-                        className="gap-1.5"
                     >
-                        {recordAttendanceMutation.isPending ? (
-                            <RotateCw className="size-3.5 animate-spin" />
-                        ) : (
-                            <Save className="size-3.5" />
-                        )}
-                        Guardar Asistencia
+                        {recordAttendanceMutation.isPending ? <RotateCw className="size-4 animate-spin" /> : <Save className="size-4" />}
+                        Guardar asistencia
                     </Button>
                 </DialogFooter>
             </DialogContent>

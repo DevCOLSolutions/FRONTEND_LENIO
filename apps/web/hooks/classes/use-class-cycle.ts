@@ -6,14 +6,27 @@ import {
     ClassPeriodCycleConfigResponse,
     ClassPeriodCycleCalendarResponse,
     CycleShiftAction,
+    ClassScheduleSlotInputDto,
+    ScheduleMode,
 } from "@/types/schedule-cycles"
 import { sileo } from "sileo"
 
 export interface CreateCycleExceptionPayload {
     date: string // "YYYY-MM-DD"
     reason: string
-    action: CycleShiftAction // 1: SkipAndShift, 2: SetDay
-    newDayNumber?: number | null // 1..5 obligatorio si action == 2
+    action: CycleShiftAction
+    newDayNumber?: number | null // obligatorio si action === 2 (SetDay)
+}
+
+export interface UpdateCycleConfigPayload {
+    scheduleMode: ScheduleMode
+    /** Solo en modo rotativo */
+    cycleLength?: number
+    /** Obligatorios en modo rotativo */
+    startDate?: string
+    initialDayNumber?: number
+    /** Franjas nuevas para enviar en la misma operación si el cambio deja franjas que ya no caben */
+    replacementSlots?: ClassScheduleSlotInputDto[]
 }
 
 export function useClassPeriodCycleConfig(classId?: string, periodId?: string) {
@@ -47,7 +60,7 @@ export function useClassPeriodCycleConfig(classId?: string, periodId?: string) {
     })
 }
 
-export function useUpdateClassPeriodCycleConfig(classId?: string, periodId?: string) {
+export function useUpdateClassPeriodCycleConfig(classId?: string, periodId?: string, options?: { silent?: boolean }) {
     const queryClient = useQueryClient()
     const routeParams = useParams<{ nanoId?: string; claseId?: string }>()
     const activeWorkspace = useWorkspaceStore((s) => s.active)
@@ -61,11 +74,8 @@ export function useUpdateClassPeriodCycleConfig(classId?: string, periodId?: str
         urlMatch?.[1]
 
     return useMutation({
-        mutationFn: async (payload: { startDate: string; initialDayNumber: number }) => {
+        mutationFn: async (payload: UpdateCycleConfigPayload) => {
             if (!effectiveClassId || !periodId) throw new Error("Parámetros de clase o período faltantes.")
-            if (payload.initialDayNumber < 1 || payload.initialDayNumber > 5) {
-                throw new Error("El día inicial debe estar entre 1 y 5.")
-            }
 
             const endpoint = ENDPOINTS.classes.periodCycleConfig(effectiveClassId, periodId)
             return await apiClient.put(endpoint, payload, {
@@ -75,15 +85,17 @@ export function useUpdateClassPeriodCycleConfig(classId?: string, periodId?: str
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["class-period-cycle-config", effectiveClassId, periodId] })
             queryClient.invalidateQueries({ queryKey: ["class-cycle-calendar", effectiveClassId, periodId] })
+            queryClient.invalidateQueries({ queryKey: ["class-attendance-week"] })
+            if (options?.silent) return
             sileo.success({
-                title: "Ciclo configurado",
-                description: "La configuración inicial del ciclo rotativo ha sido guardada.",
+                title: "Calendario configurado",
+                description: "El tipo de horario del periodo se guardó correctamente.",
             })
         },
         onError: (err) => {
             sileo.error({
-                title: "Error al configurar ciclo",
-                description: err?.message || "No se pudo actualizar la configuración del ciclo.",
+                title: "Error al configurar el calendario",
+                description: err?.message || "No se pudo actualizar la configuración del periodo.",
             })
         },
     })
@@ -105,8 +117,8 @@ export function useCreateOrUpdateCycleException(classId?: string, periodId?: str
     return useMutation({
         mutationFn: async (payload: CreateCycleExceptionPayload) => {
             if (!effectiveClassId || !periodId) throw new Error("Parámetros de clase o período faltantes.")
-            if (payload.action === 2 && (!payload.newDayNumber || payload.newDayNumber < 1 || payload.newDayNumber > 5)) {
-                throw new Error("Si la acción es forzar día lectivo, debe especificar un día entre 1 y 5.")
+            if (payload.action === 2 && !payload.newDayNumber) {
+                throw new Error("Indica qué día del horario debe seguir esa fecha.")
             }
 
             const endpoint = ENDPOINTS.classes.periodCycleExceptions(effectiveClassId, periodId)
@@ -124,9 +136,10 @@ export function useCreateOrUpdateCycleException(classId?: string, periodId?: str
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["class-period-cycle-config", effectiveClassId, periodId] })
             queryClient.invalidateQueries({ queryKey: ["class-cycle-calendar", effectiveClassId, periodId] })
+            queryClient.invalidateQueries({ queryKey: ["class-attendance-week"] })
             sileo.success({
                 title: "Excepción guardada",
-                description: "La excepción o festivo del ciclo se ha registrado correctamente.",
+                description: "La excepción de esta clase se registró correctamente.",
             })
         },
         onError: (err) => {
@@ -163,9 +176,10 @@ export function useDeleteCycleException(classId?: string, periodId?: string) {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["class-period-cycle-config", effectiveClassId, periodId] })
             queryClient.invalidateQueries({ queryKey: ["class-cycle-calendar", effectiveClassId, periodId] })
+            queryClient.invalidateQueries({ queryKey: ["class-attendance-week"] })
             sileo.success({
                 title: "Excepción eliminada",
-                description: "La fecha ha vuelto a su ciclo normal.",
+                description: "La fecha volvió a su calendario normal.",
             })
         },
         onError: (err) => {

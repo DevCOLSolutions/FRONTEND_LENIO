@@ -5,6 +5,8 @@ import { Clase } from "@/types/classes"
 import { AcademicPeriodOption } from "@/types/schedule-cycles"
 import { useClassSchedule } from "@/hooks/classes/use-class-schedule"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
+import { useToday } from "@/hooks/use-today"
+import { suggestPeriod } from "@/lib/current-period"
 import { Button } from "@workspace/ui/components/button"
 import { Badge } from "@workspace/ui/components/badge"
 import { Skeleton } from "@workspace/ui/components/skeleton"
@@ -15,10 +17,10 @@ import {
     CalendarCog,
     ArrowRight,
 } from "lucide-react"
-import CycleCalendarView from "./cycle-calendar-view"
+import AttendanceWeekView from "./attendance-week-view"
+import AttendanceListModal from "./attendance-list-modal"
 import RecordAttendanceDialog, { RecordAttendanceModalData } from "./record-attendance-dialog"
 import ScheduleCycleSetupModal from "./schedule-cycle-setup-modal"
-import ScheduleSlotsModal from "./schedule-slots-modal"
 import CycleConfigModal from "./cycle-config-modal"
 
 interface AttendanceContainerProps {
@@ -28,11 +30,8 @@ interface AttendanceContainerProps {
 export default function AttendanceContainer({ clase }: AttendanceContainerProps) {
     const classId = clase.id || clase.nanoId
 
-    // 1. Horarios de la clase en el servidor
-    const { data: serverSlots, isLoading: isLoadingSchedule } = useClassSchedule(classId)
-
-    // 2. Períodos académicos configurados para la clase
-    const { data: gradingSetup } = useClassGradingSetup(classId)
+    // Períodos académicos configurados para la clase
+    const { data: gradingSetup, isLoading: isLoadingSetup } = useClassGradingSetup(classId)
 
     const periods: AcademicPeriodOption[] = useMemo(() => {
         interface LegacyAcademicPeriod {
@@ -64,27 +63,26 @@ export default function AttendanceContainer({ clase }: AttendanceContainerProps)
             }))
         }
 
-        return [
-            { id: "period-1", name: "Primer Período", periodNumber: 1, startDate: null, endDate: null },
-            { id: "period-2", name: "Segundo Período", periodNumber: 2, startDate: null, endDate: null },
-            { id: "period-3", name: "Tercer Período", periodNumber: 3, startDate: null, endDate: null },
-            { id: "period-4", name: "Cuarto Período", periodNumber: 4, startDate: null, endDate: null },
-        ]
+        return []
     }, [gradingSetup, clase])
 
-    // Período activo
+    // Período activo: el que eligió el usuario al abrir un ajuste; si no, el periodo en curso
+    const today = useToday()
     const [selectedPeriodId, setSelectedPeriodId] = useState<string>("")
     const activePeriodId = useMemo(() => {
         if (selectedPeriodId && periods.some((p) => p.id === selectedPeriodId)) {
             return selectedPeriodId
         }
-        return periods[0]?.id || ""
-    }, [selectedPeriodId, periods])
+        return suggestPeriod(periods, today)?.id ?? periods[0]?.id ?? ""
+    }, [selectedPeriodId, periods, today])
+
+    // Horario del periodo activo (cada periodo tiene el suyo)
+    const { data: serverSlots, isLoading: isLoadingSchedule } = useClassSchedule(classId, activePeriodId)
 
     // Estados de Modales
     const [isSetupModalOpen, setIsSetupModalOpen] = useState(false)
-    const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false)
     const [isCycleConfigModalOpen, setIsCycleConfigModalOpen] = useState(false)
+    const [isListOpen, setIsListOpen] = useState(false)
 
     // Diálogo de toma de asistencia
     const [recordModalData, setRecordModalData] = useState<RecordAttendanceModalData | null>(null)
@@ -95,24 +93,12 @@ export default function AttendanceContainer({ clase }: AttendanceContainerProps)
         setIsRecordModalOpen(true)
     }
 
-    const handleQuickRecordAttendanceToday = () => {
-        const todayStr = new Date().toISOString().split("T")[0] ?? ""
-        setRecordModalData({
-            date: todayStr,
-            academicPeriodPublicId: activePeriodId,
-            academicPeriodName: periods.find((p) => p.id === activePeriodId)?.name,
-            slot: null,
-            existingSession: null,
-        })
-        setIsRecordModalOpen(true)
-    }
-
     const hasConfiguredSchedule = Boolean(serverSlots && serverSlots.length > 0)
     const hasBaseClassHorario = Boolean(clase.horario && clase.horario.length > 0)
 
     return (
         <div className="flex flex-col h-full overflow-y-auto px-6 py-5 gap-6">
-            {isLoadingSchedule ? (
+            {isLoadingSetup || isLoadingSchedule ? (
                 /* Skeleton de carga inicial */
                 <div className="space-y-6">
                     <div className="space-y-2">
@@ -146,10 +132,10 @@ export default function AttendanceContainer({ clase }: AttendanceContainerProps)
                     {/* Texto descriptivo */}
                     <div className="space-y-2 max-w-md">
                         <h3 className="text-xl font-bold tracking-tight text-foreground">
-                            Aún no has configurado los horarios de esta clase
+                            Define el horario para tomar asistencia
                         </h3>
                         <p className="text-xs text-muted-foreground leading-relaxed">
-                            Para proyectar el calendario de clases por ciclo rotativo y comenzar a tomar asistencia, define las franjas horarias semanales y el inicio del ciclo lectivo.
+                            Indica los días y horas en que das esta clase y cuándo empieza el periodo. Con eso, Lenio prepara cada sesión y puedes pasar lista en un clic.
                         </p>
                     </div>
 
@@ -183,28 +169,30 @@ export default function AttendanceContainer({ clase }: AttendanceContainerProps)
                             className="gap-2 text-sm font-semibold shadow-md shadow-primary/20 h-11 px-6 rounded-xl"
                         >
                             <CalendarCog className="size-4" />
-                            Configurar Horario y Ciclo Lectivo
+                            Configurar horario
                             <ArrowRight className="size-4 ml-0.5" />
                         </Button>
                     </div>
                 </div>
             ) : (
-                /* VISTA PRINCIPAL: Calendario Lectivo y Toma de Asistencia */
-                <CycleCalendarView
+                /* VISTA PRINCIPAL: semana de clases y toma de asistencia */
+                <AttendanceWeekView
                     classId={classId}
                     periods={periods}
-                    selectedPeriodId={activePeriodId}
-                    onSelectPeriodId={setSelectedPeriodId}
+                    onOpenList={() => setIsListOpen(true)}
                     onOpenRecordAttendance={handleOpenRecordAttendance}
-                    onOpenScheduleModal={() => setIsScheduleModalOpen(true)}
-                    onOpenCycleConfigModal={() => setIsCycleConfigModalOpen(true)}
-                    onQuickAttendanceToday={handleQuickRecordAttendanceToday}
-                    onNavigateToCycleConfig={() => setIsCycleConfigModalOpen(true)}
-                    onNavigateToSchedule={() => setIsScheduleModalOpen(true)}
+                    onOpenSchedule={(periodId) => {
+                        if (periodId) setSelectedPeriodId(periodId)
+                        setIsSetupModalOpen(true)
+                    }}
+                    onOpenDaysOff={(periodId) => {
+                        if (periodId) setSelectedPeriodId(periodId)
+                        setIsCycleConfigModalOpen(true)
+                    }}
                 />
             )}
 
-            {/* MODAL 1: Configuración Inicial Unificada (Ciclo + Horarios con importación) */}
+            {/* MODAL 1: Horario del periodo (tipo de calendario + franjas) */}
             <ScheduleCycleSetupModal
                 open={isSetupModalOpen}
                 onOpenChange={setIsSetupModalOpen}
@@ -214,14 +202,7 @@ export default function AttendanceContainer({ clase }: AttendanceContainerProps)
                 onSelectPeriodId={setSelectedPeriodId}
             />
 
-            {/* MODAL 2: Edición de Horarios Semanales */}
-            <ScheduleSlotsModal
-                open={isScheduleModalOpen}
-                onOpenChange={setIsScheduleModalOpen}
-                classId={classId}
-            />
-
-            {/* MODAL 3: Configuración de Ciclo y Festivos */}
+            {/* MODAL 2: Días sin clase y excepciones de la clase */}
             <CycleConfigModal
                 open={isCycleConfigModalOpen}
                 onOpenChange={setIsCycleConfigModalOpen}
@@ -231,7 +212,10 @@ export default function AttendanceContainer({ clase }: AttendanceContainerProps)
                 onSelectPeriodId={setSelectedPeriodId}
             />
 
-            {/* MODAL 4: Toma de Asistencia */}
+            {/* MODAL: lista completa de asistencia */}
+            <AttendanceListModal open={isListOpen} onOpenChange={setIsListOpen} classId={classId} periods={periods} />
+
+            {/* MODAL 3: Toma de Asistencia */}
             <RecordAttendanceDialog
                 open={isRecordModalOpen}
                 onOpenChange={setIsRecordModalOpen}
