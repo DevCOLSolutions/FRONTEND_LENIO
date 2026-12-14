@@ -52,6 +52,7 @@ import { cn } from '@workspace/ui/lib/utils'
 import { SETTINGS_TABS, SettingsTabId } from '@/lib/settings-tabs'
 import { useRouter, useParams } from 'next/navigation'
 import WorkspaceDocumentSettingsView from "./documents/workspace-document-settings-view"
+import { ClassCalendarSettingsView } from "./class-calendar-settings-view"
 
 
 
@@ -1008,6 +1009,9 @@ export function WorkspaceSettingsContainer({ initialSection = "general" }: Works
                                 <WorkspaceDocumentSettingsView />
                             </div>
                         )}
+
+                        {/* SECTION: CALENDARIO DE CLASES (HORARIO POR DEFECTO Y DÍAS SIN CLASE) */}
+                        {activeTab === "class-calendar" && <ClassCalendarSettingsView />}
 
                         {/* 4. SECTION: AGENDA */}
                         {activeTab === "agenda" && (

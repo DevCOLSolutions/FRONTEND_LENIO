@@ -29,6 +29,7 @@ export type SettingsTabId =
     | "profile"
     | "academic"
     | "documents"
+    | "class-calendar"
     | "agenda"
     | "notifications"
     | "ai"
@@ -81,6 +82,7 @@ export const SETTINGS_TABS: TabConfig[] = [
     // Académico & Clases
     { id: "academic", label: "Preferencias académicas", icon: GraduationCap, category: "academic", description: "Sistema educativo, calificaciones y periodos" },
     { id: "documents", label: "Documentos", icon: FileText, category: "academic", description: "Numeración documental, versionado, identificación y trazabilidad QR" },
+    { id: "class-calendar", label: "Calendario de clases", icon: Calendar, category: "academic", description: "Tipo de horario de las clases y días sin clase" },
     { id: "agenda", label: "Agenda", icon: Calendar, category: "academic", description: "Horarios, vista predeterminada y calendarios" },
     { id: "classes", label: "Clases", icon: BookOpen, category: "academic", description: "Configuración predeterminada y evaluaciones" },
     { id: "repository", label: "Repositorio", icon: FolderKanban, category: "academic", description: "Organización de recursos y archivos" },

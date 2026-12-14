@@ -77,6 +77,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/component
 import { DatePicker } from "@/components/ui/date-picker"
 import { ConfigureWorkspaceCalendarTemplateDialog } from "./configure-workspace-calendar-template-dialog"
 import { CreatePeriodsStructureDialog } from "./create-periods-structure-dialog"
+import { ClassCalendarSettings } from "./class-calendar-settings"
 import { EditAcademicPeriodDialog } from "./edit-academic-period-dialog"
 import { EditAcademicYearDialog } from "./edit-academic-year-dialog"
 import { AcademicPeriodDetailSheet } from "./academic-period-detail-sheet"
@@ -1514,6 +1515,16 @@ export function AcademicYearTemporalityDetail({
             />
 
             {/* Diálogo de confirmación para cerrar año escolar */}
+            {/* SECCIÓN 3: Horario de las clases y días sin clase del colegio */}
+            {config.startDate && config.endDate && (
+                <ClassCalendarSettings
+                    academicYearId={targetYear.id}
+                    startDate={config.startDate}
+                    endDate={config.endDate}
+                    isClosed={targetYear.status === "closed"}
+                />
+            )}
+
             <Dialog open={isCloseYearDialogOpen} onOpenChange={setIsCloseYearDialogOpen}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
