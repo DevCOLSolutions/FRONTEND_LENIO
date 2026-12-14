@@ -15,6 +15,9 @@ import {
 } from "@workspace/ui/components/dropdown-menu"
 import { Clase } from "@/types/classes"
 import { useEstudiantes } from "@/hooks/classes/use-students"
+import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
+import { useToday } from "@/hooks/use-today"
+import { formatPeriodDate, getPeriodStatus } from "@/lib/current-period"
 import { lenioPalette } from "@/lib/palette"
 import { WorkspaceIcon } from "../../workspace/workspace-icons"
 import { ClassDetailTabs } from "./class-detail-tabs"
@@ -27,6 +30,9 @@ interface ClassDetailBannerProps {
 export function ClassDetailBanner({ clase }: ClassDetailBannerProps) {
     const params = useParams<{ nanoId: string; claseId: string }>()
     const { data: estudiantes } = useEstudiantes(clase.id)
+    const { data: gradingSetup } = useClassGradingSetup(clase.id)
+    const today = useToday()
+    const periodStatus = getPeriodStatus(gradingSetup?.academicPeriods, today)
     const [copied, setCopied] = useState<"code" | "link" | null>(null)
 
     const workspaceId = params?.nanoId ?? clase.workspaceId
@@ -95,6 +101,10 @@ export function ClassDetailBanner({ clase }: ClassDetailBannerProps) {
                                 <Badge variant={isActive ? "success" : "secondary"}>
                                     {isActive ? "Activa" : "Archivada"}
                                 </Badge>
+                                {isActive && periodStatus.kind === "current" && <Badge variant="info">{periodStatus.period.name} · en curso</Badge>}
+                                {isActive && periodStatus.kind === "between" && (
+                                    <Badge variant="secondary" title={`${periodStatus.next.name} inicia el ${periodStatus.next.startDate ? formatPeriodDate(periodStatus.next.startDate) : ""}`}>Entre periodos</Badge>
+                                )}
                             </span>
                             {details.length > 0 && (
                                 <span className="block truncate text-sm text-muted-foreground">

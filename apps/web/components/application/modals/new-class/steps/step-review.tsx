@@ -1,33 +1,53 @@
 "use client"
 
 import React, { useMemo } from "react"
+import { Award, BookOpen, CalendarRange, Pencil } from "lucide-react"
+import { Badge } from "@workspace/ui/components/badge"
+import { Button } from "@workspace/ui/components/button"
+import { Card, CardContent, CardHeader, CardTitle, CardAction } from "@workspace/ui/components/card"
 import { WizardFormState } from "../types"
+import { StepHeader } from "../step-header"
+import { parseWeight, totalWeight, round2 } from "../periods-utils"
 import { useCurriculum } from "@/hooks/curriculum/use-curriculum"
 import { lenioPalette } from "@/lib/palette"
 import { WorkspaceIcon } from "@/components/application/workspace/workspace-icons"
-import {
-    BookOpen,
-    Award,
-    Edit3,
-    CheckCircle2,
-} from "lucide-react"
 
 interface StepReviewProps {
     formData: WizardFormState
     onJumpToStep: (step: number) => void
 }
 
+function SummaryItem({ label, children }: { label: string; children: React.ReactNode }) {
+    return (
+        <div className="flex flex-col gap-0.5 border-b border-border py-2 last:border-b-0">
+            <span className="text-xs text-muted-foreground">{label}</span>
+            <span className="text-sm font-medium text-foreground">{children}</span>
+        </div>
+    )
+}
+
+function EditButton({ label, onClick }: { label: string; onClick: () => void }) {
+    return (
+        <CardAction>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={label} onClick={onClick}>
+                <Pencil className="size-4" />
+            </Button>
+        </CardAction>
+    )
+}
+
 export function StepReview({ formData, onJumpToStep }: StepReviewProps) {
     const { data: curriculum } = useCurriculum()
 
-    // Resolver nombres legibles
-    const selectedGrade = useMemo(() => {
-        return curriculum?.gradeLevels?.find((g) => g.id === formData.gradeLevelId)
-    }, [curriculum?.gradeLevels, formData.gradeLevelId])
+    const selectedGrade = useMemo(
+        () => curriculum?.gradeLevels?.find((g) => g.id === formData.gradeLevelId),
+        [curriculum?.gradeLevels, formData.gradeLevelId]
+    )
 
-    const selectedArea = useMemo(() => {
-        return curriculum?.areas?.find((a) => a.id === formData.areaId)
-    }, [curriculum?.areas, formData.areaId])
+    const selectedArea = useMemo(
+        () => curriculum?.areas?.find((a) => a.id === formData.areaId),
+        [curriculum?.areas, formData.areaId]
+    )
 
     const selectedSubject = useMemo(() => {
         if (!curriculum?.areas) return null
@@ -42,204 +62,118 @@ export function StepReview({ formData, onJumpToStep }: StepReviewProps) {
         () => lenioPalette.find((c) => c.id === formData.paletteId) || lenioPalette[0],
         [formData.paletteId]
     )
-    const colorHex = selectedColor?.hex || "#3E8B76"
 
+    const decimals = formData.decimalPlaces ?? 1
     const evaluationTypeLabel =
         formData.evaluationType === "quantitative"
-            ? "Cuantitativa (Numérica)"
+            ? "Cuantitativa (numérica)"
             : formData.evaluationType === "qualitative"
-                ? "Cualitativa (Descriptiva)"
-                : "Mixta (Numérica + Desempeño)"
+                ? "Cualitativa (descriptiva)"
+                : "Mixta (numérica + desempeño)"
 
     return (
-        <div className="space-y-4 max-w-4xl mx-auto">
-            {/* Header del Paso */}
-            <div className="space-y-1">
+        <div className="mx-auto max-w-4xl space-y-6">
+            <StepHeader title="La configuración de tu clase está lista" description="Revísala antes de crear la clase." />
 
-                <h2 className="font-heading text-xl font-medium tracking-tight">
-                    La configuración de tu clase está lista
-                </h2>
-                <p className="text-sm text-muted-foreground max-w-2xl">
-                    Revisala antes de continuar.
-                </p>
-            </div>
-
-            {/* Hero Card de Identidad Visual */}
-            <div
-                className="p-6 rounded-lg border
-                     relative overflow-hidden flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-                style={{
-                    backgroundImage: `linear-gradient(to right, transparent, ${colorHex})`,
-                }}
-            >
-                <div className="flex items-center gap-4.5 z-10">
-                    <div
-                        className="size-16 rounded-lg flex items-center justify-center shrink-0 shadow-lg"
-                        style={{ backgroundColor: colorHex }}
-                    >
-                        <div className="bg-card rounded-lg size-11 flex items-center justify-center text-2xl shadow-xs text-foreground">
-                            <WorkspaceIcon iconId={formData.iconId} size={26} />
-                        </div>
-                    </div>
-
-                    <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-
-                            <span className="text-xs  !text-foreground font-medium">
-                                Año lectivo <b>{formData.academicYear}
-                                </b>
-                            </span>
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-medium  tracking-tight">
-                            {formData.name}
-                        </h3>
-                        <p className="text-xs flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold ">
-                                {selectedArea?.name || "Área"}
-                            </span>
-                            <span>•</span>
-                            <span className="">
-                                {selectedSubject?.name || "Asignatura"}
-                            </span>
-                            <span>•</span>
-                            <span>Grado {selectedGrade?.name || "Por definir"}</span>
-                            {formData.courseIdentifier.trim() && (
-                                <>
-                                    <span>•</span>
-                                    <span className="">
-                                        Grupo: {formData.courseIdentifier.trim()}
-                                    </span>
-                                </>
-                            )}
-                        </p>
+            {/* Identidad visual */}
+            <div className="flex items-center gap-4 rounded-lg border border-border bg-card p-4">
+                <div
+                    className="flex size-14 shrink-0 items-center justify-center rounded-lg"
+                    style={{ backgroundColor: selectedColor?.hex }}
+                >
+                    <div className="flex size-10 items-center justify-center rounded-lg bg-card text-foreground">
+                        <WorkspaceIcon iconId={formData.iconId} size={22} />
                     </div>
                 </div>
-
-
-            </div>
-
-            {/* Grid de Secciones de Resumen */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* 1. Información Básica */}
-                <div className="p-5 rounded-lg border border-border bg-card shadow-xs flex flex-col justify-between space-y-4">
-                    <div className="space-y-3">
-                        <div className="flex items-center justify-between pb-2 border-b border-border">
-                            <div className="flex items-center gap-2">
-                                <BookOpen className="size-4 text-muted-foreground" />
-                                <h4 className="text-sm font-medium text-foreground ">
-                                    Información básica
-                                </h4>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => onJumpToStep(1)}
-                                className="text-xs text-muted-foreground font-semibold hover:underline flex items-center gap-1 cursor-pointer"
-                            >
-                                <Edit3 className="size-3" />
-                            </button>
-                        </div>
-
-                        <div className="space-y-2 text-xs">
-                            <div className="flex flex-col py-1 border-b border-border">
-                                <span className="text-muted-foreground">Área:</span>
-                                <span className="font-semibold text-foreground ">
-                                    {selectedArea?.name || "Sin definir"}
-                                </span>
-                            </div>
-                            <div className="flex flex-col py-1 border-b border-border">
-                                <span className="text-muted-foreground">Asignatura:</span>
-                                <span className="font-semibold text-foreground ">
-                                    {selectedSubject?.name || "Sin definir"}
-                                </span>
-                            </div>
-                            <div className="flex flex-col py-1 border-b border-border">
-                                <span className="text-muted-foreground">Grado:</span>
-                                <span className="font-semibold text-foreground">
-                                    {selectedGrade?.name || "Sin definir"}
-                                </span>
-                            </div>
-                            <div className="flex flex-col py-1">
-                                <span className="text-muted-foreground">Grupo / Curso:</span>
-                                <span className="font-semibold text-foreground ">
-                                    {formData.courseIdentifier.trim() || "No especificado"}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* 2. Evaluación y Niveles */}
-                <div className="p-5 rounded-lg border border-border bg-card shadow-xs flex flex-col justify-between space-y-4">
-                    <div className="space-y-3">
-                        <div className="flex items-center justify-between pb-2 border-b border-border">
-                            <div className="flex items-center gap-2">
-                                <Award className="size-4 text-muted-foreground" />
-                                <h4 className="text-sm font-medium text-foreground">
-                                    Evaluación y Niveles
-                                </h4>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => onJumpToStep(2)}
-                                className="text-xs text-muted-foreground font-semibold hover:underline flex items-center gap-1 cursor-pointer"
-                            >
-                                <Edit3 className="size-3" />
-                            </button>
-                        </div>
-
-                        <div className="space-y-2 text-xs">
-                            <div className="flex-col flex py-0.5">
-                                <span className="text-muted-foreground">Modelo:</span>
-                                <span className="font-semibold text-foreground">
-                                    {evaluationTypeLabel}
-                                </span>
-                            </div>
-                            <div className="flex-col flex py-0.5">
-                                <span className="text-muted-foreground">Escala:</span>
-                                <span className="font-semibold text-foreground">
-                                    {formData.minGrade.toFixed(formData.decimalPlaces ?? 1)} a {formData.maxGrade.toFixed(formData.decimalPlaces ?? 1)} (Aprob: {formData.passingGrade.toFixed(formData.decimalPlaces ?? 1)})
-                                </span>
-                            </div>
-                            <div className="flex flex-col py-0.5">
-                                <span className="text-muted-foreground">Aproximación:</span>
-                                <span className="font-semibold text-foreground">
-                                    {formData.roundingMethod === "truncate"
-                                        ? "No aproximar (truncar)"
-                                        : "Aproximar (redondeo estándar)"}
-                                </span>
-                            </div>
-
-                            <div className="pt-1.5 border-t border-border">
-                                <span className="text-xs text-muted-foreground font-medium block mb-1">
-                                    Escala de valoración:
-                                </span>
-                                <div className="flex flex-wrap gap-1">
-                                    {formData.performanceLevels.map((lvl) => (
-                                        <span
-                                            key={lvl.id}
-                                            className="text-xs font-bold px-1.5 py-0.5 rounded flex items-center gap-1 bg-muted/50 text-foreground"
-                                        >
-                                            <span
-                                                className="size-1.5 rounded-full"
-                                                style={{ backgroundColor: lvl.colorHex }}
-                                            />
-                                            {lvl.name} ({lvl.minGrade.toFixed(formData.decimalPlaces ?? 1)}-{lvl.maxGrade.toFixed(formData.decimalPlaces ?? 1)})
-                                        </span>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <div className="min-w-0 space-y-0.5">
+                    <p className="text-xs text-muted-foreground">Año lectivo {formData.academicYear}</p>
+                    <h3 className="truncate text-lg font-semibold text-foreground">{formData.name}</h3>
+                    <p className="text-sm text-muted-foreground">
+                        {[
+                            selectedArea?.name || "Área",
+                            selectedSubject?.name || "Asignatura",
+                            `Grado ${selectedGrade?.name || "por definir"}`,
+                            formData.courseIdentifier.trim() && `Grupo ${formData.courseIdentifier.trim()}`,
+                        ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                    </p>
                 </div>
             </div>
 
-            {/* Banner de Garantía "Nunca un lienzo en blanco" */}
-            <div className="p-4 rounded-lg !bg-primary !text-primary-foreground  flex items-center gap-3">
-                <CheckCircle2 className="size-5 text-primary-foreground  shrink-0" />
-                <p className="text-xs text-primary-foreground">
-                    Todo listo: Al crear la clase, Lenio configurará tus carpetas de recursos y el libro de notas. Los periodos académicos podrás crearlos y organizarlos después desde la clase.
-                </p>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-sm font-medium">
+                            <BookOpen className="size-4 text-muted-foreground" />
+                            Información básica
+                        </CardTitle>
+                        <EditButton label="Editar información básica" onClick={() => onJumpToStep(1)} />
+                    </CardHeader>
+                    <CardContent>
+                        <SummaryItem label="Área">{selectedArea?.name || "Sin definir"}</SummaryItem>
+                        <SummaryItem label="Asignatura">{selectedSubject?.name || "Sin definir"}</SummaryItem>
+                        <SummaryItem label="Grado">{selectedGrade?.name || "Sin definir"}</SummaryItem>
+                        <SummaryItem label="Grupo / curso">{formData.courseIdentifier.trim() || "No especificado"}</SummaryItem>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-sm font-medium">
+                            <CalendarRange className="size-4 text-muted-foreground" />
+                            Periodos
+                        </CardTitle>
+                        <EditButton label="Editar periodos" onClick={() => onJumpToStep(2)} />
+                    </CardHeader>
+                    <CardContent>
+                        {formData.periods.map((period) => (
+                            <SummaryItem key={period.id} label={`${round2(parseWeight(period.weightPercentage) ?? 0)}%`}>
+                                {period.name.trim()}
+                            </SummaryItem>
+                        ))}
+                        <div className="pt-2">
+                            <Badge variant="outline">Total {round2(totalWeight(formData.periods))}%</Badge>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-sm font-medium">
+                            <Award className="size-4 text-muted-foreground" />
+                            Evaluación y niveles
+                        </CardTitle>
+                        <EditButton label="Editar evaluación" onClick={() => onJumpToStep(3)} />
+                    </CardHeader>
+                    <CardContent>
+                        <SummaryItem label="Modelo">{evaluationTypeLabel}</SummaryItem>
+                        {formData.evaluationType === "quantitative" && (
+                            <SummaryItem label="Escala">
+                                {formData.minGrade.toFixed(decimals)} a {formData.maxGrade.toFixed(decimals)} (aprueba con{" "}
+                                {formData.passingGrade.toFixed(decimals)})
+                            </SummaryItem>
+                        )}
+                        <SummaryItem label="Aproximación">
+                            {formData.roundingMethod === "truncate" ? "No aproximar (truncar)" : "Aproximar (redondeo estándar)"}
+                        </SummaryItem>
+                        <div className="flex flex-wrap gap-1.5 pt-2">
+                            {formData.performanceLevels.map((lvl) => (
+                                <Badge key={lvl.id} variant="outline" className="gap-1.5">
+                                    <span className="size-2 rounded-lg" style={{ backgroundColor: lvl.colorHex }} aria-hidden />
+                                    {formData.evaluationType === "quantitative"
+                                        ? `${lvl.name} (${lvl.minGrade.toFixed(decimals)}-${lvl.maxGrade.toFixed(decimals)})`
+                                        : lvl.name}
+                                </Badge>
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
             </div>
+
+            <p className="text-sm text-muted-foreground">
+                Al crear la clase, Lenio configurará tus carpetas de recursos y el libro de notas con los periodos que definiste.
+            </p>
         </div>
     )
 }

@@ -8,6 +8,7 @@ import { lenioIcons } from "@/lib/icons"
 import { WorkspaceIcon } from "@/components/application/workspace/workspace-icons"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
+import { StepHeader } from "../step-header"
 import { Button } from "@workspace/ui/components/button"
 import {
     Select,
@@ -62,13 +63,9 @@ function FieldLabel({ htmlFor, children, required, optional, help }: FieldLabelP
             {help && (
                 <Tooltip>
                     <TooltipTrigger asChild>
-                        <button
-                            type="button"
-                            aria-label="¿Qué significa esto?"
-                            className="cursor-help rounded-full text-muted-foreground transition-colors hover:text-foreground"
-                        >
+                        <Button type="button" variant="ghost" size="icon-xs" aria-label="¿Qué significa esto?" className="text-muted-foreground">
                             <CircleHelp className="size-3.5" />
-                        </button>
+                        </Button>
                     </TooltipTrigger>
                     <TooltipContent side="top" className="max-w-64 text-xs">
                         {help}
@@ -94,34 +91,32 @@ function OptionalSection({ icon, title, help, defaultOpen = false, children }: O
         <Collapsible open={open} onOpenChange={setOpen} className="rounded-lg border border-border">
             <div className="flex items-center gap-1.5 px-4 py-3">
                 <CollapsibleTrigger asChild>
-                    <button type="button" className="flex cursor-pointer items-center gap-2 text-left">
+                    <Button type="button" variant="ghost" className="gap-2 px-1 text-sm font-medium">
                         {icon}
-                        <span className="text-sm font-medium">{title}</span>
-                        <span className="text-sm text-muted-foreground">(opcional)</span>
-                    </button>
+                        <span>{title}</span>
+                        <span className="font-normal text-muted-foreground">(opcional)</span>
+                    </Button>
                 </CollapsibleTrigger>
                 <Tooltip>
                     <TooltipTrigger asChild>
-                        <button
-                            type="button"
-                            aria-label="¿Qué significa esto?"
-                            className="cursor-help rounded-full text-muted-foreground transition-colors hover:text-foreground"
-                        >
+                        <Button type="button" variant="ghost" size="icon-xs" aria-label="¿Qué significa esto?" className="text-muted-foreground">
                             <CircleHelp className="size-3.5" />
-                        </button>
+                        </Button>
                     </TooltipTrigger>
                     <TooltipContent side="top" className="max-w-64 text-xs">
                         {help}
                     </TooltipContent>
                 </Tooltip>
                 <CollapsibleTrigger asChild>
-                    <button
+                    <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-sm"
                         aria-label={open ? "Cerrar sección" : "Abrir sección"}
-                        className="ml-auto flex cursor-pointer items-center rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
+                        className="ml-auto text-muted-foreground"
                     >
                         <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
-                    </button>
+                    </Button>
                 </CollapsibleTrigger>
             </div>
             <CollapsibleContent>
@@ -135,7 +130,7 @@ function FieldError({ message }: { message?: string }) {
     if (!message) return null
     return (
         <p className="mt-1 flex items-center gap-1 text-xs text-destructive">
-            <AlertCircle className="size-3" />
+            <AlertCircle className="size-3.5" />
             {message}
         </p>
     )
@@ -217,12 +212,6 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
         return sortedGradeLevels.find((g) => g.id === formData.gradeLevelId)
     }, [sortedGradeLevels, formData.gradeLevelId])
 
-    const selectedColor = useMemo(
-        () => lenioPalette.find((c) => c.id === formData.paletteId) || lenioPalette[0],
-        [formData.paletteId]
-    )
-    const colorHex = selectedColor?.hex || "#3E8B76"
-
     // Generador de sugerencia inteligente de nombre
     const suggestedName = useMemo(() => {
         const subj = selectedSubject?.name || "Clase"
@@ -265,19 +254,14 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
         })
     }
 
-    const selectItemClass = "text-sm"
-
     return (
         <TooltipProvider delayDuration={150}>
         <div className="mx-auto mb-2 max-w-4xl space-y-6">
             {/* Título del paso */}
-            <div className="space-y-1">
-                <h2 className="font-heading text-xl font-medium tracking-tight">Información básica</h2>
-                <p className="text-sm text-muted-foreground">Empecemos por darle identidad a tu clase.</p>
-            </div>
+            <StepHeader title="Información básica" description="Empecemos por darle identidad a tu clase." />
 
             {isLoadingCurriculum ? (
-                <div className="flex flex-col items-center justify-center gap-3 rounded-lg border bg-muted/20 p-8">
+                <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-border bg-muted/20 p-8">
                     <Loader2 className="size-6 animate-spin text-primary" />
                     <p className="text-sm text-muted-foreground">Estamos preparando las áreas y asignaturas...</p>
                 </div>
@@ -308,7 +292,7 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
                                 value={formData.name}
                                 onChange={(e) => onChange({ name: e.target.value, isNameManuallyEdited: true })}
                                 placeholder="Ej: Matemáticas 9A"
-                                className={cn("", fieldErrors.name && "border-destructive")}
+                                aria-invalid={Boolean(fieldErrors.name)}
                             />
                             <FieldError message={fieldErrors.name} />
                         </div>
@@ -316,7 +300,7 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
                         <div className="space-y-1.5">
                             <FieldLabel
                                 required
-                                help="El año escolar al que pertenece tu clase. Los periodos los agregas después, no hace falta ahora."
+                                help="El año escolar al que pertenece tu clase."
                             >
                                 Año lectivo
                             </FieldLabel>
@@ -336,7 +320,7 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
                                     <SelectGroup>
                                         <SelectLabel className="text-xs text-muted-foreground">Tus años escolares</SelectLabel>
                                         {years.map((y) => (
-                                            <SelectItem key={y.id} value={y.id} className={selectItemClass}>
+                                            <SelectItem key={y.id} value={y.id}>
                                                 {y.name || y.yearNumber} {y.isCurrentActive || y.status === "active" ? "(Activo)" : ""}
                                             </SelectItem>
                                         ))}
@@ -363,7 +347,7 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
                                         <SelectGroup>
                                             <SelectLabel className="text-xs text-muted-foreground">Áreas del plan de estudios</SelectLabel>
                                             {sortedAreas.map((area) => (
-                                                <SelectItem key={area.id} value={area.id} className={selectItemClass}>
+                                                <SelectItem key={area.id} value={area.id}>
                                                     {area.name}
                                                 </SelectItem>
                                             ))}
@@ -386,7 +370,7 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
                                                 {selectedArea ? `Asignaturas de ${selectedArea.name}` : "Asignaturas"}
                                             </SelectLabel>
                                             {availableSubjects.map((subj) => (
-                                                <SelectItem key={subj.id} value={subj.id} className={selectItemClass}>
+                                                <SelectItem key={subj.id} value={subj.id}>
                                                     {subj.name}
                                                 </SelectItem>
                                             ))}
@@ -427,7 +411,7 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
                                         <SelectGroup>
                                             <SelectLabel className="text-xs text-muted-foreground">Grados</SelectLabel>
                                             {sortedGradeLevels.map((grade) => (
-                                                <SelectItem key={grade.id} value={grade.id} className={selectItemClass}>
+                                                <SelectItem key={grade.id} value={grade.id}>
                                                     {grade.name}
                                                 </SelectItem>
                                             ))}
@@ -475,25 +459,27 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div className="space-y-3 rounded-lg border border-border p-3">
                                 <Label className="text-sm font-medium">Color</Label>
-                                <div className="flex flex-wrap gap-2.5">
+                                <div className="flex flex-wrap gap-2">
                                     {lenioPalette.map((color) => {
                                         const isSelected = formData.paletteId === color.id
                                         return (
-                                            <button
+                                            <Button
                                                 type="button"
                                                 key={color.id}
+                                                variant="ghost"
+                                                size="icon"
                                                 onClick={() => onChange({ paletteId: color.id })}
                                                 title={color.name}
                                                 aria-label={color.name}
                                                 aria-pressed={isSelected}
                                                 className={cn(
-                                                    "flex size-8 cursor-pointer items-center justify-center rounded-full transition-transform hover:scale-110",
+                                                    "hover:opacity-90",
                                                     isSelected && "ring-2 ring-foreground ring-offset-2 ring-offset-background"
                                                 )}
                                                 style={{ backgroundColor: color.hex }}
                                             >
                                                 {isSelected && <Check className="size-4" style={{ color: color.text }} />}
-                                            </button>
+                                            </Button>
                                         )
                                     })}
                                 </div>
@@ -505,22 +491,18 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
                                     {lenioIcons.map((ico) => {
                                         const isSelected = formData.iconId === ico.id
                                         return (
-                                            <button
+                                            <Button
                                                 type="button"
                                                 key={ico.id}
+                                                variant={isSelected ? "default" : "outline"}
+                                                size="icon"
                                                 onClick={() => onChange({ iconId: ico.id })}
                                                 title={ico.label}
                                                 aria-label={ico.label}
                                                 aria-pressed={isSelected}
-                                                className={cn(
-                                                    "flex size-9 cursor-pointer items-center justify-center rounded-lg border transition-colors",
-                                                    isSelected
-                                                        ? "border-primary bg-primary text-primary-foreground"
-                                                        : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"
-                                                )}
                                             >
                                                 <WorkspaceIcon iconId={ico.id} size={18} />
-                                            </button>
+                                            </Button>
                                         )
                                     })}
                                 </div>
@@ -532,7 +514,7 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
                     <OptionalSection
                         icon={<Clock className="size-4 text-primary" />}
                         title="Horario semanal"
-                        help="Con tu horario te recordamos tus clases en la agenda. Puedes dejarlo para después y agregarlo cuando quieras."
+                        help="Con tu horario podrás tomar asistencia y te recordamos tus clases en la agenda. Es opcional: puedes agregarlo después desde la clase."
                     >
                         <div className="space-y-2">
                             <Label className="text-sm font-medium">¿Qué días la ves?</Label>
@@ -540,21 +522,17 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
                                 {WEEK_DAYS_OPTIONS.map((day) => {
                                     const isSelected = slots.some((s) => s.dia === day.id)
                                     return (
-                                        <button
+                                        <Button
                                             type="button"
                                             key={day.id}
+                                            variant={isSelected ? "default" : "outline"}
                                             onClick={() => handleToggleDay(day.id)}
                                             title={day.label}
                                             aria-pressed={isSelected}
-                                            className={cn(
-                                                "h-9 min-w-12 cursor-pointer rounded-lg border px-3 text-sm transition-colors",
-                                                isSelected
-                                                    ? "border-primary bg-primary text-primary-foreground"
-                                                    : "border-border bg-card text-foreground hover:border-primary/40"
-                                            )}
+                                            className="min-w-12"
                                         >
                                             {day.short}
-                                        </button>
+                                        </Button>
                                     )
                                 })}
                             </div>
@@ -581,7 +559,6 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
                                                     aria-label={`Hora de inicio del ${day?.label}`}
                                                     value={slot.horaInicio}
                                                     onChange={(e) => handleTimeChange(slot.dia, "horaInicio", e.target.value)}
-                                                    className=""
                                                 />
                                                 <span className="text-sm text-muted-foreground">a</span>
                                                 <Input
@@ -589,7 +566,6 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
                                                     aria-label={`Hora de fin del ${day?.label}`}
                                                     value={slot.horaFin}
                                                     onChange={(e) => handleTimeChange(slot.dia, "horaFin", e.target.value)}
-                                                    className=""
                                                 />
                                             </div>
                                         )
@@ -611,7 +587,6 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
                                     placeholder="Ej: Aula 204"
                                     value={formData.classroom || ""}
                                     onChange={(e) => onChange({ classroom: e.target.value })}
-                                    className=""
                                 />
                             </div>
                     </OptionalSection>

@@ -2,20 +2,13 @@
 
 import { useEffect } from "react"
 import confetti from "canvas-confetti"
+import { lenioPalette } from "@/lib/palette"
 
 interface ConfettiCelebrationProps {
     colors?: string[]
 }
 
-const DEFAULT_COLORS = [
-    "#10B981", // Emerald
-    "#3E8B76", // Lenio Sage
-    "#F59E0B", // Gold / Amber
-    "#6366F1", // Indigo
-    "#EC4899", // Rose
-    "#8B5CF6", // Purple
-    "#06B6D4", // Cyan
-]
+const DEFAULT_COLORS = lenioPalette.map((color) => color.hex)
 
 export function ConfettiCelebration({ colors = DEFAULT_COLORS }: ConfettiCelebrationProps) {
     useEffect(() => {

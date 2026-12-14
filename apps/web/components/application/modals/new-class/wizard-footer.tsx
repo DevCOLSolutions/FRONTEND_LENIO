@@ -31,7 +31,7 @@ export function WizardFooter({
     return (
         <footer
             className={cn(
-                "flex h-16 shrink-0 items-center justify-between border-t border-border/60 bg-popover px-6 select-none",
+                "flex h-16 shrink-0 items-center justify-between border-t border-border bg-popover px-6 select-none",
                 className
             )}
         >

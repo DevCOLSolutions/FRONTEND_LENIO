@@ -11,6 +11,10 @@ import { ScaleVisualizer } from "../scale-visualizer"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
+import { Badge } from "@workspace/ui/components/badge"
+import { Field, FieldLabel } from "@workspace/ui/components/field"
+import { StepHeader } from "../step-header"
+import { lenioPalette } from "@/lib/palette"
 import {
     Select,
     SelectContent,
@@ -454,7 +458,7 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
             minGrade: formData.minGrade,
             maxGrade: formData.maxGrade,
             colorKey: "custom",
-            colorHex: "#6366F1",
+            colorHex: lenioPalette[formData.performanceLevels.length % lenioPalette.length]?.hex ?? lenioPalette[0]?.hex ?? "",
             label: `Nivel ${nextIndex}`,
         }
         onChange({ performanceLevels: [...formData.performanceLevels, newLevel] })
@@ -467,252 +471,168 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
         onChange({ performanceLevels: updated })
     }
 
-    return (
-        <div className="space-y-4 max-w-4xl mx-auto ">
-            {/* Header del Paso */}
-            <div className="space-y-1">
-                <h2 className="font-heading text-xl font-medium tracking-tight">
-                    Configura cómo evaluarás
-                </h2>
-                <p className="text-sm text-muted-foreground ">
-                    Hemos preparado la configuración inicial estándar de Colombia (<a href="https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=35954" target="_blank" rel="noopener noreferrer" className="underline">Decreto 1290 de 2009</a>). Adaptala según tus necesidades.
-                </p>
-            </div>
+    const decimals = formData.decimalPlaces ?? 1
 
-            {/* 2 Selectable Cards: Cuantitativa y Cualitativa */}
-            <div className="space-y-2.5">
-                <Label className="text-sm font-medium">
-                    Tipo de evaluación principal
-                </Label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+    return (
+        <div className="mx-auto max-w-4xl space-y-6">
+            <StepHeader
+                title="Configura cómo evaluarás"
+                description={
+                    <>
+                        Hemos preparado la configuración inicial estándar de Colombia (
+                        <a
+                            href="https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=35954"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline"
+                        >
+                            Decreto 1290 de 2009
+                        </a>
+                        ). Adáptala según tus necesidades.
+                    </>
+                }
+            />
+
+            {/* Tipo de evaluación */}
+            <div className="space-y-2">
+                <Label className="text-sm font-medium">Tipo de evaluación principal</Label>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {EVALUATION_TYPES.map((type) => {
                         const isSelected = formData.evaluationType === type.id
                         const Icon = type.icon
 
                         return (
-                            <button
+                            <Button
                                 type="button"
                                 key={type.id}
+                                variant="outline"
+                                aria-pressed={isSelected}
                                 onClick={() => handleEvaluationTypeSelect(type.id)}
                                 className={cn(
-                                    "p-4.5 rounded-lg border text-left transition-all relative flex flex-col justify-between cursor-pointer",
-                                    isSelected
-                                        ? "bg-gradient-to-b from-white to-slate-50 border-[#19303E] shadow-md dark:ring-white/10"
-                                        : "bg-card border-border hover:bg-card hover:border-border"
+                                    "h-auto justify-between gap-3 p-4 text-left whitespace-normal",
+                                    isSelected && "border-primary bg-primary/5"
                                 )}
                             >
-                                <div className="space-y-3 w-full">
-                                    <div className="flex items-center gap-3 justify-between">
-                                        <div className="flex gap-3">
-                                            <div
-                                                className={cn(
-                                                    "size-10 rounded-lg flex items-center justify-center transition-colors",
-                                                    isSelected
-                                                        ? "!bg-primary !text-primary-foreground"
-                                                        : "bg-muted/50 text-muted-foreground"
-                                                )}
-                                            >
-                                                <Icon className="size-5" />
-                                            </div>
-                                            <div>
-                                                <h3 className="text-md font-medium text-foreground">
-                                                    {type.title}
-                                                </h3>
-                                                <p className="text-xs text-muted-foreground mt-0.5">
-                                                    {type.subtitle}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        {isSelected && (
-                                            <span className="size-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-2xs">
-                                                <Check className="size-3 stroke-[3]" />
-                                            </span>
+                                <span className="flex items-center gap-3">
+                                    <span
+                                        className={cn(
+                                            "flex size-10 shrink-0 items-center justify-center rounded-lg",
+                                            isSelected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                                         )}
-                                    </div>
-                                </div>
-                            </button>
+                                    >
+                                        <Icon className="size-5" />
+                                    </span>
+                                    <span className="space-y-0.5">
+                                        <span className="block text-sm font-medium text-foreground">{type.title}</span>
+                                        <span className="block text-xs font-normal text-muted-foreground">{type.subtitle}</span>
+                                    </span>
+                                </span>
+                                {isSelected && <Check className="size-4 shrink-0 text-primary" />}
+                            </Button>
                         )
                     })}
                 </div>
             </div>
 
-            {/* Si es Cuantitativa: Escala y Niveles con notas numéricas */}
             {formData.evaluationType === "quantitative" ? (
                 <>
-                    {/* Escala de Valoración & Parámetros */}
-                    <div className="p-5 sm:p-6 rounded-lg border border-border bg-card shadow-xs space-y-6">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border">
-                            <div>
-                                <h3 className="text-md font-medium text-foreground flex items-center gap-2">
-                                    <Calculator className="size-4 text-muted-foreground" />
-                                    Escala de Valoración
-                                </h3>
-                                <p className="text-xs text-muted-foreground mt-0.5">
-                                    Rango numérico y punto de corte aprobatorio estándar.
-                                </p>
-                            </div>
-
+                    {/* Escala de valoración y parámetros */}
+                    <section className="space-y-6 rounded-lg border border-border bg-card p-6">
+                        <div className="space-y-1 border-b border-border pb-3">
+                            <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+                                <Calculator className="size-4 text-muted-foreground" />
+                                Escala de valoración
+                            </h3>
+                            <p className="text-xs text-muted-foreground">Rango numérico y punto de corte aprobatorio.</p>
                         </div>
 
-                        {/* Grid de Inputs de Escala y Aproximación */}
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-                            <div className="space-y-1.5 col-span-1">
-                                <Label className="text-sm font-medium">
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                            <Field>
+                                <FieldLabel>
                                     Nota mínima <span className="text-destructive">*</span>
-                                </Label>
+                                </FieldLabel>
                                 <DecimalNumberInput
-                                    decimalPlaces={formData.decimalPlaces ?? 1}
+                                    decimalPlaces={decimals}
                                     value={formData.minGrade}
                                     onValueChange={handleMinGradeChange}
-                                    className="h-8 text-xs font-bold text-center bg-muted/50 rounded-lg"
                                 />
-                            </div>
+                            </Field>
 
-                            <div className="space-y-1.5 col-span-1">
-                                <Label className="text-sm font-medium">
-                                    Nota Máxima <span className="text-destructive">*</span>
-                                </Label>
+                            <Field>
+                                <FieldLabel>
+                                    Nota máxima <span className="text-destructive">*</span>
+                                </FieldLabel>
                                 <DecimalNumberInput
-                                    decimalPlaces={formData.decimalPlaces ?? 1}
+                                    decimalPlaces={decimals}
                                     value={formData.maxGrade}
                                     onValueChange={handleMaxGradeChange}
-                                    className="h-8 text-xs font-bold text-center bg-muted/50 rounded-lg"
                                 />
-                            </div>
+                            </Field>
 
-                            <div className="space-y-1.5 col-span-1">
-                                <Label className="text-sm font-medium">
+                            <Field>
+                                <FieldLabel>
                                     Nota aprobatoria <span className="text-destructive">*</span>
-                                </Label>
+                                </FieldLabel>
                                 <DecimalNumberInput
-                                    decimalPlaces={formData.decimalPlaces ?? 1}
+                                    decimalPlaces={decimals}
                                     value={formData.passingGrade}
                                     onValueChange={handlePassingGradeChange}
-                                    className="h-8 text-xs font-bold text-center text-primary bg-primary/10 border-primary/40 rounded-lg"
                                 />
-                            </div>
+                            </Field>
 
-                            <div className="space-y-1.5 col-span-1">
-                                <Label className="text-sm font-medium">
+                            <Field>
+                                <FieldLabel>
                                     Decimales <span className="text-destructive">*</span>
-                                </Label>
+                                </FieldLabel>
                                 <Select
                                     value={String(formData.decimalPlaces === 2 ? 2 : 1)}
                                     onValueChange={(val) => handleDecimalPlacesChange(parseInt(val, 10))}
                                 >
-                                    <SelectTrigger className="font-bold rounded-lg bg-muted/50 border-border text-center w-full">
+                                    <SelectTrigger className="w-full">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="1" className="text-xs font-medium">1 decimal</SelectItem>
-                                        <SelectItem value="2" className="text-xs font-medium">2 decimales</SelectItem>
+                                        <SelectItem value="1">1 decimal</SelectItem>
+                                        <SelectItem value="2">2 decimales</SelectItem>
                                     </SelectContent>
                                 </Select>
-                            </div>
+                            </Field>
 
-                            <div className="space-y-1.5 col-span-2 sm:col-span-2 lg:col-span-2">
+                            <Field>
                                 <div className="flex items-center gap-1">
-                                    <Label className="text-sm font-medium">
+                                    <FieldLabel>
                                         Aproximación <span className="text-destructive">*</span>
-                                    </Label>
+                                    </FieldLabel>
                                     <TooltipProvider delayDuration={150}>
                                         <Tooltip>
                                             <TooltipTrigger asChild>
-                                                <button
+                                                <Button
                                                     type="button"
-                                                    className="text-muted-foreground hover:text-muted-foreground transition-colors cursor-help inline-flex items-center"
+                                                    variant="ghost"
+                                                    size="icon-xs"
+                                                    className="text-muted-foreground"
                                                     aria-label="Ver ejemplos de reglas de aproximación"
                                                 >
-                                                    <Info className="size-3" />
-                                                </button>
+                                                    <Info className="size-3.5" />
+                                                </Button>
                                             </TooltipTrigger>
-                                            <TooltipContent
-                                                side="top"
-                                                align="center"
-                                                sideOffset={8}
-                                                className="w-[340px] max-w-[calc(100vw-32px)] p-3.5 bg-muted text-slate-100 border border-border shadow-2xl rounded-lg z-50"
-                                            >
-                                                <div className="w-full flex flex-col gap-2 text-left">
-                                                    {/* Header */}
-                                                    <div className="flex items-center justify-between border-b border-border pb-2">
-                                                        <span className="font-bold text-slate-100 text-xs">
-                                                            Aproximación de valoraciones
-                                                        </span>
-                                                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/100/10 text-primary border border-primary/40 font-mono">
-                                                            {formData.decimalPlaces === 2 ? "2 decimales" : "1 decimal"}
-                                                        </span>
-                                                    </div>
-
-                                                    {/* Sección Aproximar */}
-                                                    <div className={cn(
-                                                        "p-2.5 rounded-lg border transition-colors",
-                                                        formData.roundingMethod !== "truncate"
-                                                            ? "bg-amber-500/10 border-amber-500/30"
-                                                            : "bg-muted border-border"
-                                                    )}>
-                                                        <div className="flex items-center justify-between mb-1">
-                                                            <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-                                                                Aproximar
-                                                                {formData.roundingMethod !== "truncate" && (
-                                                                    <span className="text-xs px-1.5 py-0.2 rounded bg-amber-400/20 text-amber-300 font-semibold">
-                                                                        Activo
-                                                                    </span>
-                                                                )}
-                                                            </span>
-                                                            <span className="text-[9.5px] text-muted-foreground">Redondeo estándar</span>
-                                                        </div>
-                                                        <div className="text-[10.5px] font-mono text-slate-200">
-                                                            {formData.decimalPlaces === 2
-                                                                ? "3.746 → 3.75  •  3.755 → 3.76"
-                                                                : "3.74 → 3.7  •  3.75 → 3.8  •  4.25 → 4.3"}
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Sección No aproximar */}
-                                                    <div className={cn(
-                                                        "p-2.5 rounded-lg border transition-colors",
-                                                        formData.roundingMethod === "truncate"
-                                                            ? "bg-blue-500/10 border-blue-500/30"
-                                                            : "bg-muted border-border"
-                                                    )}>
-                                                        <div className="flex items-center justify-between mb-1">
-                                                            <span className="text-xs font-bold text-blue-300 flex items-center gap-1.5">
-                                                                No aproximar
-                                                                {formData.roundingMethod === "truncate" && (
-                                                                    <span className="text-xs px-1.5 py-0.2 rounded bg-blue-400/20 text-blue-300 font-semibold">
-                                                                        Activo
-                                                                    </span>
-                                                                )}
-                                                            </span>
-                                                            <span className="text-[9.5px] text-muted-foreground">Truncamiento</span>
-                                                        </div>
-                                                        <div className="text-[10.5px] font-mono text-slate-200">
-                                                            {formData.decimalPlaces === 2
-                                                                ? "3.746 → 3.74  •  3.759 → 3.75"
-                                                                : "3.74 → 3.7  •  3.75 → 3.7  •  4.29 → 4.2"}
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Regla activa actual */}
-                                                    <div className="flex items-center justify-between bg-muted rounded-lg px-2.5 py-1.5 border border-border">
-                                                        <span className="text-xs text-slate-300 font-medium">Ejemplo con tu selección:</span>
-                                                        <span className="text-xs font-bold font-mono text-primary">
-                                                            {formData.decimalPlaces === 2
-                                                                ? formData.roundingMethod === "truncate"
-                                                                    ? "3.786 = 3.78"
-                                                                    : "3.786 = 3.79"
-                                                                : formData.roundingMethod === "truncate"
-                                                                    ? "3.78 = 3.7"
-                                                                    : "3.78 = 3.8"}
-                                                        </span>
-                                                    </div>
-
-                                                    {/* Nota al pie */}
-                                                    <p className="text-xs text-muted-foreground leading-tight border-t border-border pt-1.5">
-                                                        * Los cálculos internos conservan precisión completa. La aproximación o truncamiento solo se aplica a la nota final.
-                                                    </p>
-                                                </div>
+                                            <TooltipContent side="top" className="max-w-72 space-y-2 text-xs">
+                                                <p>
+                                                    <span className="font-medium">Aproximar:</span>{" "}
+                                                    {decimals === 2
+                                                        ? "3.746 → 3.75 · 3.755 → 3.76"
+                                                        : "3.74 → 3.7 · 3.75 → 3.8 · 4.25 → 4.3"}
+                                                </p>
+                                                <p>
+                                                    <span className="font-medium">No aproximar:</span>{" "}
+                                                    {decimals === 2
+                                                        ? "3.746 → 3.74 · 3.759 → 3.75"
+                                                        : "3.74 → 3.7 · 3.75 → 3.7 · 4.29 → 4.2"}
+                                                </p>
+                                                <p className="opacity-80">
+                                                    Los cálculos internos conservan precisión completa. La aproximación o
+                                                    truncamiento solo se aplica a la nota final.
+                                                </p>
                                             </TooltipContent>
                                         </Tooltip>
                                     </TooltipProvider>
@@ -721,135 +641,106 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                                     value={formData.roundingMethod === "truncate" ? "truncate" : "standard"}
                                     onValueChange={(val) => onChange({ roundingMethod: val as RoundingMethod })}
                                 >
-                                    <SelectTrigger className="font-bold rounded-lg bg-muted/50 border-border w-full">
+                                    <SelectTrigger className="w-full">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="standard" className="text-xs font-medium">
-                                            Aproximar
-                                        </SelectItem>
-                                        <SelectItem value="truncate" className="text-xs font-medium">
-                                            No aproximar
-                                        </SelectItem>
+                                        <SelectItem value="standard">Aproximar</SelectItem>
+                                        <SelectItem value="truncate">No aproximar</SelectItem>
                                     </SelectContent>
                                 </Select>
-                            </div>
+                            </Field>
                         </div>
 
-                        {/* Visual Scale Bar Component */}
                         <ScaleVisualizer
                             minGrade={formData.minGrade}
                             maxGrade={formData.maxGrade}
                             passingGrade={formData.passingGrade}
                             performanceLevels={formData.performanceLevels}
-                            decimalPlaces={formData.decimalPlaces ?? 1}
+                            decimalPlaces={decimals}
                         />
-                    </div>
+                    </section>
 
-                    {/* Niveles de Desempeño (Decreto 1290 de Colombia) */}
-                    <div className="p-5 sm:p-6 rounded-lg border border-border bg-card shadow-xs space-y-4">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 ">
-                            <div>
-                                <h3 className="text-md font-medium text-foreground flex items-center gap-2">
-                                    <Award className="size-4 text-muted-foreground" />
-                                    Equivalencias con la Escala de Valoración Nacional
-                                </h3>
-                            </div>
+                    {/* Niveles de desempeño */}
+                    <section className="space-y-4 rounded-lg border border-border bg-card p-6">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+                                <Award className="size-4 text-muted-foreground" />
+                                Equivalencias con la escala de valoración nacional
+                            </h3>
 
-                            <div className="flex items-center gap-2 flex-wrap">
-                                {isLevelsMisaligned && (
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={handleManualRedistribute}
-                                        className="h-8 px-3 text-xs font-semibold rounded-lg border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-700/80 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/50 cursor-pointer gap-1.5 animate-in fade-in duration-200 shadow-xs"
-                                        title="Los rangos no cuadran correctamente con la escala. Haz clic para redistribuir automáticamente."
-                                    >
-                                        <RotateCcw className="size-3.5 text-amber-700 dark:text-amber-400" />
-                                        <span>Redistribuir rangos</span>
+                            {isLevelsMisaligned && (
+                                <div className="flex items-center gap-2">
+                                    <Badge variant="warning">Los rangos no cuadran con la escala</Badge>
+                                    <Button type="button" variant="outline" size="sm" onClick={handleManualRedistribute}>
+                                        <RotateCcw className="size-3.5" />
+                                        Redistribuir rangos
                                     </Button>
-                                )}
-
-                            </div>
+                                </div>
+                            )}
                         </div>
 
-                        {/* Lista de Filas / Cards de Niveles */}
-                        <div className="space-y-2.5">
+                        <div className="space-y-2">
                             {formData.performanceLevels.map((lvl) => {
                                 const isEditing = editingLevelId === lvl.id
 
                                 return (
                                     <div
                                         key={lvl.id}
-                                        className="p-3.5 rounded-lg border border-border bg-muted/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all hover:border-border"
+                                        className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between"
                                     >
                                         <div className="flex items-center gap-3">
                                             <span
-                                                className="size-3.5 rounded-full shrink-0 shadow-xs"
+                                                className="size-3 shrink-0 rounded-lg"
                                                 style={{ backgroundColor: lvl.colorHex }}
+                                                aria-hidden
                                             />
                                             {isEditing ? (
                                                 <Input
                                                     value={lvl.name}
-                                                    onChange={(e) =>
-                                                        handlePerformanceLevelChange(lvl.id, "name", e.target.value)
-                                                    }
-                                                    className="font-bold max-w-40 bg-card"
+                                                    onChange={(e) => handlePerformanceLevelChange(lvl.id, "name", e.target.value)}
+                                                    className="max-w-40 bg-card"
+                                                    aria-label="Nombre del nivel"
                                                 />
                                             ) : (
-                                                <span className="text-xs font-bold text-foreground">
-                                                    {lvl.name}
-                                                </span>
+                                                <span className="text-sm font-medium text-foreground">{lvl.name}</span>
                                             )}
                                         </div>
 
                                         <div className="flex items-center gap-2 self-end sm:self-auto">
-                                            <div className="flex items-center gap-1.5 bg-card px-3 py-1 rounded-lg border border-border text-sm font-medium shadow-2xs">
-                                                {isEditing ? (
-                                                    <>
-                                                        <DecimalNumberInput
-                                                            decimalPlaces={formData.decimalPlaces ?? 1}
-                                                            value={lvl.minGrade}
-                                                            onValueChange={(val) =>
-                                                                handlePerformanceLevelChange(
-                                                                    lvl.id,
-                                                                    "minGrade",
-                                                                    val
-                                                                )
-                                                            }
-                                                            className="h-6 w-16 text-xs font-bold text-center p-0 border-border"
-                                                        />
-                                                        <span>—</span>
-                                                        <DecimalNumberInput
-                                                            decimalPlaces={formData.decimalPlaces ?? 1}
-                                                            value={lvl.maxGrade}
-                                                            onValueChange={(val) =>
-                                                                handlePerformanceLevelChange(
-                                                                    lvl.id,
-                                                                    "maxGrade",
-                                                                    val
-                                                                )
-                                                            }
-                                                            className="h-6 w-16 text-xs font-bold text-center p-0 border-border"
-                                                        />
-                                                    </>
-                                                ) : (
-                                                    <span>
-                                                        {lvl.minGrade.toFixed(formData.decimalPlaces ?? 1)} — {lvl.maxGrade.toFixed(formData.decimalPlaces ?? 1)}
-                                                    </span>
-                                                )}
-                                            </div>
+                                            {isEditing ? (
+                                                <div className="flex items-center gap-2">
+                                                    <DecimalNumberInput
+                                                        decimalPlaces={decimals}
+                                                        value={lvl.minGrade}
+                                                        onValueChange={(val) => handlePerformanceLevelChange(lvl.id, "minGrade", val)}
+                                                        className="w-24 bg-card"
+                                                        aria-label="Desde"
+                                                    />
+                                                    <span className="text-sm text-muted-foreground">—</span>
+                                                    <DecimalNumberInput
+                                                        decimalPlaces={decimals}
+                                                        value={lvl.maxGrade}
+                                                        onValueChange={(val) => handlePerformanceLevelChange(lvl.id, "maxGrade", val)}
+                                                        className="w-24 bg-card"
+                                                        aria-label="Hasta"
+                                                    />
+                                                </div>
+                                            ) : (
+                                                <span className="text-sm text-foreground">
+                                                    {lvl.minGrade.toFixed(decimals)} — {lvl.maxGrade.toFixed(decimals)}
+                                                </span>
+                                            )}
 
                                             <Button
                                                 type="button"
                                                 variant="ghost"
                                                 size="icon"
                                                 onClick={() => setEditingLevelId(isEditing ? null : lvl.id)}
-                                                className="size-8 rounded-lg text-muted-foreground hover:text-foreground dark:hover:text-primary-foreground cursor-pointer"
+                                                aria-label={isEditing ? "Guardar" : "Editar rango"}
                                                 title={isEditing ? "Guardar" : "Editar rango"}
                                             >
-                                                {isEditing ? <Check className="size-3.5" /> : <Edit3 className="size-3.5" />}
+                                                {isEditing ? <Check className="size-4" /> : <Edit3 className="size-4" />}
                                             </Button>
 
                                             {formData.performanceLevels.length > 1 && (
@@ -858,10 +749,11 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                                                     variant="ghost"
                                                     size="icon"
                                                     onClick={() => handleRemovePerformanceLevel(lvl.id)}
-                                                    className="size-8 rounded-lg text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+                                                    aria-label="Eliminar nivel"
                                                     title="Eliminar nivel"
+                                                    className="hover:text-destructive"
                                                 >
-                                                    <Trash2 className="size-3.5" />
+                                                    <Trash2 className="size-4" />
                                                 </Button>
                                             )}
                                         </div>
@@ -869,61 +761,53 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                                 )
                             })}
                         </div>
-                    </div>
+                    </section>
                 </>
             ) : (
-                /* Si es Cualitativa: Valoraciones conceptuales y descriptivas sin notas numéricas */
-                <div className="p-5 sm:p-6 rounded-lg border border-border bg-card shadow-xs space-y-4">
-                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
-                        <div>
-                            <h3 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
-                                <FileText className="size-4 text-primary" />
-                                Escala y Valoraciones Conceptuales
+                /* Cualitativa: valoraciones conceptuales y descriptivas, sin notas numéricas */
+                <section className="space-y-4 rounded-lg border border-border bg-card p-6">
+                    <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+                        <div className="space-y-1">
+                            <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+                                <FileText className="size-4 text-muted-foreground" />
+                                Escala y valoraciones conceptuales
                             </h3>
-                            <p className="text-xs text-muted-foreground mt-0.5">
+                            <p className="text-xs text-muted-foreground">
                                 Valoración formativa mediante juicios descriptivos y niveles conceptuales.
                             </p>
                         </div>
 
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={handleAddPerformanceLevel}
-                            className="h-8 text-xs font-semibold rounded-lg border-dashed border-border hover:border-border text-foreground gap-1 cursor-pointer"
-                        >
-                            <Plus className="size-3.5" />
-                            <span>Agregar concepto</span>
+                        <Button type="button" variant="outline" onClick={handleAddPerformanceLevel}>
+                            <Plus className="size-4" />
+                            Agregar concepto
                         </Button>
                     </div>
 
-                    <div className="space-y-2.5">
+                    <div className="space-y-2">
                         {formData.performanceLevels.map((lvl) => {
                             const isEditing = editingLevelId === lvl.id
 
                             return (
                                 <div
                                     key={lvl.id}
-                                    className="p-3.5 rounded-lg border border-border bg-muted/50 flex items-center justify-between gap-3 transition-all hover:border-border"
+                                    className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3"
                                 >
-                                    <div className="flex items-center gap-3 flex-1">
+                                    <div className="flex flex-1 items-center gap-3">
                                         <span
-                                            className="size-3.5 rounded-full shrink-0 shadow-xs"
+                                            className="size-3 shrink-0 rounded-lg"
                                             style={{ backgroundColor: lvl.colorHex }}
+                                            aria-hidden
                                         />
                                         {isEditing ? (
                                             <Input
                                                 value={lvl.name}
-                                                onChange={(e) =>
-                                                    handlePerformanceLevelChange(lvl.id, "name", e.target.value)
-                                                }
-                                                className="font-bold max-w-xs bg-card"
+                                                onChange={(e) => handlePerformanceLevelChange(lvl.id, "name", e.target.value)}
+                                                className="max-w-xs bg-card"
+                                                aria-label="Nombre del concepto"
                                                 autoFocus
                                             />
                                         ) : (
-                                            <span className="text-xs font-bold text-foreground">
-                                                {lvl.name}
-                                            </span>
+                                            <span className="text-sm font-medium text-foreground">{lvl.name}</span>
                                         )}
                                     </div>
 
@@ -933,10 +817,10 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                                             variant="ghost"
                                             size="icon"
                                             onClick={() => setEditingLevelId(isEditing ? null : lvl.id)}
-                                            className="size-8 rounded-lg text-muted-foreground hover:text-foreground dark:hover:text-primary-foreground cursor-pointer"
+                                            aria-label={isEditing ? "Guardar" : "Editar nombre"}
                                             title={isEditing ? "Guardar" : "Editar nombre"}
                                         >
-                                            {isEditing ? <Check className="size-3.5" /> : <Edit3 className="size-3.5" />}
+                                            {isEditing ? <Check className="size-4" /> : <Edit3 className="size-4" />}
                                         </Button>
 
                                         {formData.performanceLevels.length > 1 && (
@@ -945,10 +829,11 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                                                 variant="ghost"
                                                 size="icon"
                                                 onClick={() => handleRemovePerformanceLevel(lvl.id)}
-                                                className="size-8 rounded-lg text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+                                                aria-label="Eliminar concepto"
                                                 title="Eliminar concepto"
+                                                className="hover:text-destructive"
                                             >
-                                                <Trash2 className="size-3.5" />
+                                                <Trash2 className="size-4" />
                                             </Button>
                                         )}
                                     </div>
@@ -956,9 +841,8 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                             )
                         })}
                     </div>
-                </div>
+                </section>
             )}
-
         </div>
     )
 }

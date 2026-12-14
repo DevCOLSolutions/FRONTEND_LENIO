@@ -26,13 +26,10 @@ export function ScaleVisualizer({
     const passingPosition = Math.min(100, Math.max(0, ((passingGrade - minGrade) / range) * 100))
 
     return (
-        <div className={cn("space-y-3 rounded-lg border border-border bg-gradient-to-b from-slate-50/70 to-slate-100/40 p-4.5", className)}>
+        <div className={cn("space-y-3 rounded-lg border border-border bg-muted/30 p-4", className)}>
             {/* Header / Labels */}
-            <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-foreground">
-                    Escala de Calificación
-                </span>
-
+            <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-foreground">Escala de calificación</span>
             </div>
 
             {/* Visual Continuous Bar */}
@@ -42,14 +39,14 @@ export function ScaleVisualizer({
                     className="absolute top-0 -translate-x-1/2 flex flex-col items-center pointer-events-none transition-all duration-300 z-20"
                     style={{ left: `${passingPosition}%` }}
                 >
-                    <span className="bg-muted text-primary-foreground dark:bg-card text-xs font-bold px-1.5 py-0.5 rounded shadow-xs flex items-center gap-0.5">
-                        <Flag className="size-2.5" /> {passingGrade.toFixed(decimalPlaces)}
+                    <span className="flex items-center gap-1 rounded-md border border-border bg-card px-1.5 py-0.5 text-xs font-medium text-foreground">
+                        <Flag className="size-3" /> {passingGrade.toFixed(decimalPlaces)}
                     </span>
-                    <div className="w-0.5 h-3 bg-muted dark:bg-card" />
+                    <div className="h-3 w-0.5 bg-foreground/40" />
                 </div>
 
                 {/* Performance Level Segments */}
-                <div className="h-4 w-full rounded-full overflow-hidden relative shadow-inner bg-muted border border-border">
+                <div className="relative h-4 w-full overflow-hidden rounded-lg border border-border bg-muted">
                     {performanceLevels.map((lvl, index) => {
                         const stepVal = decimalPlaces === 0 ? 1 : decimalPlaces === 2 ? 0.01 : 0.1
                         const nextLvl = performanceLevels[index + 1]
@@ -67,7 +64,7 @@ export function ScaleVisualizer({
                         return (
                             <div
                                 key={lvl.id}
-                                className="h-full absolute top-0 transition-all duration-150 group"
+                                className="absolute top-0 h-full transition-all duration-150"
                                 style={{
                                     left: `${leftPercent}%`,
                                     width: `${widthPercent}%`,
@@ -75,7 +72,6 @@ export function ScaleVisualizer({
                                 }}
                                 title={`${lvl.name}: ${lvl.minGrade.toFixed(decimalPlaces)} - ${lvl.maxGrade.toFixed(decimalPlaces)}`}
                             >
-                                <div className="absolute inset-0 bg-card opacity-0 group-hover:opacity-100 transition-opacity" />
                             </div>
                         )
                     })}
@@ -93,10 +89,10 @@ export function ScaleVisualizer({
                 {performanceLevels.map((lvl) => (
                     <div
                         key={lvl.id}
-                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-card border border-border shadow-2xs"
+                        className="flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5"
                     >
                         <span
-                            className="size-2.5 rounded-full shrink-0 shadow-xs"
+                            className="size-2.5 shrink-0 rounded-lg"
                             style={{ backgroundColor: lvl.colorHex }}
                         />
                         <div className="min-w-0 flex-1 flex flex-col">

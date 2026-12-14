@@ -43,6 +43,17 @@ export interface EvaluationCategoryItem {
     dropLowestScore: boolean
 }
 
+/** Periodo que el docente define para su clase (peso = porcentaje que aporta a la nota final). */
+export interface PeriodDraft {
+    id: string
+    name: string
+    /** Texto tal como lo escribe el usuario; se convierte a número al validar y al enviar. */
+    weightPercentage: string
+    /** Formato yyyy-MM-dd (opcional) */
+    startDate: string
+    endDate: string
+}
+
 export interface WizardFormState {
     // Paso 1: Información Básica
     gradeLevelId: string
@@ -58,6 +69,9 @@ export interface WizardFormState {
     isNameManuallyEdited: boolean
     schedules?: HorarioClase[]
     classroom?: string
+
+    // Paso 2: Periodos
+    periods: PeriodDraft[]
 
     // Paso 3: Evaluación
     evaluationType: EvaluationType

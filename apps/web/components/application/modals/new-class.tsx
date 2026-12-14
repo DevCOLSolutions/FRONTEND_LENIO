@@ -21,6 +21,8 @@ import {
 import { WizardMobileProgress, WizardSidebar } from "./new-class/wizard-sidebar"
 import { WizardFooter } from "./new-class/wizard-footer"
 import { StepBasicInfo } from "./new-class/steps/step-basic-info"
+import { StepPeriods } from "./new-class/steps/step-periods"
+import { parseWeight, validatePeriods } from "./new-class/periods-utils"
 import { StepEvaluation } from "./new-class/steps/step-evaluation"
 import { StepReview } from "./new-class/steps/step-review"
 import { StepSuccess } from "./new-class/steps/step-success"
@@ -43,6 +45,9 @@ const INITIAL_FORM_STATE: WizardFormState = {
     isNameManuallyEdited: false,
     schedules: [],
     classroom: "",
+
+    // Paso 2: periodos que define el docente (sin valores por defecto)
+    periods: [],
 
     // Paso 3
     evaluationType: "quantitative",
@@ -72,6 +77,7 @@ export function NewClassModal() {
     const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({})
     const [createdClass, setCreatedClass] = useState<Clase | null>(null)
     const [isSuccess, setIsSuccess] = useState<boolean>(false)
+    const [showPeriodErrors, setShowPeriodErrors] = useState<boolean>(false)
 
     // Form updater helper
     const updateFormData = useCallback((updates: Partial<WizardFormState>) => {
@@ -141,7 +147,7 @@ export function NewClassModal() {
     const selectedColor = useMemo(() => {
         return lenioPalette.find((c) => c.id === formData.paletteId) || lenioPalette[0]
     }, [formData.paletteId])
-    const colorHex = selectedColor?.hex || "#3E8B76"
+    const colorHex = selectedColor?.hex ?? lenioPalette[0]?.hex ?? ""
 
     // Resetear todo el wizard
     const handleReset = useCallback(() => {
@@ -151,6 +157,7 @@ export function NewClassModal() {
         setFieldErrors({})
         setCreatedClass(null)
         setIsSuccess(false)
+        setShowPeriodErrors(false)
     }, [])
 
     // Cerrar el wizard
@@ -213,8 +220,28 @@ export function NewClassModal() {
         }
 
         if (step === 2) {
-            if (formData.minGrade >= formData.maxGrade) {
+            const periodsValidation = validatePeriods(formData.periods)
+            if (!periodsValidation.isValid) {
+                setShowPeriodErrors(true)
                 setCurrentStep(2)
+                const firstError =
+                    periodsValidation.empty ??
+                    periodsValidation.total ??
+                    Object.values(periodsValidation.byPeriod)
+                        .flatMap((e) => Object.values(e))
+                        .find(Boolean)
+                sileo.error({
+                    title: "Revisa los periodos",
+                    description: firstError || "Completa los periodos de la clase.",
+                    duration: 5000,
+                })
+                return false
+            }
+        }
+
+        if (step === 3) {
+            if (formData.minGrade >= formData.maxGrade) {
+                setCurrentStep(3)
                 sileo.error({
                     title: "Escala inválida",
                     description: "La nota mínima debe ser menor a la nota máxima.",
@@ -223,7 +250,7 @@ export function NewClassModal() {
                 return false
             }
             if (formData.passingGrade <= formData.minGrade || formData.passingGrade > formData.maxGrade) {
-                setCurrentStep(2)
+                setCurrentStep(3)
                 sileo.error({
                     title: "Nota aprobatoria inválida",
                     description: "La nota mínima aprobatoria debe estar dentro del rango de la escala.",
@@ -262,9 +289,9 @@ export function NewClassModal() {
         }
     }
 
-    // Envío final: Creación de la clase (sin periodos previos; se configuran después)
+    // Envío final: creación de la clase con los periodos que definió el docente
     async function handleCreate() {
-        if (!validateStep(1, true) || !validateStep(2, true)) return
+        if (!validateStep(1, true) || !validateStep(2, true) || !validateStep(3, true)) return
 
         try {
             // Mapeo de categorías de evaluación
@@ -275,7 +302,7 @@ export function NewClassModal() {
             ).map((c) => ({
                 name: c.name,
                 weightPercentage: Number(c.weightPercentage),
-                colorHex: c.colorHex || "#3B82F6",
+                colorHex: c.colorHex,
                 dropLowestScore: Boolean(c.dropLowestScore),
             }))
 
@@ -307,7 +334,7 @@ export function NewClassModal() {
                         minScore: Number(lvl.minGrade),
                         maxScore: Number(lvl.maxGrade),
                         isPassing,
-                        colorHex: lvl.colorHex || "#10B981",
+                        colorHex: lvl.colorHex,
                     }
                 })
                 .sort((a, b) => a.minScore - b.minScore)
@@ -331,8 +358,14 @@ export function NewClassModal() {
                 colorHex,
                 iconId: formData.iconId,
                 icon: formData.iconId,
-                structureType: null,
-                periods: null,
+                structureType: "custom",
+                periods: formData.periods.map((p, index) => ({
+                    name: p.name.trim(),
+                    periodNumber: index + 1,
+                    weightPercentage: parseWeight(p.weightPercentage) ?? 0,
+                    startDate: p.startDate || null,
+                    endDate: p.endDate || null,
+                })),
                 evaluationType: formData.evaluationType,
                 minGrade: Number(formData.minGrade),
                 maxGrade: Number(formData.maxGrade),
@@ -386,6 +419,19 @@ export function NewClassModal() {
 
             const title = getApiErrorTitle(err, "Error al crear la clase")
             const message = getApiErrorMessage(err, "No se pudo crear la clase. Revisa la información e intenta nuevamente.")
+
+            // Errores de periodos del backend (Class.Period*): el mensaje ya viene en español
+            // y con el dato útil; se lleva al docente al paso donde se corrigen.
+            if (typeof errCode === "string" && errCode.startsWith("Class.Period")) {
+                setShowPeriodErrors(true)
+                setCurrentStep(2)
+                sileo.error({
+                    title: "Revisa los periodos",
+                    description: message,
+                    duration: 7000,
+                })
+                return
+            }
             sileo.error({
                 title: title || "Error al crear la clase",
                 description: message,
@@ -402,13 +448,14 @@ export function NewClassModal() {
             }}
         >
             <DialogContent
+                showGlow
                 showCloseButton={false}
                 onInteractOutside={(e) => e.preventDefault()}
                 className="flex h-[min(46rem,calc(100svh-2rem))] w-[calc(100%-2rem)] max-w-none flex-row gap-0 overflow-hidden p-0 select-text sm:max-w-5xl"
             >
                 <DialogTitle className="sr-only">Crear nueva clase</DialogTitle>
                 <WizardSidebar
-                    currentStep={isSuccess ? 4 : currentStep}
+                    currentStep={isSuccess ? 5 : currentStep}
                     maxAllowedStep={maxVisitedStep}
                     onStepClick={!isSuccess ? handleJumpToStep : undefined}
                 />
@@ -450,6 +497,16 @@ export function NewClassModal() {
 
                                 {currentStep === 2 && (
                                     <div className="animate-in fade-in slide-in-from-right-4 duration-300">
+                                        <StepPeriods
+                                            formData={formData}
+                                            onChange={updateFormData}
+                                            showErrors={showPeriodErrors}
+                                        />
+                                    </div>
+                                )}
+
+                                {currentStep === 3 && (
+                                    <div className="animate-in fade-in slide-in-from-right-4 duration-300">
                                         <StepEvaluation
                                             formData={formData}
                                             onChange={updateFormData}
@@ -457,7 +514,7 @@ export function NewClassModal() {
                                     </div>
                                 )}
 
-                                {currentStep === 3 && (
+                                {currentStep === 4 && (
                                     <div className="animate-in fade-in slide-in-from-right-4 duration-300">
                                         <StepReview
                                             formData={formData}
@@ -473,7 +530,7 @@ export function NewClassModal() {
                     {!isSuccess && (
                         <WizardFooter
                             currentStep={currentStep}
-                            totalSteps={3}
+                            totalSteps={4}
                             onBack={handleBack}
                             onNext={handleNext}
                             onSubmit={handleCreate}

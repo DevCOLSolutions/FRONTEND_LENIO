@@ -46,6 +46,7 @@ export function FormWizardTemplate({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
+                showGlow
                 className={cn(
                     "sm:max-w-3xl p-0 gap-0 rounded-lg border border-border bg-card overflow-hidden max-h-[88vh] flex flex-col",
                     className
