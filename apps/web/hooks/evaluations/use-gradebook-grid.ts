@@ -315,7 +315,7 @@ export function useGradebookGrid(classId?: string, periodId?: string, specificSc
                                 finalGrade: row.finalGrade !== undefined && row.finalGrade !== null ? Number(row.finalGrade) : (row.finalScore !== undefined && row.finalScore !== null ? Number(row.finalScore) : null),
                                 finalScore: row.finalGrade !== undefined && row.finalGrade !== null ? Number(row.finalGrade) : (row.finalScore !== undefined && row.finalScore !== null ? Number(row.finalScore) : null),
                                 definitiveScore: row.finalGrade !== undefined && row.finalGrade !== null ? Number(row.finalGrade) : (row.finalScore !== undefined && row.finalScore !== null ? Number(row.finalScore) : null),
-                                isPassing: Boolean(row.isPassing),
+                                isPassing: typeof row.isPassing === "boolean" ? row.isPassing : null,
                                 gradedWeightPercentage: row.gradedWeightPercentage !== undefined ? Number(row.gradedWeightPercentage) : undefined,
                                 performanceLevel: row.performanceLevel,
                                 cells: Array.isArray(row.cells) ? row.cells : undefined,

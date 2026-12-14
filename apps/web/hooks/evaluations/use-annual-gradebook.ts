@@ -17,7 +17,7 @@ export type {
  * Sábana anual: una sola consulta; el backend consolida las notas de todos los periodos y la definitiva anual.
  * La clave empieza por "annual-gradebook" para refrescarse junto con el resto de la planilla al guardar notas.
  */
-export function useAnnualGradebook(classId: string | undefined) {
+export function useAnnualGradebook(classId: string | undefined, options: { enabled?: boolean } = {}) {
     const routeParams = useParams<{ nanoId?: string }>()
     const activeWorkspace = useWorkspaceStore((s) => s.active)
     const urlMatch = typeof window !== "undefined" ? window.location.pathname.match(/\/w\/([^/]+)/) : null
@@ -29,7 +29,7 @@ export function useAnnualGradebook(classId: string | undefined) {
         queryKey: ["annual-gradebook", classId, workspaceId],
         queryFn: () =>
             apiClient.get<ClassAnnualGradebookResponse>(ENDPOINTS.classes.gradebookAnnual(classId as string), { workspaceId }),
-        enabled: Boolean(classId),
+        enabled: Boolean(classId) && (options.enabled ?? true),
         staleTime: 30_000,
     })
 

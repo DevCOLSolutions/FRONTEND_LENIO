@@ -5,6 +5,7 @@ import dynamic from "next/dynamic"
 import { Clase } from "@/types/classes"
 import { AcademicPeriodDto, SiblingWeightAdjustmentDto } from "@/types/gradebook"
 import { useGradebookGrid } from "@/hooks/evaluations/use-gradebook-grid"
+import { useAnnualGradebook } from "@/hooks/evaluations/use-annual-gradebook"
 import { useRecordGrade, useBulkRecordGrades } from "@/hooks/evaluations/use-record-grade"
 import { useCreateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
@@ -337,8 +338,11 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     }
 
     // Exportar a CSV
+    const { data: annualData } = useAnnualGradebook(classId)
+
     const handleExportCsv = () => {
-        if (!gridData || !gridData.students?.length) return
+        const isAnnual = selectedPeriodId === "all"
+        if (isAnnual ? !annualData?.students.length : !gridData?.students?.length) return
 
         // Escapa comas, comillas y saltos de línea según RFC 4180
         const csvCell = (value: string | number | null | undefined) => {
@@ -347,20 +351,46 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         }
         const pct = (n: number | undefined) => (typeof n === "number" ? ` (${Number(n.toFixed(1))}%)` : "")
 
-        const leafCols = (gridData.columns || []).filter((c) => c.type === "Leaf")
-        const headers = ["Estudiante", "Código", ...leafCols.map((c) => `${c.name}${pct(c.localWeightPercentage)}`)]
+        let headers: string[]
+        let rows: (string | number)[][]
 
-        const gradesByKey = new Map((gridData.grades || []).map((g) => [`${g.nodeId}_${g.studentId}`, g]))
-
-        const rows = gridData.students.map((student) => [
-            student.fullName,
-            student.studentCode || "",
-            ...leafCols.map((col) => {
-                const entry = gradesByKey.get(`${col.id}_${student.id}`)
-                if (entry?.isExcused) return "EX"
-                return entry?.score !== undefined && entry?.score !== null ? entry.score : ""
-            }),
-        ])
+        if (isAnnual && annualData) {
+            // Sábana anual: una columna por periodo, la definitiva anual y el nivel de desempeño
+            const decimals = annualData.decimalPlaces
+            headers = [
+                "Estudiante",
+                "Código",
+                ...periods.map((p) => p.name),
+                "Definitiva anual",
+                "Desempeño",
+                "Estado",
+            ]
+            rows = annualData.students.map((student) => [
+                student.fullName,
+                student.studentCode || "",
+                ...periods.map((p) => {
+                    const score = p.id ? student.periodGrades[p.id]?.score : null
+                    return score !== null && score !== undefined ? score.toFixed(decimals) : ""
+                }),
+                student.annualScore !== null ? student.annualScore.toFixed(decimals) : "",
+                student.performanceLevel?.name ?? "",
+                student.annualScore === null ? "" : student.isPassing ? "Aprueba" : "En riesgo",
+            ])
+        } else {
+            const grid = gridData!
+            const leafCols = (grid.columns || []).filter((c) => c.type === "Leaf")
+            headers = ["Estudiante", "Código", ...leafCols.map((c) => `${c.name}${pct(c.localWeightPercentage)}`)]
+            const gradesByKey = new Map((grid.grades || []).map((g) => [`${g.nodeId}_${g.studentId}`, g]))
+            rows = grid.students.map((student) => [
+                student.fullName,
+                student.studentCode || "",
+                ...leafCols.map((col) => {
+                    const entry = gradesByKey.get(`${col.id}_${student.id}`)
+                    if (entry?.isExcused) return "EX"
+                    return entry?.score !== undefined && entry?.score !== null ? entry.score : ""
+                }),
+            ])
+        }
 
         const csvContent = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")
         // BOM para que Excel respete las tildes; Blob para no depender del largo de una URL de datos
@@ -368,7 +398,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         const url = URL.createObjectURL(blob)
         const link = document.createElement("a")
         link.href = url
-        link.download = `Calificaciones_${clase.nombre || clase.name || "Clase"}_${currentPeriod?.name || "Periodo"}.csv`
+        link.download = `Calificaciones_${clase.nombre || clase.name || "Clase"}_${isAnnual ? "Sabana anual" : currentPeriod?.name || "Periodo"}.csv`
         document.body.appendChild(link)
         link.click()
         document.body.removeChild(link)

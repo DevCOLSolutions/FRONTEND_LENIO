@@ -277,7 +277,7 @@ export interface GradebookStudent {
     finalGrade?: number | null
     finalScore?: number | null
     definitiveScore?: number | null
-    isPassing?: boolean
+    isPassing?: boolean | null
     gradedWeightPercentage?: number
     performanceLevel?: string
     performanceDescriptor?: string | null
@@ -387,8 +387,9 @@ export interface StudentFinalGradeResponse {
     scaleMin: number
     scaleMax: number
     passingScore: number
-    finalGrade: number
-    isPassing: boolean
+    /** null cuando al estudiante aún no se le ha calificado nada. */
+    finalGrade: number | null
+    isPassing: boolean | null
     gradedWeightPercentage: number
     breakdown: NodeBreakdownDto[]
 }
@@ -420,8 +421,8 @@ export interface StudentPeriodSummary {
     lastName: string
     fullName: string
     studentCode?: string
-    finalScore: number // Nota definitiva del periodo
-    isPassing: boolean // ¿Aprobó el periodo?
+    finalScore: number | null // Nota definitiva del periodo; null si no tuvo ninguna nota
+    isPassing: boolean | null // ¿Aprobó el periodo? null si no tuvo ninguna nota
     performanceLevel?: string // "Bajo" | "Básico" | "Alto" | "Superior"
     performanceDescriptor?: string | null // Juicio valorativo correspondiente al nivel
     teacherObservation?: string | null // Observación cualitativa personal del profesor

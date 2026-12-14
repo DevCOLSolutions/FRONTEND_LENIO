@@ -56,11 +56,13 @@ export function ConsolidatedPeriodDialog({
     }
 
     const students = data?.studentSummaries || data?.students || []
-    const passingCount = students.filter((s) => s.isPassing).length
-    const failingCount = students.length - passingCount
+    // Los estudiantes sin ninguna nota (finalScore null) no cuentan como reprobados ni entran al promedio
+    const gradedStudents = students.filter((s) => s.finalScore !== null && s.finalScore !== undefined)
+    const passingCount = gradedStudents.filter((s) => s.isPassing).length
+    const failingCount = gradedStudents.length - passingCount
     const groupAverage =
-        students.length > 0
-            ? Number((students.reduce((acc, s) => acc + s.finalScore, 0) / students.length).toFixed(decimalPlaces))
+        gradedStudents.length > 0
+            ? Number((gradedStudents.reduce((acc, s) => acc + (s.finalScore ?? 0), 0) / gradedStudents.length).toFixed(decimalPlaces))
             : 0
 
     return (
@@ -127,11 +129,13 @@ export function ConsolidatedPeriodDialog({
                                             </Badge>
                                         )}
                                         <span className={`px-2.5 py-0.5 rounded-lg text-xs font-black min-w-10 text-center ${
-                                            student.isPassing
-                                                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300"
-                                                : "bg-red-100 text-red-800 dark:bg-red-950/80 dark:text-red-300"
+            student.finalScore === null || student.finalScore === undefined
+                                                ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                                                : student.isPassing
+                                                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300"
+                                                    : "bg-red-100 text-red-800 dark:bg-red-950/80 dark:text-red-300"
                                         }`}>
-                                            {student.finalScore.toFixed(decimalPlaces)}
+                                            {student.finalScore === null || student.finalScore === undefined ? "–" : student.finalScore.toFixed(decimalPlaces)}
                                         </span>
                                     </div>
                                 </div>

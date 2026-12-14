@@ -63,7 +63,6 @@ export const ENDPOINTS = {
         },
         student: (claseId: string, estudianteId: string) => `/classes/${claseId}/students/${estudianteId}`,
         studentPhoto: (classId: string, studentId: string) => `/classes/${classId}/students/${studentId}/photo`,
-        schedule: (classId: string) => `/classes/${classId}/schedule`,
         attendance: (classId: string) => `/classes/${classId}/attendance`,
         attendanceWeek: (classId: string) => `/classes/${classId}/attendance-week`,
         periodScheduleSlots: (classId: string, periodId: string) => `/classes/${classId}/periods/${periodId}/schedule-slots`,
