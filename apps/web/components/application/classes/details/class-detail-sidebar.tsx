@@ -6,7 +6,6 @@ import {
     ClipboardList,
     CheckSquare,
     BarChart3,
-    FileText,
     Settings,
     Copy,
     Check,
@@ -30,7 +29,6 @@ export type ClassSection =
     | "tareas"
     | "valoraciones"
     | "asistencia"
-    | "informes"
     | "configuracion"
 
 export const CLASS_SECTIONS: {
@@ -46,7 +44,6 @@ export const CLASS_SECTIONS: {
         { id: "tareas", label: "Tareas", icon: ClipboardList, segment: "homeworks" },
         { id: "valoraciones", label: "Valoraciones", icon: BarChart3, segment: "evaluations" },
         { id: "asistencia", label: "Asistencia", icon: CheckSquare, segment: "attendance" },
-        { id: "informes", label: "Informes", icon: FileText, segment: "reports" },
         { id: "configuracion", label: "Configuración", icon: Settings, segment: "settings" },
     ]
 

@@ -124,15 +124,6 @@ const ClassDetailAnuncios = ({ clase }: { clase: Clase }) => {
                                 <span className="text-muted-foreground">Última actividad</span>
                                 <span className="font-medium">{clase.año}</span>
                             </div>
-                            <div className="flex items-center justify-between text-sm mt-2">
-                                <Button
-                                    variant="secondary"
-                                    className='w-full'
-                                    onClick={() => router.push(`${basePath}/reports`)}
-                                >
-                                    Ver resumen completo <ArrowUpRight className='size-4' />
-                                </Button>
-                            </div>
                         </div>
                     </div>
 

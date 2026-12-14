@@ -46,10 +46,6 @@ function Asistencia({ clase }: { clase: Clase }) {
     return <AttendanceContainer clase={clase} />
 }
 
-function Informes() {
-    return <SectionPlaceholder title="Informes" description="Genera reportes de rendimiento, asistencia y progreso del grupo." />
-}
-
 function Configuracion({ clase }: { clase: Clase }) {
     return <ClassSettingsContainer clase={clase} />
 }
@@ -63,7 +59,6 @@ const SECTION_MAP: Record<ClassSection, (clase: Clase) => React.ReactNode> = {
     tareas: (c) => <Tareas clase={c} />,
     valoraciones: () => <Valoraciones />,
     asistencia: (c) => <Asistencia clase={c} />,
-    informes: () => <Informes />,
     configuracion: (c) => <Configuracion clase={c} />,
 }
 

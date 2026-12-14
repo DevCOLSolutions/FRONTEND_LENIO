@@ -6,7 +6,6 @@ import {
     BarChart3,
     CheckSquare,
     ClipboardList,
-    FileText,
     House,
     NotebookText,
     PackageOpen,
@@ -34,7 +33,6 @@ export const CLASS_TABS: ClassTab[] = [
     { id: "tareas", label: "Tareas", icon: ClipboardList, segment: "homeworks" },
     { id: "valoraciones", label: "Valoraciones", icon: BarChart3, segment: "evaluations" },
     { id: "asistencia", label: "Asistencia", icon: CheckSquare, segment: "attendance" },
-    { id: "informes", label: "Informes", icon: FileText, segment: "reports" },
     { id: "configuracion", label: "Configuración", icon: Settings, segment: "settings" },
 ]
 
