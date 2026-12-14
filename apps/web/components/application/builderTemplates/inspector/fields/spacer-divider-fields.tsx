@@ -14,7 +14,7 @@ export function SpacerFields({ props, onChange }: SpacerFieldsProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Altura del espacio (mm)</Label>
+        <Label className="text-sm">Altura del espacio (mm)</Label>
         <Input
           type="number"
           min={2}
@@ -37,7 +37,7 @@ export function DividerFields({ props, onChange }: DividerFieldsProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Grosor de línea (px)</Label>
+        <Label className="text-sm">Grosor de línea (px)</Label>
         <Input
           type="number"
           min={1}
@@ -49,7 +49,7 @@ export function DividerFields({ props, onChange }: DividerFieldsProps) {
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Color de línea</Label>
+        <Label className="text-sm">Color de línea</Label>
         <div className="flex items-center gap-2">
           <input
             type="color"
@@ -64,7 +64,7 @@ export function DividerFields({ props, onChange }: DividerFieldsProps) {
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Margen superior (mm)</Label>
+        <Label className="text-sm">Margen superior (mm)</Label>
         <Input
           type="number"
           min={0}
@@ -76,7 +76,7 @@ export function DividerFields({ props, onChange }: DividerFieldsProps) {
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Margen inferior (mm)</Label>
+        <Label className="text-sm">Margen inferior (mm)</Label>
         <Input
           type="number"
           min={0}

@@ -12,7 +12,7 @@ export default function InputFields({ props, onChange }: InputFieldsProps) {
     return (
         <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
-                <Label className="text-xs">Etiqueta</Label>
+                <Label className="text-sm">Etiqueta</Label>
                 <Input
                     value={props.label}
                     onChange={(e) => onChange({ label: e.target.value })}
@@ -22,7 +22,7 @@ export default function InputFields({ props, onChange }: InputFieldsProps) {
             </div>
 
             <div className="flex flex-col gap-1">
-                <Label className="text-xs">Placeholder</Label>
+                <Label className="text-sm">Placeholder</Label>
                 <Input
                     value={props.placeholder ?? ""}
                     onChange={(e) => onChange({ placeholder: e.target.value })}
@@ -31,7 +31,7 @@ export default function InputFields({ props, onChange }: InputFieldsProps) {
             </div>
 
             <div className="flex items-center justify-between">
-                <Label className="text-xs">Obligatorio</Label>
+                <Label className="text-sm">Obligatorio</Label>
                 <Switch
                     checked={props.obligatorio ?? false}
                     onCheckedChange={(checked) => onChange({ obligatorio: checked })}
@@ -39,7 +39,7 @@ export default function InputFields({ props, onChange }: InputFieldsProps) {
             </div>
 
             <div className="flex items-center justify-between">
-                <Label className="text-xs">Solo lectura</Label>
+                <Label className="text-sm">Solo lectura</Label>
                 <Switch
                     checked={props.soloLectura ?? false}
                     onCheckedChange={(checked) => onChange({ soloLectura: checked })}

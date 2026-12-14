@@ -16,7 +16,7 @@ export default function DateFields({ props, onChange }: DateFieldsProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">Etiqueta</Label>
+        <Label className="text-sm">Etiqueta</Label>
         <Input
           value={props.label ?? ""}
           onChange={(e) => onChange({ label: e.target.value })}
@@ -26,7 +26,7 @@ export default function DateFields({ props, onChange }: DateFieldsProps) {
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">Formato de fecha</Label>
+        <Label className="text-sm">Formato de fecha</Label>
         <Select
           value={props.formato ?? "DD/MM/YYYY"}
           onValueChange={(val) => onChange({ formato: val })}
@@ -43,7 +43,7 @@ export default function DateFields({ props, onChange }: DateFieldsProps) {
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Permitir edición al diligenciar</Label>
+        <Label className="text-sm">Permitir edición al diligenciar</Label>
         <Switch
           checked={props.permitirEdicion ?? true}
           onCheckedChange={(checked) => onChange({ permitirEdicion: checked })}
@@ -51,7 +51,7 @@ export default function DateFields({ props, onChange }: DateFieldsProps) {
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Obligatorio</Label>
+        <Label className="text-sm">Obligatorio</Label>
         <Switch
           checked={props.obligatorio ?? false}
           onCheckedChange={(checked) => onChange({ obligatorio: checked })}

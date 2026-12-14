@@ -197,13 +197,13 @@ export default function BlockStyleInspector({
     <div className="flex flex-col gap-4 text-xs">
       {/* 1. SECCIÓN: ALINEACIÓN COMPLETA (Horizontal y Vertical) */}
       <div className="flex flex-col gap-2">
-        <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
           Alineación de Contenido
         </p>
 
         {/* Horizontal */}
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground text-[11px]">Horizontal</span>
+          <span className="text-muted-foreground text-xs">Horizontal</span>
           <div className="flex gap-0.5 border rounded-md p-0.5 bg-muted/20">
             <Button
               type="button"
@@ -250,7 +250,7 @@ export default function BlockStyleInspector({
 
         {/* Vertical */}
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground text-[11px]">Vertical</span>
+          <span className="text-muted-foreground text-xs">Vertical</span>
           <div className="flex gap-0.5 border rounded-md p-0.5 bg-muted/20">
             <Button
               type="button"
@@ -290,13 +290,13 @@ export default function BlockStyleInspector({
 
       {/* 2. SECCIÓN: TIPOGRAFÍA Y FORMATO */}
       <div className="flex flex-col gap-2">
-        <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
           Tipografía y Formato
         </p>
 
         {/* Fuente del bloque */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-muted-foreground text-[11px]">Fuente</span>
+          <span className="text-muted-foreground text-xs">Fuente</span>
           <select
             value={style.fontFamily || ""}
             onChange={(e) => {
@@ -333,7 +333,7 @@ export default function BlockStyleInspector({
 
         {/* Tamanyo de fuente */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-muted-foreground text-[11px]">Tamaño letra</span>
+          <span className="text-muted-foreground text-xs">Tamaño letra</span>
           <div className="flex items-center gap-1">
             <select
               value={currentFontSize}
@@ -362,7 +362,7 @@ export default function BlockStyleInspector({
 
         {/* Formato: Bold, Italic, Underline */}
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground text-[11px]">Estilo</span>
+          <span className="text-muted-foreground text-xs">Estilo</span>
           <div className="flex gap-0.5 border rounded-md p-0.5 bg-muted/20">
             <Button
               type="button"
@@ -399,7 +399,7 @@ export default function BlockStyleInspector({
 
         {/* Color de texto y color de fondo */}
         <div className="flex items-center justify-between pt-1">
-          <span className="text-muted-foreground text-[11px]">Color texto</span>
+          <span className="text-muted-foreground text-xs">Color texto</span>
           <div className="flex items-center gap-1.5">
             <input
               type="color"
@@ -408,14 +408,14 @@ export default function BlockStyleInspector({
               className="size-6 rounded border cursor-pointer p-0 bg-transparent"
               title="Elegir color de texto"
             />
-            <span className="text-[10px] font-mono text-slate-500">
+            <span className="text-xs font-mono text-slate-500">
               {style.color || "#000000"}
             </span>
           </div>
         </div>
 
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground text-[11px]">Fondo bloque</span>
+          <span className="text-muted-foreground text-xs">Fondo bloque</span>
           <div className="flex items-center gap-1.5">
             <input
               type="color"
@@ -428,7 +428,7 @@ export default function BlockStyleInspector({
               <button
                 type="button"
                 onClick={() => onUpdateStyle({ backgroundColor: undefined })}
-                className="text-[10px] text-red-500 hover:underline"
+                className="text-xs text-red-500 hover:underline"
               >
                 Limpiar
               </button>
@@ -442,14 +442,14 @@ export default function BlockStyleInspector({
       {/* 3. SECCIÓN: BORDES DE TODO EL BLOQUE */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
-          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             Bordes de Todo el Bloque
           </p>
           <div className="flex gap-1">
             <button
               type="button"
               onClick={applyAllBorders}
-              className="text-[10px] font-medium text-primary hover:underline"
+              className="text-xs font-medium text-primary hover:underline"
             >
               Todos
             </button>
@@ -457,7 +457,7 @@ export default function BlockStyleInspector({
             <button
               type="button"
               onClick={removeAllBorders}
-              className="text-[10px] font-medium text-slate-500 hover:text-red-500"
+              className="text-xs font-medium text-slate-500 hover:text-red-500"
             >
               Ninguno
             </button>
@@ -470,7 +470,7 @@ export default function BlockStyleInspector({
             type="button"
             variant={hasSide("borderTop") ? "secondary" : "outline"}
             size="sm"
-            className="h-7 text-[11px] px-1"
+            className="h-7 text-xs px-1"
             onClick={() => toggleSide("borderTop")}
           >
             Arriba
@@ -479,7 +479,7 @@ export default function BlockStyleInspector({
             type="button"
             variant={hasSide("borderBottom") ? "secondary" : "outline"}
             size="sm"
-            className="h-7 text-[11px] px-1"
+            className="h-7 text-xs px-1"
             onClick={() => toggleSide("borderBottom")}
           >
             Abajo
@@ -488,7 +488,7 @@ export default function BlockStyleInspector({
             type="button"
             variant={hasSide("borderLeft") ? "secondary" : "outline"}
             size="sm"
-            className="h-7 text-[11px] px-1"
+            className="h-7 text-xs px-1"
             onClick={() => toggleSide("borderLeft")}
           >
             Izquierda
@@ -497,7 +497,7 @@ export default function BlockStyleInspector({
             type="button"
             variant={hasSide("borderRight") ? "secondary" : "outline"}
             size="sm"
-            className="h-7 text-[11px] px-1"
+            className="h-7 text-xs px-1"
             onClick={() => toggleSide("borderRight")}
           >
             Derecha
@@ -506,7 +506,7 @@ export default function BlockStyleInspector({
 
         {/* Grosor de borde */}
         <div className="flex items-center justify-between pt-1">
-          <span className="text-muted-foreground text-[11px]">Grosor</span>
+          <span className="text-muted-foreground text-xs">Grosor</span>
           <div className="flex gap-1">
             {BORDER_WIDTHS.map((w) => (
               <Button
@@ -514,7 +514,7 @@ export default function BlockStyleInspector({
                 type="button"
                 variant={activeBorderWidth === w ? "secondary" : "ghost"}
                 size="sm"
-                className="h-6 w-7 text-[11px] font-mono px-0"
+                className="h-6 w-7 text-xs font-mono px-0"
                 onClick={() => handleWidthChange(w)}
               >
                 {w}px
@@ -525,7 +525,7 @@ export default function BlockStyleInspector({
 
         {/* Estilo de borde */}
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground text-[11px]">Estilo</span>
+          <span className="text-muted-foreground text-xs">Estilo</span>
           <div className="flex gap-1">
             {BORDER_STYLES.map((st) => (
               <Button
@@ -533,7 +533,7 @@ export default function BlockStyleInspector({
                 type="button"
                 variant={activeBorderStyle === st ? "secondary" : "ghost"}
                 size="sm"
-                className="h-6 text-[10px] px-1.5 capitalize"
+                className="h-6 text-xs px-1.5 capitalize"
                 onClick={() => handleStyleChange(st)}
               >
                 {st === "solid" ? "Sólido" : st === "dashed" ? "Líneas" : "Puntos"}
@@ -544,7 +544,7 @@ export default function BlockStyleInspector({
 
         {/* Color de borde */}
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground text-[11px]">Color borde</span>
+          <span className="text-muted-foreground text-xs">Color borde</span>
           <div className="flex items-center gap-1.5">
             <input
               type="color"
@@ -570,7 +570,7 @@ export default function BlockStyleInspector({
 
         {/* Redondeo de esquinas */}
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground text-[11px]">Esquinas</span>
+          <span className="text-muted-foreground text-xs">Esquinas</span>
           <div className="flex gap-1">
             {[0, 2, 4, 8].map((radius) => (
               <Button
@@ -578,7 +578,7 @@ export default function BlockStyleInspector({
                 type="button"
                 variant={(style.borderRadius || 0) === radius ? "secondary" : "ghost"}
                 size="sm"
-                className="h-6 w-7 text-[10px] font-mono px-0"
+                className="h-6 w-7 text-xs font-mono px-0"
                 onClick={() => onUpdateStyle({ borderRadius: radius })}
               >
                 {radius}px

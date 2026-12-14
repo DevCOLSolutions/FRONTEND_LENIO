@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { useShallow } from "zustand/react/shallow"
 import { useTemplateBuilderStore } from "@/store/builderTemplate/template-builder-store"
@@ -16,10 +16,9 @@ import { useTemplate } from "@/hooks/builderTemplate/use-template"
 import { useTemplateVersions } from "@/hooks/builderTemplate/use-template-versions"
 import { useSaveDraft } from "@/hooks/builderTemplate/use-save-draft"
 import { usePublishVersion } from "@/hooks/builderTemplate/use-publish-version"
-import TemplateDndContext from "../renderer/template-dnd-context"
-import { TemplateVersion } from "@/types/builderTemplate/template-version"
 import { GRID_ROW_HEIGHT_MM } from "@/lib/builderTemplate/template-node-css"
-import { PixelGrid } from "@/types/builderTemplate/grid/pixel-grid"
+import FlowDndContext from "../flow/flow-dnd-context"
+import { TemplateVersion } from "@/types/builderTemplate/template-version"
 
 import SaveSectionModal from "./save-section-modal"
 
@@ -34,7 +33,6 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
   const { data: template, isLoading: isLoadingTemplate } = useTemplate(templateNanoId)
   const { data: versionesData, isLoading: isLoadingVersions } = useTemplateVersions(template?.id ?? "")
 
-  const canvasRef = useRef<HTMLDivElement>(null)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
 
   const {
@@ -42,7 +40,8 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
     zoom,
     setZoom,
     undo,
-    showGrid,
+    zoomMode,
+    ajustarAlAncho,
     redo,
     puedeDeshacer,
     puedeRehacer,
@@ -59,7 +58,8 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
       zoom: s.zoom,
       setZoom: s.setZoom,
       undo: s.undo,
-      showGrid: s.showGrid,
+      zoomMode: s.zoomMode,
+      ajustarAlAncho: s.ajustarAlAncho,
       redo: s.redo,
       puedeDeshacer: s.puedeDeshacer,
       puedeRehacer: s.puedeRehacer,
@@ -73,12 +73,6 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
     }))
   )
   const root = useTemplateBuilderStore((s) => s.root)
-
-  const [pixelGrid, setPixelGrid] = useState<PixelGrid>({
-    columnWidthPx: 0,
-    rowHeightPx: 0,
-    columns: canvas.grid.columns,
-  })
 
   const saveDraft = useSaveDraft()
   const publishVersion = usePublishVersion(template?.id ?? "")
@@ -107,6 +101,7 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
         status: "draft",
         root: createNode("section"),
         canvas: {
+          layout: "flow",
           page: {
             tamano: "carta",
             orientacion: "portrait",
@@ -231,6 +226,8 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
         status={isPublished ? "published" : "draft"}
         isDirty={isDirty}
         zoom={zoom}
+        fitZoom={zoomMode === "fit"}
+        onFitZoom={ajustarAlAncho}
         puedeDeshacer={puedeDeshacer()}
         puedeRehacer={puedeRehacer()}
         guardando={saveDraft.isPending}
@@ -245,22 +242,15 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
         onPublicar={handlePublicar}
       />
 
-      <TemplateDndContext pixelGrid={pixelGrid}>
+      <FlowDndContext>
         <div className="flex flex-1 overflow-hidden min-h-0">
           <BuilderSidebar />
 
-          <BuilderCanvas
-            canvas={canvas}
-            zoom={zoom}
-            showGrid={showGrid}
-            canvasRef={canvasRef}
-            pixelGrid={pixelGrid}
-            onPixelGridChange={setPixelGrid}
-          />
+          <BuilderCanvas canvas={canvas} />
 
           <BuilderInspector />
         </div>
-      </TemplateDndContext>
+      </FlowDndContext>
 
       {/* Modal de Vista Previa Limpia / Impresión */}
       <TemplatePreviewDialog

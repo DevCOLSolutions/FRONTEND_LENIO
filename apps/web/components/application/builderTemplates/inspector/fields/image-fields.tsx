@@ -19,7 +19,7 @@ export default function ImageFields({ props, onChange }: ImageFieldsProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">URL de la imagen</Label>
+        <Label className="text-sm">URL de la imagen</Label>
         <Input
           value={props.src ?? ""}
           onChange={(e) => onChange({ src: e.target.value })}
@@ -29,7 +29,7 @@ export default function ImageFields({ props, onChange }: ImageFieldsProps) {
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">Ajuste de imagen</Label>
+        <Label className="text-sm">Ajuste de imagen</Label>
         <Select
           value={props.ajuste ?? "contain"}
           onValueChange={(val) => onChange({ ajuste: val as ImagenAjuste })}
@@ -46,7 +46,7 @@ export default function ImageFields({ props, onChange }: ImageFieldsProps) {
       </div>
 
       <div className="flex flex-col gap-1">
-        <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
           Alineación
         </p>
         <div className="flex gap-1">
@@ -69,7 +69,7 @@ export default function ImageFields({ props, onChange }: ImageFieldsProps) {
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Mantener proporción</Label>
+        <Label className="text-sm">Mantener proporción</Label>
         <Switch
           checked={props.mantenerProporcion ?? true}
           onCheckedChange={(checked) => onChange({ mantenerProporcion: checked })}

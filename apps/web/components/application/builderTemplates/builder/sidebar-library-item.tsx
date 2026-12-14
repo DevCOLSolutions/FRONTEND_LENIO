@@ -71,7 +71,7 @@ export default function SidebarLibraryItem({
             </h4>
             <span
               className={cn(
-                "inline-block mt-0.5 text-[10px] font-medium px-1.5 py-0.2 rounded",
+                "inline-block mt-0.5 text-xs font-medium px-1.5 py-0.2 rounded",
                 isSystem
                   ? "bg-slate-100 text-slate-600 border border-slate-200"
                   : "bg-blue-50 text-blue-700 border border-blue-200"
@@ -101,7 +101,7 @@ export default function SidebarLibraryItem({
 
       {/* Descripción opcional */}
       {item.descripcion && (
-        <p className="text-[11px] text-muted-foreground line-clamp-2 pl-6">
+        <p className="text-xs text-muted-foreground line-clamp-2 pl-6">
           {item.descripcion}
         </p>
       )}
@@ -125,7 +125,7 @@ export default function SidebarLibraryItem({
 
       {/* Barra de acción rápida */}
       <div className="flex items-center justify-between pt-1 border-t border-border/50 pl-6 mt-0.5">
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {item.rootNode.type === "section" ? `${item.rootNode.children?.length || 0} bloques` : "1 bloque"}
         </span>
         <Button
@@ -133,7 +133,7 @@ export default function SidebarLibraryItem({
           size="sm"
           variant="outline"
           onClick={() => onInsert(item)}
-          className="h-6 px-2 text-[11px] gap-1 hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors"
+          className="h-6 px-2 text-xs gap-1 hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors"
         >
           <Plus className="size-3" />
           Insertar

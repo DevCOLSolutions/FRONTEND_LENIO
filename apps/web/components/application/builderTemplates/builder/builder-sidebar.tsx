@@ -4,19 +4,17 @@ import { useState, useEffect, useMemo, useTransition } from "react"
 import { LayoutGrid, Library, Search, Sparkles } from "lucide-react"
 import { useTemplateBuilderStore } from "@/store/builderTemplate/template-builder-store"
 import { TEMPLATE_NODE_DEFINITIONS } from "@/lib/builderTemplate/template-node-registry"
-import { encontrarNodo, encontrarPadre } from "@/lib/builderTemplate/template-tree"
 import { TemplateNodeType } from "@/types/builderTemplate/template-node-type"
 import { ComponentLibraryItem } from "@/types/builderTemplate/component-library"
 import { ComponentLibraryStorageService } from "@/lib/builderTemplate/component-library-storage-service"
-import { createNode } from "@/lib/builderTemplate/template-node-factory"
 import SidebarDraggableItem from "./sidebar-draggable-item"
 import SidebarLibraryItem from "./sidebar-library-item"
 import { Input } from "@workspace/ui/components/input"
 import { sileo } from "sileo"
 
 const GRUPOS: { titulo: string; tipos: TemplateNodeType[] }[] = [
-    { titulo: "Estructura", tipos: ["section", "spacer", "divider", "pageBreak"] },
-    { titulo: "Texto", tipos: ["title", "subtitle", "text", "codigoNumeracion"] },
+    { titulo: "Estructura", tipos: ["spacer", "divider", "pageBreak"] },
+    { titulo: "Texto", tipos: ["text", "codigoNumeracion"] },
     { titulo: "Multimedia", tipos: ["image", "qr"] },
     { titulo: "Captura", tipos: ["input", "textarea", "checkbox", "date", "signature"] },
     { titulo: "Datos", tipos: ["table"] },
@@ -30,8 +28,7 @@ export default function BuilderSidebar() {
     const [, startTransition] = useTransition()
 
     const root = useTemplateBuilderStore((s) => s.root)
-    const selectedNodeId = useTemplateBuilderStore((s) => s.selectedNodeId)
-    const agregarNodo = useTemplateBuilderStore((s) => s.agregarNodo)
+    const insertarBloque = useTemplateBuilderStore((s) => s.insertarBloque)
     const insertarSubarbol = useTemplateBuilderStore((s) => s.insertarSubarbol)
 
     // Cargar catálogo de biblioteca al montar y al cambiar de pestaña
@@ -48,49 +45,12 @@ export default function BuilderSidebar() {
 
     const handleAgregar = (tipo: TemplateNodeType) => {
         if (!root) return
-
-        if (tipo === "section") {
-            agregarNodo(root.id, "section")
-            return
-        }
-
-        // Si es un bloque de contenido (no sección), DEBE quedar dentro de una sección
-        const nodoSeleccionado = selectedNodeId ? encontrarNodo(root, selectedNodeId) : null
-        let targetSectionId: string | null = null
-
-        if (nodoSeleccionado) {
-            if (nodoSeleccionado.type === "section" && nodoSeleccionado.id !== root.id) {
-                targetSectionId = nodoSeleccionado.id
-            } else {
-                const padre = encontrarPadre(root, nodoSeleccionado.id)
-                if (padre && padre.type === "section" && padre.id !== root.id) {
-                    targetSectionId = padre.id
-                }
-            }
-        }
-
-        if (!targetSectionId && root.type === "section") {
-            const secciones = root.children.filter((c) => c.type === "section")
-            if (secciones.length > 0) {
-                targetSectionId = secciones[secciones.length - 1]!.id
-            }
-        }
-
-        if (targetSectionId) {
-            agregarNodo(targetSectionId, tipo)
-        } else {
-            // Si no hay secciones en el lienzo, creamos una automáticamente con el bloque dentro
-            const nuevaSeccion = createNode("section", {
-                props: { name: "Sección 1" },
-                children: [createNode(tipo)],
-            })
-            insertarSubarbol(root.id, nuevaSeccion)
-        }
+        insertarBloque(tipo)
     }
 
     const handleInsertarBiblioteca = (item: ComponentLibraryItem) => {
         if (!root) return
-        insertarSubarbol(root.id, item.rootNode)
+        insertarSubarbol(item.rootNode)
         sileo.success({
             title: "Sección insertada",
             description: `Se agregó "${item.nombre}" al lienzo.`,
@@ -125,11 +85,11 @@ export default function BuilderSidebar() {
     }, [libraryItems, scopeFilter, searchQuery])
 
     return (
-        <div className="w-72 border-r flex flex-col shrink-0 bg-background">
+        <div className="w-80 border-r flex flex-col shrink-0 bg-background">
             <div className="flex border-b">
                 <button
                     onClick={() => setTab("componentes")}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-sm font-semibold border-b-2 transition-colors ${
                         tab === "componentes"
                             ? "border-primary text-primary"
                             : "border-transparent text-muted-foreground hover:text-foreground"
@@ -140,7 +100,7 @@ export default function BuilderSidebar() {
                 </button>
                 <button
                     onClick={() => setTab("biblioteca")}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-sm font-semibold border-b-2 transition-colors ${
                         tab === "biblioteca"
                             ? "border-primary text-primary"
                             : "border-transparent text-muted-foreground hover:text-foreground"
@@ -149,7 +109,7 @@ export default function BuilderSidebar() {
                     <Library className="size-3.5" />
                     Biblioteca
                     {libraryItems.length > 0 && (
-                        <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded-full bg-primary/10 text-primary font-bold">
+                        <span className="ml-1 text-xs px-1.5 py-0.2 rounded-full bg-primary/10 text-primary font-bold">
                             {libraryItems.length}
                         </span>
                     )}
@@ -158,13 +118,13 @@ export default function BuilderSidebar() {
 
             <div className="flex-1 overflow-y-auto p-3">
                 {tab === "componentes" ? (
-                    <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-5">
                         {GRUPOS.map((grupo) => (
                             <div key={grupo.titulo}>
-                                <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide mb-1.5 px-1">
+                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2 px-1">
                                     {grupo.titulo}
                                 </p>
-                                <div className="grid grid-cols-2 gap-1.5">
+                                <div className="flex flex-col gap-1.5">
                                     {grupo.tipos.map((tipo) => {
                                         const def = TEMPLATE_NODE_DEFINITIONS[tipo]
                                         return (
@@ -195,7 +155,7 @@ export default function BuilderSidebar() {
                         </div>
 
                         {/* Filtros de alcance */}
-                        <div className="flex gap-1 p-0.5 bg-muted/60 rounded-lg text-[11px]">
+                        <div className="flex gap-1 p-0.5 bg-muted/60 rounded-lg text-xs">
                             <button
                                 type="button"
                                 onClick={() => setScopeFilter("todos")}
@@ -247,7 +207,7 @@ export default function BuilderSidebar() {
                             <div className="flex flex-col items-center justify-center p-6 text-center border border-dashed rounded-xl mt-4 bg-muted/20">
                                 <Sparkles className="size-6 text-muted-foreground/60 mb-2" />
                                 <p className="text-xs font-semibold text-foreground">Sin secciones que mostrar</p>
-                                <p className="text-[11px] text-muted-foreground mt-1 max-w-[190px]">
+                                <p className="text-xs text-muted-foreground mt-1 max-w-[190px]">
                                     {scopeFilter === "personal"
                                         ? "Guarda cualquier sección del lienzo usando el botón 'Guardar en biblioteca'."
                                         : "No se encontraron secciones con el criterio de búsqueda actual."}

@@ -4,7 +4,6 @@ import {
     BookOpen,
     CalendarDays,
     CalendarRange,
-    FileStack,
     FolderOpen,
     GraduationCap,
     House,
@@ -55,7 +54,6 @@ const NAV_MODULES: NavModuleDef[] = [
         icon: FolderOpen,
         links: [
             { label: "Archivos", icon: FolderOpen, path: "repository" },
-            { label: "Formatos", icon: FileStack, path: "forms" },
         ],
     },
     {

@@ -12,7 +12,7 @@ export default function TitleFields({ props, onChange }: TitleFieldsProps) {
     return (
         <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
-                <Label className="text-xs">Texto</Label>
+                <Label className="text-sm">Texto</Label>
                 <Input
                     value={props.value}
                     onChange={(e) => onChange({ value: e.target.value })}
@@ -22,7 +22,7 @@ export default function TitleFields({ props, onChange }: TitleFieldsProps) {
             </div>
 
             <div className="flex flex-col gap-1">
-                <Label className="text-xs">Nivel de encabezado</Label>
+                <Label className="text-sm">Nivel de encabezado</Label>
                 <Select
                     value={String(props.level)}
                     onValueChange={(value) => onChange({ level: Number(value) as TituloNivel })}

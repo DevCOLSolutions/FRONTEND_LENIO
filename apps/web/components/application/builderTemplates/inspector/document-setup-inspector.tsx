@@ -10,8 +10,8 @@ import { TemplateStorageService } from "@/lib/builderTemplate/template-storage-s
 import { Label } from "@workspace/ui/components/label"
 import { Input } from "@workspace/ui/components/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
-import { Switch } from "@workspace/ui/components/switch"
-import { Grid, SlidersHorizontal, CalendarSync, FileCheck, Megaphone, Type } from "lucide-react"
+import PageBandsFields from "./page-bands-fields"
+import { SlidersHorizontal, CalendarSync, FileCheck, Megaphone, Type } from "lucide-react"
 import { cn } from "@workspace/ui/lib/utils"
 
 // All available fonts (shared between document-level and block-level selectors)
@@ -40,7 +40,7 @@ export const DOCUMENT_FONTS = [
 
 type DocumentFontValue = typeof DOCUMENT_FONTS[number]["value"]
 
-function injectGoogleFont(family: string) {
+export function injectGoogleFont(family: string) {
     if (family === "Inter") return // Inter is already loaded by the app
     const found = DOCUMENT_FONTS.find(f => f.value === family)
     if (!found || !found.google) return // system font, no need to inject
@@ -56,8 +56,6 @@ function injectGoogleFont(family: string) {
 export default function DocumentSetupInspector() {
   const canvas = useTemplateBuilderStore((s) => s.canvas)
   const actualizarPage = useTemplateBuilderStore((s) => s.actualizarPage)
-  const showGrid = useTemplateBuilderStore((s) => s.showGrid)
-  const toggleGrid = useTemplateBuilderStore((s) => s.toggleGrid)
   const templateId = useTemplateBuilderStore((s) => s.templateId)
 
   const currentFont = (canvas.page.fontFamily ?? "Inter") as DocumentFontValue
@@ -134,7 +132,7 @@ export default function DocumentSetupInspector() {
           <SlidersHorizontal className="size-3.5 text-primary" />
           Configuración del Documento
         </div>
-        <p className="text-[11px] text-muted-foreground mt-0.5">
+        <p className="text-xs text-muted-foreground mt-0.5">
           Ajusta las propiedades globales del lienzo y la página.
         </p>
       </div>
@@ -143,7 +141,7 @@ export default function DocumentSetupInspector() {
 
       {/* Tipografía Global */}
       <div className="flex flex-col gap-2">
-        <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1">
+        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1">
           <Type className="size-3" />
           Tipografía del Documento
         </p>
@@ -152,19 +150,19 @@ export default function DocumentSetupInspector() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <div className="px-2 py-1 text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Sin serif</div>
+            <div className="px-2 py-1 text-xs font-medium text-muted-foreground uppercase tracking-wide">Sin serif</div>
             {DOCUMENT_FONTS.filter(f => f.category === "sans").map(f => (
               <SelectItem key={f.value} value={f.value} style={{ fontFamily: f.value }}>
                 {f.label}
               </SelectItem>
             ))}
-            <div className="px-2 py-1 text-[10px] font-medium text-muted-foreground uppercase tracking-wide border-t mt-1 pt-2">Serif</div>
+            <div className="px-2 py-1 text-xs font-medium text-muted-foreground uppercase tracking-wide border-t mt-1 pt-2">Serif</div>
             {DOCUMENT_FONTS.filter(f => f.category === "serif").map(f => (
               <SelectItem key={f.value} value={f.value} style={{ fontFamily: f.value }}>
                 {f.label}
               </SelectItem>
             ))}
-            <div className="px-2 py-1 text-[10px] font-medium text-muted-foreground uppercase tracking-wide border-t mt-1 pt-2">Monoespaciada</div>
+            <div className="px-2 py-1 text-xs font-medium text-muted-foreground uppercase tracking-wide border-t mt-1 pt-2">Monoespaciada</div>
             {DOCUMENT_FONTS.filter(f => f.category === "mono").map(f => (
               <SelectItem key={f.value} value={f.value} style={{ fontFamily: f.value }}>
                 {f.label}
@@ -172,7 +170,7 @@ export default function DocumentSetupInspector() {
             ))}
           </SelectContent>
         </Select>
-        <p className="text-[10px] text-muted-foreground">Aplica a todo el documento.</p>
+        <p className="text-xs text-muted-foreground">Aplica a todo el documento.</p>
       </div>
 
       <hr />
@@ -180,7 +178,7 @@ export default function DocumentSetupInspector() {
       {/* Propósito del Formato (Estrategia de diligenciamiento) */}
       {template && (
         <div className="flex flex-col gap-3">
-          <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
             Propósito del Formato
           </p>
 
@@ -204,7 +202,7 @@ export default function DocumentSetupInspector() {
                 />
                 <span className="text-xs font-semibold text-slate-900">Periódico / Cíclico</span>
               </div>
-              <p className="text-[10px] text-muted-foreground mt-1 leading-snug">
+              <p className="text-xs text-muted-foreground mt-1 leading-snug">
                 Se diligencia de forma recurrente según el calendario académico. Ej: planeaciones, bitácoras.
               </p>
             </div>
@@ -212,7 +210,7 @@ export default function DocumentSetupInspector() {
             {/* Selector de frecuencia si es periódico */}
             {currentStrategy === "periodico" && (
               <div className="pl-3 py-1 flex flex-col gap-1 border-l-2 border-amber-300">
-                <Label className="text-[11px] text-amber-900 font-medium">Frecuencia del ciclo</Label>
+                <Label className="text-xs text-amber-900 font-medium">Frecuencia del ciclo</Label>
                 <Select
                   value={currentFrecuencia}
                   onValueChange={(v) => handleFrecuenciaChange(v as Frecuencia)}
@@ -250,7 +248,7 @@ export default function DocumentSetupInspector() {
                 />
                 <span className="text-xs font-semibold text-slate-900">Diligenciamiento Único</span>
               </div>
-              <p className="text-[10px] text-muted-foreground mt-1 leading-snug">
+              <p className="text-xs text-muted-foreground mt-1 leading-snug">
                 Se diligencia una sola vez por caso o estudiante. Ej: actas de grado, fichas de remisión, diagnósticos.
               </p>
             </div>
@@ -274,7 +272,7 @@ export default function DocumentSetupInspector() {
                 />
                 <span className="text-xs font-semibold text-slate-900">Informativo / Circular</span>
               </div>
-              <p className="text-[10px] text-muted-foreground mt-1 leading-snug">
+              <p className="text-xs text-muted-foreground mt-1 leading-snug">
                 Solo lectura o comunicación oficial sin campos editables recurrentes. Ej: circulares, instructivos.
               </p>
             </div>
@@ -286,12 +284,12 @@ export default function DocumentSetupInspector() {
 
       {/* Tamaño y orientación */}
       <div className="flex flex-col gap-3">
-        <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
           Página y Formato
         </p>
 
         <div className="flex flex-col gap-1">
-          <Label className="text-xs">Tamaño de hoja</Label>
+          <Label className="text-sm">Tamaño de hoja</Label>
           <Select value={page.tamano} onValueChange={handleTamanoChange}>
             <SelectTrigger className="">
               <SelectValue />
@@ -306,7 +304,7 @@ export default function DocumentSetupInspector() {
         </div>
 
         <div className="flex flex-col gap-1">
-          <Label className="text-xs">Orientación</Label>
+          <Label className="text-sm">Orientación</Label>
           <Select
             value={page.orientacion ?? "portrait"}
             onValueChange={handleOrientacionChange}
@@ -326,13 +324,13 @@ export default function DocumentSetupInspector() {
 
       {/* Márgenes */}
       <div className="flex flex-col gap-3">
-        <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
           Márgenes (mm)
         </p>
 
         <div className="grid grid-cols-2 gap-2">
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Superior</Label>
+            <Label className="text-xs text-muted-foreground">Superior</Label>
             <Input
               type="number"
               min={0}
@@ -344,7 +342,7 @@ export default function DocumentSetupInspector() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Inferior</Label>
+            <Label className="text-xs text-muted-foreground">Inferior</Label>
             <Input
               type="number"
               min={0}
@@ -356,7 +354,7 @@ export default function DocumentSetupInspector() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Izquierdo</Label>
+            <Label className="text-xs text-muted-foreground">Izquierdo</Label>
             <Input
               type="number"
               min={0}
@@ -368,7 +366,7 @@ export default function DocumentSetupInspector() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label className="text-[11px] text-muted-foreground">Derecho</Label>
+            <Label className="text-xs text-muted-foreground">Derecho</Label>
             <Input
               type="number"
               min={0}
@@ -383,14 +381,7 @@ export default function DocumentSetupInspector() {
 
       <hr />
 
-      {/* Cuadrícula */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Grid className="size-4 text-muted-foreground" />
-          <Label className="text-xs">Cuadrícula visible</Label>
-        </div>
-        <Switch checked={showGrid} onCheckedChange={toggleGrid} />
-      </div>
+      <PageBandsFields />
     </div>
   )
 }

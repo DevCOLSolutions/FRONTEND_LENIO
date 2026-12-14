@@ -32,12 +32,12 @@ export default function SidebarDraggableItem({
       onClick={onClick}
       {...attributes}
       {...listeners}
-      className={`flex flex-col items-center gap-1.5 rounded-lg border p-2.5 text-xs select-none transition-all cursor-grab active:cursor-grabbing hover:border-primary/50 hover:bg-primary/5 hover:shadow-2xs active:scale-95 ${
+      className={`flex h-10 w-full items-center gap-3 rounded-lg border px-3 text-sm select-none transition-all cursor-grab active:cursor-grabbing hover:border-primary/50 hover:bg-primary/5 hover:shadow-2xs ${
         isDragging ? "opacity-30 border-dashed border-primary" : "bg-card text-card-foreground border-border"
       }`}
     >
-      <Icon className="size-4 text-muted-foreground group-hover:text-primary transition-colors" />
-      <span className="text-center font-medium leading-tight text-[11px]">{displayName}</span>
+      <Icon className="size-4 shrink-0 text-muted-foreground group-hover:text-primary transition-colors" />
+      <span className="truncate text-left font-medium text-sm">{displayName}</span>
     </button>
   )
 }

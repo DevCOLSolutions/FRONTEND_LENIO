@@ -9,6 +9,8 @@ export interface TemplateNodeStyle {
     underline?: boolean
     align?: TextAlign
     verticalAlign?: VerticalAlign
+    /** Alto mínimo del bloque en mm; manda sobre el alto por defecto de su tipo. */
+    minHeight?: number
     color?: string // hex
     backgroundColor?: string // hex
     padding?: number // mm

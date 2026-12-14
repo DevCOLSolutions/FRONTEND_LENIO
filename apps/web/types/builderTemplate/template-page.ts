@@ -15,9 +15,19 @@ export const MARGENES_DEFAULT: TemplateMargenes = {
     right: 20,
 }
 
+/** Encabezado o pie que se repite en todas las hojas. Admite {{pagina}}, {{paginas}}, {{fecha}} y las variables del formato. */
+export interface PageBand {
+    enabled: boolean
+    left: string
+    center: string
+    right: string
+}
+
 export interface TemplatePage {
     tamano: TamanoPagina
     orientacion?: OrientacionPagina
     margenes: TemplateMargenes
     fontFamily?: string
+    header?: PageBand
+    footer?: PageBand
 }

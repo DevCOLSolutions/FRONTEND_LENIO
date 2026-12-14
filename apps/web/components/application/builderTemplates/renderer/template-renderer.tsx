@@ -1,8 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
 import { TemplateNode } from "@/types/builderTemplate/template-node"
-import SectionRenderer from "./nodes/section-renderer"
 import TextRenderer from "./nodes/text-renderer"
 import TitleRenderer from "./nodes/title-renderer"
 import SubtitleRenderer from "./nodes/subtitle-renderer"
@@ -21,14 +19,11 @@ import CodigoNumeracionRenderer from "./nodes/codigo-numeracion-renderer"
 
 interface TemplateRendererProps {
     node: TemplateNode
-    renderChild?: (child: TemplateNode) => ReactNode
 }
 
-export default function TemplateRenderer({ node, renderChild }: TemplateRendererProps) {
-    const resolvedRenderChild = renderChild ?? ((child: TemplateNode) => <TemplateRenderer key={child.id} node={child} />)
-
+export default function TemplateRenderer({ node }: TemplateRendererProps) {
     switch (node.type) {
-        case "section": return <SectionRenderer node={node} renderChild={resolvedRenderChild} />
+        case "section": return <>{node.children.map((child) => <TemplateRenderer key={child.id} node={child} />)}</>
         case "text": return <TextRenderer node={node} />
         case "title": return <TitleRenderer node={node} />
         case "subtitle": return <SubtitleRenderer node={node} />

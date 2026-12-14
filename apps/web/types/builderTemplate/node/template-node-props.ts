@@ -17,6 +17,8 @@ export interface SectionProps {
     gap?: number
     direction?: "vertical"
     collapsible?: boolean
+    /** Rol del contenedor en el documento de flujo: `row` es una fila de columnas y `cell` una columna dentro de ella. */
+    layout?: "row" | "cell"
     defaultCollapsed?: boolean
 }
 

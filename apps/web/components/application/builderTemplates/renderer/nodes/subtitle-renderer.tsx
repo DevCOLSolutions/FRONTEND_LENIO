@@ -1,3 +1,7 @@
+import { useFill, resolveVariables } from "../fill-context"
+import { useLeafEditing } from "../../flow/leaf-edit-context"
+import InlineEditable from "../../flow/inline-editable"
+import { useTemplateBuilderStore } from "@/store/builderTemplate/template-builder-store"
 import { SubtitleNode } from "@/types/builderTemplate/template-node"
 import { TituloNivel } from "@/types/builderTemplate/node/template-node-props"
 
@@ -9,6 +13,9 @@ const TAG_POR_NIVEL = { 1: "h1", 2: "h2", 3: "h3" } as const
 const FONT_SIZE_POR_NIVEL: Record<TituloNivel, number> = { 1: 16, 2: 13, 3: 11 }
 
 export default function SubtitleRenderer({ node }: SubtitleRendererProps) {
+    const fill = useFill()
+    const { editing, stop } = useLeafEditing()
+    const actualizarPropsNodo = useTemplateBuilderStore((s) => s.actualizarPropsNodo)
   const level = node.props.level ?? 2
   const Tag = TAG_POR_NIVEL[level]
   const fontSizeDefault = FONT_SIZE_POR_NIVEL[level]
@@ -41,7 +48,9 @@ export default function SubtitleRenderer({ node }: SubtitleRendererProps) {
         justifyContent: verticalAlignMap[vertical],
       }}
     >
-      {node.props.value || <span className="text-muted-foreground/40 italic">Subtítulo vacío</span>}
+      {editing ? (
+                <InlineEditable value={node.props.value} onChange={(value) => actualizarPropsNodo(node.id, { value })} onDone={stop} />
+            ) : (fill ? resolveVariables(node.props.value, fill.variables) : node.props.value) || <span className="text-muted-foreground/40 italic">Subtítulo vacío</span>}
     </Tag>
   )
 }

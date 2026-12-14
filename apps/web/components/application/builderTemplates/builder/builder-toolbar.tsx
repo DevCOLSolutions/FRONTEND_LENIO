@@ -5,6 +5,7 @@ import {
   Redo2,
   ZoomIn,
   ZoomOut,
+  Maximize2,
   Eye,
   Save,
   UploadCloud,
@@ -21,6 +22,8 @@ interface BuilderToolbarProps {
   status?: "draft" | "published" | "archived"
   isDirty?: boolean
   zoom: number
+  fitZoom?: boolean
+  onFitZoom?: () => void
   puedeDeshacer: boolean
   puedeRehacer: boolean
   guardando?: boolean
@@ -42,6 +45,8 @@ export default function BuilderToolbar({
   status = "draft",
   isDirty = false,
   zoom,
+  fitZoom = false,
+  onFitZoom,
   puedeDeshacer,
   puedeRehacer,
   guardando,
@@ -56,7 +61,7 @@ export default function BuilderToolbar({
   onPublicar,
 }: BuilderToolbarProps) {
   return (
-    <div className="h-14 border-b flex items-center justify-between px-4 shrink-0 bg-background z-20">
+    <div className="h-16 border-b flex items-center justify-between px-4 shrink-0 bg-background z-20">
       {/* Left: Back & Title */}
       <div className="flex items-center gap-3 min-w-0">
         {onVolver && (
@@ -64,7 +69,7 @@ export default function BuilderToolbar({
             variant="ghost"
             size="sm"
             onClick={onVolver}
-            className="h-8 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground shrink-0"
+            className="h-10 gap-1 px-2 text-sm text-muted-foreground hover:text-foreground shrink-0"
           >
             <ArrowLeft className="size-3.5" />
             <span className="hidden sm:inline">Formatos</span>
@@ -81,37 +86,37 @@ export default function BuilderToolbar({
             variant="outline"
             className={
               status === "published"
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-medium"
-                : "bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-medium"
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200 text-xs font-medium"
+                : "bg-amber-50 text-amber-700 border-amber-200 text-xs font-medium"
             }
           >
             {status === "published" ? "Publicado" : "Borrador"}
           </Badge>
           {generationStrategy === "periodico" && (
-            <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-medium hidden md:inline-flex items-center gap-1">
+            <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-xs font-medium hidden md:inline-flex items-center gap-1">
               <CalendarSync className="size-2.5" />
               <span>Periódico{frecuencia ? ` (${frecuencia})` : ""}</span>
             </Badge>
           )}
           {generationStrategy === "unico" && (
-            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-[10px] font-medium hidden md:inline-flex items-center gap-1">
+            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-xs font-medium hidden md:inline-flex items-center gap-1">
               <FileCheck className="size-2.5" />
               <span>Diligenciamiento Único</span>
             </Badge>
           )}
           {generationStrategy === "informativo" && (
-            <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 text-[10px] font-medium hidden md:inline-flex items-center gap-1">
+            <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 text-xs font-medium hidden md:inline-flex items-center gap-1">
               <Megaphone className="size-2.5" />
               <span>Informativo</span>
             </Badge>
           )}
           {isDirty && (
-            <span className="text-[11px] text-amber-600 font-medium hidden md:inline">
+            <span className="text-xs text-amber-600 font-medium hidden md:inline">
               (Cambios sin guardar)
             </span>
           )}
           {guardando && (
-            <span className="text-[11px] text-muted-foreground animate-pulse hidden md:inline">
+            <span className="text-xs text-muted-foreground animate-pulse hidden md:inline">
               Guardando...
             </span>
           )}
@@ -126,7 +131,7 @@ export default function BuilderToolbar({
           disabled={!puedeDeshacer}
           onClick={onUndo}
           title="Deshacer (Ctrl+Z)"
-          className="size-8"
+          className="size-10"
         >
           <Undo2 className="size-3.5" />
         </Button>
@@ -136,7 +141,7 @@ export default function BuilderToolbar({
           disabled={!puedeRehacer}
           onClick={onRedo}
           title="Rehacer (Ctrl+Y)"
-          className="size-8"
+          className="size-10"
         >
           <Redo2 className="size-3.5" />
         </Button>
@@ -148,11 +153,11 @@ export default function BuilderToolbar({
           size="icon"
           onClick={onZoomOut}
           title="Alejar"
-          className="size-8"
+          className="size-10"
         >
           <ZoomOut className="size-3.5" />
         </Button>
-        <span className="text-xs text-muted-foreground w-11 text-center font-mono select-none">
+        <span className="text-sm text-muted-foreground w-12 text-center font-mono select-none">
           {Math.round(zoom * 100)}%
         </span>
         <Button
@@ -160,9 +165,18 @@ export default function BuilderToolbar({
           size="icon"
           onClick={onZoomIn}
           title="Acercar"
-          className="size-8"
+          className="size-10"
         >
           <ZoomIn className="size-3.5" />
+        </Button>
+        <Button
+          variant={fitZoom ? "secondary" : "ghost"}
+          size="icon"
+          onClick={onFitZoom}
+          title="Ajustar al ancho"
+          className="size-10"
+        >
+          <Maximize2 className="size-3.5" />
         </Button>
       </div>
 
@@ -171,7 +185,7 @@ export default function BuilderToolbar({
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5 h-8 text-xs font-medium"
+          className="gap-1.5 h-10 text-sm font-medium"
           onClick={onPreview}
         >
           <Eye className="size-3.5" />
@@ -180,7 +194,7 @@ export default function BuilderToolbar({
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5 h-8 text-xs font-medium"
+          className="gap-1.5 h-10 text-sm font-medium"
           onClick={onGuardar}
           disabled={guardando}
         >
@@ -189,7 +203,7 @@ export default function BuilderToolbar({
         </Button>
         <Button
           size="sm"
-          className="gap-1.5 h-8 text-xs font-medium bg-slate-900 text-white hover:bg-slate-800"
+          className="gap-1.5 h-10 text-sm font-medium bg-slate-900 text-white hover:bg-slate-800"
           onClick={onPublicar}
           disabled={publicando}
         >

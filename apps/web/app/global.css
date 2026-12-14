@@ -49,4 +49,18 @@
 
 ::-webkit-scrollbar-corner {
     background: transparent;
-}
+}
+/* Al imprimir un documento (planeaciones, vista previa de formatos) solo sale el papel, sin menús ni barras. */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    [data-print-area],
+    [data-print-area] * {
+        visibility: visible;
+    }
+    [data-print-area] {
+        position: absolute;
+        inset: 0;
+    }
+}

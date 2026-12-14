@@ -26,12 +26,12 @@ export default function SignatureFields({ props, onChange }: SignatureFieldsProp
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
         Datos del Firmante
       </p>
 
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">Nombre</Label>
+        <Label className="text-sm">Nombre</Label>
         <Input
           value={firmante.nombre ?? ""}
           onChange={(e) => handleUpdateFirmante({ nombre: e.target.value })}
@@ -41,7 +41,7 @@ export default function SignatureFields({ props, onChange }: SignatureFieldsProp
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">Cargo o Rol</Label>
+        <Label className="text-sm">Cargo o Rol</Label>
         <Input
           value={firmante.cargo ?? ""}
           onChange={(e) => handleUpdateFirmante({ cargo: e.target.value })}
@@ -51,7 +51,7 @@ export default function SignatureFields({ props, onChange }: SignatureFieldsProp
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">Variable dinámica de nombre (Opcional)</Label>
+        <Label className="text-sm">Variable dinámica de nombre (Opcional)</Label>
         <Input
           value={firmante.variableNombre ?? ""}
           onChange={(e) => handleUpdateFirmante({ variableNombre: e.target.value })}
@@ -62,12 +62,12 @@ export default function SignatureFields({ props, onChange }: SignatureFieldsProp
 
       <hr />
 
-      <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
         Método de Captura
       </p>
 
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">Tipo de captura</Label>
+        <Label className="text-sm">Tipo de captura</Label>
         <Select
           value={captura.tipo ?? "dibujo"}
           onValueChange={(val) => handleUpdateCaptura({ tipo: val as SignatureCapturaTipo })}
@@ -85,7 +85,7 @@ export default function SignatureFields({ props, onChange }: SignatureFieldsProp
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Firma obligatoria</Label>
+        <Label className="text-sm">Firma obligatoria</Label>
         <Switch
           checked={captura.requerida ?? false}
           onCheckedChange={(checked) => handleUpdateCaptura({ requerida: checked })}
@@ -93,7 +93,7 @@ export default function SignatureFields({ props, onChange }: SignatureFieldsProp
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Mostrar línea de firma</Label>
+        <Label className="text-sm">Mostrar línea de firma</Label>
         <Switch
           checked={props.mostrarLinea ?? true}
           onCheckedChange={(checked) => onChange({ mostrarLinea: checked })}

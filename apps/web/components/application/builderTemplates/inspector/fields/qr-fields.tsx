@@ -15,7 +15,7 @@ export default function QrFields({ props, onChange }: QrFieldsProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">Contenido o enlace del QR</Label>
+        <Label className="text-sm">Contenido o enlace del QR</Label>
         <Input
           value={props.value ?? ""}
           onChange={(e) => onChange({ value: e.target.value })}
@@ -25,7 +25,7 @@ export default function QrFields({ props, onChange }: QrFieldsProps) {
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Tamaño (px)</Label>
+        <Label className="text-sm">Tamaño (px)</Label>
         <Input
           type="number"
           min={40}
@@ -37,7 +37,7 @@ export default function QrFields({ props, onChange }: QrFieldsProps) {
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">Nivel de corrección de error</Label>
+        <Label className="text-sm">Nivel de corrección de error</Label>
         <Select
           value={props.nivelCorreccion ?? "M"}
           onValueChange={(val) => onChange({ nivelCorreccion: val as QrNivelCorreccion })}

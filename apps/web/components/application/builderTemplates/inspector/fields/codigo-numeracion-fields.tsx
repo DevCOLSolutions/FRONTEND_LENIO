@@ -96,10 +96,10 @@ export default function CodigoNumeracionFields({ props, onChange }: CodigoNumera
             {/* Live Preview Card */}
             <div className="flex flex-col gap-1.5 p-2.5 rounded-lg border bg-muted/30">
                 <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">
+                    <span className="text-xs uppercase font-semibold text-muted-foreground tracking-wider">
                         Vista previa del código
                     </span>
-                    <span className="text-[10px] px-1.5 py-0.2 rounded font-mono font-medium bg-primary/10 text-primary">
+                    <span className="text-xs px-1.5 py-0.2 rounded font-mono font-medium bg-primary/10 text-primary">
                         {autoAsignar ? "Auto-incremental" : "Manual"}
                     </span>
                 </div>
@@ -114,7 +114,7 @@ export default function CodigoNumeracionFields({ props, onChange }: CodigoNumera
                     variant="outline"
                     size="sm"
                     onClick={handleApplyWorkspaceRule}
-                    className="w-full h-7 text-[11px] gap-1.5 border-primary/30 text-primary hover:bg-primary/10 hover:border-primary cursor-pointer mt-1"
+                    className="w-full h-7 text-xs gap-1.5 border-primary/30 text-primary hover:bg-primary/10 hover:border-primary cursor-pointer mt-1"
                 >
                     <Sparkles className="size-3" />
                     <span>Usar regla oficial del Workspace</span>
@@ -124,8 +124,8 @@ export default function CodigoNumeracionFields({ props, onChange }: CodigoNumera
             {/* Segmentos del código */}
             <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
-                    <Label className="text-xs font-semibold">Partes del código</Label>
-                    <span className="text-[10px] text-muted-foreground">{segmentos.length} partes</span>
+                    <Label className="text-sm font-semibold">Partes del código</Label>
+                    <span className="text-xs text-muted-foreground">{segmentos.length} partes</span>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -134,7 +134,7 @@ export default function CodigoNumeracionFields({ props, onChange }: CodigoNumera
                             key={seg.id || idx}
                             className="flex items-center gap-1.5 p-1.5 rounded-md border bg-background hover:border-slate-300 transition-colors"
                         >
-                            <span className="text-[10px] font-mono text-muted-foreground w-4 text-center shrink-0">
+                            <span className="text-xs font-mono text-muted-foreground w-4 text-center shrink-0">
                                 {idx + 1}
                             </span>
 
@@ -157,7 +157,7 @@ export default function CodigoNumeracionFields({ props, onChange }: CodigoNumera
                                     </span>
                                     <div className="flex items-center justify-between flex-1 px-2 h-7 rounded border border-dashed border-primary/30 bg-primary/5 text-xs font-mono text-primary font-semibold">
                                         <span>{`{NÚMERO SECUENCIAL}`}</span>
-                                        <span className="text-[10px] opacity-75">{previewCounter}</span>
+                                        <span className="text-xs opacity-75">{previewCounter}</span>
                                     </div>
                                 </div>
                             )}
@@ -231,7 +231,7 @@ export default function CodigoNumeracionFields({ props, onChange }: CodigoNumera
 
             {/* Separador */}
             <div className="flex flex-col gap-1">
-                <Label className="text-xs">Separador entre partes</Label>
+                <Label className="text-sm">Separador entre partes</Label>
                 <Select
                     value={separador}
                     onValueChange={(val) => onChange({ separador: val })}
@@ -255,12 +255,12 @@ export default function CodigoNumeracionFields({ props, onChange }: CodigoNumera
                 <div className="flex flex-col gap-3 p-2.5 rounded-lg border bg-muted/20">
                     <div className="flex items-center gap-1.5">
                         <Hash className="size-3.5 text-primary" />
-                        <Label className="text-xs font-semibold text-foreground">Configuración del número secuencial</Label>
+                        <Label className="text-sm font-semibold text-foreground">Configuración del número secuencial</Label>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
                         <div className="flex flex-col gap-1">
-                            <Label className="text-xs text-muted-foreground">Empieza en</Label>
+                            <Label className="text-sm text-muted-foreground">Empieza en</Label>
                             <Input
                                 type="number"
                                 min={1}
@@ -271,7 +271,7 @@ export default function CodigoNumeracionFields({ props, onChange }: CodigoNumera
                         </div>
 
                         <div className="flex flex-col gap-1">
-                            <Label className="text-xs text-muted-foreground">Formato de ceros</Label>
+                            <Label className="text-sm text-muted-foreground">Formato de ceros</Label>
                             <Select
                                 value={String(rellenoCeros)}
                                 onValueChange={(val) => onChange({ rellenoCeros: parseInt(val) })}
@@ -291,8 +291,8 @@ export default function CodigoNumeracionFields({ props, onChange }: CodigoNumera
 
                     <div className="flex items-center justify-between pt-1 border-t">
                         <div className="flex flex-col">
-                            <Label className="text-xs">Asignación automática</Label>
-                            <span className="text-[10px] text-muted-foreground">
+                            <Label className="text-sm">Asignación automática</Label>
+                            <span className="text-xs text-muted-foreground">
                                 El sistema incrementa el número secuencialmente
                             </span>
                         </div>
@@ -304,7 +304,7 @@ export default function CodigoNumeracionFields({ props, onChange }: CodigoNumera
 
                     {!autoAsignar && (
                         <div className="flex flex-col gap-1 pt-1">
-                            <Label className="text-xs">Valor manual predeterminado</Label>
+                            <Label className="text-sm">Valor manual predeterminado</Label>
                             <Input
                                 value={valorManual}
                                 onChange={(e) => onChange({ valorManual: e.target.value })}

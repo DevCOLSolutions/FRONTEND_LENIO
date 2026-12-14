@@ -15,6 +15,8 @@ export interface RailItemData {
   active?: boolean
   /** Se llama al pasar el mouse o enfocar el ítem; útil para precargar datos. */
   onIntent?: () => void
+  /** Envuelve el ítem ya dibujado, por ejemplo con una tarjeta que aparece al pasar el mouse. */
+  wrap?: (node: React.ReactNode) => React.ReactNode
 }
 
 export interface AppRailProps {
@@ -51,7 +53,11 @@ export function AppRail({
           {item.dividerBefore && (
             <div role="separator" className="h-px w-8 shrink-0 bg-border" />
           )}
-          <RailItem item={item} linkComponent={linkComponent} />
+          {item.wrap ? (
+            item.wrap(<RailItem item={item} linkComponent={linkComponent} />)
+          ) : (
+            <RailItem item={item} linkComponent={linkComponent} />
+          )}
         </React.Fragment>
       ))}
       {footerItems && footerItems.length > 0 && (

@@ -7,6 +7,7 @@ import { TEMPLATE_NODE_DEFINITIONS } from "@/lib/builderTemplate/template-node-r
 import InspectorLayoutFields from "./inspector-layout-fields"
 import DocumentSetupInspector from "./document-setup-inspector"
 import TextFields from "./fields/text-fields"
+import TextPresets from "./fields/text-presets"
 import TitleFields from "./fields/title-fields"
 import InputFields from "./fields/input-fields"
 import TableFields from "./fields/table-fields"
@@ -28,12 +29,10 @@ import { SectionNode } from "@/types/builderTemplate/template-node"
 export default function InspectorContainer() {
   const root = useTemplateBuilderStore((s) => s.root)
   const selectedNodeId = useTemplateBuilderStore((s) => s.selectedNodeId)
-  const actualizarPlacementNodo = useTemplateBuilderStore((s) => s.actualizarPlacementNodo)
   const actualizarPropsNodo = useTemplateBuilderStore((s) => s.actualizarPropsNodo)
   const actualizarStyleNodo = useTemplateBuilderStore((s) => s.actualizarStyleNodo)
   const eliminarNodoSeleccionado = useTemplateBuilderStore((s) => s.eliminarNodoSeleccionado)
-  const copiarNodo = useTemplateBuilderStore((s) => s.copiarNodo)
-  const pegarNodo = useTemplateBuilderStore((s) => s.pegarNodo)
+  const duplicarNodo = useTemplateBuilderStore((s) => s.duplicarNodo)
   const abrirModalGuardarSeccion = useTemplateBuilderStore((s) => s.abrirModalGuardarSeccion)
 
   const nodo = root && selectedNodeId ? encontrarNodo(root, selectedNodeId) : null
@@ -46,9 +45,7 @@ export default function InspectorContainer() {
   const Icon = def.icon
 
   const handleDuplicate = () => {
-    if (!nodo || !root) return
-    copiarNodo(nodo.id)
-    pegarNodo(root.id)
+    if (nodo) duplicarNodo(nodo.id)
   }
 
   const handleDelete = () => {
@@ -65,7 +62,7 @@ export default function InspectorContainer() {
           </div>
           <div className="min-w-0">
             <p className="text-xs font-semibold truncate text-slate-900">{def.displayName}</p>
-            <p className="text-[10px] text-muted-foreground font-mono truncate">{nodo.id.slice(0, 8)}</p>
+            <p className="text-xs text-muted-foreground font-mono truncate">{nodo.id.slice(0, 8)}</p>
           </div>
         </div>
 
@@ -118,14 +115,11 @@ export default function InspectorContainer() {
         </Button>
       )}
 
-      {/* Grid Placement */}
-      <InspectorLayoutFields
-        placement={nodo.placement}
-        onChange={(placement) => actualizarPlacementNodo(nodo.id, { ...nodo.placement, ...placement })}
-      />
+      <InspectorLayoutFields node={nodo} />
 
       {/* Specific Node Properties (Content, Options) */}
       <div className="flex flex-col gap-3">
+        {nodo.type === "text" && <TextPresets node={nodo} />}
         {nodo.type === "text" && (
           <TextFields props={nodo.props} onChange={(props) => actualizarPropsNodo(nodo.id, props)} />
         )}

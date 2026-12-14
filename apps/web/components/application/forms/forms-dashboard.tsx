@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useMemo } from "react"
-import { useParams, useRouter } from "next/navigation"
+import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { FormTemplate, TemplateCategory } from "./types"
 import { CreateFormatModal, PageSetupConfig } from "./create-format-modal"
 import { TemplateStorageService } from "@/lib/builderTemplate/template-storage-service"
@@ -58,7 +58,9 @@ export function FormsDashboard() {
   const [blocks, setBlocks] = useState<ComponentLibraryItem[]>([])
 
   // Modal para Crear Nuevo Formato
-  const [isModalOpen, setIsModalOpen] = useState(false)
+  // Con ?crear=1 (por ejemplo desde Planeación) el modal de opciones se abre de una vez.
+  const searchParams = useSearchParams()
+  const [isModalOpen, setIsModalOpen] = useState(() => searchParams.get("crear") === "1")
   const [modalCategory, setModalCategory] = useState<TemplateCategory | "blank">("blank")
   const [isAiGenerated, setIsAiGenerated] = useState(false)
 
@@ -793,7 +795,10 @@ export function FormsDashboard() {
       {/* Modal para Crear Formato */}
       <CreateFormatModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => {
+          setIsModalOpen(false)
+          if (searchParams.get("crear") === "1") router.replace(`/w/${currentNanoId}/forms`)
+        }}
         initialCategory={modalCategory}
         isAiGenerated={isAiGenerated}
         onSubmit={handleCreateFormatSubmit}

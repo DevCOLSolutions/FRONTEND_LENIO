@@ -15,7 +15,7 @@ export default function CheckboxFields({ props, onChange }: CheckboxFieldsProps)
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">Etiqueta de la casilla</Label>
+        <Label className="text-sm">Etiqueta de la casilla</Label>
         <Input
           value={props.label ?? ""}
           onChange={(e) => onChange({ label: e.target.value })}
@@ -25,7 +25,7 @@ export default function CheckboxFields({ props, onChange }: CheckboxFieldsProps)
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Marcado por defecto</Label>
+        <Label className="text-sm">Marcado por defecto</Label>
         <Switch
           checked={props.marcadoPorDefecto ?? false}
           onCheckedChange={(checked) => onChange({ marcadoPorDefecto: checked })}
@@ -33,7 +33,7 @@ export default function CheckboxFields({ props, onChange }: CheckboxFieldsProps)
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Obligatorio</Label>
+        <Label className="text-sm">Obligatorio</Label>
         <Switch
           checked={props.obligatorio ?? false}
           onCheckedChange={(checked) => onChange({ obligatorio: checked })}
@@ -41,7 +41,7 @@ export default function CheckboxFields({ props, onChange }: CheckboxFieldsProps)
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Solo lectura</Label>
+        <Label className="text-sm">Solo lectura</Label>
         <Switch
           checked={props.soloLectura ?? false}
           onCheckedChange={(checked) => onChange({ soloLectura: checked })}

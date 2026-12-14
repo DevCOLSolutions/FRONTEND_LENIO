@@ -15,7 +15,7 @@ export default function SectionFields({ props, onChange }: SectionFieldsProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">Nombre de la sección</Label>
+        <Label className="text-sm">Nombre de la sección</Label>
         <Input
           value={props.name ?? ""}
           onChange={(e) => onChange({ name: e.target.value })}
@@ -25,7 +25,7 @@ export default function SectionFields({ props, onChange }: SectionFieldsProps) {
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Columnas de cuadrícula interna</Label>
+        <Label className="text-sm">Columnas de cuadrícula interna</Label>
         <Input
           type="number"
           min={1}
@@ -37,7 +37,7 @@ export default function SectionFields({ props, onChange }: SectionFieldsProps) {
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Espaciado interno (gap en mm)</Label>
+        <Label className="text-sm">Espaciado interno (gap en mm)</Label>
         <Input
           type="number"
           min={0}
@@ -49,7 +49,7 @@ export default function SectionFields({ props, onChange }: SectionFieldsProps) {
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Sección colapsable</Label>
+        <Label className="text-sm">Sección colapsable</Label>
         <Switch
           checked={props.collapsible ?? false}
           onCheckedChange={(checked) => onChange({ collapsible: checked })}

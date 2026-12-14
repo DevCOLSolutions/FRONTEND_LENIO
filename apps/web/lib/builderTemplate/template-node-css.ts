@@ -53,6 +53,7 @@ function bordeACss(borde?: TemplateNodeBorder): string | undefined {
 
 export function nodeStyleToCss(style: TemplateNodeStyle): CSSProperties {
     return {
+        fontFamily: style.fontFamily ? `'${style.fontFamily}', sans-serif` : undefined,
         fontSize: style.fontSize ? `${style.fontSize}pt` : undefined,
         fontWeight: style.bold ? 700 : undefined,
         fontStyle: style.italic ? "italic" : undefined,

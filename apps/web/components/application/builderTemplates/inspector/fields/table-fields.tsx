@@ -42,7 +42,7 @@ export default function TableFields({ props, onChange }: TableFieldsProps) {
       {/* Columnas */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
             Columnas ({columns.length})
           </p>
           <Button
@@ -107,12 +107,12 @@ export default function TableFields({ props, onChange }: TableFieldsProps) {
 
       {/* Configuración de Filas y Encabezados */}
       <div className="flex flex-col gap-3">
-        <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
           Estructura y Opciones
         </p>
 
         <div className="flex items-center justify-between">
-          <Label className="text-xs">Filas iniciales</Label>
+          <Label className="text-sm">Filas iniciales</Label>
           <Input
             type="number"
             min={1}
@@ -124,7 +124,7 @@ export default function TableFields({ props, onChange }: TableFieldsProps) {
         </div>
 
         <div className="flex items-center justify-between">
-          <Label className="text-xs">Mostrar encabezado</Label>
+          <Label className="text-sm">Mostrar encabezado</Label>
           <Switch
             checked={props.mostrarEncabezado ?? true}
             onCheckedChange={(checked) => onChange({ mostrarEncabezado: checked })}
@@ -132,7 +132,7 @@ export default function TableFields({ props, onChange }: TableFieldsProps) {
         </div>
 
         <div className="flex items-center justify-between">
-          <Label className="text-xs">Mostrar pie de tabla</Label>
+          <Label className="text-sm">Mostrar pie de tabla</Label>
           <Switch
             checked={props.mostrarPie ?? false}
             onCheckedChange={(checked) => onChange({ mostrarPie: checked })}
@@ -140,7 +140,7 @@ export default function TableFields({ props, onChange }: TableFieldsProps) {
         </div>
 
         <div className="flex items-center justify-between">
-          <Label className="text-xs">Permitir agregar filas</Label>
+          <Label className="text-sm">Permitir agregar filas</Label>
           <Switch
             checked={props.permitirAgregarFilas ?? true}
             onCheckedChange={(checked) => onChange({ permitirAgregarFilas: checked })}

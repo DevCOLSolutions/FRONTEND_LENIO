@@ -2,49 +2,63 @@
 
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import { NodePlacement } from "@/types/builderTemplate/node/node-placement"
+import { GRID_ROW_HEIGHT_MM } from "@/lib/builderTemplate/template-node-css"
+import { FLOW_COLUMNS, cellsOf, locateLeaf } from "@/lib/builderTemplate/flow/flow-tree"
+import { useTemplateBuilderStore } from "@/store/builderTemplate/template-builder-store"
+import type { TemplateNode } from "@/types/builderTemplate/template-node"
+import { minHeightMm } from "../flow/flow-leaf"
 
-interface InspectorPlacementFieldsProps {
-    placement: Pick<NodePlacement, "colSpan" | "rowSpan">
-    onChange: (placement: Partial<NodePlacement>) => void
+interface InspectorLayoutFieldsProps {
+    node: TemplateNode
 }
 
-export default function InspectorPlacementFields({ placement, onChange }: InspectorPlacementFieldsProps) {
+/** Dónde queda el bloque: ancho de su columna y su alto mínimo. */
+export default function InspectorLayoutFields({ node }: InspectorLayoutFieldsProps) {
+    const root = useTemplateBuilderStore((s) => s.root)
+    const cambiarAnchoColumna = useTemplateBuilderStore((s) => s.cambiarAnchoColumna)
+    const confirmarCambio = useTemplateBuilderStore((s) => s.confirmarCambio)
+    const actualizarStyleNodo = useTemplateBuilderStore((s) => s.actualizarStyleNodo)
+
+    const location = root ? locateLeaf(root, node.id) : null
+    const columns = location ? cellsOf(location.row).length : 1
+    const span = location?.cell.placement.colSpan ?? FLOW_COLUMNS
+
     return (
         <div className="flex flex-col gap-3">
-            <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
-                Tamaño
-            </p>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tamaño</p>
 
-            <div className="flex gap-2">
-                <div className="flex flex-col gap-1 flex-1">
-                    <Label className="text-xs">Ancho (cols)</Label>
-                    <Input
-                        type="number"
+            {location && (
+                <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between">
+                        <Label className="text-sm">Ancho de la columna</Label>
+                        <span className="text-xs text-muted-foreground">{span} de {FLOW_COLUMNS}</span>
+                    </div>
+                    <input
+                        type="range"
                         min={1}
-                        max={12}
-                        value={placement.colSpan}
-                        onChange={(e) => {
-                            const value = Math.min(12, Math.max(1, Number(e.target.value) || 1))
-                            onChange({ colSpan: value })
-                        }}
-                        className=""
+                        max={columns > 1 ? FLOW_COLUMNS - 1 : FLOW_COLUMNS}
+                        value={span}
+                        onChange={(e) => cambiarAnchoColumna(location.cell.id, Number(e.target.value))}
+                        onPointerUp={confirmarCambio}
+                        onKeyUp={confirmarCambio}
+                        className="w-full accent-primary"
                     />
                 </div>
+            )}
 
-                <div className="flex flex-col gap-1 flex-1">
-                    <Label className="text-xs">Alto (filas)</Label>
+            <div className="flex flex-col gap-1">
+                    <Label className="text-sm">Alto mínimo (mm)</Label>
                     <Input
                         type="number"
-                        min={1}
-                        value={placement.rowSpan ?? 1}
+                        min={GRID_ROW_HEIGHT_MM}
+                        step={GRID_ROW_HEIGHT_MM}
+                        value={minHeightMm(node) ?? ""}
+                        placeholder="Automático"
                         onChange={(e) => {
-                            const value = Math.max(1, Number(e.target.value) || 1)
-                            onChange({ rowSpan: value })
+                            const mm = Number(e.target.value)
+                            actualizarStyleNodo(node.id, { minHeight: mm > 0 ? Math.max(GRID_ROW_HEIGHT_MM, mm) : undefined })
                         }}
-                        className=""
                     />
-                </div>
             </div>
         </div>
     )

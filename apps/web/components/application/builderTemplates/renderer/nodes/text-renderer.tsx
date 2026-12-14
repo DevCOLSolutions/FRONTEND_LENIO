@@ -4,6 +4,8 @@ import React, { useRef, useEffect, useCallback, useState, useContext } from "rea
 import { Bold, Italic, Underline, Strikethrough, List, ListOrdered, Code, RemoveFormatting, AlignLeft, AlignCenter, AlignRight } from "lucide-react"
 import { TextNode } from "@/types/builderTemplate/template-node"
 import { PreviewContext } from "../preview-context"
+import { useFill, resolveVariables } from "../fill-context"
+import { useLeafEditing } from "../../flow/leaf-edit-context"
 import { useTemplateBuilderStore } from "@/store/builderTemplate/template-builder-store"
 
 interface TextRendererProps {
@@ -60,6 +62,7 @@ function FloatingToolbar({ pos, onCmd }: { pos: ToolbarPos; onCmd: (c: string, v
 
 export default function TextRenderer({ node }: TextRendererProps) {
     const isPreview = useContext(PreviewContext)
+    const fill = useFill()
     const actualizarPropsNodo = useTemplateBuilderStore((s) => s.actualizarPropsNodo)
     const seleccionarNodo = useTemplateBuilderStore((s) => s.seleccionarNodo)
 
@@ -67,7 +70,8 @@ export default function TextRenderer({ node }: TextRendererProps) {
     const lastHtmlRef = useRef<string>(node.props.value)
     const [toolbar, setToolbar] = useState<ToolbarPos | null>(null)
 
-    const isEditable = !isPreview
+    const { editing, stop } = useLeafEditing()
+    const isEditable = !isPreview && editing
 
     const verticalAlignMap = { top: "flex-start", middle: "center", bottom: "flex-end" } as const
     const vertical = node.style.verticalAlign ?? node.props.verticalAlign ?? "top"
@@ -105,7 +109,20 @@ export default function TextRenderer({ node }: TextRendererProps) {
             el.innerHTML = node.props.value || ""
             lastHtmlRef.current = node.props.value || ""
         }
-    }, [node.props.value])
+    }, [node.props.value, isEditable])
+
+    // Al entrar en modo escritura el cursor queda al final del texto.
+    useEffect(() => {
+        const el = editorRef.current
+        if (!el || !isEditable) return
+        el.focus()
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        range.collapse(false)
+        const selection = window.getSelection()
+        selection?.removeAllRanges()
+        selection?.addRange(range)
+    }, [isEditable])
 
     const handleInput = useCallback(() => {
         const el = editorRef.current
@@ -186,14 +203,23 @@ export default function TextRenderer({ node }: TextRendererProps) {
     }
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
-        if (e.key === "Delete" || e.key === "Backspace") e.stopPropagation()
+        e.stopPropagation()
         if (e.key === "Escape") { setToolbar(null); editorRef.current?.blur() }
     }
 
-    if (isPreview) {
+    if (!isEditable) {
+        const empty = !node.props.value || node.props.value === "<br>"
+        // En el constructor, un texto vacío muestra una pista para que el bloque se vea y se sepa cómo escribir en él.
+        if (empty && !isPreview) {
+            return (
+                <div style={baseStyle} className="min-h-[1.5em]">
+                    <span className="text-sm font-normal not-italic text-muted-foreground/60" style={{ fontSize: "0.875rem", fontWeight: 400 }}>Doble clic para escribir…</span>
+                </div>
+            )
+        }
         return (
             <div style={baseStyle} className={richClasses}
-                dangerouslySetInnerHTML={{ __html: node.props.value || "" }}
+                dangerouslySetInnerHTML={{ __html: fill ? resolveVariables(node.props.value || "", fill.variables, true) : node.props.value || "" }}
             />
         )
     }
@@ -206,6 +232,7 @@ export default function TextRenderer({ node }: TextRendererProps) {
                 contentEditable
                 suppressContentEditableWarning
                 onInput={handleInput}
+                onBlur={() => { setToolbar(null); stop() }}
                 onKeyDown={handleKeyDown}
                 onClick={handleClick}
                 onPointerDown={handlePointerDown}

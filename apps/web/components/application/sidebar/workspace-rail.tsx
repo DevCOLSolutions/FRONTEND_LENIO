@@ -6,6 +6,7 @@ import { AppRail, type RailItemData } from "@workspace/ui/components/app-rail"
 import { useContextPanelStore } from "@/store/context-panel-store"
 import { useWorkspaceNav } from "./workspace-nav"
 import { LayoutGridPlus } from "./layout-grid-plus-icon"
+import { MORE_APPS, MoreAppsMenu } from "./more-apps-menu"
 
 /** Riel de módulos del workspace: navegación principal, siempre visible. */
 export function WorkspaceRail() {
@@ -23,7 +24,14 @@ export function WorkspaceRail() {
             // Tocar el módulo activo muestra u oculta su panel; otro módulo lo abre.
             onClick: m.active ? toggle : () => setOpen(true),
         })),
-        { key: "more-apps", label: "Más Apps", icon: LayoutGridPlus, dividerBefore: true },
+        {
+            key: "more-apps",
+            label: "Más Apps",
+            icon: LayoutGridPlus,
+            dividerBefore: true,
+            active: MORE_APPS.some((app) => isActive(app.path)),
+            wrap: (node) => <MoreAppsMenu nanoId={nanoId}>{node}</MoreAppsMenu>,
+        },
     ]
 
     const footerItems: RailItemData[] = [

@@ -15,7 +15,7 @@ export default function TextareaFields({ props, onChange }: TextareaFieldsProps)
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">Etiqueta</Label>
+        <Label className="text-sm">Etiqueta</Label>
         <Input
           value={props.label ?? ""}
           onChange={(e) => onChange({ label: e.target.value })}
@@ -25,7 +25,7 @@ export default function TextareaFields({ props, onChange }: TextareaFieldsProps)
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">Texto sugerido (Placeholder)</Label>
+        <Label className="text-sm">Texto sugerido (Placeholder)</Label>
         <Input
           value={props.placeholder ?? ""}
           onChange={(e) => onChange({ placeholder: e.target.value })}
@@ -35,7 +35,7 @@ export default function TextareaFields({ props, onChange }: TextareaFieldsProps)
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Cantidad de filas visuales</Label>
+        <Label className="text-sm">Cantidad de filas visuales</Label>
         <Input
           type="number"
           min={2}
@@ -47,7 +47,7 @@ export default function TextareaFields({ props, onChange }: TextareaFieldsProps)
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Límite de caracteres (Opcional)</Label>
+        <Label className="text-sm">Límite de caracteres (Opcional)</Label>
         <Input
           type="number"
           min={0}
@@ -59,7 +59,7 @@ export default function TextareaFields({ props, onChange }: TextareaFieldsProps)
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Obligatorio</Label>
+        <Label className="text-sm">Obligatorio</Label>
         <Switch
           checked={props.obligatorio ?? false}
           onCheckedChange={(checked) => onChange({ obligatorio: checked })}
@@ -67,7 +67,7 @@ export default function TextareaFields({ props, onChange }: TextareaFieldsProps)
       </div>
 
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Solo lectura</Label>
+        <Label className="text-sm">Solo lectura</Label>
         <Switch
           checked={props.soloLectura ?? false}
           onCheckedChange={(checked) => onChange({ soloLectura: checked })}

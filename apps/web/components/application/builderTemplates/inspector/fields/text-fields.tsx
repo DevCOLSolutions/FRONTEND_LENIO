@@ -16,13 +16,13 @@ export default function TextFields({ props, onChange }: TextFieldsProps) {
             {/* Canvas editing hint */}
             <div className="flex items-start gap-2 px-2 py-1.5 rounded-md bg-primary/5 border border-primary/20">
                 <MousePointerClick className="size-3.5 text-primary shrink-0 mt-0.5" />
-                <p className="text-[10px] text-primary/80 leading-snug">
-                    Haz clic directamente sobre el bloque en el canvas para escribir. Selecciona texto para dar formato.
+                <p className="text-xs text-primary/80 leading-snug">
+                    Haz doble clic sobre el bloque para escribir. Selecciona texto para dar formato.
                 </p>
             </div>
 
             <div className="flex flex-col gap-1">
-                <Label className="text-xs">Contenido (editor alternativo)</Label>
+                <Label className="text-sm">Contenido (editor alternativo)</Label>
                 <RichTextEditor
                     value={props.value}
                     onChange={(html) => onChange({ value: html })}

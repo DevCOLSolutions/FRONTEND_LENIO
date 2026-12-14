@@ -15,7 +15,7 @@ export default function SubtitleFields({ props, onChange }: SubtitleFieldsProps)
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">Texto del subtítulo</Label>
+        <Label className="text-sm">Texto del subtítulo</Label>
         <Input
           value={props.value ?? ""}
           onChange={(e) => onChange({ value: e.target.value })}
@@ -25,7 +25,7 @@ export default function SubtitleFields({ props, onChange }: SubtitleFieldsProps)
       </div>
 
       <div className="flex flex-col gap-1">
-        <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
           Nivel de jerarquía
         </p>
         <div className="flex gap-2">
