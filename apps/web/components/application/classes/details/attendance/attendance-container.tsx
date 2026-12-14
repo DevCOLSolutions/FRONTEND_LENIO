@@ -8,15 +8,9 @@ import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setu
 import { useToday } from "@/hooks/use-today"
 import { suggestPeriod } from "@/lib/current-period"
 import { Button } from "@workspace/ui/components/button"
-import { Badge } from "@workspace/ui/components/badge"
 import { Skeleton } from "@workspace/ui/components/skeleton"
-import {
-    Clock,
-    CalendarDays,
-    Sparkles,
-    CalendarCog,
-    ArrowRight,
-} from "lucide-react"
+import { ListEmptyState } from "@/components/application/layouts"
+import { NotesNotepadIcon } from "@/components/application/icons/notes-notepad-icon"
 import AttendanceWeekView from "./attendance-week-view"
 import AttendanceListModal from "./attendance-list-modal"
 import RecordAttendanceDialog, { RecordAttendanceModalData } from "./record-attendance-dialog"
@@ -94,86 +88,26 @@ export default function AttendanceContainer({ clase }: AttendanceContainerProps)
     }
 
     const hasConfiguredSchedule = Boolean(serverSlots && serverSlots.length > 0)
-    const hasBaseClassHorario = Boolean(clase.horario && clase.horario.length > 0)
 
     return (
         <div className="flex flex-col h-full overflow-y-auto px-6 py-5 gap-6">
             {isLoadingSetup || isLoadingSchedule ? (
                 /* Skeleton de carga inicial */
                 <div className="space-y-6">
-                    <div className="space-y-2">
-                        <Skeleton className="h-8 w-64 rounded-xl" />
-                        <Skeleton className="h-4 w-96 rounded-xl" />
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                        {[1, 2, 3, 4].map((i) => (
-                            <Skeleton key={i} className="h-28 rounded-2xl" />
-                        ))}
-                    </div>
-                    <div className="space-y-3">
-                        {[1, 2, 3].map((i) => (
-                            <Skeleton key={i} className="h-20 rounded-2xl" />
-                        ))}
-                    </div>
+                    <Skeleton className="h-10 w-72 rounded-lg" />
+                    <Skeleton className="h-96 rounded-lg" />
                 </div>
             ) : !hasConfiguredSchedule ? (
-                /* ESTADO VACÍO ELEGANTE: Cuando no hay horarios configurados */
-                <div className="flex flex-col items-center justify-center min-h-[500px] p-8 border border-dashed rounded-3xl bg-gradient-to-b from-card/80 to-card/30 text-center space-y-6 shadow-xs my-auto max-w-3xl mx-auto w-full">
-                    {/* Icono con halo brillante */}
-                    <div className="relative">
-                        <div className="size-20 rounded-3xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-lg shadow-primary/5">
-                            <Clock className="size-10 text-primary animate-pulse" />
-                        </div>
-                        <div className="absolute -bottom-1 -right-1 size-8 rounded-full bg-background border border-border flex items-center justify-center shadow-xs">
-                            <CalendarDays className="size-4 text-primary" />
-                        </div>
-                    </div>
-
-                    {/* Texto descriptivo */}
-                    <div className="space-y-2 max-w-md">
-                        <h3 className="text-xl font-bold tracking-tight text-foreground">
-                            Define el horario para tomar asistencia
-                        </h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                            Indica los días y horas en que das esta clase y cuándo empieza el periodo. Con eso, Lenio prepara cada sesión y puedes pasar lista en un clic.
-                        </p>
-                    </div>
-
-                    {/* Banner informativo si la clase tiene horarios base detectados */}
-                    {hasBaseClassHorario && (
-                        <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-primary/5 border border-primary/20 text-left max-w-lg w-full">
-                            <div className="size-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                                <Sparkles className="size-4 text-primary" />
-                            </div>
-                            <div className="space-y-0.5 min-w-0">
-                                <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                                    <span>Horarios base detectados</span>
-                                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
-                                        {clase.horario?.length} {clase.horario?.length === 1 ? "sesión" : "sesiones"}
-                                    </Badge>
-                                </p>
-                                <p className="text-[11px] text-muted-foreground truncate">
-                                    {clase.horario
-                                        ?.map((h) => `${h.dia} (${h.horaInicio}-${h.horaFin})`)
-                                        .join(" • ")}
-                                </p>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Botón Principal para Abrir el Modal */}
-                    <div className="pt-2">
-                        <Button
-                            size="lg"
-                            onClick={() => setIsSetupModalOpen(true)}
-                            className="gap-2 text-sm font-semibold shadow-md shadow-primary/20 h-11 px-6 rounded-xl"
-                        >
-                            <CalendarCog className="size-4" />
+                <ListEmptyState
+                    illustration={<NotesNotepadIcon />}
+                    title="Define el horario para tomar asistencia"
+                    description="Indica los días y horas en que das esta clase. Con eso Lenio prepara cada sesión y puedes pasar lista en un clic."
+                    action={
+                        <Button className="h-10 px-5 text-sm" onClick={() => setIsSetupModalOpen(true)}>
                             Configurar horario
-                            <ArrowRight className="size-4 ml-0.5" />
                         </Button>
-                    </div>
-                </div>
+                    }
+                />
             ) : (
                 /* VISTA PRINCIPAL: semana de clases y toma de asistencia */
                 <AttendanceWeekView

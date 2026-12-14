@@ -9,7 +9,6 @@ import {
     Plus,
     Search,
     Lock,
-    Settings,
     BookTemplate,
     Download,
     Layers,
@@ -36,7 +35,6 @@ interface GradebookToolbarProps {
     onAddComponent: () => void
     onOpenClosePeriodDialog: () => void
     onOpenConsolidatedDialog: () => void
-    onOpenSettingsDialog: () => void
     onOpenDescriptorsDialog?: () => void
     onOpenTemplateDialog: () => void
     onExportCsv?: () => void
@@ -61,7 +59,6 @@ export function GradebookToolbar({
     onAddComponent,
     onOpenClosePeriodDialog,
     onOpenConsolidatedDialog,
-    onOpenSettingsDialog,
     onOpenDescriptorsDialog,
     onOpenTemplateDialog,
     onExportCsv,
@@ -256,22 +253,10 @@ export function GradebookToolbar({
                             title="Configurar juicios valorativos y logros cualitativos del período"
                         >
                             <Award className="size-4 text-primary" />
-                            <span className="hidden sm:inline">Descriptores del Período</span>
+                            <span className="hidden sm:inline">Descriptores de desempeño</span>
                         </Button>
                     )}
 
-                    {!isEditMode && (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onOpenSettingsDialog}
-                            className="h-10 px-4 text-sm"
-                            title="Configurar escala, decimales, desempeños y porcentajes"
-                        >
-                            <Settings className="size-4" />
-                            <span className="hidden sm:inline">Configuración</span>
-                        </Button>
-                    )}
                     {/* Botón Configurar Calificador */}
                     {!isEditMode && onExportCsv && (
                         <Button

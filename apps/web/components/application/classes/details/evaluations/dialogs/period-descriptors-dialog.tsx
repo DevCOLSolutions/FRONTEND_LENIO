@@ -11,12 +11,14 @@ import {
 } from "@workspace/ui/components/dialog"
 import { Button } from "@workspace/ui/components/button"
 import { Badge } from "@workspace/ui/components/badge"
+import { Label } from "@workspace/ui/components/label"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { Skeleton } from "@workspace/ui/components/skeleton"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@workspace/ui/components/collapsible"
 import { usePeriodDescriptors, useSavePeriodDescriptors } from "@/hooks/evaluations/use-period-descriptors"
 import { PerformanceDescriptorDto, PerformanceLevelDto } from "@/types/gradebook"
 import { sileo } from "sileo"
-import { Award, BookOpen, Save, Sparkles, CheckCircle2, AlertCircle } from "lucide-react"
+import { Check, ChevronDown, Save } from "lucide-react"
 
 interface PeriodDescriptorsDialogProps {
     open: boolean
@@ -27,90 +29,44 @@ interface PeriodDescriptorsDialogProps {
     performanceLevels?: PerformanceLevelDto[]
 }
 
-const DEFAULT_LEVEL_NAMES = ["Superior", "Alto", "Básico", "Bajo"]
-
-function getLevelBadgeStyle(levelName: string, customColor?: string) {
-    if (customColor) {
-        return {
-            backgroundColor: `${customColor}18`,
-            color: customColor,
-            borderColor: `${customColor}40`,
-        }
-    }
-
-    const norm = levelName.toLowerCase()
-    if (norm.includes("sup")) {
-        return {
-            className: "bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
-            dotColor: "bg-emerald-500",
-        }
-    }
-    if (norm.includes("alt")) {
-        return {
-            className: "bg-sky-50 text-sky-800 border-sky-300 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800",
-            dotColor: "bg-sky-500",
-        }
-    }
-    if (norm.includes("bás") || norm.includes("bas")) {
-        return {
-            className: "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800",
-            dotColor: "bg-amber-500",
-        }
-    }
-    return {
-        className: "bg-red-50 text-red-800 border-red-300 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800",
-        dotColor: "bg-red-500",
-    }
-}
-
 export function PeriodDescriptorsDialog({
     open,
     onOpenChange,
     classId,
     periodId,
-    periodName = "Periodo Actual",
+    periodName,
     performanceLevels = [],
 }: PeriodDescriptorsDialogProps) {
     const { data: remoteDescriptors, isLoading } = usePeriodDescriptors(classId, open ? periodId : null)
     const saveDescriptors = useSavePeriodDescriptors(classId, periodId)
 
     const [descriptors, setDescriptors] = useState<PerformanceDescriptorDto[]>([])
+    // Nivel abierto: uno a la vez. Al terminar de escribir el juicio de un nivel se abre el siguiente pendiente.
+    const [openLevel, setOpenLevel] = useState<string | null>(null)
+    const isComplete = (d: PerformanceDescriptorDto) => Boolean(d.descriptorText?.trim())
 
-    // Inicializar o sincronizar descriptores
+    // Parte de lo guardado en el periodo; si aún no hay nada, un descriptor vacío por cada nivel de la escala de la clase
     useEffect(() => {
         if (!open) return
 
-        if (remoteDescriptors && remoteDescriptors.length > 0) {
-            setDescriptors(remoteDescriptors)
-            return
-        }
-
-        // Si aún no hay descriptores, generar plantilla basada en los niveles de la clase
-        const sourceLevels = performanceLevels.length > 0
-            ? performanceLevels.map((p) => p.name)
-            : DEFAULT_LEVEL_NAMES
-
-        setDescriptors(
-            sourceLevels.map((lvlName) => ({
-                levelName: lvlName,
-                descriptorText: "",
-                recommendations: "",
-            }))
-        )
+        const initial: PerformanceDescriptorDto[] =
+            remoteDescriptors && remoteDescriptors.length > 0
+                ? remoteDescriptors
+                : performanceLevels.map((level) => ({ levelName: level.name, descriptorText: "", recommendations: "" }))
+        setDescriptors(initial)
+        setOpenLevel((initial.find((d) => !d.descriptorText?.trim()) ?? initial[0])?.levelName ?? null)
     }, [open, remoteDescriptors, performanceLevels])
 
-    const handleTextChange = (
-        index: number,
-        field: "descriptorText" | "recommendations",
-        val: string
-    ) => {
-        setDescriptors((prev) => {
-            const next = [...prev]
-            const item = { ...next[index]! }
-            item[field] = val
-            next[index] = item
-            return next
-        })
+    /** Al terminar un juicio valorativo, pasa al siguiente nivel que falte por completar. */
+    const handleJudgmentBlur = (index: number) => {
+        const current = descriptors[index]
+        if (!current || !isComplete(current) || openLevel !== current.levelName) return
+        const next = descriptors.find((d, i) => i > index && !isComplete(d))
+        if (next) setOpenLevel(next.levelName)
+    }
+
+    const handleTextChange = (index: number, field: "descriptorText" | "recommendations", value: string) => {
+        setDescriptors((prev) => prev.map((item, i) => (i === index ? { ...item, [field]: value } : item)))
     }
 
     const handleSave = async () => {
@@ -126,133 +82,124 @@ export function PeriodDescriptorsDialog({
             await saveDescriptors.mutateAsync({ descriptors })
             sileo.success({
                 title: "Descriptores guardados",
-                description: `Se actualizaron los juicios valorativos para ${periodName}.`,
+                description: periodName ? `Se actualizaron los descriptores de ${periodName}.` : "Se actualizaron los descriptores del periodo.",
             })
             onOpenChange(false)
-        } catch (err: any) {
+        } catch (err: unknown) {
             sileo.error({
-                title: "Error al guardar descriptores",
-                description: err?.message || "Ocurrió un error al persistir los logros cualitativos.",
+                title: "No se pudieron guardar los descriptores",
+                description: err instanceof Error ? err.message : "Intenta nuevamente.",
             })
         }
     }
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-3xl rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col">
-                <DialogHeader className="space-y-1.5 shrink-0 border-b border-slate-100 dark:border-slate-800 pb-3">
-                    <div className="flex items-center gap-2.5">
-                        <div className="size-9 rounded-xl bg-gradient-to-r from-[#19303E] to-[#1D5969] text-white flex items-center justify-center shrink-0 shadow-xs">
-                            <Award className="size-5" />
-                        </div>
-                        <div>
-                            <DialogTitle className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                Descriptores de Desempeño: {periodName}
-                            </DialogTitle>
-                            <DialogDescription className="text-xs text-slate-500">
-                                Define los juicios valorativos y recomendaciones cualitativas que se asignarán a los estudiantes según su nivel de rendimiento en este período.
-                            </DialogDescription>
-                        </div>
-                    </div>
+            <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+                <DialogHeader className="border-b border-border p-6 pb-4">
+                    <DialogTitle className="flex flex-wrap items-center gap-2">
+                        Descriptores de desempeño
+                        {periodName && <Badge variant="outline">{periodName}</Badge>}
+                    </DialogTitle>
+                    <DialogDescription>
+                        Escribe el juicio valorativo que se asigna a cada estudiante según su nivel de desempeño en este periodo.
+                        {descriptors.length > 0 &&
+                            ` Completos: ${descriptors.filter(isComplete).length} de ${descriptors.length}.`}
+                    </DialogDescription>
                 </DialogHeader>
 
-                {/* Contenedor scrolleable con los niveles */}
-                <div className="flex-1 overflow-y-auto py-3 space-y-4 pr-1">
+                <div className="flex-1 space-y-4 overflow-y-auto p-6">
                     {isLoading ? (
-                        <div className="space-y-3">
-                            <Skeleton className="h-28 w-full rounded-xl" />
-                            <Skeleton className="h-28 w-full rounded-xl" />
-                            <Skeleton className="h-28 w-full rounded-xl" />
+                        <div className="space-y-4">
+                            {[0, 1, 2].map((i) => (
+                                <Skeleton key={i} className="h-40 rounded-lg" />
+                            ))}
                         </div>
                     ) : descriptors.length === 0 ? (
-                        <div className="p-8 text-center bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-700">
-                            <AlertCircle className="size-6 text-slate-400 mx-auto mb-2" />
-                            <p className="text-xs text-slate-500 font-medium">
-                                No se encontraron niveles configurados para este periodo.
+                        <div className="rounded-lg border border-dashed border-border p-8 text-center">
+                            <p className="text-sm font-medium text-foreground">Esta clase no tiene niveles de desempeño</p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                Define la escala de valoración de la clase para poder escribir un descriptor por nivel.
                             </p>
                         </div>
                     ) : (
-                        descriptors.map((desc, idx) => {
-                            const matchedLevel = performanceLevels.find(
-                                (p) => p.name.toLowerCase() === desc.levelName.toLowerCase()
-                            )
-                            const badgeInfo = getLevelBadgeStyle(desc.levelName, matchedLevel?.colorHex)
-
+                        descriptors.map((descriptor, index) => {
+                            const level = performanceLevels.find((l) => l.name.toLowerCase() === descriptor.levelName.toLowerCase())
                             return (
-                                <div
-                                    key={desc.levelName}
-                                    className="p-4 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/25 space-y-3 transition-all hover:border-slate-300 dark:hover:border-slate-700"
+                                <Collapsible
+                                    key={descriptor.levelName}
+                                    open={openLevel === descriptor.levelName}
+                                    onOpenChange={(isOpen) => setOpenLevel(isOpen ? descriptor.levelName : null)}
+                                    className="rounded-lg border border-border"
                                 >
-                                    {/* Cabecera del Nivel */}
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <Badge
-                                                variant="outline"
-                                                className={`text-xs font-bold px-2.5 py-0.5 rounded-lg border gap-1.5 ${badgeInfo.className || ""}`}
-                                                style={matchedLevel?.colorHex ? badgeInfo : undefined}
-                                            >
-                                                <span className={`size-2 rounded-full ${badgeInfo.dotColor || "bg-current"}`} />
-                                                <span>Desempeño {desc.levelName}</span>
-                                            </Badge>
-
-                                            {matchedLevel && (
-                                                <span className="text-[11px] text-muted-foreground font-mono">
-                                                    (Rango: {matchedLevel.minScore} — {matchedLevel.maxScore})
+                                    <CollapsibleTrigger className="flex w-full items-center gap-2 px-4 py-3 text-left">
+                                        {level?.colorHex && (
+                                            <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: level.colorHex }} />
+                                        )}
+                                        <span className="text-sm font-medium text-foreground">{descriptor.levelName}</span>
+                                        {level && (
+                                            <span className="text-xs text-muted-foreground">
+                                                {level.minScore} – {level.maxScore}
+                                            </span>
+                                        )}
+                                        <span className="ml-auto flex items-center gap-3">
+                                            {isComplete(descriptor) ? (
+                                                <span className="flex items-center gap-1 text-xs text-success">
+                                                    <Check className="size-3.5" />
+                                                    Completo
                                                 </span>
+                                            ) : (
+                                                <span className="text-xs text-muted-foreground">Pendiente</span>
                                             )}
+                                            <ChevronDown
+                                                className={`size-4 text-muted-foreground transition-transform ${openLevel === descriptor.levelName ? "rotate-180" : ""}`}
+                                            />
+                                        </span>
+                                    </CollapsibleTrigger>
+
+                                    <CollapsibleContent className="space-y-4 border-t border-border p-4">
+                                        <div className="space-y-2">
+                                            <Label htmlFor={`descriptor-${index}`}>Juicio valorativo</Label>
+                                            <Textarea
+                                                id={`descriptor-${index}`}
+                                                value={descriptor.descriptorText || ""}
+                                                onChange={(e) => handleTextChange(index, "descriptorText", e.target.value)}
+                                                onBlur={() => handleJudgmentBlur(index)}
+                                                placeholder="Qué logró el estudiante en este nivel de desempeño"
+                                                className="min-h-20 resize-y text-sm"
+                                            />
                                         </div>
-                                    </div>
 
-                                    {/* Campo: Juicio Valorativo / Logro */}
-                                    <div className="space-y-1">
-                                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                                            Juicio Valorativo / Logro del Período
-                                        </label>
-                                        <Textarea
-                                            value={desc.descriptorText || ""}
-                                            onChange={(e) => handleTextChange(idx, "descriptorText", e.target.value)}
-                                            placeholder={`Describe las competencias y conocimientos alcanzados por el estudiante en nivel ${desc.levelName}...`}
-                                            className="min-h-[70px] text-xs resize-y rounded-lg bg-background"
-                                        />
-                                    </div>
-
-                                    {/* Campo: Recomendaciones / Plan de Refuerzo */}
-                                    <div className="space-y-1">
-                                        <label className="text-[11px] font-medium text-muted-foreground">
-                                            Recomendaciones o Plan de Refuerzo / Superación (Opcional)
-                                        </label>
-                                        <Textarea
-                                            value={desc.recommendations || ""}
-                                            onChange={(e) => handleTextChange(idx, "recommendations", e.target.value)}
-                                            placeholder="Acciones pedagógicas de mejora, compromisos o sugerencias de refuerzo..."
-                                            className="min-h-[50px] text-xs resize-y rounded-lg bg-background"
-                                        />
-                                    </div>
-                                </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor={`recommendations-${index}`}>
+                                                Recomendaciones <span className="font-normal text-muted-foreground">(opcional)</span>
+                                            </Label>
+                                            <Textarea
+                                                id={`recommendations-${index}`}
+                                                value={descriptor.recommendations || ""}
+                                                onChange={(e) => handleTextChange(index, "recommendations", e.target.value)}
+                                                placeholder="Acciones de refuerzo o mejora sugeridas"
+                                                className="min-h-16 resize-y text-sm"
+                                            />
+                                        </div>
+                                    </CollapsibleContent>
+                                </Collapsible>
                             )
                         })
                     )}
                 </div>
 
-                <DialogFooter className="pt-3 gap-2 shrink-0 border-t border-slate-100 dark:border-slate-800 justify-between sm:justify-between">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => onOpenChange(false)}
-                        className="h-8 text-xs rounded-xl"
-                    >
+                <DialogFooter className="mx-0 mb-0 gap-2 border-t border-border px-6 py-4">
+                    <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                         Cancelar
                     </Button>
                     <Button
                         type="button"
-                        size="sm"
-                        disabled={saveDescriptors.isPending || isLoading || descriptors.length === 0}
                         onClick={handleSave}
-                        className="h-8 px-4 text-xs rounded-xl bg-gradient-to-r from-[#19303E] to-[#1D5969] text-white gap-1.5 shadow-xs font-bold hover:opacity-90"
+                        disabled={saveDescriptors.isPending || isLoading || descriptors.length === 0}
                     >
-                        <Save className="size-3.5" />
-                        <span>{saveDescriptors.isPending ? "Guardando..." : "Guardar Descriptores"}</span>
+                        <Save className="size-4" />
+                        {saveDescriptors.isPending ? "Guardando…" : "Guardar descriptores"}
                     </Button>
                 </DialogFooter>
             </DialogContent>

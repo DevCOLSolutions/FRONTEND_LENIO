@@ -37,10 +37,6 @@ const ConsolidatedPeriodDialog = dynamic(
     () => import("./dialogs/consolidated-period-dialog").then((m) => m.ConsolidatedPeriodDialog),
     { ssr: false }
 )
-const GradingSetupDialog = dynamic(
-    () => import("./dialogs/grading-setup-dialog").then((m) => m.GradingSetupDialog),
-    { ssr: false }
-)
 const ApplyTemplateDialog = dynamic(
     () => import("./dialogs/apply-template-dialog").then((m) => m.ApplyTemplateDialog),
     { ssr: false }
@@ -99,7 +95,6 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
 
     const [isClosePeriodOpen, setIsClosePeriodOpen] = useState(false)
     const [isConsolidatedOpen, setIsConsolidatedOpen] = useState(false)
-    const [isSettingsOpen, setIsSettingsOpen] = useState(false)
     const [isDescriptorsOpen, setIsDescriptorsOpen] = useState(false)
     const [isTemplateOpen, setIsTemplateOpen] = useState(false)
     const [isWizardOpen, setIsWizardOpen] = useState(false)
@@ -423,7 +418,6 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     onAddComponent={() => handleOpenAddComponent()}
                     onOpenClosePeriodDialog={() => setIsClosePeriodOpen(true)}
                     onOpenConsolidatedDialog={() => setIsConsolidatedOpen(true)}
-                    onOpenSettingsDialog={() => setIsSettingsOpen(true)}
                     onOpenDescriptorsDialog={() => setIsDescriptorsOpen(true)}
                     onOpenTemplateDialog={() => setIsTemplateOpen(true)}
                     onExportCsv={handleExportCsv}
@@ -543,16 +537,6 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 periodName={currentPeriod?.name}
                 passingScore={gridData?.passingScore ?? 3.0}
                 decimalPlaces={gridData?.decimalPlaces ?? 1}
-            />
-
-            <GradingSetupDialog
-                open={isSettingsOpen}
-                onOpenChange={setIsSettingsOpen}
-                classId={classId}
-                schemeId={gridData?.schemeId}
-                periodName={currentPeriod?.name || "Periodo Actual"}
-                selectedPeriodId={selectedPeriodId}
-                columns={gridData?.columns || []}
             />
 
             <ApplyTemplateDialog
