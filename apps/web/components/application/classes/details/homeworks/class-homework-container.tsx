@@ -2,54 +2,143 @@
 
 import { useMemo, useState } from "react"
 import { Clase } from "@/types/classes"
-import { EstadoTarea } from "@/types/homeworks"
+import { EstadoTarea, Tarea } from "@/types/homeworks"
 import { Button } from "@workspace/ui/components/button"
+import { Skeleton } from "@workspace/ui/components/skeleton"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@workspace/ui/components/input-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
-import { ClipboardList, Plus, RefreshCw, Search, X } from "lucide-react"
+import { Plus, RefreshCw, Search, X } from "lucide-react"
+import { sileo } from "sileo"
 import { cn } from "@workspace/ui/lib/utils"
-import { useTareas } from "@/hooks/homeworks/use-homeworks"
-import { useLocalHomeworksStore } from "@/store/local-homeworks-store"
+import { useDeleteTarea, usePurgeTarea, useRestoreTarea, useTareaAction, useTareas, type TareaAction } from "@/hooks/homeworks/use-homeworks"
+import { ListEmptyState } from "@/components/application/layouts"
+import { ShredderIcon } from "@/components/application/icons/shredder-icon"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
+import { SchedulePublishForm } from "./schedule-publish-form"
 import { NewHomeworkWizard } from "./new-homework-wizard"
-import { ESTADO_LABEL, TareaCard } from "./class-homework-card"
+import { ESTADO_LABEL, TareaCard, type TareaCardAction } from "./class-homework-card"
 
-type EstadoFilter = "all" | EstadoTarea
+type EstadoFilter = "all" | "trash" | EstadoTarea
 type SortOption = "due" | "recent" | "title"
 
 const SORT_LABEL: Record<SortOption, string> = {
-    due: "Fecha límite",
+    due: "Fecha de entrega",
     recent: "Más recientes",
     title: "Título (A-Z)",
 }
 
 export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
-    const { data, isLoading, isFetching, refetch } = useTareas(clase.id)
-    const [search, setSearch] = useState("")
     const [estado, setEstado] = useState<EstadoFilter>("all")
+    const enPapelera = estado === "trash"
+    const { data, isLoading, isFetching, refetch } = useTareas(clase.id, { deleted: enPapelera })
+    const restoreTarea = useRestoreTarea(clase.id)
+    const purgeTarea = usePurgeTarea(clase.id)
+    const runAction = useTareaAction(clase.id)
+    const deleteTarea = useDeleteTarea(clase.id)
+    const [toTrash, setToTrash] = useState<Tarea | null>(null)
+    const [toPurge, setToPurge] = useState<Tarea | null>(null)
+    const [search, setSearch] = useState("")
     const [sort, setSort] = useState<SortOption>("due")
 
     const [showNew, setShowNew] = useState(false)
-    const localTareas = useLocalHomeworksStore((s) => s.byClase[clase.id])
-    const addLocal = useLocalHomeworksStore((s) => s.add)
+    const all = useMemo(() => data ?? [], [data])
 
-    const all = useMemo(() => [...(localTareas ?? []), ...(data?.items ?? [])], [data, localTareas])
+    const errorMessage = (err: unknown, fallback: string) =>
+        (err as { data?: { detail?: string }; message?: string })?.data?.detail ?? (err as { message?: string })?.message ?? fallback
+
+    const changeState = (tarea: Tarea, action: TareaAction, doneTitle: string) =>
+        runAction.mutate(
+            { id: tarea.id, action },
+            {
+                onSuccess: () => sileo.success({ title: doneTitle, description: tarea.titulo }),
+                onError: (err) => sileo.error({ title: "No se pudo completar la acción", description: errorMessage(err, "Inténtalo de nuevo.") }),
+            }
+        )
+
+    const actionsOf = (tarea: Tarea): TareaCardAction[] => {
+        if (enPapelera) {
+            return [
+                { label: "Restaurar", onSelect: () => restore(tarea) },
+                { label: "Eliminar definitivamente", destructive: true, onSelect: () => setToPurge(tarea) },
+            ]
+        }
+        const trash: TareaCardAction = { label: "Mover a la papelera", destructive: true, onSelect: () => setToTrash(tarea) }
+        const base = baseActionsOf(tarea)
+        // Un borrador, además, puede eliminarse de forma definitiva sin pasar por la papelera
+        return tarea.estado === "draft"
+            ? [...base, trash, { label: "Eliminar definitivamente", destructive: true, onSelect: () => setToPurge(tarea) }]
+            : [...base, trash]
+    }
+
+    const baseActionsOf = (tarea: Tarea): TareaCardAction[] => {
+        switch (tarea.estado) {
+            case "draft":
+                return [
+                    { label: "Publicar", onSelect: () => changeState(tarea, "publish", "Tarea publicada") },
+                    { label: "Programar publicación", panel: (close) => <SchedulePublishForm claseId={clase.id} tarea={tarea} onDone={close} /> },
+                ]
+            case "scheduled":
+                return [
+                    { label: "Cambiar fecha de publicación", panel: (close) => <SchedulePublishForm claseId={clase.id} tarea={tarea} onDone={close} /> },
+                    { label: "Publicar ahora", onSelect: () => changeState(tarea, "publish", "Tarea publicada") },
+                    { label: "Volver a borrador", onSelect: () => changeState(tarea, "unschedule", "La tarea volvió a borrador") },
+                ]
+            case "published":
+                return [{ label: "Cerrar entregas", onSelect: () => changeState(tarea, "close", "Entregas cerradas") }]
+            case "closed":
+                return [
+                    { label: "Reabrir entregas", onSelect: () => changeState(tarea, "reopen", "Entregas reabiertas") },
+                    { label: "Archivar", onSelect: () => changeState(tarea, "archive", "Tarea archivada") },
+                ]
+            default:
+                return []
+        }
+    }
+
+    const restore = (tarea: Tarea) =>
+        restoreTarea.mutate(tarea.id, {
+            onSuccess: () => sileo.success({ title: "Tarea restaurada", description: tarea.titulo }),
+            onError: (err) => sileo.error({ title: "No se pudo restaurar", description: errorMessage(err, "Inténtalo de nuevo.") }),
+        })
+
+    const confirmTrash = () => {
+        if (!toTrash) return
+        deleteTarea.mutate(toTrash.id, {
+            onSuccess: () => {
+                sileo.success({ title: "Tarea movida a la papelera", description: toTrash.titulo })
+                setToTrash(null)
+            },
+            onError: (err) => sileo.error({ title: "No se pudo eliminar", description: errorMessage(err, "Inténtalo de nuevo.") }),
+        })
+    }
+
+    const confirmPurge = () => {
+        if (!toPurge) return
+        purgeTarea.mutate(toPurge.id, {
+            onSuccess: () => {
+                sileo.success({ title: "Tarea eliminada definitivamente", description: toPurge.titulo })
+                setToPurge(null)
+            },
+            onError: (err) => sileo.error({ title: "No se pudo eliminar", description: errorMessage(err, "Inténtalo de nuevo.") }),
+        })
+    }
 
     const items = useMemo(() => {
         const q = search.trim().toLowerCase()
         const filtered = all.filter((t) => {
-            if (estado !== "all" && t.estado !== estado) return false
+            if (estado !== "all" && !enPapelera && t.estado !== estado) return false
             if (!q) return true
             return t.titulo.toLowerCase().includes(q) || (t.descripcion ?? "").toLowerCase().includes(q)
         })
         return [...filtered].sort((a, b) => {
             if (sort === "title") return a.titulo.localeCompare(b.titulo, "es")
             if (sort === "recent") return (b.creadoEn ?? "").localeCompare(a.creadoEn ?? "")
-            // Por fecha límite: primero las más próximas; las que no tienen fecha, al final
+            // Por fecha de entrega: primero las más próximas; las que no tienen fecha, al final
             const da = a.fechaLimite ? new Date(a.fechaLimite).getTime() : Infinity
             const db = b.fechaLimite ? new Date(b.fechaLimite).getTime() : Infinity
             return da - db
         })
-    }, [all, search, estado, sort])
+    }, [all, search, estado, enPapelera, sort])
 
     const hasFilters = search.trim() !== "" || estado !== "all"
 
@@ -86,6 +175,7 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
                                 {ESTADO_LABEL[e]}s
                             </SelectItem>
                         ))}
+                        <SelectItem value="trash">Papelera</SelectItem>
                     </SelectContent>
                 </Select>
 
@@ -119,34 +209,40 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
             </div>
 
             {/* Contenido: al pulsar "+" la lista (o el estado vacío) se convierte en el formulario */}
-            <NewHomeworkWizard key={String(showNew)} open={showNew} claseId={clase.id} onCreate={(t) => addLocal(clase.id, t)} onClose={() => setShowNew(false)} />
+            <NewHomeworkWizard key={String(showNew)} open={showNew} claseId={clase.id} clase={clase} onClose={() => setShowNew(false)} />
             {isLoading ? (
-                <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4">
                     {[...Array(4)].map((_, i) => (
-                        <div key={i} className="h-12 animate-pulse bg-muted/40" />
+                        <div key={i} className="overflow-hidden rounded-lg border border-border bg-card">
+                            <Skeleton className="h-28 rounded-none" />
+                            <div className="space-y-2 px-4 pt-4 pb-4">
+                                <Skeleton className="h-4 w-2/3" />
+                                <Skeleton className="h-3 w-full" />
+                                <Skeleton className="h-3 w-1/2" />
+                            </div>
+                            <div className="flex gap-4 border-t border-border px-4 py-3">
+                                <Skeleton className="h-3 w-24" />
+                                <Skeleton className="h-3 w-20" />
+                            </div>
+                        </div>
                     ))}
                 </div>
-            ) : all.length === 0 ? (
-                <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border p-8 text-center">
-                    <div className="relative">
-                        <div className="flex size-20 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                            <ClipboardList className="size-9" />
-                        </div>
-                        <span className="absolute -bottom-1 -right-1 flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground ring-4 ring-background">
-                            <Plus className="size-4" />
-                        </span>
-                    </div>
-                    <div className="space-y-1">
-                        <p className="text-sm font-medium">Aún no hay tareas</p>
-                        <p className="max-w-xs text-xs text-muted-foreground">
-                            Crea una tarea para asignar actividades y recibir las entregas de tus estudiantes.
-                        </p>
-                    </div>
-                    <Button onClick={() => setShowNew(true)}>
-                        <Plus className="size-4" />
-                        Crear tarea
-                    </Button>
+            ) : enPapelera && all.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-border p-8 text-center">
+                    <p className="text-sm font-medium">La papelera está vacía</p>
+                    <p className="text-xs text-muted-foreground">Las tareas que elimines aparecerán aquí hasta que se borren definitivamente.</p>
                 </div>
+            ) : all.length === 0 ? (
+                <ListEmptyState
+                    illustration={<ShredderIcon />}
+                    title="Aún no hay tareas"
+                    description="Crea una tarea para asignar actividades y recibir las entregas de tus estudiantes."
+                    action={
+                        <Button className="h-10 px-5 text-sm" onClick={() => setShowNew(true)}>
+                            Crear tarea
+                        </Button>
+                    }
+                />
             ) : items.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-border p-8 text-center">
                     <p className="text-sm font-medium">Sin resultados</p>
@@ -156,11 +252,44 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
                 <div className="min-h-0 flex-1 overflow-y-auto">
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4 pb-1">
                         {items.map((tarea) => (
-                            <TareaCard key={tarea.id} tarea={tarea} />
+                            <TareaCard key={tarea.id} tarea={tarea} clase={clase} actions={actionsOf(tarea)} />
                         ))}
                     </div>
                 </div>
             )}
+
+            <Dialog open={!!toTrash} onOpenChange={(o) => { if (!o) setToTrash(null) }}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Mover a la papelera</DialogTitle>
+                        <DialogDescription>
+                            «{toTrash?.titulo}» dejará de verse para tus estudiantes{toTrash?.valoracionId ? " y en tu planilla de valoraciones" : ""}, pero podrás restaurarla desde la papelera con sus entregas y calificaciones antes de que se elimine definitivamente.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setToTrash(null)}>Cancelar</Button>
+                        <Button variant="destructive" onClick={confirmTrash} disabled={deleteTarea.isPending}>Mover a la papelera</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={!!toPurge} onOpenChange={(o) => { if (!o) setToPurge(null) }}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Eliminar definitivamente</DialogTitle>
+                        <DialogDescription>
+                            «{toPurge?.titulo}» se eliminará de forma permanente junto con sus adjuntos
+                            {toPurge?.valoracionId ? " y su actividad en la planilla de valoraciones" : ""}
+                            {toPurge?.entregas ? `, ${toPurge.entregas} ${toPurge.entregas === 1 ? "entrega" : "entregas"}` : ""}
+                            {toPurge?.calificadas ? ` y ${toPurge.calificadas} ${toPurge.calificadas === 1 ? "calificación" : "calificaciones"}` : ""}. Esta acción no se puede deshacer.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setToPurge(null)}>Cancelar</Button>
+                        <Button variant="destructive" onClick={confirmPurge} disabled={purgeTarea.isPending}>Eliminar definitivamente</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     )
 }

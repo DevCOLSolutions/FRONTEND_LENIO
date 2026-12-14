@@ -255,7 +255,7 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
         totalStudents: estudiantesData?.items ? students.length : (clase.estudiantesCount ?? 0),
         students,
         loadingStudents,
-        publishedTasks: (tareasData?.items ?? []).filter((t) => t.estado === "published").length,
+        publishedTasks: (tareasData ?? []).filter((t) => t.estado === "published").length,
         periodsCount: gradingSetup?.academicPeriods?.length ?? 0,
         gradingSetup,
     }

@@ -1,14 +1,19 @@
 "use client"
 
 import Image from "next/image"
+import dynamic from "next/dynamic"
 import { useMemo, useRef, useState } from "react"
+import { useToday } from "@/hooks/use-today"
+import { getPeriodStatus, suggestPeriod } from "@/lib/current-period"
 import { Dialog, DialogContent, DialogTitle } from "@workspace/ui/components/dialog"
-import { ArrowLeft, ArrowRight, CalendarClock, CalendarPlus, Check, FileText, Paperclip, Plus, Send, Shuffle, Trash2, Upload, Users, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, BarChart3, ChevronDown, CircleHelp, CalendarClock, CalendarPlus, Check, FileText, Paperclip, Plus, Send, Shuffle, Trash2, Upload, Users, X } from "lucide-react"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import { Switch } from "@workspace/ui/components/switch"
+import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { cn } from "@workspace/ui/lib/utils"
@@ -17,15 +22,25 @@ import { formatDate } from "@/lib/dateFormat"
 import { lenioPalette } from "@/lib/palette"
 import { useAuthStore } from "@/store/auth-store"
 import { useEstudiantes } from "@/hooks/classes/use-students"
-import { AmpliacionTarea, EstadoTarea, Tarea, TipoEntrega } from "@/types/homeworks"
+import { useCreateTarea } from "@/hooks/homeworks/use-homeworks"
+import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
+import { useGradebookGrid } from "@/hooks/evaluations/use-gradebook-grid"
+import { AUDIENCIA_TO_API, TIPO_TO_API } from "@/lib/homeworks"
+import type { Clase } from "@/types/classes"
+import { AmpliacionTarea, CreateAssignmentPayload, EstadoTarea, Tarea, TipoEntrega } from "@/types/homeworks"
 import { ColorPicker } from "../../../color-picker"
 import { StudentPicker, studentIdOf } from "./homework-student-picker"
-import { ESTADO_LABEL, TIPO_ENTREGA_LABEL, TareaCard } from "./class-homework-card"
+import { TIPO_ENTREGA_LABEL, TareaCard } from "./class-homework-card"
 
 type Publicacion = "now" | "schedule" | "draft"
 type Destinatarios = "todos" | "especificos"
 
-const STEPS = ["Detalles", "Fecha límite", "Asignar a", "Publicación"] as const
+const GradingStructureWizard = dynamic(
+    () => import("../evaluations/dialogs/grading-structure-wizard/grading-structure-wizard").then((m) => m.GradingStructureWizard),
+    { ssr: false }
+)
+
+const STEPS = ["Detalles", "Fecha de entrega", "Asignar a", "Valoración", "Publicación"] as const
 
 const TIPO_HINT: Record<TipoEntrega, string> = {
     "sin-entrega": "Los estudiantes solo leen la tarea",
@@ -34,6 +49,15 @@ const TIPO_HINT: Record<TipoEntrega, string> = {
     "archivo-texto": "Escriben y pueden adjuntar archivos",
     cuaderno: "La hacen en su cuaderno y tú la revisas en clase",
     otra: "Tú defines cómo se entrega",
+}
+
+const TIPO_RESUMEN: Record<TipoEntrega, string> = {
+    "sin-entrega": "Nada, solo leen la tarea",
+    archivo: "Uno o más archivos",
+    texto: "Un texto escrito en la plataforma",
+    "archivo-texto": "Un texto y archivos",
+    cuaderno: "La solución en el cuaderno",
+    otra: "Lo que tú definas",
 }
 
 const PUBLICACION: Record<Publicacion, string> = {
@@ -45,7 +69,7 @@ const PUBLICACION: Record<Publicacion, string> = {
 interface NewHomeworkWizardProps {
     open: boolean
     claseId: string
-    onCreate: (tarea: Tarea) => void
+    clase: Clase
     /** Vuelve a la lista (al cancelar o al terminar) */
     onClose: () => void
 }
@@ -53,11 +77,27 @@ interface NewHomeworkWizardProps {
 /** Marca de campo obligatorio */
 const Required = () => <span className="ml-0.5 text-destructive" aria-hidden>*</span>
 
-function Block({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+function Block({ title, hint, help, children }: { title: string; hint?: string; help?: string; children: React.ReactNode }) {
     return (
         <section className="space-y-3">
             <div>
-                {!(STEPS as readonly string[]).includes(title) && <h4 className="text-sm font-medium text-foreground">{title}</h4>}
+                {!(STEPS as readonly string[]).includes(title) && (
+                    <h4 className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                        {title}
+                        {help && (
+                            <TooltipProvider delayDuration={200}>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <button type="button" aria-label="Más información" className="cursor-help text-muted-foreground hover:text-foreground">
+                                            <CircleHelp className="size-4" />
+                                        </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="right">{help}</TooltipContent>
+                                </Tooltip>
+                            </TooltipProvider>
+                        )}
+                    </h4>
+                )}
                 {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
             </div>
             {children}
@@ -65,19 +105,20 @@ function Block({ title, hint, children }: { title: string; hint?: string; childr
     )
 }
 
-function SummaryRow({ label, children }: { label: string; children: React.ReactNode }) {
+function SummaryItem({ label, children }: { label: string; children: React.ReactNode }) {
     return (
-        <div className="flex items-start justify-between gap-4 py-2 text-sm">
-            <dt className="shrink-0 text-muted-foreground">{label}</dt>
-            <dd className="min-w-0 break-words text-right font-medium">{children}</dd>
+        <div className="min-w-0 space-y-0.5">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="break-words text-sm font-medium text-foreground">{children}</dd>
         </div>
     )
 }
 
-export function NewHomeworkWizard({ open, claseId, onCreate, onClose }: NewHomeworkWizardProps) {
+export function NewHomeworkWizard({ open, claseId, clase, onClose }: NewHomeworkWizardProps) {
     const user = useAuthStore((s) => s.user)
     const { data } = useEstudiantes(claseId)
     const students = useMemo(() => data?.items ?? [], [data])
+    const createTarea = useCreateTarea(claseId)
 
     const fileInputRef = useRef<HTMLInputElement>(null)
     const [isDragOver, setIsDragOver] = useState(false)
@@ -100,20 +141,61 @@ export function NewHomeworkWizard({ open, claseId, onCreate, onClose }: NewHomew
     // Paso 3
     const [asignadaA, setAsignadaA] = useState<Destinatarios>("todos")
     const [estudiantesIds, setEstudiantesIds] = useState<string[]>([])
-    // Paso 4
+    // Paso 4: planilla de valoraciones
+    const [enPlanilla, setEnPlanilla] = useState(false)
+    const [periodoId, setPeriodoId] = useState("")
+    const [nodoId, setNodoId] = useState("")
+    const [creandoEstructura, setCreandoEstructura] = useState(false)
+    // Paso 5
     const [publicacion, setPublicacion] = useState<Publicacion>("now")
     const [scheduledAt, setScheduledAt] = useState("")
     const randomColor = () => lenioPalette[Math.floor(Math.random() * lenioPalette.length)]?.id ?? ""
     const [paletteId, setPaletteId] = useState<string>(randomColor)
 
+    const { data: gradingSetup } = useClassGradingSetup(claseId)
+    const periodos = useMemo(() => (gradingSetup?.academicPeriods ?? []).filter((p) => !!p.id && !p.isClosed), [gradingSetup])
+    // Con un solo periodo disponible no hay nada que elegir
+    // Se sugiere el periodo en el que estamos hoy (o el próximo si es vacaciones); la persona puede cambiarlo
+    const today = useToday()
+    const sugerido = useMemo(() => suggestPeriod(periodos, today), [periodos, today])
+    const periodoEfectivo = periodoId || sugerido?.id || (periodos.length === 1 ? (periodos[0]?.id ?? "") : "")
+    const periodoNota = useMemo(() => {
+        if (periodoId || !sugerido || sugerido.id !== periodoEfectivo) return null
+        const status = getPeriodStatus(gradingSetup?.academicPeriods, today)
+        return status.kind === "current" && status.period.id === sugerido.id ? "Es tu periodo actual" : "Hoy no estás dentro de un periodo; te sugerimos el más cercano"
+    }, [periodoId, sugerido, periodoEfectivo, gradingSetup, today])
+    const { data: grid, isLoading: loadingGrid } = useGradebookGrid(claseId, enPlanilla && periodoEfectivo ? periodoEfectivo : undefined)
+
+    /** Dónde puede vivir la actividad: cada instrumento, o el eje cuando no tiene instrumentos */
+    const destinos = useMemo(() => {
+        const groups = (grid?.columns ?? []).filter((c) => c.type === "Group")
+        const ids = new Set(groups.map((g) => g.id))
+        const roots = groups.filter((g) => !g.parentId || !ids.has(g.parentId))
+        return roots.flatMap((eje) => {
+            const instrumentos = groups.filter((g) => g.parentId === eje.id)
+            return instrumentos.length > 0
+                ? instrumentos.map((i) => ({ id: i.id, label: `${eje.name} › ${i.name}` }))
+                : [{ id: eje.id, label: eje.name }]
+        })
+    }, [grid])
+
+    // Con un solo destino posible queda elegido; si el elegido ya no existe (cambió el periodo), se descarta
+    const nodoEfectivo = destinos.some((d) => d.id === nodoId) ? nodoId : destinos.length === 1 ? (destinos[0]?.id ?? "") : ""
+    const periodoNombre = periodos.find((p) => p.id === periodoEfectivo)?.name
+
     const errors = {
+        planilla: enPlanilla && !periodoEfectivo ? "Elige el periodo" : enPlanilla && !nodoEfectivo ? "Elige el eje o instrumento" : null,
         titulo: !titulo.trim() ? "Escribe un título" : null,
         entregaOtra: tipoEntrega === "otra" && !entregaOtra.trim() ? "Describe cómo se entrega" : null,
         asignadaA: asignadaA === "especificos" && estudiantesIds.length === 0 ? "Elige al menos un estudiante" : null,
         scheduledAt: publicacion === "schedule" && !scheduledAt ? "Elige cuándo se publica" : null,
     }
     const stepHasError = (s: number) =>
-        s === 0 ? !!(errors.titulo || errors.entregaOtra) : s === 2 ? !!errors.asignadaA : s === 3 ? !!errors.scheduledAt : false
+        s === 0 ? !!(errors.titulo || errors.entregaOtra) : s === 2 ? !!errors.asignadaA : s === 3 ? !!errors.planilla : s === 4 ? !!errors.scheduledAt : false
+
+    // La leyenda "Obligatorio" solo se muestra cuando el paso tiene campos obligatorios en ese momento
+    const stepHasRequired = (s: number) =>
+        s === 0 || (s === 2 && asignadaA === "especificos") || (s === 3 && enPlanilla) || (s === 4 && publicacion === "schedule")
 
     const goNext = () => {
         if (stepHasError(step)) {
@@ -147,8 +229,12 @@ export function NewHomeworkWizard({ open, claseId, onCreate, onClose }: NewHomew
 
     const extensionError =
         !extHasta ? "Elige la nueva fecha" :
-        fechaLimite && new Date(extHasta) <= new Date(fechaLimite) ? "Debe ser posterior a la fecha límite" :
+        fechaLimite && new Date(extHasta) <= new Date(fechaLimite) ? "Debe ser posterior a la fecha de entrega" :
         extPara === "especificos" && extIds.length === 0 ? "Elige al menos un estudiante" : null
+
+    // Elegir uno por uno a todos los estudiantes equivale a asignar a todo el curso
+    const coversAll = (ids: string[]) => students.length > 0 && students.every((st, i) => ids.includes(studentIdOf(st, i)))
+    const audiencia: Destinatarios = asignadaA === "especificos" && coversAll(estudiantesIds) ? "todos" : asignadaA
 
     const addAmpliacion = () => {
         if (extensionError) {
@@ -157,7 +243,7 @@ export function NewHomeworkWizard({ open, claseId, onCreate, onClose }: NewHomew
         }
         setAmpliaciones((prev) => [
             ...prev,
-            { id: crypto.randomUUID(), para: extPara, estudiantesIds: extPara === "especificos" ? extIds : undefined, hasta: extHasta },
+            { id: crypto.randomUUID(), ...(extPara === "especificos" && !coversAll(extIds) ? { para: "especificos" as const, estudiantesIds: extIds } : { para: "todos" as const }), hasta: extHasta },
         ])
         setExtHasta("")
         setExtIds([])
@@ -183,12 +269,13 @@ export function NewHomeworkWizard({ open, claseId, onCreate, onClose }: NewHomew
             scheduledAt: publicacion === "schedule" && scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
             tipoEntrega,
             entregaOtra: tipoEntrega === "otra" ? entregaOtra.trim() : undefined,
-            asignadaA,
-            estudiantesIds: asignadaA === "especificos" ? estudiantesIds : undefined,
+            asignadaA: audiencia,
+            estudiantesIds: audiencia === "especificos" ? estudiantesIds : undefined,
             adjuntos: files.map((f) => ({ id: crypto.randomUUID(), nombre: f.name, tamano: f.size })),
             permitirTardias,
             ampliaciones,
             paletteId,
+            valoracionId: enPlanilla ? nodoEfectivo || "pendiente" : undefined,
             estado,
             claseId,
             creadoEn: now,
@@ -199,14 +286,47 @@ export function NewHomeworkWizard({ open, claseId, onCreate, onClose }: NewHomew
     }
 
     const handleSubmit = () => {
-        if (stepHasError(3)) {
+        if (stepHasError(3) || stepHasError(4)) {
+            setStep(stepHasError(3) ? 3 : 4)
             setShowErrors(true)
             return
         }
-        const tarea = buildTarea()
-        onCreate(tarea)
-        sileo.success({ title: estado === "draft" ? "Borrador guardado" : "Tarea creada", description: tarea.titulo })
-        onClose()
+        const payload: CreateAssignmentPayload = {
+            title: titulo.trim(),
+            description: descripcion.trim() || undefined,
+            dueAtUtc: fechaLimite ? new Date(fechaLimite).toISOString() : undefined,
+            status: estado === "draft" ? "draft" : estado === "scheduled" ? "scheduled" : "published",
+            scheduledAtUtc: publicacion === "schedule" && scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
+            submissionType: TIPO_TO_API[tipoEntrega],
+            submissionOtherDescription: tipoEntrega === "otra" ? entregaOtra.trim() : undefined,
+            allowLateSubmissions: permitirTardias,
+            assignedTo: AUDIENCIA_TO_API[audiencia],
+            studentIds: audiencia === "especificos" ? estudiantesIds : undefined,
+            extensions: ampliaciones.map((a) => ({
+                appliesTo: AUDIENCIA_TO_API[a.para],
+                newDueAtUtc: new Date(a.hasta).toISOString(),
+                studentIds: a.para === "especificos" ? a.estudiantesIds : undefined,
+            })),
+            paletteId,
+            academicPeriodPublicId: enPlanilla ? periodoEfectivo : undefined,
+            gradebookParentNodeId: enPlanilla ? nodoEfectivo : undefined,
+        }
+        createTarea.mutate(
+            { payload, files },
+            {
+                onSuccess: ({ tarea, attachmentsFailed }) => {
+                    sileo.success({ title: estado === "draft" ? "Borrador guardado" : "Tarea creada", description: tarea.titulo })
+                    if (attachmentsFailed) {
+                        sileo.warning({ title: "Los adjuntos no se subieron", description: "La tarea se creó, pero no se pudieron subir los archivos." })
+                    }
+                    onClose()
+                },
+                onError: (err) => {
+                    const e = err as { data?: { detail?: string }; message?: string }
+                    sileo.error({ title: "No se pudo crear la tarea", description: e?.data?.detail ?? e?.message ?? "Inténtalo de nuevo." })
+                },
+            }
+        )
     }
 
     const preview = buildTarea()
@@ -214,8 +334,9 @@ export function NewHomeworkWizard({ open, claseId, onCreate, onClose }: NewHomew
 
     const summaries = [
         [titulo.trim() || "Sin título", TIPO_ENTREGA_LABEL[tipoEntrega], files.length > 0 ? `${files.length} ${files.length === 1 ? "adjunto" : "adjuntos"}` : null].filter(Boolean).join(" · "),
-        [fechaLimite ? formatDate(new Date(fechaLimite).toISOString()) : "Sin fecha límite", permitirTardias ? "acepta entregas tardías" : null, ampliaciones.length > 0 ? `${ampliaciones.length} ${ampliaciones.length === 1 ? "ampliación" : "ampliaciones"}` : null].filter(Boolean).join(" · "),
-        asignadaA === "todos" ? `Todo el curso (${students.length})` : `${estudiantesIds.length} estudiantes`,
+        [fechaLimite ? formatDate(new Date(fechaLimite).toISOString()) : "Sin fecha de entrega", permitirTardias ? "acepta entregas tardías" : null, ampliaciones.length > 0 ? `${ampliaciones.length} ${ampliaciones.length === 1 ? "ampliación" : "ampliaciones"}` : null].filter(Boolean).join(" · "),
+        audiencia === "todos" ? `Todo el curso (${students.length})` : `${estudiantesIds.length} estudiantes`,
+        enPlanilla ? (destinos.find((d) => d.id === nodoEfectivo)?.label ?? "Vinculada a la planilla") : "No se vincula a la planilla",
         "",
     ]
 
@@ -290,7 +411,7 @@ export function NewHomeworkWizard({ open, claseId, onCreate, onClose }: NewHomew
             title: STEPS[1],
             body: (
                 <div className="space-y-5">
-                    <Block title="Fecha límite" hint="Opcional. Si no la defines, la tarea queda sin fecha de entrega">
+                    <Block title="Fecha de entrega" hint="Opcional. Si no la defines, la tarea queda sin fecha de entrega">
                                                 <div className="space-y-1.5">
                                                     <Label htmlFor="hw-due">Fecha y hora</Label>
                                                     <Input id="hw-due" type="datetime-local" value={fechaLimite} onChange={(e) => setFechaLimite(e.target.value)} />
@@ -298,7 +419,7 @@ export function NewHomeworkWizard({ open, claseId, onCreate, onClose }: NewHomew
                                                 <label className="flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
                                                     <div className="min-w-0">
                                                         <span className="block text-sm font-medium">Aceptar entregas tardías</span>
-                                                        <span className="block text-xs text-muted-foreground">Se pueden entregar después de la fecha límite</span>
+                                                        <span className="block text-xs text-muted-foreground">Se pueden entregar después de la fecha de entrega</span>
                                                     </div>
                                                     <Switch checked={permitirTardias} onCheckedChange={setPermitirTardias} />
                                                 </label>
@@ -372,62 +493,139 @@ export function NewHomeworkWizard({ open, claseId, onCreate, onClose }: NewHomew
         {
             title: STEPS[3],
             body: (
-                <div className="space-y-5">
-                    <Block title="Publicación">
-                                                    <Select value={publicacion} onValueChange={(v) => setPublicacion(v as Publicacion)}>
-                                                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                                                        <SelectContent>
-                                                            {(Object.keys(PUBLICACION) as Publicacion[]).map((p) => (
-                                                                <SelectItem key={p} value={p}>{PUBLICACION[p]}</SelectItem>
-                                                            ))}
-                                                        </SelectContent>
-                                                    </Select>
-                                                    {publicacion === "schedule" && (
-                                                        <div className="space-y-1.5">
-                                                            <Label htmlFor="hw-sched">Se publica el<Required /></Label>
-                                                            <Input id="hw-sched" type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} aria-invalid={showErrors && !!errors.scheduledAt} />
-                                                            {showErrors && errors.scheduledAt && <p className="text-xs text-destructive">{errors.scheduledAt}</p>}
-                                                        </div>
-                                                    )}
-                                                </Block>
-                    <Block title="Color de la tarjeta" hint="Elige uno o deja el que salió al azar">
-                                                    <div className="flex flex-wrap items-center gap-3">
-                                                        <ColorPicker value={paletteId} onChange={setPaletteId} />
-                                                        <Button type="button" variant="outline" size="sm" onClick={() => setPaletteId(randomColor())}>
-                                                            <Shuffle className="size-4" />
-                                                            Al azar
-                                                        </Button>
-                                                    </div>
-                                                </Block>
-                    <div className="space-y-2">
-                        <h3 className="text-sm font-medium">Así se verá</h3>
-                        <TareaCard tarea={preview} preview />
-                    </div>
-                    <Block title="Resumen">
-                                                    <dl className="divide-y divide-border">
-                                                        <SummaryRow label="Entrega">
-                                                            {TIPO_ENTREGA_LABEL[tipoEntrega]}
-                                                            {tipoEntrega === "otra" && entregaOtra.trim() ? ` · ${entregaOtra.trim()}` : ""}
-                                                        </SummaryRow>
-                                                        <SummaryRow label="Adjuntos">{files.length === 0 ? "Ninguno" : `${files.length} ${files.length === 1 ? "archivo" : "archivos"}`}</SummaryRow>
-                                                        <SummaryRow label="Fecha límite">{fechaLimite ? formatDate(new Date(fechaLimite).toISOString()) : "Sin fecha"}</SummaryRow>
-                                                        <SummaryRow label="Entregas tardías">{permitirTardias ? "Se aceptan" : "No se aceptan"}</SummaryRow>
-                                                        {ampliaciones.length > 0 && <SummaryRow label="Ampliaciones">{ampliaciones.length}</SummaryRow>}
-                                                        <SummaryRow label="Asignada a">{asignadaA === "todos" ? `Todo el curso (${students.length})` : `${estudiantesIds.length} estudiantes`}</SummaryRow>
-                                                        <SummaryRow label="Estado">{ESTADO_LABEL[estado]}</SummaryRow>
-                                                    </dl>
-                                                </Block>
+                <Block title="Planilla de valoraciones de la clase" help="La actividad se crea en la planilla de valoraciones de esta clase (pestaña Valoraciones), no en una planilla general ni en la de otras clases." hint="Puedes vincular esta tarea como una actividad en tu planilla de calificaciones. Esto no es obligatorio: si no la vinculas, la tarea funciona igual, solo que no aparecerá en la planilla.">
+                    <label className="flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
+                        <div className="min-w-0">
+                            <span className="block text-sm font-medium">Vincular a la planilla</span>
+                            <span className="block text-xs text-muted-foreground">Se crea una actividad con el nombre de la tarea</span>
+                        </div>
+                        <Switch checked={enPlanilla} onCheckedChange={setEnPlanilla} />
+                    </label>
+                    {enPlanilla && (
+                        <div className="space-y-4">
+                            {periodos.length === 0 ? (
+                                <p className="rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">
+                                    Esta clase no tiene periodos abiertos, así que no se puede vincular a la planilla.
+                                </p>
+                            ) : (
+                                <>
+                                    <div className="space-y-1.5">
+                                        <Label>Periodo<Required /></Label>
+                                        <Select value={periodoEfectivo} onValueChange={(v) => { setPeriodoId(v); setNodoId("") }}>
+                                            <SelectTrigger className="w-full"><SelectValue placeholder="Elige el periodo" /></SelectTrigger>
+                                            <SelectContent>
+                                                {periodos.map((p) => (
+                                                    <SelectItem key={p.id} value={p.id ?? ""}>{p.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        {periodoNota && <p className="text-xs text-muted-foreground">{periodoNota}</p>}
+                                    </div>
+                                    {periodoEfectivo && !loadingGrid && destinos.length === 0 ? (
+                                        <div className="space-y-3 rounded-lg bg-muted/40 p-4">
+                                            <div className="space-y-1">
+                                                <p className="text-sm font-medium text-foreground">Primero crea la estructura de evaluación</p>
+                                                <p className="text-sm text-muted-foreground">
+                                                    {periodoNombre ?? "Este periodo"} aún no tiene ejes ni instrumentos donde ubicar la actividad. Créala aquí y sigues con tu tarea.
+                                                </p>
+                                            </div>
+                                            <Button type="button" onClick={() => setCreandoEstructura(true)}>
+                                                Crear estructura
+                                            </Button>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-1.5">
+                                            <Label>Eje e instrumento<Required /></Label>
+                                            <Select value={nodoEfectivo} onValueChange={setNodoId} disabled={!periodoEfectivo || loadingGrid}>
+                                                <SelectTrigger className="w-full"><SelectValue placeholder={loadingGrid ? "Cargando…" : "Elige dónde va la actividad"} /></SelectTrigger>
+                                                <SelectContent>
+                                                    {destinos.map((d) => (
+                                                        <SelectItem key={d.id} value={d.id}>{d.label}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            {showErrors && errors.planilla && <p className="text-xs text-destructive">{errors.planilla}</p>}
+                                        </div>
+                                    )}
+                                </>
+                            )}
+                        </div>
+                    )}
+                </Block>
+            ),
+        },
+        {
+            title: STEPS[4],
+            body: (
+                <div className="space-y-6">
+                    <section className="space-y-3">
+                        <h4 className="text-sm font-medium text-foreground">Así se verá tu tarea</h4>
+                        <div className="relative">
+                            <TareaCard tarea={preview} clase={clase} showEstado={false} preview />
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button type="button" variant="secondary" size="sm" className="absolute top-2 right-2 gap-1.5 bg-background/90 hover:bg-background" aria-label="Cambiar color de la tarjeta">
+                                        <span className="size-4 rounded-full border border-border" style={{ backgroundColor: lenioPalette.find((c) => c.id === paletteId)?.hex }} />
+                                        Color
+                                        <ChevronDown className="size-3.5" />
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent align="end" className="w-auto space-y-3">
+                                    <ColorPicker value={paletteId} onChange={setPaletteId} />
+                                    <Button type="button" variant="outline" size="sm" onClick={() => setPaletteId(randomColor())}>
+                                        <Shuffle className="size-4" />
+                                        Al azar
+                                    </Button>
+                                </PopoverContent>
+                            </Popover>
+                        </div>
+                    </section>
+
+                    <section className="space-y-3">
+                        <h4 className="text-sm font-medium text-foreground">Resumen</h4>
+                        <dl className="grid grid-cols-1 gap-x-6 gap-y-4 rounded-lg border border-border bg-muted/30 p-4 sm:grid-cols-2">
+                            <SummaryItem label="Los estudiantes entregarán">
+                                {tipoEntrega === "otra" && entregaOtra.trim() ? entregaOtra.trim() : TIPO_RESUMEN[tipoEntrega]}
+                            </SummaryItem>
+                            <SummaryItem label="Documentos adjuntos">{files.length === 0 ? "Ninguno" : `${files.length} ${files.length === 1 ? "archivo" : "archivos"}`}</SummaryItem>
+                            <SummaryItem label="Fecha de entrega">{fechaLimite ? formatDate(new Date(fechaLimite).toISOString()) : "Sin fecha"}</SummaryItem>
+                            <SummaryItem label="Entregas tardías">{permitirTardias ? "Se aceptan" : "No se aceptan"}</SummaryItem>
+                            {ampliaciones.length > 0 && <SummaryItem label="Ampliaciones">{ampliaciones.length}</SummaryItem>}
+                            <SummaryItem label="Asignada a">{audiencia === "todos" ? `Todo el curso (${students.length})` : `${estudiantesIds.length} estudiantes`}</SummaryItem>
+                            <SummaryItem label="Planilla de la clase">{enPlanilla ? (destinos.find((d) => d.id === nodoEfectivo)?.label ?? "Sin elegir") : "No se vincula"}</SummaryItem>
+                        </dl>
+                    </section>
+
+                    <section className="space-y-3">
+                        <h4 className="text-sm font-medium text-foreground">Publicación</h4>
+                        <Select value={publicacion} onValueChange={(v) => setPublicacion(v as Publicacion)}>
+                            <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                {(Object.keys(PUBLICACION) as Publicacion[]).map((p) => (
+                                    <SelectItem key={p} value={p}>{PUBLICACION[p]}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        {publicacion === "schedule" && (
+                            <div className="space-y-1.5">
+                                <Label htmlFor="hw-sched">Se publica el<Required /></Label>
+                                <Input id="hw-sched" type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} aria-invalid={showErrors && !!errors.scheduledAt} />
+                                {showErrors && errors.scheduledAt && <p className="text-xs text-destructive">{errors.scheduledAt}</p>}
+                            </div>
+                        )}
+                    </section>
                 </div>
             ),
         },
     ]
 
     const lastStep = step === STEPS.length - 1
-    const ICONS = [FileText, CalendarClock, Users, Send]
+    const ICONS = [FileText, CalendarClock, Users, BarChart3, Send]
 
     return (
         <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
             <DialogContent
+                showGlow
                 showCloseButton={false}
                 onInteractOutside={(e) => e.preventDefault()}
                 className="flex h-[min(46rem,calc(100svh-2rem))] w-[calc(100%-2rem)] max-w-none flex-row gap-0 overflow-hidden p-0 select-text sm:max-w-4xl"
@@ -453,19 +651,19 @@ export function NewHomeworkWizard({ open, claseId, onCreate, onClose }: NewHomew
                                 return (
                                     <li key={label} className="relative">
                                         {i < STEPS.length - 1 && (
-                                            <span aria-hidden className={cn("absolute top-9 bottom-0 left-4.5 w-px -translate-x-1/2", done ? "bg-primary/40" : "bg-border")} />
+                                            <span aria-hidden className={cn("absolute top-9 -bottom-2 left-4.5 w-px -translate-x-1/2", done ? "bg-primary/40" : "bg-border")} />
                                         )}
                                         <button
                                             type="button"
                                             onClick={() => goTo(i)}
                                             aria-current={current ? "step" : undefined}
-                                            className={cn("flex w-full cursor-pointer items-center gap-3 rounded-lg px-1 py-2 text-left text-sm transition-colors", current ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
+                                            className={cn("flex w-full cursor-pointer items-start gap-3 rounded-lg px-1 py-2 text-left text-sm transition-colors", current ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
                                         >
                                             <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-medium transition-colors", current && "border-primary bg-primary text-primary-foreground", done && "border-primary/30 bg-primary/10 text-primary", !current && !done && "border-border bg-card")}>
                                                 {done ? <Check className="size-3.5" /> : <Icon className="size-3.5" />}
                                             </span>
-                                            <span className="min-w-0">
-                                                <span className={cn("block truncate", current && "font-medium")}>{label}</span>
+                                            <span className="min-w-0 pt-0.5">
+                                                <span className={cn("block truncate leading-6", current && "font-medium")}>{label}</span>
                                                 {done && summaries[i] && <span className="block truncate text-xs text-muted-foreground">{summaries[i]}</span>}
                                             </span>
                                         </button>
@@ -492,7 +690,9 @@ export function NewHomeworkWizard({ open, claseId, onCreate, onClose }: NewHomew
                         <div key={step} className="animate-in fade-in slide-in-from-right-4 mx-auto max-w-xl space-y-5 duration-300">
                             <div>
                                 <h3 className="font-heading text-xl font-medium tracking-tight">{STEPS[step]}</h3>
-                                <p className="text-xs text-muted-foreground"><span className="text-destructive">*</span> Obligatorio</p>
+                                {stepHasRequired(step) && (
+                                    <p className="text-xs text-muted-foreground"><span className="text-destructive">*</span> Obligatorio</p>
+                                )}
                             </div>
                             {panels[step]?.body}
                         </div>
@@ -504,11 +704,11 @@ export function NewHomeworkWizard({ open, claseId, onCreate, onClose }: NewHomew
                             {step === 0 ? "Cancelar" : "Volver"}
                         </Button>
                         {lastStep ? (
-                            <Button type="button" onClick={handleSubmit}>
+                            <Button type="button" onClick={handleSubmit} disabled={createTarea.isPending || STEPS.some((_, i) => stepHasError(i))}>
                                 {publicacion === "draft" ? "Guardar borrador" : publicacion === "schedule" ? "Programar" : "Crear tarea"}
                             </Button>
                         ) : (
-                            <Button type="button" onClick={goNext}>
+                            <Button type="button" onClick={goNext} disabled={stepHasError(step)}>
                                 Continuar
                                 <ArrowRight className="size-4" />
                             </Button>
@@ -516,6 +716,16 @@ export function NewHomeworkWizard({ open, claseId, onCreate, onClose }: NewHomew
                     </footer>
                 </div>
             </DialogContent>
+            <GradingStructureWizard
+                open={creandoEstructura}
+                onOpenChange={setCreandoEstructura}
+                classId={claseId}
+                className={clase.nombre || clase.name}
+                schemeId={grid?.schemeId || null}
+                periodId={periodoEfectivo || null}
+                periodName={periodoNombre}
+                setup={gradingSetup}
+            />
         </Dialog>
     )
 }

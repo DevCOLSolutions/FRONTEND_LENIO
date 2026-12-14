@@ -1,0 +1,72 @@
+import type {
+    AssignmentAudienceApi,
+    AssignmentDto,
+    AssignmentSubmissionTypeApi,
+    Tarea,
+    TipoEntrega,
+} from "@/types/homeworks"
+
+const TIPO_FROM_API: Record<AssignmentSubmissionTypeApi, TipoEntrega> = {
+    none: "sin-entrega",
+    file: "archivo",
+    text: "texto",
+    fileAndText: "archivo-texto",
+    notebook: "cuaderno",
+    other: "otra",
+}
+
+export const TIPO_TO_API: Record<TipoEntrega, AssignmentSubmissionTypeApi> = {
+    "sin-entrega": "none",
+    archivo: "file",
+    texto: "text",
+    "archivo-texto": "fileAndText",
+    cuaderno: "notebook",
+    otra: "other",
+}
+
+export const AUDIENCIA_FROM_API: Record<AssignmentAudienceApi, "todos" | "especificos"> = {
+    allClass: "todos",
+    specificStudents: "especificos",
+}
+
+export const AUDIENCIA_TO_API: Record<"todos" | "especificos", AssignmentAudienceApi> = {
+    todos: "allClass",
+    especificos: "specificStudents",
+}
+
+/** Convierte la respuesta del backend al modelo que usa la interfaz de tareas. */
+export function mapAssignmentToTarea(dto: AssignmentDto, claseId: string): Tarea {
+    return {
+        id: dto.id,
+        nanoId: dto.id,
+        titulo: dto.title,
+        descripcion: dto.description ?? undefined,
+        fechaLimite: dto.dueAtUtc ?? undefined,
+        fechaPublicacion: dto.publishedAtUtc ?? dto.createdAtUtc,
+        scheduledAt: dto.scheduledAtUtc ?? undefined,
+        tipoEntrega: TIPO_FROM_API[dto.submissionType] ?? "sin-entrega",
+        entregaOtra: dto.submissionOtherDescription ?? undefined,
+        asignadaA: AUDIENCIA_FROM_API[dto.assignedTo] ?? "todos",
+        estudiantesIds: dto.assignedTo === "specificStudents" ? dto.studentIds : undefined,
+        valoracionId: dto.gradebookNodeId ?? undefined,
+        paletteId: dto.paletteId ?? undefined,
+        creadoPorNombre: dto.createdByName,
+        adjuntos: dto.attachments.map((a) => ({ id: a.id, nombre: a.fileName, tamano: a.sizeBytes })),
+        permitirTardias: dto.allowLateSubmissions,
+        ampliaciones: dto.extensions.map((e) => ({
+            id: e.id,
+            para: AUDIENCIA_FROM_API[e.appliesTo] ?? "todos",
+            estudiantesIds: e.appliesTo === "specificStudents" ? e.studentIds : undefined,
+            hasta: e.newDueAtUtc,
+        })),
+        estado: dto.status,
+        claseId,
+        creadoEn: dto.createdAtUtc,
+        modificadoEn: dto.lastModifiedAtUtc ?? dto.createdAtUtc,
+        creadoPor: "",
+        eliminadaEn: dto.deletedAtUtc ?? undefined,
+        purgaEn: dto.purgeAtUtc ?? undefined,
+        entregas: dto.submissionsCount,
+        calificadas: dto.gradedCount,
+    }
+}

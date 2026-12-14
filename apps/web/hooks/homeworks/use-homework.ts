@@ -1,11 +1,15 @@
 import { useQuery } from "@tanstack/react-query"
-import { Tarea } from "@/types/homeworks"
-import { apiClient } from "@/lib/api"
+import { apiClient, ENDPOINTS } from "@/lib/api"
+import { mapAssignmentToTarea } from "@/lib/homeworks"
+import type { AssignmentDto, Tarea } from "@/types/homeworks"
 
-export function useTarea(claseId: string, nanoId: string) {
+export function useTarea(claseId: string, id: string) {
     return useQuery({
-        queryKey: ["tarea", claseId, nanoId],
-        queryFn: () => apiClient.get<Tarea>(`/clases/${claseId}/tareas/${nanoId}`),
-        enabled: !!claseId && !!nanoId,
+        queryKey: ["tarea", claseId, id],
+        queryFn: async (): Promise<Tarea> => {
+            const dto = await apiClient.get<AssignmentDto>(`${ENDPOINTS.classes.assignments(claseId)}/${id}`)
+            return mapAssignmentToTarea(dto, claseId)
+        },
+        enabled: !!claseId && !!id,
     })
 }
