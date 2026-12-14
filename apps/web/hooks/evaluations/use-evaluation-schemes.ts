@@ -130,6 +130,7 @@ export function useCreateEvaluationScheme(classId?: string) {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["evaluation-schemes"] })
             queryClient.invalidateQueries({ queryKey: ["class-gradebook-grid"] })
+            queryClient.invalidateQueries({ queryKey: ["annual-gradebook"] })
             queryClient.invalidateQueries({ queryKey: ["class-grading-setup"] })
         },
     })
@@ -183,6 +184,7 @@ export function useCloneEvaluationScheme(classId?: string) {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["evaluation-schemes"] })
             queryClient.invalidateQueries({ queryKey: ["class-gradebook-grid"] })
+            queryClient.invalidateQueries({ queryKey: ["annual-gradebook"] })
         },
     })
 }

@@ -44,6 +44,7 @@ export const ENDPOINTS = {
             const query = params.toString()
             return query ? `/classes/${classId}/gradebook?${query}` : `/classes/${classId}/gradebook`
         },
+        gradebookAnnual: (classId: string) => `/classes/${classId}/gradebook-annual`,
         gradingSetup: (classId: string) => `/classes/${classId}/grading-setup`,
         periods: {
             close: (classId: string, periodId: string) => `/classes/${classId}/periods/${periodId}/close`,
@@ -88,7 +89,7 @@ export const ENDPOINTS = {
         byId: (schemeId: string) => `/evaluation-schemes/${schemeId}`,
         create: "/evaluation-schemes",
         clone: (schemeId: string) => `/evaluation-schemes/${schemeId}/clone`,
-        finalGrade: (schemeId: string, studentId: string) => `/evaluation-schemes/${schemeId}/final-grade/${studentId}`,
+        finalGrade: (schemeId: string, studentId: string) => `/evaluation-schemes/${schemeId}/students/${studentId}/final-grade`,
         nodesBulk: (schemeId: string) => `/evaluation-schemes/${schemeId}/nodes/bulk`,
         nodes: (schemeId: string) => `/evaluation-schemes/${schemeId}/nodes`,
         updateWeight: (schemeId: string, nodeId: string) => `/evaluation-schemes/${schemeId}/nodes/${nodeId}/weight`,

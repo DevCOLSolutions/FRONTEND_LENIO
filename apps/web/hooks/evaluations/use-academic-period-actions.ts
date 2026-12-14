@@ -52,6 +52,7 @@ export function useCloseAcademicPeriod(classId?: string) {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["class-gradebook-grid", effectiveClassId] })
+            queryClient.invalidateQueries({ queryKey: ["annual-gradebook", effectiveClassId] })
             queryClient.invalidateQueries({ queryKey: ["class-grading-setup", effectiveClassId] })
             queryClient.invalidateQueries({ queryKey: ["classes"] })
         },
@@ -96,6 +97,7 @@ export function useReopenAcademicPeriod(classId?: string) {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["class-gradebook-grid", effectiveClassId] })
+            queryClient.invalidateQueries({ queryKey: ["annual-gradebook", effectiveClassId] })
             queryClient.invalidateQueries({ queryKey: ["class-grading-setup", effectiveClassId] })
             queryClient.invalidateQueries({ queryKey: ["classes"] })
         },

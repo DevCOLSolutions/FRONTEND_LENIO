@@ -108,6 +108,7 @@ export function useRecordGrade(classId?: string) {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["class-gradebook-grid"] })
+            queryClient.invalidateQueries({ queryKey: ["annual-gradebook"] })
             queryClient.invalidateQueries({ queryKey: ["evaluation-scheme"] })
         },
         onError: (_err, _newEntry, context) => {
@@ -202,6 +203,7 @@ export function useBulkRecordGrades(classId?: string) {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["class-gradebook-grid"] })
+            queryClient.invalidateQueries({ queryKey: ["annual-gradebook"] })
             queryClient.invalidateQueries({ queryKey: ["evaluation-scheme"] })
         },
     })

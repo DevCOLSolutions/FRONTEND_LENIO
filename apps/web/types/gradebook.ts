@@ -170,6 +170,37 @@ export interface PerformanceLevelDto {
     description?: string
 }
 
+/** Sábana anual ya consolidada por el backend (GET /classes/{id}/gradebook-annual). */
+export interface ClassAnnualGradebookResponse {
+    classId: string
+    scaleMin: number
+    scaleMax: number
+    passingScore: number
+    decimalPlaces: number
+    periods: {
+        id: string
+        name: string
+        periodNumber: number
+        weightPercentage: number
+        isClosed: boolean
+        schemeId: string | null
+    }[]
+    students: {
+        studentId: string
+        firstName: string
+        lastName: string
+        fullName: string
+        studentCode: string | null
+        periodGrades: { periodId: string; score: number | null; isPassing: boolean; gradedWeightPercentage: number }[]
+        annualScore: number | null
+        isPassing: boolean
+        evaluatedWeightPercentage: number
+    }[]
+    periodAverages: Record<string, number | null>
+    annualClassAverage: number | null
+    stats: { totalStudents: number; passingCount: number; failingCount: number; passingPercentage: number }
+}
+
 export interface ClassGradingSetup {
     classPublicId?: string
     classId?: string

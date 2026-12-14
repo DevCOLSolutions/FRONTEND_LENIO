@@ -43,6 +43,7 @@ export function useBulkRecordGrades(classId?: string) {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["class-gradebook-grid", effectiveClassId] })
+            queryClient.invalidateQueries({ queryKey: ["annual-gradebook", effectiveClassId] })
         },
     })
 }
