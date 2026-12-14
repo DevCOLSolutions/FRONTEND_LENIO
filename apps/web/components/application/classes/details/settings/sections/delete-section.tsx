@@ -2,7 +2,7 @@
 
 import React, { useState } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { Archive, Loader2, Trash2 } from "lucide-react"
+import { Archive, ArchiveRestore, Loader2, Trash2 } from "lucide-react"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -14,7 +14,7 @@ import {
     DialogTitle,
 } from "@workspace/ui/components/dialog"
 import { Clase } from "@/types/classes"
-import { useArchiveClass, useDeleteClass } from "@/hooks/classes/use-delete-class"
+import { useArchiveClass, useDeleteClass, useUnarchiveClass } from "@/hooks/classes/use-delete-class"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { useClaseStore } from "@/store/class-store"
 import { getApiErrorMessage } from "@/lib/api/translator"
@@ -30,12 +30,14 @@ export function DeleteSection({ clase }: { clase: Clase }) {
     const workspaceId = params?.nanoId || activeWorkspace?.publicId || activeWorkspace?.nanoId || clase.workspaceId
     const archiveClass = useArchiveClass()
     const deleteClass = useDeleteClass()
+    const unarchiveClass = useUnarchiveClass()
+    const isArchived = clase.estado === "archivada"
 
     const mutation = pending === "archive" ? archiveClass : deleteClass
     const copy = {
         archive: {
             title: "¿Archivar la clase?",
-            description: `«${clase.nombre}» dejará de aparecer en tu lista de clases. Sus datos se conservan, pero desde aquí no podrás volver a activarla.`,
+            description: `«${clase.nombre}» dejará de aparecer en tu lista de clases. Sus datos se conservan y la puedes restaurar cuando quieras desde la lista de clases.`,
             confirm: "Sí, archivar",
             done: "Clase archivada",
             error: "No se pudo archivar la clase",
@@ -64,21 +66,46 @@ export function DeleteSection({ clase }: { clase: Clase }) {
         }
     }
 
+    const handleRestore = async () => {
+        try {
+            await unarchiveClass.mutateAsync(classId)
+            useClaseStore.getState().setActive({ ...clase, estado: "activa", isArchived: false })
+            sileo.success({ title: "Clase restaurada" })
+        } catch (err) {
+            sileo.error({ title: "No se pudo restaurar la clase", description: getApiErrorMessage(err, "Intenta nuevamente.") })
+        }
+    }
+
     return (
         <>
             <ul className="divide-y divide-border rounded-lg border border-border">
-                <li className="flex flex-wrap items-center justify-between gap-4 p-4">
-                    <div className="max-w-md space-y-1">
-                        <p className="text-sm font-medium text-foreground">Archivar clase</p>
-                        <p className="text-xs text-muted-foreground">
-                            Sale de tu lista de clases. Los datos se conservan, pero desde aquí no se puede volver a activar.
-                        </p>
-                    </div>
-                    <Button type="button" variant="outline" onClick={() => setPending("archive")}>
-                        <Archive className="size-4" />
-                        Archivar clase
-                    </Button>
-                </li>
+                {isArchived ? (
+                    <li className="flex flex-wrap items-center justify-between gap-4 p-4">
+                        <div className="max-w-md space-y-1">
+                            <p className="text-sm font-medium text-foreground">Restaurar clase</p>
+                            <p className="text-xs text-muted-foreground">
+                                La clase está archivada y en solo lectura. Al restaurarla vuelve a tu lista y se puede editar.
+                            </p>
+                        </div>
+                        <Button type="button" variant="outline" onClick={handleRestore} disabled={unarchiveClass.isPending}>
+                            {unarchiveClass.isPending ? <Loader2 className="size-4 animate-spin" /> : <ArchiveRestore className="size-4" />}
+                            Restaurar clase
+                        </Button>
+                    </li>
+                ) : (
+                    <li className="flex flex-wrap items-center justify-between gap-4 p-4">
+                        <div className="max-w-md space-y-1">
+                            <p className="text-sm font-medium text-foreground">Archivar clase</p>
+                            <p className="text-xs text-muted-foreground">
+                                Pasa a modo solo lectura y se conserva con todos sus datos. Puedes restaurarla cuando quieras.
+                            </p>
+                        </div>
+                        <Button type="button" variant="outline" onClick={() => setPending("archive")}>
+                            <Archive className="size-4" />
+                            Archivar clase
+                        </Button>
+                    </li>
+                )}
                 <li className="flex flex-wrap items-center justify-between gap-4 p-4">
                     <div className="max-w-md space-y-1">
                         <p className="text-sm font-medium text-foreground">Eliminar clase</p>

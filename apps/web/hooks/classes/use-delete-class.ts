@@ -32,3 +32,20 @@ export function useDeleteClass() {
 export function useArchiveClass() {
     return useRemoveClass(false)
 }
+
+/** Restaura una clase archivada: vuelve a la lista con todos sus datos. */
+export function useUnarchiveClass() {
+    const queryClient = useQueryClient()
+    const activeWorkspace = useWorkspaceStore((s) => s.active)
+    const workspaceId = activeWorkspace?.publicId ?? activeWorkspace?.nanoId
+
+    return useMutation({
+        mutationFn: async (classId: string) => {
+            return await apiClient.post(`/classes/${classId}/unarchive`, {}, { workspaceId })
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["classes"] })
+            queryClient.invalidateQueries({ queryKey: ["clase"] })
+        },
+    })
+}

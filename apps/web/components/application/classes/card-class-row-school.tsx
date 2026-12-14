@@ -7,6 +7,7 @@ import {
     ArrowUpRight,
     CheckSquare,
     Ellipsis,
+    ArchiveRestore,
     Pencil,
     Trash2,
     Users,
@@ -27,7 +28,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { Clase } from "@/types/classes"
 import { lenioPalette } from "@/lib/palette"
 import { getApiErrorMessage } from "@/lib/api/translator"
-import { useDeleteClass } from "@/hooks/classes/use-delete-class"
+import { useDeleteClass, useUnarchiveClass } from "@/hooks/classes/use-delete-class"
 import { WorkspaceIcon } from "../workspace/workspace-icons"
 
 interface ClaseRowDetailsProps {
@@ -39,6 +40,7 @@ export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
     const params = useParams<{ nanoId: string }>()
     const router = useRouter()
     const deleteClass = useDeleteClass()
+    const unarchiveClass = useUnarchiveClass()
     const [confirmOpen, setConfirmOpen] = useState(false)
 
     const workspaceId = params?.nanoId || clase.workspaceId
@@ -58,6 +60,19 @@ export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
             setConfirmOpen(false)
             sileo.error({
                 title: "No pudimos eliminar la clase",
+                description: getApiErrorMessage(err, "Inténtalo de nuevo en un momento."),
+                duration: 5000,
+            })
+        }
+    }
+
+    async function handleRestore() {
+        try {
+            await unarchiveClass.mutateAsync(clase.id || clase.nanoId)
+            sileo.success({ title: "Clase restaurada", duration: 5000 })
+        } catch (err) {
+            sileo.error({
+                title: "No pudimos restaurar la clase",
                 description: getApiErrorMessage(err, "Inténtalo de nuevo en un momento."),
                 duration: 5000,
             })
@@ -135,6 +150,12 @@ export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
                             Tomar asistencia
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
+                        {!isActive && (
+                            <DropdownMenuItem onSelect={handleRestore} disabled={unarchiveClass.isPending}>
+                                <ArchiveRestore className="size-4" />
+                                Restaurar clase
+                            </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem
                             onSelect={() => router.push(`${href}/settings`)}
                         >

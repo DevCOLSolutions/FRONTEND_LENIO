@@ -22,6 +22,8 @@ const ERROR_CODE_TRANSLATIONS: Record<string, string> = {
 
     // Clases & Currículo
     "Class.DuplicateCourseIdentifier": "Ya existe una clase con este curso/grupo para este grado en el año seleccionado.",
+    "Class.Archived": "La clase está archivada y es de solo lectura. Restáurala para hacer cambios.",
+    "Class.NotArchived": "La clase no está archivada.",
     "Class.NotFound": "La clase solicitada no existe o fue eliminada.",
     "Class.InvalidAcademicYear": "El año lectivo seleccionado no es válido.",
     "Class.GradeLevelRequired": "Debes seleccionar un grado escolar válido.",
