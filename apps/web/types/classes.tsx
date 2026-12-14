@@ -218,6 +218,10 @@ export interface Clase {
     iconId?: string
     icon?: string | null
     horario?: HorarioClase[]
+    /** Ids del catálogo del colegio al que está ligada la clase. */
+    subjectPublicId?: string | null
+    gradeLevelPublicId?: string | null
+    curriculumAreaPublicId?: string | null
 }
 
 /**
@@ -241,6 +245,9 @@ interface ClassDtoLegacy {
     grado?: string
     subject?: string
     area?: string
+    subjectPublicId?: string | null
+    gradeLevelPublicId?: string | null
+    curriculumAreaPublicId?: string | null
     academicYear?: number
     año?: number
     isArchived?: boolean
@@ -328,6 +335,9 @@ export function mapClassDtoToClase(dto: ClassDtoLegacy | string): Clase {
         grade: dto.grade || dto.grado || "",
         area: dto.subject || dto.area || "",
         subject: dto.subject || dto.area || "",
+        subjectPublicId: dto.subjectPublicId ?? null,
+        gradeLevelPublicId: dto.gradeLevelPublicId ?? null,
+        curriculumAreaPublicId: dto.curriculumAreaPublicId ?? null,
         año: dto.academicYear || dto.año || new Date().getFullYear(),
         academicYear: dto.academicYear || dto.año || new Date().getFullYear(),
         estado: dto.isArchived ? "archivada" : dto.estado || "activa",

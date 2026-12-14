@@ -2,14 +2,18 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { apiClient } from "@/lib/api"
 import { useWorkspaceStore } from "@/store/workspace-store"
 
-export function useDeleteClass() {
+/**
+ * DELETE /classes/{id}: sin `permanent` el backend solo archiva la clase; con `permanent=true` la borra con todo su contenido.
+ * Eliminar borra de forma definitiva; archivar la saca de la lista sin borrar nada.
+ */
+function useRemoveClass(permanent: boolean) {
     const queryClient = useQueryClient()
     const activeWorkspace = useWorkspaceStore((s) => s.active)
     const workspaceId = activeWorkspace?.publicId ?? activeWorkspace?.nanoId
 
     return useMutation({
         mutationFn: async (classId: string) => {
-            return await apiClient.delete(`/classes/${classId}`, {
+            return await apiClient.delete(`/classes/${classId}${permanent ? "?permanent=true" : ""}`, {
                 workspaceId,
             })
         },
@@ -17,4 +21,14 @@ export function useDeleteClass() {
             queryClient.invalidateQueries({ queryKey: ["classes"] })
         },
     })
+}
+
+/** Elimina la clase de forma permanente, con sus actividades, notas y asistencia. */
+export function useDeleteClass() {
+    return useRemoveClass(true)
+}
+
+/** Archiva la clase: deja de aparecer en la lista pero conserva sus datos. */
+export function useArchiveClass() {
+    return useRemoveClass(false)
 }
