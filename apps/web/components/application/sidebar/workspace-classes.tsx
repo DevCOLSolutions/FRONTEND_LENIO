@@ -53,7 +53,11 @@ function ClassesSection({ link, yearNumber, yearLabel, isYearLoading }: ClassesS
                 >
                     <BookOpen className="size-4 shrink-0" aria-hidden="true" />
                     <span className="truncate">{link.label}</span>
-                    <span className="nav-label ml-auto text-xs">{yearLabel}</span>
+                    {isLoading ? (
+                        <Skeleton className="ml-auto h-3.5 w-10 rounded" />
+                    ) : (
+                        <span className="nav-label ml-auto text-xs">{yearLabel}</span>
+                    )}
                     <ChevronDown
                         className="size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180"
                         aria-hidden="true"

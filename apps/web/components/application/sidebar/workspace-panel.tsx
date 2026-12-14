@@ -15,6 +15,7 @@ import { useWorkspaceStore } from "@/store/workspace-store"
 import WorkspaceSelect from "./workspace-select"
 import { useWorkspaceNav } from "./workspace-nav"
 import { WorkspaceClasses } from "./workspace-classes"
+import { WorkspaceYears } from "./workspace-years"
 import { WorkspaceAgents, WorkspaceRecents, WorkspaceTeams } from "./workspace-panel-sections"
 
 /**
@@ -97,6 +98,8 @@ export function WorkspacePanel() {
             {activeModule.links.map((link) =>
                 activeModule.key === "workspace" && link.path === "classes" ? (
                     <WorkspaceClasses key="classes" link={link} />
+                ) : activeModule.key === "workspace" && link.path === "school-years" ? (
+                    <WorkspaceYears key="school-years" link={link} />
                 ) : (
                     <ContextPanelItem
                         key={link.path || "home"}

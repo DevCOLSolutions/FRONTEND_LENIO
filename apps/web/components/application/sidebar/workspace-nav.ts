@@ -3,6 +3,7 @@
 import {
     BookOpen,
     CalendarDays,
+    CalendarRange,
     FileStack,
     FolderOpen,
     GraduationCap,
@@ -42,6 +43,7 @@ const NAV_MODULES: NavModuleDef[] = [
         icon: LayoutGrid,
         links: [
             { label: "Inicio", icon: House, path: "" },
+            { label: "Años escolares", icon: CalendarRange, path: "school-years" },
             { label: "Clases", icon: BookOpen, path: "classes" },
             { label: "Académico", icon: GraduationCap, path: "academic", institutionalOnly: true },
         ],
