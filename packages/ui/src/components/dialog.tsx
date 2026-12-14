@@ -52,11 +52,11 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
-  showGlow = true,
+  showGlow = false,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
-  /** Difuminado de los colores de Lenio en la parte superior. */
+  /** Difuminado de los colores de Lenio en la parte superior; solo para los asistentes (wizards). */
   showGlow?: boolean
 }) {
   return (
