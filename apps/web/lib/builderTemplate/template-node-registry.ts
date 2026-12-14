@@ -16,6 +16,11 @@ import {
     PenTool,
     Table as TableIcon,
     Hash,
+    ListChecks,
+    ToggleLeft,
+    Brackets,
+    Rows3,
+    Info,
 } from "lucide-react"
 import { TemplateNodeDefinitions } from "@/types/builderTemplate/template-node-definition"
 
@@ -217,7 +222,7 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
             colSpan: 4,
             rowSpan: 2,
         },
-        defaultStyle: { fontSize: 13, bold: true },
+        defaultStyle: { bold: true },
         defaultProps: {
             segmentos: [
                 { id: "seg-1", type: "fijo", value: "ISN" },
@@ -230,6 +235,57 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
             autoAsignar: true,
             valorManual: "",
         },
+    },
+    choice: {
+        type: "choice",
+        displayName: "Selección",
+        icon: ListChecks,
+        canHaveChildren: false,
+        defaultPlacement: { colSpan: 12, rowSpan: 6 },
+        defaultStyle: {},
+        defaultProps: {
+            label: "",
+            opciones: [
+                { id: "opcion-a", label: "" },
+                { id: "opcion-b", label: "" },
+            ],
+        },
+    },
+    trueFalse: {
+        type: "trueFalse",
+        displayName: "Verdadero o falso",
+        icon: ToggleLeft,
+        canHaveChildren: false,
+        defaultPlacement: { colSpan: 12, rowSpan: 3 },
+        defaultStyle: {},
+        defaultProps: { label: "" },
+    },
+    cloze: {
+        type: "cloze",
+        displayName: "Completar espacios",
+        icon: Brackets,
+        canHaveChildren: false,
+        defaultPlacement: { colSpan: 12, rowSpan: 3 },
+        defaultStyle: {},
+        defaultProps: { texto: "" },
+    },
+    lines: {
+        type: "lines",
+        displayName: "Líneas para escribir",
+        icon: Rows3,
+        canHaveChildren: false,
+        defaultPlacement: { colSpan: 12, rowSpan: 6 },
+        defaultStyle: {},
+        defaultProps: { cantidad: 4, estilo: "rayado" },
+    },
+    callout: {
+        type: "callout",
+        displayName: "Nota destacada",
+        icon: Info,
+        canHaveChildren: false,
+        defaultPlacement: { colSpan: 12, rowSpan: 4 },
+        defaultStyle: {},
+        defaultProps: { variante: "nota", titulo: "", texto: "" },
     },
 } as const
 

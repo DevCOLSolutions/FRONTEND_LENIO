@@ -15,6 +15,11 @@ export const TEMPLATE_NODE_TYPES = [
     "qr",
     "pageBreak",
     "codigoNumeracion",
+    "choice",
+    "trueFalse",
+    "cloze",
+    "lines",
+    "callout",
 ] as const
 
 export type TemplateNodeType = typeof TEMPLATE_NODE_TYPES[number]

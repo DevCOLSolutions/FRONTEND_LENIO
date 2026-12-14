@@ -1,3 +1,4 @@
+import { fontSizeCss } from "@/lib/builderTemplate/block-defaults"
 import { useFill, resolveVariables } from "../fill-context"
 import { useLeafEditing } from "../../flow/leaf-edit-context"
 import InlineEditable from "../../flow/inline-editable"
@@ -34,7 +35,7 @@ export default function SubtitleRenderer({ node }: SubtitleRendererProps) {
       style={{
         margin: 0,
         padding: 0,
-        fontSize: node.style.fontSize ? `${node.style.fontSize}pt` : `${fontSizeDefault}pt`,
+        fontSize: node.style.fontSize ? fontSizeCss(node.style.fontSize) : fontSizeCss(fontSizeDefault),
         fontWeight: node.style.bold ? 700 : 500,
         fontStyle: node.style.italic ? "italic" : undefined,
         textDecoration: node.style.underline ? "underline" : undefined,

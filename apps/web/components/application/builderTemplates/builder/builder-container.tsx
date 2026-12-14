@@ -1,7 +1,14 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
+import { useQueryClient } from "@tanstack/react-query"
+import type { TemplateKind } from "@/types/builderTemplate/template"
+import { sileo } from "sileo"
+import { documentApi } from "@/lib/builderTemplate/document-api"
+import { ApiError } from "@/lib/api"
+import { useCanManageDocument } from "@/hooks/builderTemplate/use-document-permissions"
+import { useDuplicateTemplate } from "@/hooks/builderTemplate/use-duplicate-template"
 import { useShallow } from "zustand/react/shallow"
 import { useTemplateBuilderStore } from "@/store/builderTemplate/template-builder-store"
 import { createNode } from "@/lib/builderTemplate/template-node-factory"
@@ -15,11 +22,11 @@ import TemplatePreviewDialog from "./template-preview-dialog"
 import { useTemplate } from "@/hooks/builderTemplate/use-template"
 import { useTemplateVersions } from "@/hooks/builderTemplate/use-template-versions"
 import { useSaveDraft } from "@/hooks/builderTemplate/use-save-draft"
-import { usePublishVersion } from "@/hooks/builderTemplate/use-publish-version"
 import { GRID_ROW_HEIGHT_MM } from "@/lib/builderTemplate/template-node-css"
 import FlowDndContext from "../flow/flow-dnd-context"
 import { TemplateVersion } from "@/types/builderTemplate/template-version"
 
+import UnsavedChangesDialog from "./unsaved-changes-dialog"
 import SaveSectionModal from "./save-section-modal"
 
 interface BuilderContainerProps {
@@ -34,6 +41,25 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
   const { data: versionesData, isLoading: isLoadingVersions } = useTemplateVersions(template?.id ?? "")
 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
+  const canManage = useCanManageDocument()
+  const duplicateTemplate = useDuplicateTemplate()
+  // Solo lo gestiona su autor o quien administra el espacio; un documento archivado tampoco se edita.
+  const soloLectura = Boolean(template) && (!canManage(template?.creadoPorId) || Boolean(template?.archivado))
+  const queryClient = useQueryClient()
+
+  /** Cambia datos del documento en el servidor y deja la caché al día. */
+  const updateTemplate = async (changes: Parameters<typeof documentApi.update>[1]) => {
+    if (!template) return
+    try {
+      const updated = await documentApi.update(template.nanoId, changes)
+      queryClient.setQueryData(["templates", templateNanoId], updated)
+      queryClient.invalidateQueries({ queryKey: ["templates", "list"] })
+    } catch {
+      sileo.error({ title: "No se pudo actualizar el documento", description: "Intenta nuevamente." })
+    }
+  }
+
+  const handleRenameTemplate = (nombre: string) => void updateTemplate({ nombre })
 
   const {
     canvas,
@@ -46,12 +72,14 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
     puedeDeshacer,
     puedeRehacer,
     loadVersion,
+    marcarGuardado,
     isDirty,
     selectedNodeId,
     seleccionarNodo,
     eliminarNodoSeleccionado,
     sectionModalTarget,
     cerrarModalGuardarSeccion,
+    abrirModalGuardarSeccion,
   } = useTemplateBuilderStore(
     useShallow((s) => ({
       canvas: s.canvas,
@@ -64,18 +92,29 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
       puedeDeshacer: s.puedeDeshacer,
       puedeRehacer: s.puedeRehacer,
       loadVersion: s.loadVersion,
+      marcarGuardado: s.marcarGuardado,
       isDirty: s.isDirty,
       selectedNodeId: s.selectedNodeId,
       seleccionarNodo: s.seleccionarNodo,
       eliminarNodoSeleccionado: s.eliminarNodoSeleccionado,
       sectionModalTarget: s.sectionModalTarget,
       cerrarModalGuardarSeccion: s.cerrarModalGuardarSeccion,
+      abrirModalGuardarSeccion: s.abrirModalGuardarSeccion,
     }))
   )
   const root = useTemplateBuilderStore((s) => s.root)
 
   const saveDraft = useSaveDraft()
-  const publishVersion = usePublishVersion(template?.id ?? "")
+
+  // Avisa al cerrar o recargar la pestaña con cambios sin guardar.
+  useEffect(() => {
+    if (!isDirty || soloLectura) return
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+    }
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  }, [isDirty, soloLectura])
 
   // Carga la versión correspondiente de la plantilla al entrar o cambiar de formato
   useEffect(() => {
@@ -154,38 +193,85 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
     return () => window.removeEventListener("keydown", handleKeyDown)
   }, [selectedNodeId, root, puedeDeshacer, puedeRehacer, undo, redo, eliminarNodoSeleccionado, seleccionarNodo])
 
+  const [confirmExit, setConfirmExit] = useState(false)
+  const goBack = () => router.push(`/w/${workspaceNanoId || ""}/forms`)
+  // Con cambios sin guardar se pide confirmar antes de salir.
   const handleVolver = () => {
-    router.push(`/w/${workspaceNanoId || ""}/forms`)
+    if (isDirty && !soloLectura) setConfirmExit(true)
+    else goBack()
   }
 
-  const handleGuardar = () => {
-    if (!root || !template) return
-    saveDraft.mutate({
-      templateId: template.id,
-      root,
-      canvas,
-      variables: useTemplateBuilderStore.getState().variables,
-    })
+  const handleChangeKind = (tipo: TemplateKind) => void updateTemplate({ tipo })
+
+  /** Guarda el documento completo en Biblioteca > Plantillas > Propias, con el nombre del documento. */
+  const handleGuardarComoPlantilla = () => {
+    if (!root) return
+    abrirModalGuardarSeccion({ ...root, props: { ...root.props, name: template?.nombre ?? root.props.name } })
   }
 
-  const handlePublicar = async () => {
-    if (!template || !root) return
-    const { versionId, isDirty: hasUnsavedChanges } = useTemplateBuilderStore.getState()
+  /** Hace una copia propia del documento y la abre para editarla. */
+  const handleDuplicarParaEditar = async () => {
+    if (!template) return
+    try {
+      const copia = await duplicateTemplate.mutateAsync(template.nanoId)
+      sileo.success({ title: "Copia creada", description: "Ahora puedes editarla." })
+      router.push(`/w/${workspaceNanoId || ""}/forms/${copia.nanoId}`)
+    } catch {
+      sileo.error({ title: "No se pudo duplicar el documento", description: "Intenta nuevamente." })
+    }
+  }
 
-    if (!versionId || versionId === "nuevo" || hasUnsavedChanges) {
-      const saved = await saveDraft.mutateAsync({
+  const [guardadoA, setGuardadoA] = useState<string | null>(null)
+  const [errorGuardado, setErrorGuardado] = useState(false)
+  const [autoguardando, setAutoguardando] = useState(false)
+  /** Documento cuyo autoguardado falló: no se reintenta hasta que cambie. */
+  const autoFallido = useRef<unknown>(null)
+
+  const handleGuardar = (publish = false, auto = false) => {
+    if (!root || !template || soloLectura) return
+    const rootGuardado = root
+    setAutoguardando(auto)
+    saveDraft.mutate(
+      {
         templateId: template.id,
         root,
         canvas,
         variables: useTemplateBuilderStore.getState().variables,
-      })
-      if (saved?.id) {
-        publishVersion.mutate(saved.id)
+        publish,
+      },
+      {
+        onSuccess: (version) => {
+          // Al guardar, lo que se ve en el lienzo queda como lo guardado.
+          marcarGuardado(version, rootGuardado)
+          autoFallido.current = null
+          setErrorGuardado(false)
+          setGuardadoA(new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }))
+          if (publish) sileo.success({ title: "Documento publicado", description: "Ya se puede elegir para las planeaciones de las clases." })
+        },
+        onError: (error) => {
+          setErrorGuardado(true)
+          if (auto) {
+            autoFallido.current = rootGuardado
+            return
+          }
+          return error instanceof ApiError && error.status === 403
+            ? sileo.error({ title: "No puedes editar este documento", description: "Solo su autor o quien administra el espacio puede guardar cambios. Duplícalo para tener tu propia copia." })
+            : sileo.error({ title: "No se pudo guardar", description: "Revisa tu conexión e intenta nuevamente." })
+        },
       }
-    } else {
-      publishVersion.mutate(versionId)
-    }
+    )
   }
+
+  // Autoguardado: unos segundos después del último cambio se guarda el borrador (sin publicar).
+  const guardarAuto = useRef(handleGuardar)
+  useEffect(() => {
+    guardarAuto.current = handleGuardar
+  })
+  useEffect(() => {
+    if (!isDirty || soloLectura || !root || saveDraft.isPending || autoFallido.current === root) return
+    const timer = setTimeout(() => guardarAuto.current(false, true), 2500)
+    return () => clearTimeout(timer)
+  }, [isDirty, root, soloLectura, saveDraft.isPending])
 
   if (isLoadingTemplate || (!template && !root)) {
     return (
@@ -213,17 +299,19 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
     )
   }
 
-  const versiones = versionesData?.items ?? []
-  const activeVersion = versiones.find((v) => v.id === useTemplateBuilderStore.getState().versionId)
-  const isPublished = activeVersion?.status === "published"
-
   return (
     <div className="flex flex-col h-full overflow-hidden bg-background">
+      <UnsavedChangesDialog
+        open={confirmExit}
+        onOpenChange={setConfirmExit}
+        onDiscard={() => {
+          setConfirmExit(false)
+          goBack()
+        }}
+      />
       <BuilderToolbar
         nombreTemplate={template.nombre}
-        generationStrategy={template.generationStrategy}
-        frecuencia={template.frecuencia}
-        status={isPublished ? "published" : "draft"}
+        tipo={template.tipo}
         isDirty={isDirty}
         zoom={zoom}
         fitZoom={zoomMode === "fit"}
@@ -231,24 +319,31 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
         puedeDeshacer={puedeDeshacer()}
         puedeRehacer={puedeRehacer()}
         guardando={saveDraft.isPending}
-        publicando={publishVersion.isPending}
+        autoguardando={autoguardando}
+        guardadoA={guardadoA}
+        errorGuardado={errorGuardado}
         onVolver={handleVolver}
         onUndo={undo}
         onRedo={redo}
         onZoomIn={() => setZoom(zoom + 0.1)}
         onZoomOut={() => setZoom(zoom - 0.1)}
         onPreview={() => setIsPreviewOpen(true)}
-        onGuardar={handleGuardar}
-        onPublicar={handlePublicar}
+        soloLectura={soloLectura}
+        archivado={Boolean(template.archivado)}
+        duplicando={duplicateTemplate.isPending}
+        onDuplicarParaEditar={handleDuplicarParaEditar}
+        onGuardar={() => handleGuardar(false)}
+        onGuardarYPublicar={() => handleGuardar(true)}
+        onGuardarComoPlantilla={handleGuardarComoPlantilla}
       />
 
       <FlowDndContext>
         <div className="flex flex-1 overflow-hidden min-h-0">
-          <BuilderSidebar />
+          <BuilderSidebar tipo={template?.tipo} />
 
           <BuilderCanvas canvas={canvas} />
 
-          <BuilderInspector />
+          <BuilderInspector soloLectura={soloLectura} templateName={template?.nombre ?? ""} templateKind={template?.tipo} onChangeKind={handleChangeKind} onRenameTemplate={handleRenameTemplate} />
         </div>
       </FlowDndContext>
 

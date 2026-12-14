@@ -103,8 +103,6 @@ export default function TableFields({ props, onChange }: TableFieldsProps) {
         )}
       </div>
 
-      <hr />
-
       {/* Configuración de Filas y Encabezados */}
       <div className="flex flex-col gap-3">
         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">

@@ -95,6 +95,8 @@ export function ensureFlowRoot(root: TemplateNode, canvas?: TemplateCanvas): Sec
 export function subtreeToRows(node: TemplateNode): SectionNode[] {
     if (isLeaf(node)) return [rowWithLeaf(node)]
     if (isRow(node)) return [node]
+    // Un documento completo guardado como plantilla ya trae sus filas: se insertan tal cual.
+    if (isFlowRoot(node)) return (node as SectionNode).children as SectionNode[]
     const wrapper = createNode("section", { children: [node] })
     return gridToFlowRows(wrapper)
 }

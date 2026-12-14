@@ -1,3 +1,4 @@
+import { DEFAULT_BLOCK_FONT_SIZE, fontSizeCss } from "@/lib/builderTemplate/block-defaults"
 import { TableNode } from "@/types/builderTemplate/template-node"
 import { Plus } from "lucide-react"
 import { parseTableRows, useFill } from "../fill-context"
@@ -36,7 +37,7 @@ export default function TableRenderer({ node }: TableRendererProps) {
     const totalWidth = columns.reduce((sum, col) => sum + (col.width || 1), 0)
 
     return (
-        <table className="w-full table-fixed border-collapse text-xs">
+        <table style={{ fontSize: fontSizeCss(node.style.fontSize ?? DEFAULT_BLOCK_FONT_SIZE) }} className="w-full table-fixed border-collapse">
             <colgroup>
                 {columns.map((col) => (
                     <col key={col.id} style={{ width: `${((col.width || 1) / totalWidth) * 100}%` }} />
@@ -67,7 +68,7 @@ export default function TableRenderer({ node }: TableRendererProps) {
                                         readOnly={!editable}
                                         value={row[c] ?? ""}
                                         onChange={(e) => setCell(i, c, e.target.value)}
-                                        className="h-full w-full bg-transparent px-2 py-1 text-xs text-foreground outline-none focus:bg-primary/5"
+                                        className="h-full w-full bg-transparent px-2 py-1 text-foreground outline-none focus:bg-primary/5"
                                     />
                                 ) : (
                                     <span className="block px-2 py-1">&nbsp;</span>

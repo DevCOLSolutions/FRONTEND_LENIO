@@ -489,7 +489,7 @@ export default function WorkspaceDocumentSettingsView() {
                             Regla de consumo arquitectónico
                         </h4>
                         <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                            Aquí defines qué información institucional obligatoria debe asociarse a los documentos. El <strong>Constructor de Formatos</strong> simplemente consume estas reglas y permite al diseñador decidir dónde ubicarlas en la hoja, sin tener que reinventar o quemar datos manualmente.
+                            Aquí defines qué información institucional obligatoria debe asociarse a los documentos. El <strong>Lenio Lab</strong> simplemente consume estas reglas y permite al diseñador decidir dónde ubicarlas en la hoja, sin tener que reinventar o quemar datos manualmente.
                         </p>
                     </div>
 

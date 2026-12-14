@@ -30,7 +30,7 @@ const navItems = [
     { label: "Equipos", icon: Users2, path: "teams" },
     { label: "Repositorio", icon: FolderOpen, path: "repository" },
     { label: "Mensajes", icon: MessageSquare, path: "inbox" },
-    { label: "Formatos", icon: FileStack, path: "forms" },
+    { label: "Lenio Lab", icon: FileStack, path: "forms" },
 ]
 
 export function AppSidebar() {

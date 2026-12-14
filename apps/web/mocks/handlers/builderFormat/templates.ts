@@ -49,8 +49,8 @@ export const templatesHandlers = [
             nombre: body.nombre ?? "Formato sin nombre",
             descripcion: body.descripcion,
             categoria: body.categoria,
+            tipo: body.tipo ?? "formato",
             generationStrategy: body.generationStrategy ?? "unico",
-            frecuencia: body.frecuencia,
             creadoEn: new Date().toISOString(),
             creadoPor: "usr_1",
             modificadoEn: new Date().toISOString(),
@@ -78,8 +78,8 @@ export const templatesHandlers = [
             nombre: body.nombre ?? actual.nombre,
             descripcion: body.descripcion ?? actual.descripcion,
             categoria: body.categoria ?? actual.categoria,
+            tipo: body.tipo ?? actual.tipo,
             generationStrategy: body.generationStrategy ?? actual.generationStrategy,
-            frecuencia: body.frecuencia ?? actual.frecuencia,
             modificadoEn: new Date().toISOString(),
         }
 

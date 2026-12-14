@@ -21,12 +21,10 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select"
 import { SectionNode } from "@/types/builderTemplate/template-node"
-import { ComponentLibraryCategory, ComponentLibraryScope, ComponentLibraryItem } from "@/types/builderTemplate/component-library"
-import { ComponentLibraryStorageService } from "@/lib/builderTemplate/component-library-storage-service"
+import { ComponentLibraryCategory, ComponentLibraryScope } from "@/types/builderTemplate/component-library"
+import { useCreateLibrarySection } from "@/hooks/builderTemplate/use-library-sections"
 import { clonarConNuevosIds } from "@/lib/builderTemplate/template-node-factory"
-import { BookmarkPlus, Sparkles } from "lucide-react"
 import { sileo } from "sileo"
-import { useParams } from "next/navigation"
 
 interface SaveSectionModalProps {
   isOpen: boolean
@@ -41,12 +39,11 @@ export default function SaveSectionModal({
   sectionNode,
   onSaved,
 }: SaveSectionModalProps) {
-  const { nanoId: workspaceNanoId } = useParams<{ nanoId: string }>()
+  const createSection = useCreateLibrarySection()
   const [nombre, setNombre] = useState("")
   const [descripcion, setDescripcion] = useState("")
   const [category, setCategory] = useState<ComponentLibraryCategory>("academic")
   const [scope, setScope] = useState<ComponentLibraryScope>("personal")
-  const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
     if (isOpen && sectionNode) {
@@ -62,95 +59,72 @@ export default function SaveSectionModal({
     e.preventDefault()
     if (!sectionNode || !nombre.trim()) return
 
-    setIsSubmitting(true)
-    try {
-      const now = new Date().toISOString()
-      const slug = nombre
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "")
-
-      const libraryItem: ComponentLibraryItem = {
-        id: `lib_${Date.now()}`,
-        nanoId: `sec-${slug || "custom"}-${Date.now().toString().slice(-4)}`,
+    createSection.mutate(
+      {
         nombre: nombre.trim(),
         descripcion: descripcion.trim() || undefined,
         scope,
         category,
-        organizationId: workspaceNanoId || "org_1",
         rootNode: clonarConNuevosIds(sectionNode),
-        creadoPor: "docente",
-        creadoEn: now,
-        modificadoEn: now,
+      },
+      {
+        onSuccess: (item) => {
+          sileo.success({
+            title: "Sección guardada en biblioteca",
+            description: `"${item.nombre}" ahora está disponible en tus componentes guardados.`,
+          })
+          if (onSaved) onSaved()
+          onClose()
+        },
+        onError: () =>
+          sileo.error({
+            title: "Error al guardar",
+            description: "No se pudo guardar la sección en la biblioteca.",
+          }),
       }
-
-      ComponentLibraryStorageService.saveItem(libraryItem)
-
-      sileo.success({
-        title: "Sección guardada en biblioteca",
-        description: `"${libraryItem.nombre}" ahora está disponible en tus componentes guardados.`,
-      })
-
-      if (onSaved) onSaved()
-      onClose()
-    } catch (err) {
-      console.error("Error guardando sección en biblioteca:", err)
-      sileo.error({
-        title: "Error al guardar",
-        description: "No se pudo guardar la sección en la biblioteca.",
-      })
-    } finally {
-      setIsSubmitting(false)
-    }
+    )
   }
 
+  const isSubmitting = createSection.isPending
   const childCount = sectionNode?.children?.length ?? 0
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <div className="flex items-center gap-2 text-primary mb-1">
-              <div className="p-2 rounded-full bg-primary/10">
-                <BookmarkPlus className="size-4" />
-              </div>
-              <DialogTitle className="text-base font-semibold">
-                Guardar Sección en Biblioteca
-              </DialogTitle>
-            </div>
+            <DialogTitle className="text-base font-semibold text-foreground">Guardar en Biblioteca</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Guarda esta sección con sus {childCount} {childCount === 1 ? "bloque" : "bloques"} organizados
-              para reutilizarla en otros formatos pedagógicos.
+              Guarda esto con sus {childCount} {childCount === 1 ? "bloque" : "bloques"} organizados
+              para reutilizarlo en otros documentos.
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-4 py-4">
             {/* Nombre */}
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="sec-name" className="text-xs font-semibold">
-                Nombre de la sección *
+              <Label htmlFor="sec-name">
+                Nombre
               </Label>
               <Input
                 id="sec-name"
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
-                placeholder="Ej. Encabezado Institucional, Datos de Laboratorio..."
-                className=""
+                placeholder="Ej. Encabezado institucional"
                 required
               />
             </div>
 
             {/* Categoría */}
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="sec-category" className="text-xs font-semibold">
+              <Label htmlFor="sec-category">
                 Categoría
               </Label>
               <Select
                 value={category}
                 onValueChange={(val) => setCategory(val as ComponentLibraryCategory)}
               >
-                <SelectTrigger id="sec-category" className="">
+                <SelectTrigger id="sec-category" className="w-full">
                   <SelectValue placeholder="Selecciona una categoría" />
                 </SelectTrigger>
                 <SelectContent>
@@ -165,59 +139,45 @@ export default function SaveSectionModal({
 
             {/* Ámbito de Disponibilidad */}
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="sec-scope" className="text-xs font-semibold">
+              <Label htmlFor="sec-scope">
                 Ámbito de disponibilidad
               </Label>
               <Select
                 value={scope}
                 onValueChange={(val) => setScope(val as ComponentLibraryScope)}
               >
-                <SelectTrigger id="sec-scope" className="">
+                <SelectTrigger id="sec-scope" className="w-full">
                   <SelectValue placeholder="Selecciona el alcance" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="personal">Personal (Solo visible para mí)</SelectItem>
-                  <SelectItem value="organization">
-                    Organización (Disponible para toda la institución)
-                  </SelectItem>
+                  <SelectItem value="personal">Personal (solo para mí)</SelectItem>
+                  <SelectItem value="organization">Organización (toda la institución)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             {/* Descripción */}
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="sec-desc" className="text-xs font-semibold">
+              <Label htmlFor="sec-desc">
                 Descripción (opcional)
               </Label>
               <Textarea
                 id="sec-desc"
                 value={descripcion}
                 onChange={(e) => setDescripcion(e.target.value)}
-                placeholder="Indica el propósito de esta sección o instrucciones de uso..."
+                placeholder="Para qué sirve o cómo usarlo"
                 rows={2}
-                className="text-xs resize-none"
+                className="resize-none"
               />
             </div>
           </div>
 
-          <DialogFooter className="flex items-center justify-end gap-2 pt-2 border-t">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onClose}
-              className="text-xs"
-            >
+          <DialogFooter className="pt-2 gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={onClose}>
               Cancelar
             </Button>
-            <Button
-              type="submit"
-              size="sm"
-              disabled={!nombre.trim() || isSubmitting}
-              className="text-xs gap-1.5"
-            >
-              <Sparkles className="size-3.5" />
-              Guardar en Biblioteca
+            <Button type="submit" size="sm" disabled={!nombre.trim() || isSubmitting}>
+              Guardar
             </Button>
           </DialogFooter>
         </form>

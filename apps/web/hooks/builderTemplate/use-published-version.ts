@@ -1,14 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
-import { TemplateVersion } from "@/types/builderTemplate/template-version"
-import { apiClient, ApiError } from "@/lib/api"
+import { ApiError } from "@/lib/api"
+import { documentApi } from "@/lib/builderTemplate/document-api"
 
 async function fetchPublishedVersion(templateId: string) {
     try {
-        return await apiClient.get<TemplateVersion>(`/templates/${templateId}/versions/published`)
+        return await documentApi.published(templateId)
     } catch (err) {
-        if (err instanceof ApiError && err.isNotFound) {
-            return null
-        }
+        if (err instanceof ApiError && err.isNotFound) return null
         throw err
     }
 }

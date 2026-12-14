@@ -1,3 +1,4 @@
+import { DEFAULT_BLOCK_FONT_SIZE, fontSizeCss } from "@/lib/builderTemplate/block-defaults"
 import { InputNode } from "@/types/builderTemplate/template-node"
 import FieldLabel from "./shared/field-label"
 import { useFill } from "../fill-context"
@@ -11,7 +12,7 @@ export default function InputRenderer({ node }: InputRendererProps) {
     const fill = useFill()
     const editable = Boolean(fill) && !soloLectura && !fill?.readOnly
     const value = fill ? String(fill.values[node.id] ?? valorInicial ?? "") : (valorInicial ?? "")
-    const fontSize = node.style.fontSize ?? 12
+    const fontSize = node.style.fontSize ?? DEFAULT_BLOCK_FONT_SIZE
     const align = node.style.align ?? "left"
     const rowSpan = node.placement?.rowSpan ?? 2
     const isCompact = rowSpan <= 2
@@ -22,7 +23,7 @@ export default function InputRenderer({ node }: InputRendererProps) {
                 isCompact ? "px-2 py-0.5 pb-1 gap-0.5" : "px-2.5 py-1 pb-2.5 gap-1"
             }`}
         >
-            {label && <FieldLabel label={label} obligatorio={obligatorio} compact={isCompact} />}
+            {label && <FieldLabel label={label} obligatorio={obligatorio} compact={isCompact} fontSize={fontSize} />}
             <input
                 type="text"
                 readOnly={!editable}
@@ -31,15 +32,15 @@ export default function InputRenderer({ node }: InputRendererProps) {
                 onChange={editable ? (e) => fill?.setValue(node.id, e.target.value) : undefined}
                 placeholder={placeholder}
                 style={{
-                    fontSize: isCompact ? `${Math.min(fontSize, 10.5)}pt` : `${fontSize}pt`,
+                    fontSize: fontSizeCss(fontSize),
                     textAlign: align,
                 }}
                 className={`w-full border border-slate-300 bg-slate-50/50 text-slate-700 placeholder:text-slate-400 shadow-2xs ${
                     editable ? "focus:border-primary focus:bg-white focus:outline-none" : "pointer-events-none select-none"
                 } ${
                     isCompact
-                        ? "h-5.5 px-2 py-0 text-[11px] leading-tight rounded"
-                        : "h-8 px-2.5 py-1.5 text-xs rounded-md"
+                        ? "h-6 px-2 py-0 leading-tight rounded"
+                        : "h-8 px-2.5 py-1.5 rounded-md"
                 }`}
             />
             {soloLectura && !isCompact && (

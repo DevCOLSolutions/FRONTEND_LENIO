@@ -3,6 +3,7 @@ import { RepoIcon } from "@/lib/repositorio-icons"
 import { formatBytes } from "@/lib/bytesFormat"
 import { formatDate } from "@/lib/dateFormat"
 import RepositoryOptionsItem from "./repository-options-item"
+import { useIsGalleryFolder } from "@/hooks/repository/use-gallery-folder"
 import { RepoNode } from "@/types/RepoNode"
 import { useModalStore } from "@/store/modal-store"
 
@@ -20,6 +21,7 @@ type RepositoryListProps = {
 export const RepositoryList = ({ items, onOpenFolder, onSelect, selected, extraActions, sharedFolderId }: RepositoryListProps) => {
     const open = useModalStore((state) => state.open)
 
+    const isGalleryFolder = useIsGalleryFolder()
     const isSystemFolder = (item: RepoNode) =>
         item.type === "folder" && Boolean(sharedFolderId) && (item.publicId || item.id) === sharedFolderId
 
@@ -79,7 +81,7 @@ export const RepositoryList = ({ items, onOpenFolder, onSelect, selected, extraA
                         </span>
                         <div onClick={(e) => e.stopPropagation()} className="flex shrink-0 items-center">
                             {extraActions?.(item)}
-                            <RepositoryOptionsItem node={item} onSelect={onSelect} selected={selected} locked={isSystemFolder(item)} />
+                            <RepositoryOptionsItem node={item} onSelect={onSelect} selected={selected} locked={isSystemFolder(item) || isGalleryFolder(item)} />
                         </div>
                     </li>
                 )

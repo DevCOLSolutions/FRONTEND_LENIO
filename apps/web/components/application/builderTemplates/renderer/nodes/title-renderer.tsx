@@ -1,3 +1,4 @@
+import { fontSizeCss } from "@/lib/builderTemplate/block-defaults"
 
 import { TitleNode } from "@/types/builderTemplate/template-node"
 import { useFill, resolveVariables } from "../fill-context"
@@ -36,7 +37,7 @@ export default function TitleRenderer({ node }: TitleRendererProps) {
             style={{
                 margin: 0,
                 padding: 0,
-                fontSize: `${fontSize}pt`,
+                fontSize: fontSizeCss(fontSize),
                 fontWeight: node.style.bold ? 700 : undefined,
                 fontStyle: node.style.italic ? "italic" : undefined,
                 textDecoration: node.style.underline ? "underline" : undefined,

@@ -23,7 +23,7 @@ interface NewPlanDialogProps {
     periods: { id: string; name: string }[]
     suggestedTitle: string
     isPending?: boolean
-    onCreate: (input: { title: string; periodId: string | null; periodName: string | null }) => void
+    onCreate: (input: { title: string; periodId: string | null }) => void
 }
 
 function NewPlanForm({ periods, suggestedTitle, isPending, onCreate, onCancel }: Omit<NewPlanDialogProps, "open" | "onOpenChange"> & { onCancel: () => void }) {
@@ -33,7 +33,7 @@ function NewPlanForm({ periods, suggestedTitle, isPending, onCreate, onCancel }:
     const submit = (event: React.FormEvent) => {
         event.preventDefault()
         const period = periods.find((p) => p.id === periodId)
-        onCreate({ title: title.trim(), periodId: period?.id ?? null, periodName: period?.name ?? null })
+        onCreate({ title: title.trim(), periodId: period?.id ?? null })
     }
 
     return (

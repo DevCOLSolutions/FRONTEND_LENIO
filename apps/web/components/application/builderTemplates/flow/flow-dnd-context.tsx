@@ -12,11 +12,12 @@ import {
     type DragStartEvent,
     type Modifier,
 } from "@dnd-kit/core"
-import { LayoutGrid } from "lucide-react"
+import { ImageIcon, LayoutGrid } from "lucide-react"
 import { useTemplateBuilderStore } from "@/store/builderTemplate/template-builder-store"
 import { TEMPLATE_NODE_DEFINITIONS } from "@/lib/builderTemplate/template-node-registry"
 import type { TemplateNodeType } from "@/types/builderTemplate/template-node-type"
 import type { ComponentLibraryItem } from "@/types/builderTemplate/component-library"
+import type { GalleryImage } from "@/types/builderTemplate/image-gallery"
 import type { DropTarget } from "@/lib/builderTemplate/flow/flow-tree"
 import { encontrarNodo } from "@/lib/builderTemplate/template-tree"
 import { FlowDropContext, createDropStore } from "./flow-drop-context"
@@ -77,6 +78,7 @@ interface FlowDndContextProps {
 export default function FlowDndContext({ children }: FlowDndContextProps) {
     const root = useTemplateBuilderStore((s) => s.root)
     const insertarBloque = useTemplateBuilderStore((s) => s.insertarBloque)
+    const insertarImagen = useTemplateBuilderStore((s) => s.insertarImagen)
     const insertarSubarbol = useTemplateBuilderStore((s) => s.insertarSubarbol)
     const moverBloque = useTemplateBuilderStore((s) => s.moverBloque)
 
@@ -85,6 +87,7 @@ export default function FlowDndContext({ children }: FlowDndContextProps) {
     const frame = useRef<number | null>(null)
     const [paletteType, setPaletteType] = useState<TemplateNodeType | null>(null)
     const [libraryItem, setLibraryItem] = useState<ComponentLibraryItem | null>(null)
+    const [galleryImage, setGalleryImage] = useState<GalleryImage | null>(null)
 
     const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
@@ -106,6 +109,7 @@ export default function FlowDndContext({ children }: FlowDndContextProps) {
         setActiveId(null)
         setPaletteType(null)
         setLibraryItem(null)
+        setGalleryImage(null)
     }
 
     const handleDragStart = (event: DragStartEvent) => {
@@ -113,6 +117,7 @@ export default function FlowDndContext({ children }: FlowDndContextProps) {
         const data = event.active.data.current
         if (data?.isPaletteItem) setPaletteType(data.tipo as TemplateNodeType)
         else if (data?.isLibraryItem) setLibraryItem(data.libraryItem as ComponentLibraryItem)
+        else if (data?.isGalleryImage) setGalleryImage(data.image as GalleryImage)
         else setActiveId(String(event.active.id))
     }
 
@@ -120,7 +125,7 @@ export default function FlowDndContext({ children }: FlowDndContextProps) {
         const origin = event.activatorEvent as PointerEvent
         const x = origin.clientX + event.delta.x
         const y = origin.clientY + event.delta.y
-        const draggedId = paletteType || libraryItem ? null : String(event.active.id)
+        const draggedId = paletteType || libraryItem || galleryImage ? null : String(event.active.id)
         // Una medición por cuadro como máximo: recorrer los bloques en cada movimiento del puntero hace que el arrastre vaya a tirones.
         cancelFrame()
         frame.current = requestAnimationFrame(() => dropStore.set(resolveTarget(x, y, draggedId)))
@@ -132,6 +137,7 @@ export default function FlowDndContext({ children }: FlowDndContextProps) {
         const data = event.active.data.current
         if (target) {
             if (data?.isPaletteItem) insertarBloque(data.tipo as TemplateNodeType, target)
+            else if (data?.isGalleryImage) insertarImagen(data.image as GalleryImage, target)
             else if (data?.isLibraryItem) insertarSubarbol((data.libraryItem as ComponentLibraryItem).rootNode, target)
             else moverBloque(String(event.active.id), target)
         }
@@ -149,6 +155,7 @@ export default function FlowDndContext({ children }: FlowDndContextProps) {
                 {children}
                 <DragOverlay dropAnimation={null} modifiers={[centerOnPointer]}>
                     {definition && PaletteIcon && <Chip icon={<PaletteIcon className="size-4" />} label={definition.displayName} />}
+                    {galleryImage && <Chip icon={<ImageIcon className="size-4" />} label={galleryImage.nombre} />}
                     {libraryItem && <Chip icon={<LayoutGrid className="size-4" />} label={libraryItem.nombre} />}
                     {movedNode && MovedIcon && <Chip icon={<MovedIcon className="size-4" />} label={TEMPLATE_NODE_DEFINITIONS[movedNode.type].displayName} />}
                 </DragOverlay>

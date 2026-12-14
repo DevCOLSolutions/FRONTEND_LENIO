@@ -1,422 +1,305 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
-import { TemplateCategory, TemplateGenerationStrategy, Frecuencia } from "./types"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@workspace/ui/components/dialog"
+import { useState, type ComponentType } from "react"
+import Image from "next/image"
+import { ArrowLeft, ArrowRight, Check, FilePlus2, FileText, Maximize2, Minimize2, Pencil, RectangleHorizontal, RectangleVertical, Shapes, Square } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
-import { Label } from "@workspace/ui/components/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
-import { FileText, RectangleVertical, RectangleHorizontal, Check, CalendarSync, FileCheck, Megaphone } from "lucide-react"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/ui/components/dialog"
 import { cn } from "@workspace/ui/lib/utils"
+import { DEFAULT_TEMPLATE_KIND, TEMPLATE_KINDS, templateKindOf, type TemplateKindDefinition } from "@/lib/builderTemplate/template-kind"
+import type { TemplateCategory, TemplateGenerationStrategy, TemplateKind } from "./types"
 
 export interface PageSetupConfig {
   title: string
   category: TemplateCategory
+  kind: TemplateKind
   generationStrategy: TemplateGenerationStrategy
-  frecuencia?: Frecuencia
   pageSize: "carta" | "a4" | "oficio" | "circular"
   orientation: "portrait" | "landscape"
   marginPreset: "estandar" | "estrecho" | "ancho" | "personalizado"
-  margins: {
-    top: number
-    bottom: number
-    left: number
-    right: number
-  }
+  margins: { top: number; bottom: number; left: number; right: number }
 }
 
 interface CreateFormatModalProps {
   isOpen: boolean
   onClose: () => void
-  initialCategory?: TemplateCategory | "blank" | null
-  isAiGenerated?: boolean
   onSubmit: (config: PageSetupConfig) => void
 }
 
-export const CreateFormatModal: React.FC<CreateFormatModalProps> = ({
-  isOpen,
-  onClose,
-  initialCategory,
-  isAiGenerated,
-  onSubmit,
-}) => {
-  const [title, setTitle] = useState("")
-  const [category, setCategory] = useState<TemplateCategory>("plan_clase")
-  const [generationStrategy, setGenerationStrategy] = useState<TemplateGenerationStrategy>("periodico")
-  const [frecuencia, setFrecuencia] = useState<Frecuencia>("semanal")
-  const [pageSize, setPageSize] = useState<"carta" | "a4" | "oficio" | "circular">("carta")
-  const [orientation, setOrientation] = useState<"portrait" | "landscape">("portrait")
-  const [marginPreset, setMarginPreset] = useState<"estandar" | "estrecho" | "ancho" | "personalizado">("estandar")
-  const [customMargins, setCustomMargins] = useState({ top: 20, bottom: 20, left: 20, right: 20 })
+type PageSize = PageSetupConfig["pageSize"]
+type Orientation = PageSetupConfig["orientation"]
+type MarginPreset = "estrecho" | "estandar" | "ancho"
 
-  useEffect(() => {
-    if (initialCategory && initialCategory !== "blank") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- inicializa el formulario al abrir el modal
-      setCategory(initialCategory)
-      const labels: Record<TemplateCategory, string> = {
-        plan_clase: "Plan de Clase",
-        rubrica: "Rúbrica de Evaluación",
-        guia_taller: "Guía de Trabajo",
-        examen: "Examen / Evaluación",
-        informe: "Informe Pedagógico",
-        institucional: "Documento Institucional",
-        comunicacion: "Comunicado Institucional",
-        administrativa: "Acta Administrativa",
-      }
-      setTitle(`Nuevo ${labels[initialCategory] || "Formato"}`)
+interface Option<T extends string> {
+  value: T
+  label: string
+  hint: string
+  icon: ComponentType<{ className?: string }>
+}
 
-      if (initialCategory === "plan_clase") {
-        setGenerationStrategy("periodico")
-        setFrecuencia("semanal")
-      } else if (initialCategory === "informe") {
-        setGenerationStrategy("informativo")
-      } else {
-        setGenerationStrategy("unico")
-      }
-    } else if (isAiGenerated) {
-      setTitle("Formato Pedagógico con IA")
-      setGenerationStrategy("periodico")
-    } else {
-      setTitle("Nuevo Formato en Blanco")
-      setGenerationStrategy("unico")
-    }
-  }, [initialCategory, isAiGenerated, isOpen])
+const SIZES: Option<PageSize>[] = [
+  { value: "carta", label: "Carta", hint: "215.9 × 279.4 mm", icon: FileText },
+  { value: "a4", label: "A4", hint: "210 × 297 mm", icon: FileText },
+  { value: "oficio", label: "Oficio", hint: "215.9 × 355.6 mm", icon: FileText },
+  { value: "circular", label: "Circular", hint: "216 × 140 mm", icon: FileText },
+]
 
-  const getEffectiveMargins = () => {
-    switch (marginPreset) {
-      case "estrecho":
-        return { top: 12.7, bottom: 12.7, left: 12.7, right: 12.7 }
-      case "ancho":
-        return { top: 31.8, bottom: 31.8, left: 25.4, right: 25.4 }
-      case "personalizado":
-        return customMargins
-      default:
-        return { top: 20, bottom: 20, left: 20, right: 20 }
-    }
+const ORIENTATIONS: Option<Orientation>[] = [
+  { value: "portrait", label: "Vertical", hint: "Para textos y formatos", icon: RectangleVertical },
+  { value: "landscape", label: "Horizontal", hint: "Para tablas anchas", icon: RectangleHorizontal },
+]
+
+/** Márgenes en mm, los mismos presets del inspector del documento. */
+const MARGINS: (Option<MarginPreset> & { mm: number })[] = [
+  { value: "estrecho", label: "Estrecho", hint: "10 mm", icon: Minimize2, mm: 10 },
+  { value: "estandar", label: "Normal", hint: "20 mm", icon: Square, mm: 20 },
+  { value: "ancho", label: "Amplio", hint: "30 mm", icon: Maximize2, mm: 30 },
+]
+
+/** Categoría con la que se guarda cada clase de documento. */
+const CATEGORY_BY_KIND: Record<TemplateKind, TemplateCategory> = {
+  formato: "institucional",
+  guia: "guia_taller",
+  taller: "guia_taller",
+  tarea: "guia_taller",
+}
+
+const STEPS = [
+  { key: "kind", title: "Tu idea", heading: "Tipo de documento", text: "Elige qué vas a crear.", icon: Shapes },
+  { key: "size", title: "La hoja", heading: "Tamaño de la hoja", text: "Elige el papel del documento.", icon: FileText },
+  { key: "orientation", title: "El giro", heading: "Orientación de la hoja", text: "Elige hacia dónde crece la página.", icon: RectangleVertical },
+  { key: "margins", title: "El respiro", heading: "Márgenes", text: "El espacio en blanco alrededor del contenido.", icon: Maximize2 },
+  { key: "name", title: "El bautizo", heading: "", text: "", icon: Pencil },
+] as const
+
+/** Asistente corto para crear un documento: cada paso es una sola selección y el último pide el nombre. */
+export function CreateFormatModal({ isOpen, onClose, onSubmit }: CreateFormatModalProps) {
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        showGlow
+        glowTone="neutral"
+        // Alto fijo, igual al del paso más alto: así no hay saltos al cambiar de paso.
+        className="flex h-[min(38rem,calc(100svh-2rem))] w-[calc(100%-2rem)] max-w-none flex-row gap-0 overflow-hidden p-0 sm:max-w-4xl"
+      >
+        {/* Se monta al abrir y se desmonta al cerrar: cada apertura parte de cero. */}
+        {isOpen && <WizardBody onClose={onClose} onSubmit={onSubmit} />}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function WizardBody({ onClose, onSubmit }: Pick<CreateFormatModalProps, "onClose" | "onSubmit">) {
+  const [step, setStep] = useState(1)
+  const [kind, setKind] = useState<TemplateKind>(DEFAULT_TEMPLATE_KIND)
+  const [pageSize, setPageSize] = useState<PageSize>("carta")
+  const [orientation, setOrientation] = useState<Orientation>("portrait")
+  const [margin, setMargin] = useState<MarginPreset>("estandar")
+  const [name, setName] = useState("")
+
+  const kindDef = templateKindOf(kind)
+  const defaultName = `${kindDef.feminine ? "Nueva" : "Nuevo"} ${kindDef.label.toLowerCase()}`
+  const info = STEPS[step - 1]!
+  const isLast = step === STEPS.length
+
+  const sizeLabel = SIZES.find((o) => o.value === pageSize)!.label
+  const orientationLabel = ORIENTATIONS.find((o) => o.value === orientation)!.label
+  const marginDef = MARGINS.find((o) => o.value === margin)!
+  const summary: Record<string, string> = {
+    kind: kindDef.label,
+    size: sizeLabel,
+    orientation: orientationLabel,
+    margins: `${marginDef.label} · ${marginDef.hint}`,
+    name: name.trim() || defaultName,
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!title.trim()) return
-
+  const finish = () => {
     onSubmit({
-      title: title.trim(),
-      category,
-      generationStrategy,
-      frecuencia: generationStrategy === "periodico" ? frecuencia : undefined,
+      title: name.trim() || defaultName,
+      category: CATEGORY_BY_KIND[kind],
+      kind,
+      generationStrategy: "unico",
       pageSize,
       orientation,
-      marginPreset,
-      margins: getEffectiveMargins(),
+      marginPreset: margin,
+      margins: { top: marginDef.mm, bottom: marginDef.mm, left: marginDef.mm, right: marginDef.mm },
     })
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg bg-white border border-border shadow-xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <FileText className="h-5 w-5 text-indigo-600" /> Configuración Inicial del Formato
-          </DialogTitle>
-          <DialogDescription className="text-xs text-slate-500">
-            Establece el propósito, periodicidad y formato de hoja antes de abrir el lienzo.
-          </DialogDescription>
-        </DialogHeader>
+    <>
+      <DialogTitle className="sr-only">Crear documento</DialogTitle>
 
-        <form onSubmit={handleSubmit} className="space-y-4 py-2">
-          {/* Título & Categoría */}
-          <div className="space-y-3">
-            <div className="space-y-1">
-              <Label className="text-xs font-semibold text-slate-700">Nombre del formato</Label>
-              <Input
-                required
-                placeholder="Ej. Planeación Semanal de Matemáticas"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="bg-slate-50 border-slate-200"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <Label className="text-xs font-semibold text-slate-700">Categoría académica</Label>
-              <Select value={category} onValueChange={(val) => setCategory(val as TemplateCategory)}>
-                <SelectTrigger className="bg-slate-50 border-slate-200">
-                  <SelectValue placeholder="Seleccionar categoría" />
-                </SelectTrigger>
-                <SelectContent className="bg-white">
-                  <SelectItem value="plan_clase">Plan de Clase</SelectItem>
-                  <SelectItem value="rubrica">Rúbrica de Evaluación</SelectItem>
-                  <SelectItem value="guia_taller">Guía de Trabajo / Taller</SelectItem>
-                  <SelectItem value="examen">Examen / Evaluación</SelectItem>
-                  <SelectItem value="informe">Informe Pedagógico / Circular</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* Propósito / Estrategia de Diligenciamiento */}
-          <div className="space-y-2 pt-1 border-t border-slate-100">
-            <div>
-              <Label className="text-xs font-semibold text-slate-800">Finalidad y Diligenciamiento</Label>
-              <p className="text-[11px] text-slate-500">¿Cómo se utilizará este formato en la institución?</p>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => setGenerationStrategy("periodico")}
-                className={cn(
-                  "p-2.5 rounded-lg border text-left transition-all flex flex-col justify-between gap-1.5",
-                  generationStrategy === "periodico"
-                    ? "border-amber-500 bg-amber-50/60 ring-1 ring-amber-500"
-                    : "border-slate-200 bg-slate-50/50 hover:bg-slate-100/70"
-                )}
-              >
-                <div className="flex items-center gap-1.5 text-amber-700">
-                  <CalendarSync className="size-3.5" />
-                  <span className="text-xs font-semibold">Periódico</span>
-                </div>
-                <p className="text-[10px] text-slate-600 leading-tight">
-                  Se llena recurrentemente (ej. semanal o por periodo).
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setGenerationStrategy("unico")}
-                className={cn(
-                  "p-2.5 rounded-lg border text-left transition-all flex flex-col justify-between gap-1.5",
-                  generationStrategy === "unico"
-                    ? "border-blue-500 bg-blue-50/60 ring-1 ring-blue-500"
-                    : "border-slate-200 bg-slate-50/50 hover:bg-slate-100/70"
-                )}
-              >
-                <div className="flex items-center gap-1.5 text-blue-700">
-                  <FileCheck className="size-3.5" />
-                  <span className="text-xs font-semibold">Único</span>
-                </div>
-                <p className="text-[10px] text-slate-600 leading-tight">
-                  Se diligencia 1 sola vez por evento o estudiante.
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setGenerationStrategy("informativo")}
-                className={cn(
-                  "p-2.5 rounded-lg border text-left transition-all flex flex-col justify-between gap-1.5",
-                  generationStrategy === "informativo"
-                    ? "border-purple-500 bg-purple-50/60 ring-1 ring-purple-500"
-                    : "border-slate-200 bg-slate-50/50 hover:bg-slate-100/70"
-                )}
-              >
-                <div className="flex items-center gap-1.5 text-purple-700">
-                  <Megaphone className="size-3.5" />
-                  <span className="text-xs font-semibold">Informativo</span>
-                </div>
-                <p className="text-[10px] text-slate-600 leading-tight">
-                  Solo lectura o difusión (circulares, avisos).
-                </p>
-              </button>
-            </div>
-
-            {/* Selector de frecuencia si es periódico */}
-            {generationStrategy === "periodico" && (
-              <div className="flex items-center gap-3 p-2 bg-amber-50/40 rounded-lg border border-amber-200/60 mt-1">
-                <Label className="text-xs font-medium text-amber-900 shrink-0">Frecuencia de entrega:</Label>
-                <Select value={frecuencia} onValueChange={(val) => setFrecuencia(val as Frecuencia)}>
-                  <SelectTrigger className="bg-white border-amber-200">
-                    <SelectValue placeholder="Frecuencia" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-white">
-                    <SelectItem value="semanal">Semanal (por semana lectiva)</SelectItem>
-                    <SelectItem value="mensual">Mensual</SelectItem>
-                    <SelectItem value="bimestral">Por Periodo Académico</SelectItem>
-                    <SelectItem value="personalizada">Personalizada</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-          </div>
-
-          {/* Tamaño de la Hoja */}
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700">Tamaño de la hoja</Label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button
-                type="button"
-                onClick={() => setPageSize("carta")}
-                className={cn(
-                  "p-2.5 rounded-lg border text-xs font-medium text-center transition-all flex flex-col items-center gap-1",
-                  pageSize === "carta"
-                    ? "border-slate-900 bg-slate-900 text-white font-semibold shadow-xs"
-                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                )}
-              >
-                <span>Carta</span>
-                <span className="text-[10px] opacity-70">215.9 x 279.4 mm</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPageSize("a4")}
-                className={cn(
-                  "p-2.5 rounded-lg border text-xs font-medium text-center transition-all flex flex-col items-center gap-1",
-                  pageSize === "a4"
-                    ? "border-slate-900 bg-slate-900 text-white font-semibold shadow-xs"
-                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                )}
-              >
-                <span>A4</span>
-                <span className="text-[10px] opacity-70">210 x 297 mm</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPageSize("oficio")}
-                className={cn(
-                  "p-2.5 rounded-lg border text-xs font-medium text-center transition-all flex flex-col items-center gap-1",
-                  pageSize === "oficio"
-                    ? "border-slate-900 bg-slate-900 text-white font-semibold shadow-xs"
-                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                )}
-              >
-                <span>Oficio</span>
-                <span className="text-[10px] opacity-70">215.9 x 355.6 mm</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPageSize("circular")}
-                className={cn(
-                  "p-2.5 rounded-lg border text-xs font-medium text-center transition-all flex flex-col items-center gap-1",
-                  pageSize === "circular"
-                    ? "border-slate-900 bg-slate-900 text-white font-semibold shadow-xs"
-                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                )}
-              >
-                <span>Circular</span>
-                <span className="text-[10px] opacity-70">216 x 140 mm</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Orientación */}
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700">Orientación</Label>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setOrientation("portrait")}
-                className={cn(
-                  "p-3 rounded-lg border text-xs font-medium flex items-center justify-center gap-2 transition-all",
-                  orientation === "portrait"
-                    ? "border-slate-900 bg-slate-900 text-white font-semibold shadow-xs"
-                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                )}
-              >
-                <RectangleVertical className="h-4 w-4" />
-                <span>Vertical (Portrait)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setOrientation("landscape")}
-                className={cn(
-                  "p-3 rounded-lg border text-xs font-medium flex items-center justify-center gap-2 transition-all",
-                  orientation === "landscape"
-                    ? "border-slate-900 bg-slate-900 text-white font-semibold shadow-xs"
-                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                )}
-              >
-                <RectangleHorizontal className="h-4 w-4" />
-                <span>Horizontal (Landscape)</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Márgenes */}
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-slate-700">Márgenes de la página</Label>
-            <div className="grid grid-cols-4 gap-1.5">
-              {(["estandar", "estrecho", "ancho", "personalizado"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setMarginPreset(m)}
-                  className={cn(
-                    "px-2 py-1.5 rounded-md border text-[11px] font-medium capitalize text-center transition-all",
-                    marginPreset === m
-                      ? "border-slate-900 bg-slate-900 text-white font-semibold"
-                      : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+      {/* Barra lateral: marca y pasos */}
+      <aside className="hidden w-60 shrink-0 flex-col gap-8 border-r border-border/60 bg-muted/30 p-6 md:flex">
+        <div className="flex items-center gap-2">
+          <Image src="/LogoLenioSVG.svg" alt="" width={24} height={24} />
+          <span className="font-heading text-lg font-semibold">Lenio</span>
+          <span className={cn("font-heading text-lg font-semibold", kindDef.accent.text)}>Lab</span>
+        </div>
+        <nav aria-label="Progreso del asistente">
+          <ol className="flex flex-col">
+            {STEPS.map((item, i) => {
+              const number = i + 1
+              const done = number < step
+              const current = number === step
+              return (
+                <li key={item.key} className="relative">
+                  {i < STEPS.length - 1 && (
+                    <span aria-hidden className={cn("absolute top-9 -bottom-2 left-4.5 w-px -translate-x-1/2", done ? "bg-foreground/25" : "bg-border")} />
                   )}
-                >
-                  {m === "estandar" ? "Estándar (2cm)" : m === "estrecho" ? "Estrecho" : m === "ancho" ? "Ancho" : "Manual"}
-                </button>
-              ))}
-            </div>
+                  <button
+                    type="button"
+                    disabled={!done}
+                    onClick={() => setStep(number)}
+                    aria-current={current ? "step" : undefined}
+                    className={cn("flex w-full items-start gap-3 rounded-lg px-1 py-2 text-left text-sm transition-colors enabled:cursor-pointer", current ? "text-foreground" : "text-muted-foreground enabled:hover:text-foreground")}
+                  >
+                    <span
+                      className={cn(
+                        "flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-medium transition-colors",
+                        current && `${kindDef.accent.border} ${kindDef.accent.solid} text-white`,
+                        done && `border-transparent ${kindDef.accent.soft} ${kindDef.accent.text}`,
+                        !current && !done && "border-border bg-card"
+                      )}
+                    >
+                      {done ? <Check className="size-3.5" /> : <item.icon className="size-3.5" />}
+                    </span>
+                    <span className="min-w-0 pt-0.5">
+                      <span className={cn("block truncate leading-6", current && "font-medium")}>{item.title}</span>
+                      {number <= step && summary[item.key] && <span className="block truncate text-sm text-muted-foreground">{summary[item.key]}</span>}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        </nav>
+      </aside>
 
-            {marginPreset === "personalizado" && (
-              <div className="grid grid-cols-4 gap-2 pt-2">
-                <div className="space-y-1">
-                  <Label className="text-[10px] text-slate-500">Sup. (mm)</Label>
-                  <Input
-                    type="number"
-                    value={customMargins.top}
-                    onChange={(e) => setCustomMargins({ ...customMargins, top: Number(e.target.value) })}
-                    className="px-1 text-center"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-[10px] text-slate-500">Inf. (mm)</Label>
-                  <Input
-                    type="number"
-                    value={customMargins.bottom}
-                    onChange={(e) => setCustomMargins({ ...customMargins, bottom: Number(e.target.value) })}
-                    className="px-1 text-center"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-[10px] text-slate-500">Izq. (mm)</Label>
-                  <Input
-                    type="number"
-                    value={customMargins.left}
-                    onChange={(e) => setCustomMargins({ ...customMargins, left: Number(e.target.value) })}
-                    className="px-1 text-center"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-[10px] text-slate-500">Der. (mm)</Label>
-                  <Input
-                    type="number"
-                    value={customMargins.right}
-                    onChange={(e) => setCustomMargins({ ...customMargins, right: Number(e.target.value) })}
-                    className="px-1 text-center"
-                  />
-                </div>
-              </div>
-            )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Progreso en pantallas pequeñas */}
+        <div className="space-y-2 border-b border-border/60 px-4 py-3 pr-12 text-sm md:hidden">
+          <p>
+            <span className="text-muted-foreground">Paso {step} de {STEPS.length}</span> <span className="font-medium">{info.title}</span>
+          </p>
+          <div className="h-1 overflow-hidden rounded-full bg-muted">
+            <div className={cn("h-full rounded-full transition-all", kindDef.accent.solid)} style={{ width: `${(step / STEPS.length) * 100}%` }} />
+          </div>
+        </div>
+
+        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-6 sm:px-8">
+          <div className="space-y-1 pr-8">
+            <DialogDescription asChild>
+              <h3 className="font-heading text-xl font-medium tracking-tight text-foreground">
+                {isLast ? `¿Cómo quieres llamar ${kindDef.feminine ? "esta" : "este"} ${kindDef.label.toLowerCase()}?` : info.heading}
+              </h3>
+            </DialogDescription>
+            <p className="text-sm text-muted-foreground">{isLast ? "Podrás cambiarlo después desde el lienzo." : info.text}</p>
           </div>
 
-          <DialogFooter className="pt-3">
-            <Button type="button" variant="outline" onClick={onClose} className="h-9 text-xs border-slate-200">
-              Cancelar
+          {step === 1 && (
+            <OptionGrid
+              columns={2}
+              options={TEMPLATE_KINDS.map((k) => ({ value: k.value, label: k.label, hint: k.description, extra: k.useWhen, icon: k.icon, accent: k }))}
+              value={kind}
+              onChange={setKind}
+              accent={kindDef}
+            />
+          )}
+          {step === 2 && <OptionGrid columns={2} options={SIZES} value={pageSize} onChange={setPageSize} accent={kindDef} />}
+          {step === 3 && <OptionGrid columns={2} options={ORIENTATIONS} value={orientation} onChange={setOrientation} accent={kindDef} />}
+          {step === 4 && <OptionGrid columns={3} options={MARGINS} value={margin} onChange={setMargin} accent={kindDef} />}
+          {step === 5 && (
+            <div className="space-y-4">
+              <Input
+                autoFocus
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && finish()}
+                placeholder={defaultName}
+                aria-label="Nombre del documento"
+              />
+              <div className={cn("flex flex-wrap items-center gap-2 rounded-xl p-3 text-sm", kindDef.accent.soft)}>
+                <kindDef.icon className={cn("size-4", kindDef.accent.text)} />
+                <span className="font-medium text-foreground">{kindDef.label}</span>
+                <span className="text-muted-foreground">
+                  · {sizeLabel} {orientationLabel.toLowerCase()} · márgenes {marginDef.label.toLowerCase()}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <footer className="flex h-16 shrink-0 items-center justify-between border-t border-border bg-popover px-6 select-none">
+          <Button type="button" variant="outline" onClick={step === 1 ? onClose : () => setStep(step - 1)}>
+            <ArrowLeft className="size-4" />
+            {step === 1 ? "Cancelar" : "Volver"}
+          </Button>
+          {isLast ? (
+            <Button type="button" onClick={finish}>
+              <FilePlus2 className="size-4" />
+              Crear
             </Button>
-            <Button type="submit" className="h-9 text-xs bg-slate-900 hover:bg-slate-800 text-white font-medium gap-1.5">
-              <span>Continuar al lienzo</span>
-              <Check className="h-3.5 w-3.5" />
+          ) : (
+            <Button type="button" onClick={() => setStep(step + 1)}>
+              Continuar
+              <ArrowRight className="size-4" />
             </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          )}
+        </footer>
+      </div>
+    </>
+  )
+}
+
+interface OptionGridProps<T extends string> {
+  columns: 2 | 3
+  options: (Option<T> & { accent?: TemplateKindDefinition; extra?: string })[]
+  value: T
+  onChange: (value: T) => void
+  /** Color de acento del documento que se está creando. */
+  accent: TemplateKindDefinition
+}
+
+/** Opciones para elegir una: tarjetas con ícono, nombre y una línea de detalle. */
+function OptionGrid<T extends string>({ columns, options, value, onChange, accent }: OptionGridProps<T>) {
+  return (
+    <div role="radiogroup" className={cn("grid gap-2", columns === 3 ? "grid-cols-3" : "grid-cols-2")}>
+      {options.map((option) => {
+        const selected = option.value === value
+        // Las clases de documento se pintan cada una con su color; el resto, con el de la clase elegida.
+        const own = option.accent ?? accent
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              "relative flex cursor-pointer flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition-colors",
+              selected ? `${own.accent.border} ${own.accent.soft}` : "border-border bg-card hover:bg-muted/40"
+            )}
+          >
+            <span className={cn("flex size-8 items-center justify-center rounded-lg", option.accent ? option.accent.badgeClass : selected ? `${own.accent.soft} ${own.accent.text}` : "bg-muted text-muted-foreground")}>
+              <option.icon className="size-4" />
+            </span>
+            <span className="space-y-0.5">
+              <span className="block text-sm font-medium text-foreground">{option.label}</span>
+              {option.hint && <span className="block text-sm text-muted-foreground">{option.hint}</span>}
+              {option.extra && (
+                <span className="block pt-1 text-sm text-foreground/80">
+                  <span className="font-medium">Úsalo: </span>
+                  {option.extra}
+                </span>
+              )}
+            </span>
+            {selected && <Check className={cn("absolute top-2.5 right-2.5 size-4", own.accent.text)} />}
+          </button>
+        )
+      })}
+    </div>
   )
 }

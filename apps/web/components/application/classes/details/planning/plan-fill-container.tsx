@@ -9,7 +9,8 @@ import { Skeleton } from "@workspace/ui/components/skeleton"
 import { ListEmptyState } from "@/components/application/layouts"
 import { FillContext, type FillContextValue } from "@/components/application/builderTemplates/renderer/fill-context"
 import TemplatePaper from "@/components/application/builderTemplates/renderer/template-paper"
-import { TemplateStorageService } from "@/lib/builderTemplate/template-storage-service"
+import { useTemplateVersions } from "@/hooks/builderTemplate/use-template-versions"
+import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { formatDate } from "@/lib/dateFormat"
 import { usePlan, useUpdatePlan } from "@/hooks/planning/use-class-planning"
 import { useToday } from "@/hooks/use-today"
@@ -58,10 +59,12 @@ function resolvePlanVariables(
 export function PlanFillContainer({ planId }: { planId: string }) {
     const { nanoId, claseId } = useParams<{ nanoId: string; claseId: string }>()
     const backHref = `/w/${nanoId}/classes/${claseId}/planning`
-    const { data: plan, isLoading } = usePlan(planId)
+    const clase = useClaseStore((s) => s.active)
+    const classId = clase?.id || clase?.nanoId || claseId
+    const { data: plan, isLoading } = usePlan(classId, planId)
+    const { data: gradingSetup } = useClassGradingSetup(classId)
     const user = useAuthStore((s) => s.user)
     const workspace = useWorkspaceStore((s) => s.active)
-    const clase = useClaseStore((s) => s.active)
     const today = useToday()
 
     if (isLoading) {
@@ -83,17 +86,21 @@ export function PlanFillContainer({ planId }: { planId: string }) {
         )
     }
 
+    const periodName = (gradingSetup?.academicPeriods ?? []).find((p) => p.id === plan.periodId)?.name ?? null
+
     return (
         <PlanEditor
             // Si cambia de planeación se vuelve a montar con el estado limpio.
             key={plan.id}
             plan={plan}
+            classId={classId}
+            periodName={periodName}
             backHref={backHref}
             context={{
                 teacher: user?.name ?? "",
                 className: clase?.nombre ?? "",
                 institution: workspace?.name ?? "",
-                period: plan.periodName ?? "",
+                period: periodName ?? "",
                 today: formatDate(today),
             }}
         />
@@ -102,22 +109,22 @@ export function PlanFillContainer({ planId }: { planId: string }) {
 
 interface PlanEditorProps {
     plan: ClassPlan
+    classId: string
+    periodName: string | null
     backHref: string
     context: Parameters<typeof resolvePlanVariables>[1]
 }
 
-function PlanEditor({ plan, backHref, context }: PlanEditorProps) {
-    const updatePlan = useUpdatePlan(plan.id)
+function PlanEditor({ plan, classId, periodName, backHref, context }: PlanEditorProps) {
+    const updatePlan = useUpdatePlan(classId, plan.id)
+    const { data: versionsData } = useTemplateVersions(plan.templateId)
     const [values, setValues] = useState<Record<string, TemplateFieldValueData>>(plan.values)
     const [status, setStatus] = useState(plan.status)
     const [saveState, setSaveState] = useState<SaveState>("saved")
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
     const pending = useRef<Record<string, TemplateFieldValueData> | null>(null)
 
-    const version = useMemo(
-        () => TemplateStorageService.getVersions(plan.templateId).find((v) => v.id === plan.versionId) ?? null,
-        [plan.templateId, plan.versionId]
-    )
+    const version = useMemo(() => versionsData?.items.find((v) => v.id === plan.versionId) ?? null, [versionsData, plan.versionId])
 
     const flush = useCallback(() => {
         if (timer.current) clearTimeout(timer.current)
@@ -158,7 +165,7 @@ function PlanEditor({ plan, backHref, context }: PlanEditorProps) {
         flush()
         const next = finished ? "en_progreso" : "finalizada"
         setStatus(next)
-        updatePlan.mutate({ status: next, finishedAt: finished ? undefined : new Date().toISOString() })
+        updatePlan.mutate({ status: next })
     }
 
     const fill: FillContextValue = useMemo(
@@ -198,7 +205,7 @@ function PlanEditor({ plan, backHref, context }: PlanEditorProps) {
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                     <h2 className="truncate font-heading text-lg font-semibold text-foreground">{plan.title}</h2>
                     <PlanStatusBadge status={status} />
-                    {plan.periodName && <span className="text-sm text-muted-foreground">{plan.periodName}</span>}
+                    {periodName && <span className="text-sm text-muted-foreground">{periodName}</span>}
                 </div>
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
                     {saveState === "saving" ? (

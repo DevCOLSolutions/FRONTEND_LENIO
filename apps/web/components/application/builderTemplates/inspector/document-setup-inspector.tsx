@@ -1,18 +1,24 @@
 "use client"
 
-import React, { useEffect } from "react"
+import React, { useEffect, useState } from "react"
+import { useParams, useRouter } from "next/navigation"
+import { sileo } from "sileo"
+import { useRemoveOrArchiveTemplate } from "@/hooks/builderTemplate/use-delete-template"
+import type { TemplateKind } from "@/types/builderTemplate/template"
+import { TEMPLATE_KINDS, templateKindOf } from "@/lib/builderTemplate/template-kind"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
+import { cn } from "@workspace/ui/lib/utils"
+import DeleteDocumentDialog from "../builder/delete-document-dialog"
 import { useTemplateBuilderStore } from "@/store/builderTemplate/template-builder-store"
 import { TamanoPagina, OrientacionPagina } from "@/types/builderTemplate/template-page"
-import { TemplateGenerationStrategy, Frecuencia } from "@/types/builderTemplate/template"
-import { useTemplate } from "@/hooks/builderTemplate/use-template"
-import { useUpdateTemplate } from "@/hooks/builderTemplate/use-update-template"
-import { TemplateStorageService } from "@/lib/builderTemplate/template-storage-service"
-import { Label } from "@workspace/ui/components/label"
 import { Input } from "@workspace/ui/components/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
+import { Button } from "@workspace/ui/components/button"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@workspace/ui/components/collapsible"
 import PageBandsFields from "./page-bands-fields"
-import { SlidersHorizontal, CalendarSync, FileCheck, Megaphone, Type } from "lucide-react"
-import { cn } from "@workspace/ui/lib/utils"
+import InspectorSection from "./inspector-section"
+import InspectorLabel from "./inspector-label"
+import { ArrowDownToLine, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, Check, ChevronDown, FileText, Pencil, Trash2, Ruler, RectangleVertical, Type } from "lucide-react"
 
 // All available fonts (shared between document-level and block-level selectors)
 export const DOCUMENT_FONTS = [
@@ -53,10 +59,24 @@ export function injectGoogleFont(family: string) {
     document.head.appendChild(link)
 }
 
-export default function DocumentSetupInspector() {
+/** Márgenes de uso común, en mm, para no tener que escribir los cuatro lados. */
+const MARGIN_PRESETS = [
+  { label: "Estrecho", value: 10 },
+  { label: "Normal", value: 20 },
+  { label: "Amplio", value: 30 },
+] as const
+
+interface DocumentSetupInspectorProps {
+  soloLectura?: boolean
+  templateName: string
+  templateKind?: TemplateKind
+  onChangeKind: (kind: TemplateKind) => void
+  onRenameTemplate: (nombre: string) => void
+}
+
+export default function DocumentSetupInspector({ soloLectura = false, templateName, templateKind, onChangeKind, onRenameTemplate }: DocumentSetupInspectorProps) {
   const canvas = useTemplateBuilderStore((s) => s.canvas)
   const actualizarPage = useTemplateBuilderStore((s) => s.actualizarPage)
-  const templateId = useTemplateBuilderStore((s) => s.templateId)
 
   const currentFont = (canvas.page.fontFamily ?? "Inter") as DocumentFontValue
 
@@ -70,228 +90,149 @@ export default function DocumentSetupInspector() {
     actualizarPage({ fontFamily: font })
   }
 
-  const { data: template } = useTemplate(templateId ?? "")
-  const updateTemplateMutation = useUpdateTemplate()
+  const pageCount = useTemplateBuilderStore((s) => s.pageCount)
+  const templateId = useTemplateBuilderStore((s) => s.templateId)
+  const router = useRouter()
+  const { nanoId: workspaceNanoId } = useParams<{ nanoId: string }>()
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [editingName, setEditingName] = useState(false)
+  const [draftName, setDraftName] = useState("")
 
-  const currentStrategy: TemplateGenerationStrategy = template?.generationStrategy ?? "periodico"
-  const currentFrecuencia: Frecuencia = (template?.frecuencia as Frecuencia) ?? "semanal"
-
-  const handleStrategyChange = (newStrategy: TemplateGenerationStrategy) => {
-    if (!template) return
-    const newFrecuencia = newStrategy === "periodico" ? currentFrecuencia : undefined
-    TemplateStorageService.updateTemplate(template.nanoId, {
-      generationStrategy: newStrategy,
-      frecuencia: newFrecuencia,
-    })
-    updateTemplateMutation.mutate({
-      nanoId: template.nanoId,
-      data: {
-        generationStrategy: newStrategy,
-        frecuencia: newFrecuencia,
-      },
-    })
+  const startEditingName = () => {
+    setDraftName(templateName)
+    setEditingName(true)
   }
 
-  const handleFrecuenciaChange = (newFrec: Frecuencia) => {
-    if (!template) return
-    TemplateStorageService.updateTemplate(template.nanoId, {
-      frecuencia: newFrec,
-    })
-    updateTemplateMutation.mutate({
-      nanoId: template.nanoId,
-      data: {
-        frecuencia: newFrec,
-      },
-    })
+  const commitName = () => {
+    const nombre = draftName.trim()
+    if (nombre && nombre !== templateName) onRenameTemplate(nombre)
+    setEditingName(false)
   }
 
+  const removeTemplate = useRemoveOrArchiveTemplate()
+  const handleDeleteDocument = async () => {
+    if (!templateId) return
+    try {
+      const outcome = await removeTemplate.mutateAsync(templateId)
+      if (outcome === "archived") {
+        sileo.info({ title: "Documento archivado", description: "Ya tiene planeaciones, así que se archivó en lugar de eliminarse." })
+      }
+      router.push(`/w/${workspaceNanoId || ""}/forms`)
+    } catch {
+      sileo.error({ title: "No se pudo eliminar el documento", description: "Intenta nuevamente." })
+    }
+  }
   const page = canvas.page
   const margenes = page.margenes
 
-  const handleTamanoChange = (val: string) => {
-    actualizarPage({ tamano: val as TamanoPagina })
-  }
-
-  const handleOrientacionChange = (val: string) => {
-    actualizarPage({ orientacion: val as OrientacionPagina })
-  }
-
   const handleMargenChange = (lado: keyof typeof margenes, valor: number) => {
-    actualizarPage({
-      margenes: {
-        ...margenes,
-        [lado]: Math.max(0, valor),
-      },
-    })
+    actualizarPage({ margenes: { ...margenes, [lado]: Math.max(0, valor) } })
   }
+
+  const applyPreset = (value: number) => {
+    actualizarPage({ margenes: { top: value, bottom: value, left: value, right: value } })
+  }
+
+  const activePreset = MARGIN_PRESETS.find(
+    (p) => margenes.top === p.value && margenes.bottom === p.value && margenes.left === p.value && margenes.right === p.value
+  )
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-          <SlidersHorizontal className="size-3.5 text-primary" />
-          Configuración del Documento
-        </div>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Ajusta las propiedades globales del lienzo y la página.
-        </p>
+    <div className="flex flex-col">
+      <div className="mb-2 flex h-14 items-center justify-between gap-2 rounded-xl bg-primary/10 px-3">
+        {editingName ? (
+          <>
+            <Input
+              autoFocus
+              value={draftName}
+              onChange={(e) => setDraftName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") commitName()
+                if (e.key === "Escape") setEditingName(false)
+              }}
+              onBlur={commitName}
+              aria-label="Nombre del documento"
+              className="min-w-0 flex-1 bg-background"
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-8 shrink-0 text-primary hover:bg-primary/10 hover:text-primary"
+              title="Guardar nombre"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={commitName}
+            >
+              <Check className="size-4" />
+            </Button>
+          </>
+        ) : (
+          <>
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-background text-primary shadow-xs">
+                <FileText className="size-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium leading-5 text-foreground" title={templateName}>
+                  {templateName || "Documento"}
+                </p>
+                <div className="flex items-center gap-1 text-xs leading-4 text-muted-foreground">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger disabled={soloLectura} className={cn("flex items-center gap-0.5 rounded-sm font-medium outline-none hover:underline focus-visible:underline", templateKindOf(templateKind).badgeClass.split(" ").filter((c) => c.startsWith("text-")).join(" "))} title="Cambiar tipo de documento">
+                      {templateKindOf(templateKind).label}
+                      {!soloLectura && <ChevronDown className="size-3" />}
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      <DropdownMenuRadioGroup value={templateKindOf(templateKind).value} onValueChange={(value) => onChangeKind(value as TemplateKind)}>
+                        {TEMPLATE_KINDS.map((kind) => (
+                          <DropdownMenuRadioItem key={kind.value} value={kind.value} className={kind.hoverClass}>
+                            <kind.icon className="size-4" />
+                            {kind.label}
+                          </DropdownMenuRadioItem>
+                        ))}
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <span aria-hidden>·</span>
+                  <span className="truncate">
+                    {pageCount} {pageCount === 1 ? "página" : "páginas"}
+                  </span>
+                </div>
+              </div>
+            </div>
+            {!soloLectura && <div className="flex shrink-0 items-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8 text-muted-foreground hover:text-foreground"
+                title="Editar nombre"
+                onClick={startEditingName}
+              >
+                <Pencil className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                title="Eliminar documento"
+                onClick={() => setConfirmDelete(true)}
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            </div>}
+          </>
+        )}
       </div>
 
-      <hr />
+      <DeleteDocumentDialog open={confirmDelete} onOpenChange={setConfirmDelete} name={templateName || "Documento"} onConfirm={handleDeleteDocument} isPending={removeTemplate.isPending} />
 
-      {/* Tipografía Global */}
-      <div className="flex flex-col gap-2">
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1">
-          <Type className="size-3" />
-          Tipografía del Documento
-        </p>
-        <Select value={currentFont} onValueChange={handleFontChange}>
-          <SelectTrigger className="" style={{ fontFamily: currentFont }}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <div className="px-2 py-1 text-xs font-medium text-muted-foreground uppercase tracking-wide">Sin serif</div>
-            {DOCUMENT_FONTS.filter(f => f.category === "sans").map(f => (
-              <SelectItem key={f.value} value={f.value} style={{ fontFamily: f.value }}>
-                {f.label}
-              </SelectItem>
-            ))}
-            <div className="px-2 py-1 text-xs font-medium text-muted-foreground uppercase tracking-wide border-t mt-1 pt-2">Serif</div>
-            {DOCUMENT_FONTS.filter(f => f.category === "serif").map(f => (
-              <SelectItem key={f.value} value={f.value} style={{ fontFamily: f.value }}>
-                {f.label}
-              </SelectItem>
-            ))}
-            <div className="px-2 py-1 text-xs font-medium text-muted-foreground uppercase tracking-wide border-t mt-1 pt-2">Monoespaciada</div>
-            {DOCUMENT_FONTS.filter(f => f.category === "mono").map(f => (
-              <SelectItem key={f.value} value={f.value} style={{ fontFamily: f.value }}>
-                {f.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-xs text-muted-foreground">Aplica a todo el documento.</p>
-      </div>
-
-      <hr />
-
-      {/* Propósito del Formato (Estrategia de diligenciamiento) */}
-      {template && (
-        <div className="flex flex-col gap-3">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            Propósito del Formato
-          </p>
-
-          <div className="flex flex-col gap-2">
-            {/* Opción 1: Periódico */}
-            <div
-              onClick={() => handleStrategyChange("periodico")}
-              className={cn(
-                "p-2.5 rounded-lg border text-left cursor-pointer transition-all",
-                currentStrategy === "periodico"
-                  ? "border-amber-500/60 bg-amber-50/50 shadow-2xs"
-                  : "border-slate-200 bg-white hover:border-slate-300"
-              )}
-            >
-              <div className="flex items-center gap-2">
-                <CalendarSync
-                  className={cn(
-                    "size-3.5",
-                    currentStrategy === "periodico" ? "text-amber-600" : "text-slate-400"
-                  )}
-                />
-                <span className="text-xs font-semibold text-slate-900">Periódico / Cíclico</span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                Se diligencia de forma recurrente según el calendario académico. Ej: planeaciones, bitácoras.
-              </p>
-            </div>
-
-            {/* Selector de frecuencia si es periódico */}
-            {currentStrategy === "periodico" && (
-              <div className="pl-3 py-1 flex flex-col gap-1 border-l-2 border-amber-300">
-                <Label className="text-xs text-amber-900 font-medium">Frecuencia del ciclo</Label>
-                <Select
-                  value={currentFrecuencia}
-                  onValueChange={(v) => handleFrecuenciaChange(v as Frecuencia)}
-                >
-                  <SelectTrigger className="bg-white border-amber-200">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="semanal">Semanal</SelectItem>
-                    <SelectItem value="quincenal">Quincenal</SelectItem>
-                    <SelectItem value="mensual">Mensual</SelectItem>
-                    <SelectItem value="por_periodo">Por período académico</SelectItem>
-                    <SelectItem value="anual">Anual</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            {/* Opción 2: Único */}
-            <div
-              onClick={() => handleStrategyChange("unico")}
-              className={cn(
-                "p-2.5 rounded-lg border text-left cursor-pointer transition-all",
-                currentStrategy === "unico"
-                  ? "border-blue-500/60 bg-blue-50/50 shadow-2xs"
-                  : "border-slate-200 bg-white hover:border-slate-300"
-              )}
-            >
-              <div className="flex items-center gap-2">
-                <FileCheck
-                  className={cn(
-                    "size-3.5",
-                    currentStrategy === "unico" ? "text-blue-600" : "text-slate-400"
-                  )}
-                />
-                <span className="text-xs font-semibold text-slate-900">Diligenciamiento Único</span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                Se diligencia una sola vez por caso o estudiante. Ej: actas de grado, fichas de remisión, diagnósticos.
-              </p>
-            </div>
-
-            {/* Opción 3: Informativo */}
-            <div
-              onClick={() => handleStrategyChange("informativo")}
-              className={cn(
-                "p-2.5 rounded-lg border text-left cursor-pointer transition-all",
-                currentStrategy === "informativo"
-                  ? "border-purple-500/60 bg-purple-50/50 shadow-2xs"
-                  : "border-slate-200 bg-white hover:border-slate-300"
-              )}
-            >
-              <div className="flex items-center gap-2">
-                <Megaphone
-                  className={cn(
-                    "size-3.5",
-                    currentStrategy === "informativo" ? "text-purple-600" : "text-slate-400"
-                  )}
-                />
-                <span className="text-xs font-semibold text-slate-900">Informativo / Circular</span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                Solo lectura o comunicación oficial sin campos editables recurrentes. Ej: circulares, instructivos.
-              </p>
-            </div>
-          </div>
-
-          <hr />
-        </div>
-      )}
-
-      {/* Tamaño y orientación */}
-      <div className="flex flex-col gap-3">
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-          Página y Formato
-        </p>
-
-        <div className="flex flex-col gap-1">
-          <Label className="text-sm">Tamaño de hoja</Label>
-          <Select value={page.tamano} onValueChange={handleTamanoChange}>
-            <SelectTrigger className="">
+      <InspectorSection title="Página y formato">
+        <div className="flex flex-col gap-1.5">
+          <InspectorLabel icon={Ruler}>Tamaño de hoja</InspectorLabel>
+          <Select value={page.tamano} onValueChange={(val) => actualizarPage({ tamano: val as TamanoPagina })}>
+            <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -303,13 +244,13 @@ export default function DocumentSetupInspector() {
           </Select>
         </div>
 
-        <div className="flex flex-col gap-1">
-          <Label className="text-sm">Orientación</Label>
+        <div className="flex flex-col gap-1.5">
+          <InspectorLabel icon={RectangleVertical}>Orientación</InspectorLabel>
           <Select
             value={page.orientacion ?? "portrait"}
-            onValueChange={handleOrientacionChange}
+            onValueChange={(val) => actualizarPage({ orientacion: val as OrientacionPagina })}
           >
-            <SelectTrigger className="">
+            <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -318,70 +259,97 @@ export default function DocumentSetupInspector() {
             </SelectContent>
           </Select>
         </div>
-      </div>
 
-      <hr />
-
-      {/* Márgenes */}
-      <div className="flex flex-col gap-3">
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-          Márgenes (mm)
-        </p>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div className="flex flex-col gap-1">
-            <Label className="text-xs text-muted-foreground">Superior</Label>
-            <Input
-              type="number"
-              min={0}
-              max={60}
-              value={margenes.top}
-              onChange={(e) => handleMargenChange("top", Number(e.target.value) || 0)}
-              className="text-center"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <Label className="text-xs text-muted-foreground">Inferior</Label>
-            <Input
-              type="number"
-              min={0}
-              max={60}
-              value={margenes.bottom}
-              onChange={(e) => handleMargenChange("bottom", Number(e.target.value) || 0)}
-              className="text-center"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <Label className="text-xs text-muted-foreground">Izquierdo</Label>
-            <Input
-              type="number"
-              min={0}
-              max={60}
-              value={margenes.left}
-              onChange={(e) => handleMargenChange("left", Number(e.target.value) || 0)}
-              className="text-center"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <Label className="text-xs text-muted-foreground">Derecho</Label>
-            <Input
-              type="number"
-              min={0}
-              max={60}
-              value={margenes.right}
-              onChange={(e) => handleMargenChange("right", Number(e.target.value) || 0)}
-              className="text-center"
-            />
-          </div>
+        <div className="flex flex-col gap-1.5">
+          <InspectorLabel icon={Type}>Tipografía del documento</InspectorLabel>
+          <Select value={currentFont} onValueChange={handleFontChange}>
+            <SelectTrigger className="w-full" style={{ fontFamily: currentFont }}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Sin serif</div>
+              {DOCUMENT_FONTS.filter((f) => f.category === "sans").map((f) => (
+                <SelectItem key={f.value} value={f.value} style={{ fontFamily: f.value }}>
+                  {f.label}
+                </SelectItem>
+              ))}
+              <div className="mt-1 border-t px-2 py-1 pt-2 text-xs font-medium text-muted-foreground">Serif</div>
+              {DOCUMENT_FONTS.filter((f) => f.category === "serif").map((f) => (
+                <SelectItem key={f.value} value={f.value} style={{ fontFamily: f.value }}>
+                  {f.label}
+                </SelectItem>
+              ))}
+              <div className="mt-1 border-t px-2 py-1 pt-2 text-xs font-medium text-muted-foreground">Monoespaciada</div>
+              {DOCUMENT_FONTS.filter((f) => f.category === "mono").map((f) => (
+                <SelectItem key={f.value} value={f.value} style={{ fontFamily: f.value }}>
+                  {f.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">Aplica a todo el documento.</p>
         </div>
-      </div>
+      </InspectorSection>
 
-      <hr />
+      <InspectorSection title="Márgenes">
+        <div className="grid grid-cols-3 gap-2">
+          {MARGIN_PRESETS.map((preset) => (
+            <Button
+              key={preset.label}
+              type="button"
+              variant={activePreset?.value === preset.value ? "secondary" : "outline"}
+              className="h-8 px-2 text-sm"
+              onClick={() => applyPreset(preset.value)}
+            >
+              {preset.label}
+            </Button>
+          ))}
+        </div>
 
-      <PageBandsFields />
+        <Collapsible defaultOpen={!activePreset}>
+          <CollapsibleTrigger asChild>
+            <Button
+              type="button"
+              variant={activePreset ? "outline" : "secondary"}
+              className="group h-8 w-full justify-between px-2 text-sm"
+            >
+              Personalizado
+              <ChevronDown className="size-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="pt-2">
+            <div className="flex flex-col gap-2">
+              {(
+                [
+                  ["top", "Superior", ArrowUpToLine],
+                  ["bottom", "Inferior", ArrowDownToLine],
+                  ["left", "Izquierdo", ArrowLeftToLine],
+                  ["right", "Derecho", ArrowRightToLine],
+                ] as const
+              ).map(([lado, label, Icon]) => (
+                <div key={lado} className="flex items-center justify-between gap-2">
+                  <InspectorLabel icon={Icon}>{label}</InspectorLabel>
+                  <div className="flex items-center gap-1.5">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={60}
+                      value={margenes[lado]}
+                      onChange={(e) => handleMargenChange(lado, Number(e.target.value) || 0)}
+                      className="w-20 text-center"
+                    />
+                    <span className="text-xs text-muted-foreground">mm</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </InspectorSection>
+
+      <InspectorSection title="Encabezado y pie">
+        <PageBandsFields />
+      </InspectorSection>
     </div>
   )
 }

@@ -53,11 +53,14 @@ function DialogContent({
   children,
   showCloseButton = true,
   showGlow = false,
+  glowTone = "brand",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
   /** Difuminado de los colores de Lenio en la parte superior; solo para los asistentes (wizards). */
   showGlow?: boolean
+  /** Color del difuminado: los de Lenio o solo gris. */
+  glowTone?: "brand" | "neutral"
 }) {
   return (
     <DialogPortal>
@@ -70,7 +73,7 @@ function DialogContent({
         )}
         {...props}
       >
-        {showGlow && <BrandGlow />}
+        {showGlow && <BrandGlow tone={glowTone} />}
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>

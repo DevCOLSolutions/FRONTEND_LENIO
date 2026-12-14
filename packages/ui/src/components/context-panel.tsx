@@ -14,6 +14,8 @@ export interface ContextPanelProps {
   actions?: React.ReactNode
   /** Contenido fijo al pie del panel, por ejemplo el selector de espacios. */
   footer?: React.ReactNode
+  /** El separador del pie ocupa todo el ancho del panel, de borde a borde. */
+  flushFooter?: boolean
   /** Contenido justo debajo del título, por ejemplo el selector de espacios. */
   subheader?: React.ReactNode
   children: React.ReactNode
@@ -27,6 +29,7 @@ export function ContextPanel({
   closeLabel = "Ocultar panel",
   actions,
   footer,
+  flushFooter,
   subheader,
   children,
   className,
@@ -63,7 +66,7 @@ export function ContextPanel({
       {subheader && <div className="pb-3">{subheader}</div>}
       <nav className="flex flex-col gap-1.5">{children}</nav>
       {footer && (
-        <div className="mt-auto border-t border-border pt-3">{footer}</div>
+        <div className={cn("mt-auto border-t border-border pt-3", flushFooter && "-mx-3 -mb-3 px-3 pb-3")}>{footer}</div>
       )}
     </aside>
   )

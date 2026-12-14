@@ -4,6 +4,7 @@ import { Download, Share2, SquarePen, Trash2, X, Eye } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { RepoIcon } from "@/lib/repositorio-icons"
+import { useIsGalleryFolder } from "@/hooks/repository/use-gallery-folder"
 import { formatDate } from "@/lib/dateFormat"
 import { formatBytes } from "@/lib/bytesFormat"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
@@ -30,6 +31,7 @@ interface RepositoryDetailPanelProps {
 export function RepositoryDetailPanel({ selected, onClose, className, protectedFolderId }: RepositoryDetailPanelProps) {
     const open = useModalStore((state) => state.open)
     const downloadMutation = useFileDownload()
+    const isGalleryFolder = useIsGalleryFolder()
 
     const handleRename = async (newName: string) => {
         // cuando el backend esté listo:
@@ -38,6 +40,7 @@ export function RepositoryDetailPanel({ selected, onClose, className, protectedF
     }
 
     const isProtected =
+        isGalleryFolder(selected) ||
         Boolean(selected) &&
         selected?.type === "folder" &&
         Boolean(protectedFolderId) &&

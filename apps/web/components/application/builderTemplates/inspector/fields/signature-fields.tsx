@@ -60,8 +60,6 @@ export default function SignatureFields({ props, onChange }: SignatureFieldsProp
         />
       </div>
 
-      <hr />
-
       <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
         Método de Captura
       </p>

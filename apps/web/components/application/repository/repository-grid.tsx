@@ -1,6 +1,7 @@
 import { RepoIcon } from "@/lib/repositorio-icons"
 import { cn } from "@workspace/ui/lib/utils"
 import RepositoryOptionsItem from "./repository-options-item"
+import { useIsGalleryFolder } from "@/hooks/repository/use-gallery-folder"
 import { RepoNode } from "@/types/RepoNode"
 import { useModalStore } from "@/store/modal-store"
 
@@ -20,6 +21,7 @@ export const RepositoryGrid = ({
     sharedFolderId
 }: RepositoryGridProps) => {
     const open = useModalStore((state) => state.open)
+    const isGalleryFolder = useIsGalleryFolder()
     const isSystemFolder = (item: RepoNode) =>
         item.type === "folder" && Boolean(sharedFolderId) && (item.publicId || item.id) === sharedFolderId
 
@@ -62,7 +64,7 @@ export const RepositoryGrid = ({
                             </h3>
                         </div>
                         <div className="shrink-0">
-                            <RepositoryOptionsItem node={item} onSelect={onSelect} selected={selected} locked={isSystemFolder(item)} />
+                            <RepositoryOptionsItem node={item} onSelect={onSelect} selected={selected} locked={isSystemFolder(item) || isGalleryFolder(item)} />
                         </div>
                     </div>
                 </div>

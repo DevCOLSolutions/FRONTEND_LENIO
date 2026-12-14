@@ -16,6 +16,11 @@ import ImageRenderer from "./nodes/image-renderer"
 import QrRenderer from "./nodes/qr-renderer"
 import TableRenderer from "./nodes/table-renderer"
 import CodigoNumeracionRenderer from "./nodes/codigo-numeracion-renderer"
+import ChoiceRenderer from "./nodes/choice-renderer"
+import TrueFalseRenderer from "./nodes/true-false-renderer"
+import ClozeRenderer from "./nodes/cloze-renderer"
+import LinesRenderer from "./nodes/lines-renderer"
+import CalloutRenderer from "./nodes/callout-renderer"
 
 interface TemplateRendererProps {
     node: TemplateNode
@@ -39,5 +44,10 @@ export default function TemplateRenderer({ node }: TemplateRendererProps) {
         case "qr": return <QrRenderer node={node} />
         case "table": return <TableRenderer node={node} />
         case "codigoNumeracion": return <CodigoNumeracionRenderer node={node} />
+        case "choice": return <ChoiceRenderer node={node} />
+        case "trueFalse": return <TrueFalseRenderer node={node} />
+        case "cloze": return <ClozeRenderer node={node} />
+        case "lines": return <LinesRenderer node={node} />
+        case "callout": return <CalloutRenderer node={node} />
     }
 }

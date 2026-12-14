@@ -1,4 +1,5 @@
 "use client"
+import { DEFAULT_BLOCK_FONT_SIZE, fontSizeCss } from "@/lib/builderTemplate/block-defaults"
 
 import React, { useRef, useEffect, useCallback, useState, useContext } from "react"
 import { Bold, Italic, Underline, Strikethrough, List, ListOrdered, Code, RemoveFormatting, AlignLeft, AlignCenter, AlignRight } from "lucide-react"
@@ -76,13 +77,13 @@ export default function TextRenderer({ node }: TextRendererProps) {
     const verticalAlignMap = { top: "flex-start", middle: "center", bottom: "flex-end" } as const
     const vertical = node.style.verticalAlign ?? node.props.verticalAlign ?? "top"
     const align = node.style.align ?? node.props.align ?? "left"
-    const fontSize = node.style.fontSize ?? 11
+    const fontSize = node.style.fontSize ?? DEFAULT_BLOCK_FONT_SIZE
     const fontFamily = node.style.fontFamily ? `'${node.style.fontFamily}', sans-serif` : "inherit"
 
     const baseStyle: React.CSSProperties = {
         margin: 0,
         padding: "2px",
-        fontSize: `${fontSize}pt`,
+        fontSize: fontSizeCss(fontSize),
         fontFamily,
         fontWeight: node.style.bold ? 700 : undefined,
         fontStyle: node.style.italic ? "italic" : undefined,
@@ -209,7 +210,7 @@ export default function TextRenderer({ node }: TextRendererProps) {
 
     if (!isEditable) {
         const empty = !node.props.value || node.props.value === "<br>"
-        // En el constructor, un texto vacío muestra una pista para que el bloque se vea y se sepa cómo escribir en él.
+        // En el lienzo, un texto vacío muestra una pista para que el bloque se vea y se sepa cómo escribir en él.
         if (empty && !isPreview) {
             return (
                 <div style={baseStyle} className="min-h-[1.5em]">

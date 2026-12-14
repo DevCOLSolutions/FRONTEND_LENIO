@@ -1,5 +1,9 @@
 import { Button } from "@workspace/ui/components/button"
 import { Badge } from "@workspace/ui/components/badge"
+import { cn } from "@workspace/ui/lib/utils"
+import { templateKindOf } from "@/lib/builderTemplate/template-kind"
+import type { TemplateKind } from "@/types/builderTemplate/template"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import {
   Undo2,
   Redo2,
@@ -8,18 +12,18 @@ import {
   Maximize2,
   Eye,
   Save,
-  UploadCloud,
   ArrowLeft,
-  CalendarSync,
-  FileCheck,
-  Megaphone,
+  Copy,
+  Send,
+  Check,
+  Loader2,
+  ChevronDown,
+  LayoutTemplate,
 } from "lucide-react"
 
 interface BuilderToolbarProps {
   nombreTemplate: string
-  generationStrategy?: "informativo" | "periodico" | "unico"
-  frecuencia?: string
-  status?: "draft" | "published" | "archived"
+  tipo?: TemplateKind
   isDirty?: boolean
   zoom: number
   fitZoom?: boolean
@@ -27,22 +31,29 @@ interface BuilderToolbarProps {
   puedeDeshacer: boolean
   puedeRehacer: boolean
   guardando?: boolean
-  publicando?: boolean
+  /** El guardado en curso es el automático: solo se refleja en el estado, sin tocar los botones. */
+  autoguardando?: boolean
+  /** Hora del último guardado en esta sesión, ya formateada. */
+  guardadoA?: string | null
+  errorGuardado?: boolean
   onVolver?: () => void
   onUndo: () => void
   onRedo: () => void
   onZoomIn: () => void
   onZoomOut: () => void
   onPreview: () => void
+  soloLectura?: boolean
+  archivado?: boolean
+  duplicando?: boolean
+  onDuplicarParaEditar: () => void
   onGuardar: () => void
-  onPublicar: () => void
+  onGuardarYPublicar: () => void
+  onGuardarComoPlantilla: () => void
 }
 
 export default function BuilderToolbar({
   nombreTemplate,
-  generationStrategy,
-  frecuencia,
-  status = "draft",
+  tipo,
   isDirty = false,
   zoom,
   fitZoom = false,
@@ -50,77 +61,58 @@ export default function BuilderToolbar({
   puedeDeshacer,
   puedeRehacer,
   guardando,
-  publicando,
+  autoguardando = false,
+  guardadoA = null,
+  errorGuardado = false,
   onVolver,
   onUndo,
   onRedo,
   onZoomIn,
   onZoomOut,
   onPreview,
+  soloLectura = false,
+  archivado = false,
+  duplicando = false,
+  onDuplicarParaEditar,
   onGuardar,
-  onPublicar,
+  onGuardarYPublicar,
+  onGuardarComoPlantilla,
 }: BuilderToolbarProps) {
   return (
     <div className="h-16 border-b flex items-center justify-between px-4 shrink-0 bg-background z-20">
-      {/* Left: Back & Title */}
-      <div className="flex items-center gap-3 min-w-0">
+      {/* Left: Back & Title (ancho fijo: el nombre se recorta si no cabe) */}
+      <div className="flex w-96 shrink-0 items-center gap-2">
         {onVolver && (
+          <>
           <Button
             variant="ghost"
             size="sm"
             onClick={onVolver}
-            className="h-10 gap-1 px-2 text-sm text-muted-foreground hover:text-foreground shrink-0"
+            title="Volver a Lenio Lab"
+            className="h-10 shrink-0 gap-1.5 px-2 text-sm text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="size-3.5" />
-            <span className="hidden sm:inline">Formatos</span>
+            <ArrowLeft className="size-4" />
+            Lenio Lab
           </Button>
+
+          <div className="hidden h-4 w-px shrink-0 bg-border sm:block" />
+          </>
         )}
 
-        <div className="h-4 w-px bg-border hidden sm:block" />
-
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-sm font-semibold truncate max-w-[220px] text-slate-900" title={nombreTemplate}>
-            {nombreTemplate}
-          </span>
-          <Badge
-            variant="outline"
-            className={
-              status === "published"
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200 text-xs font-medium"
-                : "bg-amber-50 text-amber-700 border-amber-200 text-xs font-medium"
-            }
-          >
-            {status === "published" ? "Publicado" : "Borrador"}
-          </Badge>
-          {generationStrategy === "periodico" && (
-            <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-xs font-medium hidden md:inline-flex items-center gap-1">
-              <CalendarSync className="size-2.5" />
-              <span>Periódico{frecuencia ? ` (${frecuencia})` : ""}</span>
-            </Badge>
-          )}
-          {generationStrategy === "unico" && (
-            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-xs font-medium hidden md:inline-flex items-center gap-1">
-              <FileCheck className="size-2.5" />
-              <span>Diligenciamiento Único</span>
-            </Badge>
-          )}
-          {generationStrategy === "informativo" && (
-            <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 text-xs font-medium hidden md:inline-flex items-center gap-1">
-              <Megaphone className="size-2.5" />
-              <span>Informativo</span>
-            </Badge>
-          )}
-          {isDirty && (
-            <span className="text-xs text-amber-600 font-medium hidden md:inline">
-              (Cambios sin guardar)
-            </span>
-          )}
-          {guardando && (
-            <span className="text-xs text-muted-foreground animate-pulse hidden md:inline">
-              Guardando...
-            </span>
-          )}
-        </div>
+        <Badge variant="secondary" className={cn("shrink-0 gap-1 border-transparent", templateKindOf(tipo).badgeClass)}>
+          {(() => {
+            const kind = templateKindOf(tipo)
+            return (
+              <>
+                <kind.icon className="size-3" />
+                {kind.label}
+              </>
+            )
+          })()}
+        </Badge>
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground" title={nombreTemplate}>
+          {nombreTemplate}
+        </span>
       </div>
 
       {/* Center: History & Zoom */}
@@ -180,8 +172,29 @@ export default function BuilderToolbar({
         </Button>
       </div>
 
-      {/* Right: Actions */}
-      <div className="flex items-center gap-2">
+      {/* Right: Actions (ancho fijo: el estado de guardado cambia sin mover el resto de la barra) */}
+      <div className="flex w-[34rem] shrink-0 items-center justify-end gap-2">
+        {!soloLectura && (
+          <span
+            aria-live="polite"
+            title={errorGuardado && isDirty ? "El autoguardado falló; se reintenta con la siguiente edición." : undefined}
+            className={cn("mr-1 flex w-40 shrink-0 items-center justify-end gap-1.5 whitespace-nowrap text-xs", errorGuardado && isDirty && !guardando ? "text-destructive" : "text-muted-foreground")}
+          >
+            {guardando ? (
+              <>
+                <Loader2 className="size-3 animate-spin" />
+                Guardando…
+              </>
+            ) : isDirty ? (
+              errorGuardado ? "No se pudo guardar" : "Cambios sin guardar"
+            ) : guardadoA ? (
+              <>
+                <Check className="size-3 text-success" />
+                Guardado · {guardadoA}
+              </>
+            ) : null}
+          </span>
+        )}
         <Button
           variant="outline"
           size="sm"
@@ -191,25 +204,39 @@ export default function BuilderToolbar({
           <Eye className="size-3.5" />
           <span className="hidden sm:inline">Vista previa</span>
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5 h-10 text-sm font-medium"
-          onClick={onGuardar}
-          disabled={guardando}
-        >
-          <Save className="size-3.5" />
-          <span>{guardando ? "Guardando..." : "Guardar borrador"}</span>
-        </Button>
-        <Button
-          size="sm"
-          className="gap-1.5 h-10 text-sm font-medium bg-slate-900 text-white hover:bg-slate-800"
-          onClick={onPublicar}
-          disabled={publicando}
-        >
-          <UploadCloud className="size-3.5" />
-          <span>{publicando ? "Publicando..." : "Publicar"}</span>
-        </Button>
+        {soloLectura ? (
+          <>
+            <span className="whitespace-nowrap text-xs text-muted-foreground">{archivado ? "Documento archivado · solo lectura" : "Solo lectura · no eres el autor"}</span>
+            <Button size="sm" className="h-10 gap-1.5 text-sm font-medium" disabled={duplicando} onClick={onDuplicarParaEditar}>
+              <Copy className="size-3.5" />
+              <span>{duplicando ? "Duplicando..." : "Duplicar para editar"}</span>
+            </Button>
+          </>
+        ) : (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" className="h-10 min-w-32 gap-1.5 text-sm font-medium" disabled={guardando && !autoguardando}>
+              <Save className="size-3.5" />
+              <span>{guardando && !autoguardando ? "Guardando..." : "Guardar"}</span>
+              <ChevronDown className="size-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onGuardar}>
+              <Save className="size-4" />
+              Guardar
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onGuardarYPublicar}>
+              <Send className="size-4" />
+              Guardar y publicar
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onGuardarComoPlantilla}>
+              <LayoutTemplate className="size-4" />
+              Guardar como plantilla
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        )}
       </div>
     </div>
   )

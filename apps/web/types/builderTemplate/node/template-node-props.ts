@@ -60,11 +60,14 @@ export interface TextProps {
     verticalAlign?: VerticalAlign
 }
 
-export type ImagenFuente = "upload" | "url"
+export type ImagenFuente = "gallery" | "upload" | "url"
 export type ImagenAjuste = "contain" | "cover" | "stretch"
 
 export interface ImageProps {
     fuente: ImagenFuente
+    /** Id (publicId) de la imagen en la galería del espacio; el archivo se pide al servidor al dibujar. */
+    galleryImageId?: string
+    /** URL externa, o imagen incrustada de documentos antiguos. */
     src: string
     ajuste: ImagenAjuste
     align?: TextAlign
@@ -155,6 +158,56 @@ export interface CodigoNumeracionProps {
     valorActual?: string
 }
 
+export interface ChoiceOption {
+    id: string
+    label: string
+}
+
+/** Pregunta de selección: `label` es el enunciado. Con `multiple` se pueden marcar varias opciones. */
+/** Las preguntas se numeran solas (1., 2., 3.…) salvo que `numerar` sea false. */
+export interface NumberableProps {
+    numerar?: boolean
+}
+
+export interface ChoiceProps extends BaseInputProps, NumberableProps {
+    opciones: ChoiceOption[]
+    multiple?: boolean
+    /** Clave de respuestas: ids de las opciones correctas. Solo la ve quien edita el documento. */
+    correctas?: string[]
+}
+
+/** Afirmación para responder verdadero o falso: `label` es la afirmación. */
+export interface TrueFalseProps extends BaseInputProps, NumberableProps {
+    /** Clave de respuestas: true si la afirmación es verdadera. */
+    correcta?: boolean
+}
+
+/** Texto con espacios en blanco por completar; cada hueco se marca con `___` en `texto`. */
+export interface ClozeProps extends NumberableProps {
+    texto: string
+    obligatorio?: boolean
+    soloLectura?: boolean
+    /** Clave de respuestas: la respuesta esperada de cada espacio, en orden. */
+    respuestas?: string[]
+}
+
+export type LinesEstilo = "rayado" | "cuadriculado"
+
+/** Renglones o cuadrícula para responder a mano. */
+export interface LinesProps {
+    cantidad: number
+    estilo: LinesEstilo
+}
+
+export type CalloutVariante = "nota" | "importante" | "recuerda"
+
+/** Recuadro destacado: una nota, una instrucción importante o algo para recordar. */
+export interface CalloutProps {
+    variante: CalloutVariante
+    titulo?: string
+    texto: string
+}
+
 export type TemplateNodeProps =
     | SectionProps
     | SpacerProps
@@ -172,3 +225,8 @@ export type TemplateNodeProps =
     | SignatureProps
     | TableProps
     | CodigoNumeracionProps
+    | ChoiceProps
+    | TrueFalseProps
+    | ClozeProps
+    | LinesProps
+    | CalloutProps

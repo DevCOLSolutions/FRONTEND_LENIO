@@ -20,6 +20,8 @@ import {
     type DropTarget,
 } from "@/lib/builderTemplate/flow/flow-tree"
 import type { TemplateNodeType } from "@/types/builderTemplate/template-node-type"
+import { GridEngine } from "@/types/builderTemplate/grid/grid-engine"
+import { imageSizeInGrid, type ImageSize } from "@/lib/builderTemplate/image-sizing"
 
 const MAX_HISTORY = 50
 
@@ -61,6 +63,8 @@ interface TemplateBuilderState {
     zoom: number
     /** `fit`: la hoja se ajusta sola al ancho disponible; `manual`: el usuario eligió el zoom. */
     zoomMode: "fit" | "manual"
+    /** Hojas en que queda repartido el documento; lo publica el lienzo al paginar. */
+    pageCount: number
 
     // ---- historial ----
     history: HistoryEntry[]
@@ -68,6 +72,8 @@ interface TemplateBuilderState {
 
     // ---- acciones: carga ----
     loadVersion(version: TemplateVersion): void
+    /** Tras guardar en el servidor: conserva selección e historial y solo quita la marca de cambios sin guardar. */
+    marcarGuardado: (version: Pick<TemplateVersion, "id" | "versionNumber">, rootGuardado?: TemplateNode) => void
     resetBuilder: () => void
 
     // ---- acciones: selección ----
@@ -76,7 +82,11 @@ interface TemplateBuilderState {
 
     // ---- acciones: contenido ----
     /** Agrega un bloque nuevo del tipo indicado. Sin destino, va al final (o debajo del bloque seleccionado). */
-    insertarBloque: (type: TemplateNodeType, target?: DropTarget) => void
+    insertarBloque: (type: TemplateNodeType, target?: DropTarget, props?: Record<string, unknown>) => void
+    /** Agrega un bloque Imagen de la galería con el ancho y el alto de la imagen (reducida si no cabe en la hoja). */
+    insertarImagen: (image: ImageSize & { id: string }, target?: DropTarget) => void
+    /** Ajusta un bloque Imagen existente al tamaño real de la imagen que muestra. */
+    ajustarImagenATamano: (nodeId: string, image: ImageSize) => void
     /** Inserta un subárbol (por ejemplo, de la biblioteca) como filas nuevas. */
     insertarSubarbol: (subarbol: TemplateNode, target?: DropTarget) => void
     moverBloque: (id: string, target: DropTarget) => void
@@ -102,6 +112,7 @@ interface TemplateBuilderState {
     setZoom: (zoom: number) => void
     setFitZoom: (zoom: number) => void
     ajustarAlAncho: () => void
+    setPageCount: (count: number) => void
 
     // ---- acciones: modal guardar sección ----
     abrirModalGuardarSeccion: (section: SectionNode) => void
@@ -149,6 +160,7 @@ export const useTemplateBuilderStore = create<TemplateBuilderState>((set, get) =
         isDirty: false,
         zoom: 1,
         zoomMode: "fit",
+        pageCount: 1,
 
         abrirModalGuardarSeccion: (section) => set({ sectionModalTarget: section }),
         cerrarModalGuardarSeccion: () => set({ sectionModalTarget: null }),
@@ -174,6 +186,10 @@ export const useTemplateBuilderStore = create<TemplateBuilderState>((set, get) =
             })
         },
 
+        marcarGuardado: (version, rootGuardado) =>
+            // Si se siguió editando mientras se guardaba, el documento sigue con cambios pendientes.
+            set((state) => ({ versionId: version.id, versionNumber: version.versionNumber, isDirty: rootGuardado ? state.root !== rootGuardado : false })),
+
         resetBuilder: () => {
             set({
                 templateId: null,
@@ -192,12 +208,39 @@ export const useTemplateBuilderStore = create<TemplateBuilderState>((set, get) =
         seleccionarNodo: (id) => set({ selectedNodeId: id }),
         hoverNodo: (id) => set({ hoverNodeId: id }),
 
-        insertarBloque: (type, target) => {
+        insertarBloque: (type, target, props) => {
             const { root, selectedNodeId } = get()
             if (!root) return
-            const nuevoNodo = createNode(type)
+            const nuevoNodo = createNode(type, props ? { props } : undefined)
             const nuevoRoot = insertLeaf(root, nuevoNodo, target ?? defaultTarget(root, selectedNodeId))
             commit(nuevoRoot, { selectedNodeId: nuevoNodo.id })
+        },
+
+        insertarImagen: (image, target) => {
+            const { root, selectedNodeId, canvas } = get()
+            if (!root) return
+            const size = imageSizeInGrid(image, GridEngine.create(canvas).usableWidthMm)
+            const nuevoNodo = createNode("image", {
+                props: { fuente: "gallery", galleryImageId: image.id, src: "" },
+                placement: size ? { rowSpan: size.rowSpan } : undefined,
+            })
+            const nuevoRoot = insertLeaf(root, nuevoNodo, target ?? defaultTarget(root, selectedNodeId), size?.colSpan)
+            commit(nuevoRoot, { selectedNodeId: nuevoNodo.id })
+        },
+
+        ajustarImagenATamano: (nodeId, image) => {
+            const { root, canvas } = get()
+            if (!root) return
+            const size = imageSizeInGrid(image, GridEngine.create(canvas).usableWidthMm)
+            const location = locateLeaf(root, nodeId)
+            if (!size || !location) return
+            const conAncho = setCellSpan(root, location.cell.id, size.colSpan)
+            const nuevoRoot = actualizarNodo(conAncho, nodeId, (node) => ({
+                ...node,
+                style: { ...node.style, minHeight: undefined },
+                placement: { ...node.placement, rowSpan: size.rowSpan },
+            })) as SectionNode
+            commit(nuevoRoot)
         },
 
         insertarSubarbol: (subarbol, target) => {
@@ -310,6 +353,7 @@ export const useTemplateBuilderStore = create<TemplateBuilderState>((set, get) =
         setZoom: (zoom) => set({ zoom: Math.min(2, Math.max(0.25, zoom)), zoomMode: "manual" }),
         setFitZoom: (zoom) => set({ zoom: Math.min(1.5, Math.max(0.25, zoom)) }),
         ajustarAlAncho: () => set({ zoomMode: "fit" }),
+        setPageCount: (count) => set((state) => (state.pageCount === count ? state : { pageCount: count })),
 
         undo: () => {
             const { history, historyIndex } = get()

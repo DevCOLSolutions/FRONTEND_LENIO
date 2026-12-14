@@ -1,3 +1,4 @@
+import { DEFAULT_BLOCK_FONT_SIZE, fontSizeCss } from "@/lib/builderTemplate/block-defaults"
 import { CheckboxNode } from "@/types/builderTemplate/template-node"
 import { useFill } from "../fill-context"
 
@@ -9,6 +10,7 @@ export default function CheckboxRenderer({ node }: CheckboxRendererProps) {
     const { label, obligatorio, marcadoPorDefecto } = node.props
     const fill = useFill()
     const editable = Boolean(fill) && !fill?.readOnly
+    const fontSize = node.style.fontSize ?? DEFAULT_BLOCK_FONT_SIZE
     const checked = fill ? Boolean(fill.values[node.id] ?? marcadoPorDefecto ?? false) : (marcadoPorDefecto ?? false)
 
     return (
@@ -22,7 +24,7 @@ export default function CheckboxRenderer({ node }: CheckboxRendererProps) {
                 readOnly={!editable}
                 className={`size-4 rounded border-slate-300 ${editable ? "cursor-pointer" : "cursor-not-allowed"}`}
             />
-            <label htmlFor={`fill-${node.id}`} className="text-xs text-foreground/80 font-medium">
+            <label htmlFor={`fill-${node.id}`} style={{ fontSize: fontSizeCss(fontSize) }} className="text-foreground/80 font-medium">
                 {label || <span className="text-muted-foreground/40 italic">Casilla sin etiqueta</span>}
                 {obligatorio && <span className="text-destructive ml-0.5">*</span>}
             </label>

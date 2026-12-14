@@ -63,7 +63,6 @@ export const mockTemplates: Template[] = [
         descripcion: "Formato de planeación de clase por semana",
         categoria: "academic",
         generationStrategy: "periodico",
-        frecuencia: "semanal",
         creadoEn: "2026-06-01T10:00:00.000Z",
         creadoPor: USER_ID,
         modificadoEn: "2026-07-01T10:00:00.000Z",

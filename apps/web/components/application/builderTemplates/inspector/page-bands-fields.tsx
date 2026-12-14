@@ -1,7 +1,8 @@
 "use client"
 
 import { Input } from "@workspace/ui/components/input"
-import { Label } from "@workspace/ui/components/label"
+import { PanelBottom, PanelTop, type LucideIcon } from "lucide-react"
+import InspectorLabel from "./inspector-label"
 import { Switch } from "@workspace/ui/components/switch"
 import { useTemplateBuilderStore } from "@/store/builderTemplate/template-builder-store"
 import type { PageBand } from "@/types/builderTemplate/template-page"
@@ -11,20 +12,21 @@ const DEFAULT_HEADER: PageBand = { enabled: true, left: "Código: ", center: "{{
 const DEFAULT_FOOTER: PageBand = { enabled: true, left: "{{fecha}}", center: "", right: "Página {{pagina}} de {{paginas}}" }
 
 interface BandFieldsProps {
+    icon: LucideIcon
     title: string
     band: PageBand | undefined
     fallback: PageBand
     onChange: (band: PageBand) => void
 }
 
-function BandFields({ title, band, fallback, onChange }: BandFieldsProps) {
+function BandFields({ icon, title, band, fallback, onChange }: BandFieldsProps) {
     const current = band ?? EMPTY_BAND
     const set = (patch: Partial<PageBand>) => onChange({ ...current, ...patch })
 
     return (
         <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
-                <Label className="text-sm">{title}</Label>
+                <InspectorLabel icon={icon}>{title}</InspectorLabel>
                 <Switch
                     checked={current.enabled}
                     onCheckedChange={(enabled) => onChange(enabled && !band ? fallback : { ...current, enabled })}
@@ -47,10 +49,9 @@ export default function PageBandsFields() {
     const actualizarPage = useTemplateBuilderStore((s) => s.actualizarPage)
 
     return (
-        <div className="flex flex-col gap-3">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Encabezado y pie</p>
-            <BandFields title="Encabezado en cada hoja" band={page.header} fallback={DEFAULT_HEADER} onChange={(header) => actualizarPage({ header })} />
-            <BandFields title="Pie en cada hoja" band={page.footer} fallback={DEFAULT_FOOTER} onChange={(footer) => actualizarPage({ footer })} />
+        <div className="flex flex-col gap-4">
+            <BandFields icon={PanelTop} title="Encabezado en cada hoja" band={page.header} fallback={DEFAULT_HEADER} onChange={(header) => actualizarPage({ header })} />
+            <BandFields icon={PanelBottom} title="Pie en cada hoja" band={page.footer} fallback={DEFAULT_FOOTER} onChange={(footer) => actualizarPage({ footer })} />
             <p className="text-xs text-muted-foreground">
                 Usa {"{{pagina}}"} y {"{{paginas}}"} para numerar, y las variables del formato, como {"{{institucion}}"} o {"{{fecha}}"}.
             </p>

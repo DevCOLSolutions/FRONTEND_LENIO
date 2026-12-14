@@ -1,5 +1,8 @@
+"use client"
+
 import { ImageNode } from "@/types/builderTemplate/template-node"
-import { ImageIcon } from "lucide-react"
+import { ImageIcon, ImageOff } from "lucide-react"
+import { useImageUrl } from "@/hooks/builderTemplate/use-image-url"
 
 interface ImageRendererProps {
     node: ImageNode
@@ -12,16 +15,17 @@ const OBJECT_FIT: Record<string, string> = {
 }
 
 export default function ImageRenderer({ node }: ImageRendererProps) {
-    const { src, ajuste, align, mantenerProporcion } = node.props
+    const { ajuste, align, mantenerProporcion } = node.props
+    const image = useImageUrl(node.props)
 
     const justify = align === "center" ? "justify-center" : align === "right" ? "justify-end" : "justify-start"
 
     return (
         <div className={`flex ${justify} h-full`}>
-            {src ? (
+            {image.status === "ready" ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                    src={src}
+                    src={image.url}
                     alt=""
                     className="max-h-full max-w-full"
                     style={{
@@ -31,8 +35,10 @@ export default function ImageRenderer({ node }: ImageRendererProps) {
                 />
             ) : (
                 <div className="flex flex-col items-center justify-center gap-1.5 w-full h-full border border-dashed border-muted-foreground/30 rounded bg-muted/30">
-                    <ImageIcon className="size-5 text-muted-foreground/40" />
-                    <span className="text-[10px] text-muted-foreground/50">Sin imagen</span>
+                    {image.status === "missing" ? <ImageOff className="size-5 text-muted-foreground/40" /> : <ImageIcon className="size-5 text-muted-foreground/40" />}
+                    <span className="text-[10px] text-muted-foreground/50">
+                        {image.status === "missing" ? "Imagen no disponible" : image.status === "loading" ? "Cargando imagen…" : "Sin imagen"}
+                    </span>
                 </div>
             )}
         </div>

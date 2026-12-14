@@ -1,18 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
-import { Template } from "@/types/builderTemplate/template"
-import { apiClient } from "@/lib/api"
+import { documentApi, type DocumentSummary, type ListDocumentsParams } from "@/lib/builderTemplate/document-api"
 
-export interface TemplateListItem extends Template {
-    tienePublicada: boolean
-    tieneBorradorPendiente: boolean
-}
+export type TemplateListItem = DocumentSummary
 
-export function useTemplates(categoria?: string) {
+/** Documentos del espacio de trabajo (sin los archivados, salvo que se pidan). */
+export function useTemplates(params: ListDocumentsParams = {}) {
     return useQuery({
-        queryKey: ["templates", { categoria }],
-        queryFn: () =>
-            apiClient.get<{ items: TemplateListItem[] }>("/templates", {
-                params: { categoria },
-            }),
+        queryKey: ["templates", "list", params],
+        queryFn: () => documentApi.list(params),
     })
 }

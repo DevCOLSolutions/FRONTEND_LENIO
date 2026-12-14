@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, type ReactNode } from "react"
 import { TemplateNode } from "@/types/builderTemplate/template-node"
 import {
   TemplateNodeBorder,
@@ -8,9 +8,13 @@ import {
   TextAlign,
   VerticalAlign,
 } from "@/types/builderTemplate/node/template-style"
-import { DOCUMENT_FONTS } from "../document-setup-inspector"
+import { DOCUMENT_FONTS, injectGoogleFont } from "../document-setup-inspector"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@workspace/ui/components/collapsible"
+import InspectorSection from "../inspector-section"
+import InspectorLabel from "../inspector-label"
 import {
   AlignLeft,
   AlignCenter,
@@ -22,33 +26,36 @@ import {
   Bold,
   Italic,
   Underline,
+  ChevronDown,
+  AlignHorizontalJustifyCenter,
+  Type,
+  CaseSensitive,
+  Palette,
+  Minus,
+  Spline,
+  SquareRoundCorner,
+  PaintBucket,
 } from "lucide-react"
 
 interface BlockStyleInspectorProps {
   node: TemplateNode
   onUpdateStyle: (style: Partial<TemplateNodeStyle>) => void
   onUpdateProps?: (props: Record<string, unknown>) => void
+  /** Contenido extra al inicio de la sección de tipografía (estilos rápidos de texto). */
+  typographyExtra?: ReactNode
 }
 
 type BorderSide = "borderTop" | "borderRight" | "borderBottom" | "borderLeft"
 
-const FONT_SIZE_PRESETS = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32]
+const INHERIT_FONT = "inherit"
 const BORDER_WIDTHS = [1, 2, 3, 4]
 const BORDER_STYLES: Array<"solid" | "dashed" | "dotted"> = ["solid", "dashed", "dotted"]
-
-const COLOR_PRESETS = [
-  { label: "Negro", hex: "#000000" },
-  { label: "Slate", hex: "#475569" },
-  { label: "Gris", hex: "#94a3b8" },
-  { label: "Azul", hex: "#2563eb" },
-  { label: "Rojo", hex: "#dc2626" },
-  { label: "Verde", hex: "#16a34a" },
-]
 
 export default function BlockStyleInspector({
   node,
   onUpdateStyle,
   onUpdateProps,
+  typographyExtra,
 }: BlockStyleInspectorProps) {
   const style = node.style || {}
   const props = (node.props as Record<string, unknown>) || {}
@@ -78,21 +85,9 @@ export default function BlockStyleInspector({
     style.borderTop?.color || "#000000"
   )
 
-  // Inject Google Font for block-level font on mount / change
   const blockFont = style.fontFamily
   useEffect(() => {
-    if (!blockFont) return
-    const found = DOCUMENT_FONTS.find(f => f.value === blockFont)
-    if (found && found.google && blockFont !== "Inter") {
-      const id = `gfont-${blockFont.replace(/\s+/g, "-").toLowerCase()}`
-      if (!document.getElementById(id)) {
-        const link = document.createElement("link")
-        link.id = id
-        link.rel = "stylesheet"
-        link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(blockFont)}:wght@400;500;600;700&display=swap`
-        document.head.appendChild(link)
-      }
-    }
+    if (blockFont) injectGoogleFont(blockFont)
   }, [blockFont])
 
   const makeBorder = (width = activeBorderWidth): TemplateNodeBorder => ({
@@ -193,400 +188,218 @@ export default function BlockStyleInspector({
     }
   }
 
+  const toolbar = "flex gap-0.5 rounded-md border bg-background p-0.5"
+  const allBorders = hasSide("borderTop") && hasSide("borderRight") && hasSide("borderBottom") && hasSide("borderLeft")
+  const noBorders = !hasSide("borderTop") && !hasSide("borderRight") && !hasSide("borderBottom") && !hasSide("borderLeft")
+
+  const alignBtn = <T extends string>(current: T, value: T, title: string, Icon: typeof AlignLeft, onClick: (v: T) => void) => (
+    <Button
+      key={value}
+      type="button"
+      variant={current === value ? "secondary" : "ghost"}
+      size="icon"
+      className="size-8"
+      title={title}
+      onClick={() => onClick(value)}
+    >
+      <Icon className="size-4" />
+    </Button>
+  )
+
   return (
-    <div className="flex flex-col gap-4 text-xs">
-      {/* 1. SECCIÓN: ALINEACIÓN COMPLETA (Horizontal y Vertical) */}
-      <div className="flex flex-col gap-2">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Alineación de Contenido
-        </p>
-
-        {/* Horizontal */}
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground text-xs">Horizontal</span>
-          <div className="flex gap-0.5 border rounded-md p-0.5 bg-muted/20">
-            <Button
-              type="button"
-              variant={currentAlign === "left" ? "secondary" : "ghost"}
-              size="icon"
-              className="size-7"
-              title="Alinear a la izquierda"
-              onClick={() => handleAlignChange("left")}
-            >
-              <AlignLeft className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant={currentAlign === "center" ? "secondary" : "ghost"}
-              size="icon"
-              className="size-7"
-              title="Centrar horizontalmente"
-              onClick={() => handleAlignChange("center")}
-            >
-              <AlignCenter className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant={currentAlign === "right" ? "secondary" : "ghost"}
-              size="icon"
-              className="size-7"
-              title="Alinear a la derecha"
-              onClick={() => handleAlignChange("right")}
-            >
-              <AlignRight className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant={currentAlign === "justify" ? "secondary" : "ghost"}
-              size="icon"
-              className="size-7"
-              title="Justificar"
-              onClick={() => handleAlignChange("justify")}
-            >
-              <AlignJustify className="size-3.5" />
-            </Button>
-          </div>
-        </div>
-
-        {/* Vertical */}
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground text-xs">Vertical</span>
-          <div className="flex gap-0.5 border rounded-md p-0.5 bg-muted/20">
-            <Button
-              type="button"
-              variant={currentVerticalAlign === "top" ? "secondary" : "ghost"}
-              size="icon"
-              className="size-7"
-              title="Alinear arriba"
-              onClick={() => handleVerticalAlignChange("top")}
-            >
-              <AlignVerticalJustifyStart className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant={currentVerticalAlign === "middle" ? "secondary" : "ghost"}
-              size="icon"
-              className="size-7"
-              title="Centrar al medio / vertical"
-              onClick={() => handleVerticalAlignChange("middle")}
-            >
-              <AlignVerticalJustifyCenter className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant={currentVerticalAlign === "bottom" ? "secondary" : "ghost"}
-              size="icon"
-              className="size-7"
-              title="Alinear abajo"
-              onClick={() => handleVerticalAlignChange("bottom")}
-            >
-              <AlignVerticalJustifyEnd className="size-3.5" />
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      <hr />
-
-      {/* 2. SECCIÓN: TIPOGRAFÍA Y FORMATO */}
-      <div className="flex flex-col gap-2">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Tipografía y Formato
-        </p>
-
-        {/* Fuente del bloque */}
+    <div className="flex flex-col">
+      <InspectorSection title="Alineación">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-muted-foreground text-xs">Fuente</span>
-          <select
-            value={style.fontFamily || ""}
-            onChange={(e) => {
-              const val = e.target.value || undefined
-              if (val) {
-                const found = DOCUMENT_FONTS.find(f => f.value === val)
-                if (found && found.google && val !== "Inter") {
-                  const id = `gfont-${val.replace(/\s+/g, "-").toLowerCase()}`
-                  if (!document.getElementById(id)) {
-                    const link = document.createElement("link")
-                    link.id = id; link.rel = "stylesheet"
-                    link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(val)}:wght@400;500;600;700&display=swap`
-                    document.head.appendChild(link)
-                  }
-                }
-              }
-              onUpdateStyle({ fontFamily: val })
+          <InspectorLabel icon={AlignHorizontalJustifyCenter}>Horizontal</InspectorLabel>
+          <div className={toolbar}>
+            {alignBtn(currentAlign, "left", "Alinear a la izquierda", AlignLeft, handleAlignChange)}
+            {alignBtn(currentAlign, "center", "Centrar", AlignCenter, handleAlignChange)}
+            {alignBtn(currentAlign, "right", "Alinear a la derecha", AlignRight, handleAlignChange)}
+            {alignBtn(currentAlign, "justify", "Justificar", AlignJustify, handleAlignChange)}
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <InspectorLabel icon={AlignVerticalJustifyCenter}>Vertical</InspectorLabel>
+          <div className={toolbar}>
+            {alignBtn(currentVerticalAlign, "top", "Alinear arriba", AlignVerticalJustifyStart, handleVerticalAlignChange)}
+            {alignBtn(currentVerticalAlign, "middle", "Centrar verticalmente", AlignVerticalJustifyCenter, handleVerticalAlignChange)}
+            {alignBtn(currentVerticalAlign, "bottom", "Alinear abajo", AlignVerticalJustifyEnd, handleVerticalAlignChange)}
+          </div>
+        </div>
+      </InspectorSection>
+
+      <InspectorSection title="Tipografía y formato">
+        {typographyExtra}
+
+        <div className="flex flex-col gap-1.5">
+          <InspectorLabel icon={Type}>Fuente</InspectorLabel>
+          <Select
+            value={style.fontFamily || INHERIT_FONT}
+            onValueChange={(val) => {
+              const font = val === INHERIT_FONT ? undefined : val
+              if (font) injectGoogleFont(font)
+              onUpdateStyle({ fontFamily: font })
             }}
-            className="h-7 text-xs border rounded px-1.5 bg-background max-w-[140px]"
-            style={{ fontFamily: style.fontFamily ? `'${style.fontFamily}', sans-serif` : undefined }}
           >
-            <option value="">— heredar del documento —</option>
-            {["sans", "serif", "mono"].map(cat => (
-              <optgroup key={cat} label={cat === "sans" ? "Sin serif" : cat === "serif" ? "Serif" : "Monoespaciada"}>
-                {DOCUMENT_FONTS.filter(f => f.category === cat).map(f => (
-                  <option key={f.value} value={f.value} style={{ fontFamily: `'${f.value}', sans-serif` }}>
-                    {f.label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </div>
-
-        {/* Tamanyo de fuente */}
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-muted-foreground text-xs">Tamaño letra</span>
-          <div className="flex items-center gap-1">
-            <select
-              value={currentFontSize}
-              onChange={(e) => onUpdateStyle({ fontSize: Number(e.target.value) })}
-              className="h-7 text-xs border rounded px-1.5 bg-background font-mono"
-            >
-              {FONT_SIZE_PRESETS.map((pt) => (
-                <option key={pt} value={pt}>
-                  {pt} pt
-                </option>
+            <SelectTrigger className="w-full" style={{ fontFamily: style.fontFamily }}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={INHERIT_FONT}>Heredar del documento</SelectItem>
+              {DOCUMENT_FONTS.map((f) => (
+                <SelectItem key={f.value} value={f.value} style={{ fontFamily: f.value }}>
+                  {f.label}
+                </SelectItem>
               ))}
-            </select>
-            <Input
-              type="number"
-              min={6}
-              max={72}
-              value={currentFontSize}
-              onChange={(e) => {
-                const val = Number(e.target.value)
-                if (val > 0) onUpdateStyle({ fontSize: val })
-              }}
-              className="w-14 font-mono"
-            />
-          </div>
+            </SelectContent>
+          </Select>
         </div>
 
-        {/* Formato: Bold, Italic, Underline */}
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground text-xs">Estilo</span>
-          <div className="flex gap-0.5 border rounded-md p-0.5 bg-muted/20">
-            <Button
-              type="button"
-              variant={isBold ? "secondary" : "ghost"}
-              size="icon"
-              className="size-7"
-              title="Negrita"
-              onClick={() => onUpdateStyle({ bold: !isBold })}
-            >
-              <Bold className="size-3.5" />
+        <div className="flex items-center justify-between gap-2">
+          <InspectorLabel icon={CaseSensitive}>Tamaño (pt)</InspectorLabel>
+          <Input
+            type="number"
+            min={6}
+            max={72}
+            value={currentFontSize}
+            onChange={(e) => {
+              const val = Number(e.target.value)
+              if (val > 0) onUpdateStyle({ fontSize: val })
+            }}
+            className="w-20 text-center"
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <InspectorLabel icon={Bold}>Estilo</InspectorLabel>
+          <div className={toolbar}>
+            <Button type="button" variant={isBold ? "secondary" : "ghost"} size="icon" className="size-8" title="Negrita" onClick={() => onUpdateStyle({ bold: !isBold })}>
+              <Bold className="size-4" />
             </Button>
-            <Button
-              type="button"
-              variant={isItalic ? "secondary" : "ghost"}
-              size="icon"
-              className="size-7"
-              title="Cursiva"
-              onClick={() => onUpdateStyle({ italic: !isItalic })}
-            >
-              <Italic className="size-3.5" />
+            <Button type="button" variant={isItalic ? "secondary" : "ghost"} size="icon" className="size-8" title="Cursiva" onClick={() => onUpdateStyle({ italic: !isItalic })}>
+              <Italic className="size-4" />
             </Button>
-            <Button
-              type="button"
-              variant={isUnderline ? "secondary" : "ghost"}
-              size="icon"
-              className="size-7"
-              title="Subrayado"
-              onClick={() => onUpdateStyle({ underline: !isUnderline })}
-            >
-              <Underline className="size-3.5" />
+            <Button type="button" variant={isUnderline ? "secondary" : "ghost"} size="icon" className="size-8" title="Subrayado" onClick={() => onUpdateStyle({ underline: !isUnderline })}>
+              <Underline className="size-4" />
             </Button>
           </div>
         </div>
 
-        {/* Color de texto y color de fondo */}
-        <div className="flex items-center justify-between pt-1">
-          <span className="text-muted-foreground text-xs">Color texto</span>
-          <div className="flex items-center gap-1.5">
-            <input
-              type="color"
-              value={style.color || "#000000"}
-              onChange={(e) => onUpdateStyle({ color: e.target.value })}
-              className="size-6 rounded border cursor-pointer p-0 bg-transparent"
-              title="Elegir color de texto"
-            />
-            <span className="text-xs font-mono text-slate-500">
-              {style.color || "#000000"}
-            </span>
-          </div>
+        <div className="flex items-center justify-between gap-2">
+          <InspectorLabel icon={Palette}>Color del texto</InspectorLabel>
+          <input
+            type="color"
+            value={style.color || "#000000"}
+            onChange={(e) => onUpdateStyle({ color: e.target.value })}
+            className="size-8 cursor-pointer rounded-md border bg-transparent p-0.5"
+            title="Elegir color de texto"
+          />
         </div>
 
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground text-xs">Fondo bloque</span>
-          <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <InspectorLabel icon={PaintBucket}>Fondo del bloque</InspectorLabel>
+          <div className="flex items-center gap-2">
+            {style.backgroundColor && (
+              <button type="button" onClick={() => onUpdateStyle({ backgroundColor: undefined })} className="text-xs text-muted-foreground hover:text-foreground hover:underline">
+                Quitar
+              </button>
+            )}
             <input
               type="color"
               value={style.backgroundColor || "#ffffff"}
               onChange={(e) => onUpdateStyle({ backgroundColor: e.target.value })}
-              className="size-6 rounded border cursor-pointer p-0 bg-transparent"
-              title="Elegir color de fondo del bloque"
+              className="size-8 cursor-pointer rounded-md border bg-transparent p-0.5"
+              title="Elegir color de fondo"
             />
-            {style.backgroundColor && (
-              <button
-                type="button"
-                onClick={() => onUpdateStyle({ backgroundColor: undefined })}
-                className="text-xs text-red-500 hover:underline"
-              >
-                Limpiar
-              </button>
-            )}
           </div>
         </div>
-      </div>
+      </InspectorSection>
 
-      <hr />
+      <InspectorSection title="Bordes">
+        <div className="grid grid-cols-2 gap-2">
+          <Button type="button" variant={noBorders ? "secondary" : "outline"} className="h-8 px-2 text-sm" onClick={removeAllBorders}>
+            Ninguno
+          </Button>
+          <Button type="button" variant={allBorders ? "secondary" : "outline"} className="h-8 px-2 text-sm" onClick={applyAllBorders}>
+            Todos
+          </Button>
+        </div>
 
-      {/* 3. SECCIÓN: BORDES DE TODO EL BLOQUE */}
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            Bordes de Todo el Bloque
-          </p>
-          <div className="flex gap-1">
-            <button
+        <Collapsible defaultOpen={!noBorders && !allBorders}>
+          <CollapsibleTrigger asChild>
+            <Button
               type="button"
-              onClick={applyAllBorders}
-              className="text-xs font-medium text-primary hover:underline"
+              variant={!noBorders && !allBorders ? "secondary" : "outline"}
+              className="group h-8 w-full justify-between px-2 text-sm"
             >
-              Todos
-            </button>
-            <span className="text-slate-300">•</span>
-            <button
-              type="button"
-              onClick={removeAllBorders}
-              className="text-xs font-medium text-slate-500 hover:text-red-500"
-            >
-              Ninguno
-            </button>
-          </div>
-        </div>
+              Personalizado
+              <ChevronDown className="size-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="pt-3">
+            <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-4 gap-1.5">
+                {(
+                  [
+                    ["borderTop", "Arriba"],
+                    ["borderBottom", "Abajo"],
+                    ["borderLeft", "Izq."],
+                    ["borderRight", "Der."],
+                  ] as const
+                ).map(([side, label]) => (
+                  <Button key={side} type="button" variant={hasSide(side) ? "secondary" : "outline"} className="h-8 px-1 text-sm" onClick={() => toggleSide(side)}>
+                    {label}
+                  </Button>
+                ))}
+              </div>
 
-        {/* Selector de lados visual */}
-        <div className="grid grid-cols-4 gap-1">
-          <Button
-            type="button"
-            variant={hasSide("borderTop") ? "secondary" : "outline"}
-            size="sm"
-            className="h-7 text-xs px-1"
-            onClick={() => toggleSide("borderTop")}
-          >
-            Arriba
-          </Button>
-          <Button
-            type="button"
-            variant={hasSide("borderBottom") ? "secondary" : "outline"}
-            size="sm"
-            className="h-7 text-xs px-1"
-            onClick={() => toggleSide("borderBottom")}
-          >
-            Abajo
-          </Button>
-          <Button
-            type="button"
-            variant={hasSide("borderLeft") ? "secondary" : "outline"}
-            size="sm"
-            className="h-7 text-xs px-1"
-            onClick={() => toggleSide("borderLeft")}
-          >
-            Izquierda
-          </Button>
-          <Button
-            type="button"
-            variant={hasSide("borderRight") ? "secondary" : "outline"}
-            size="sm"
-            className="h-7 text-xs px-1"
-            onClick={() => toggleSide("borderRight")}
-          >
-            Derecha
-          </Button>
-        </div>
+              <div className="flex items-center justify-between gap-2">
+                <InspectorLabel icon={Minus}>Grosor</InspectorLabel>
+                <div className={toolbar}>
+                  {BORDER_WIDTHS.map((w) => (
+                    <Button key={w} type="button" variant={activeBorderWidth === w ? "secondary" : "ghost"} className="h-8 px-2 text-sm" onClick={() => handleWidthChange(w)}>
+                      {w}px
+                    </Button>
+                  ))}
+                </div>
+              </div>
 
-        {/* Grosor de borde */}
-        <div className="flex items-center justify-between pt-1">
-          <span className="text-muted-foreground text-xs">Grosor</span>
-          <div className="flex gap-1">
-            {BORDER_WIDTHS.map((w) => (
-              <Button
-                key={w}
-                type="button"
-                variant={activeBorderWidth === w ? "secondary" : "ghost"}
-                size="sm"
-                className="h-6 w-7 text-xs font-mono px-0"
-                onClick={() => handleWidthChange(w)}
-              >
-                {w}px
-              </Button>
-            ))}
-          </div>
-        </div>
+              <div className="flex items-center justify-between gap-2">
+                <InspectorLabel icon={Spline}>Trazo</InspectorLabel>
+                <div className={toolbar}>
+                  {BORDER_STYLES.map((st) => (
+                    <Button key={st} type="button" variant={activeBorderStyle === st ? "secondary" : "ghost"} className="h-8 px-2 text-sm" onClick={() => handleStyleChange(st)}>
+                      {st === "solid" ? "Sólido" : st === "dashed" ? "Líneas" : "Puntos"}
+                    </Button>
+                  ))}
+                </div>
+              </div>
 
-        {/* Estilo de borde */}
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground text-xs">Estilo</span>
-          <div className="flex gap-1">
-            {BORDER_STYLES.map((st) => (
-              <Button
-                key={st}
-                type="button"
-                variant={activeBorderStyle === st ? "secondary" : "ghost"}
-                size="sm"
-                className="h-6 text-xs px-1.5 capitalize"
-                onClick={() => handleStyleChange(st)}
-              >
-                {st === "solid" ? "Sólido" : st === "dashed" ? "Líneas" : "Puntos"}
-              </Button>
-            ))}
-          </div>
-        </div>
-
-        {/* Color de borde */}
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground text-xs">Color borde</span>
-          <div className="flex items-center gap-1.5">
-            <input
-              type="color"
-              value={activeBorderColor}
-              onChange={(e) => handleColorChange(e.target.value)}
-              className="size-6 rounded border cursor-pointer p-0 bg-transparent"
-              title="Elegir color de borde"
-            />
-            <div className="flex gap-1">
-              {COLOR_PRESETS.slice(0, 3).map((cp) => (
-                <button
-                  key={cp.hex}
-                  type="button"
-                  onClick={() => handleColorChange(cp.hex)}
-                  style={{ backgroundColor: cp.hex }}
-                  className="size-4 rounded-full border border-slate-300 hover:scale-125 transition-transform"
-                  title={cp.label}
+              <div className="flex items-center justify-between gap-2">
+                <InspectorLabel icon={Palette}>Color</InspectorLabel>
+                <input
+                  type="color"
+                  value={activeBorderColor}
+                  onChange={(e) => handleColorChange(e.target.value)}
+                  className="size-8 cursor-pointer rounded-md border bg-transparent p-0.5"
+                  title="Elegir color de borde"
                 />
-              ))}
-            </div>
-          </div>
-        </div>
+              </div>
 
-        {/* Redondeo de esquinas */}
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground text-xs">Esquinas</span>
-          <div className="flex gap-1">
-            {[0, 2, 4, 8].map((radius) => (
-              <Button
-                key={radius}
-                type="button"
-                variant={(style.borderRadius || 0) === radius ? "secondary" : "ghost"}
-                size="sm"
-                className="h-6 w-7 text-xs font-mono px-0"
-                onClick={() => onUpdateStyle({ borderRadius: radius })}
-              >
-                {radius}px
-              </Button>
-            ))}
-          </div>
-        </div>
-      </div>
+              <div className="flex items-center justify-between gap-2">
+                <InspectorLabel icon={SquareRoundCorner}>Redondeo de esquinas</InspectorLabel>
+                <div className={toolbar}>
+                  {[0, 2, 4, 8].map((radius) => (
+                    <Button key={radius} type="button" variant={(style.borderRadius || 0) === radius ? "secondary" : "ghost"} className="h-8 px-2 text-sm" onClick={() => onUpdateStyle({ borderRadius: radius })}>
+                      {radius}px
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </InspectorSection>
     </div>
   )
 }

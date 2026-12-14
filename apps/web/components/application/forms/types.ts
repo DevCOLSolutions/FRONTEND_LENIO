@@ -9,7 +9,9 @@ export type TemplateCategory =
   | "administrativa"
 
 export type TemplateGenerationStrategy = "informativo" | "periodico" | "unico"
-export type Frecuencia = "semanal" | "mensual" | "bimestral" | "personalizada"
+
+export type { TemplateKind } from "@/types/builderTemplate/template"
+import type { TemplateKind } from "@/types/builderTemplate/template"
 
 export type TemplateStatus = "borrador" | "publicado" | "archivado"
 
@@ -21,9 +23,12 @@ export interface FormTemplate {
   category: TemplateCategory
   categoryLabel: string
   generationStrategy?: TemplateGenerationStrategy
-  frecuencia?: Frecuencia
+  kind?: TemplateKind
   status: TemplateStatus
   author: string
+  /** Si la persona actual puede editarlo, publicarlo y eliminarlo. */
+  canManage?: boolean
+  archived?: boolean
   courseName?: string
   createdAt: string
   updatedAt: string

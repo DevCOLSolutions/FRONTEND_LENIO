@@ -58,12 +58,13 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
         )
     }
 
-    if (formats.length === 0) {
+    // Las planeaciones ya hechas se muestran siempre; los estados vacíos solo aplican si aún no hay ninguna.
+    if (formats.length === 0 && plans.length === 0) {
         return (
             <ListEmptyState
                 illustration={<FileText className="size-10" />}
                 title="Primero, crea tu formato de planeación"
-                description="Diséñalo una vez en el constructor de formatos. Después lo eliges aquí y lo diligencias cuando quieras."
+                description="Diséñalo una vez en Lenio Lab. Después lo eliges aquí y lo diligencias cuando quieras."
                 action={
                     <Button asChild className="h-10 px-5 text-sm">
                         <Link href={`/w/${nanoId}/forms?crear=1`}>Crear formato</Link>
@@ -86,7 +87,7 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
         />
     )
 
-    if (!template) {
+    if (!template && plans.length === 0) {
         return (
             <>
                 <ListEmptyState
@@ -104,7 +105,18 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
         )
     }
 
-    const handleCreate = async (input: { title: string; periodId: string | null; periodName: string | null }) => {
+    // Una planeación nueva necesita un formato elegido, publicado y no archivado.
+    const formatIssue = !template
+        ? "Esta clase no tiene un formato elegido."
+        : template.archivado
+          ? "El formato de esta clase está archivado."
+          : !template.tienePublicada
+            ? "El formato de esta clase no tiene una versión publicada."
+            : null
+    const canCreate = formatIssue === null
+
+    const handleCreate = async (input: { title: string; periodId: string | null }) => {
+        if (!template) return
         try {
             const plan = await createPlan.mutateAsync({ templateId: template.id, ...input })
             setNewOpen(false)
@@ -124,17 +136,22 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
     return (
         <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-muted-foreground">
-                    Formato: <span className="font-medium text-foreground">{template.nombre}</span>
-                    <button
-                        type="button"
-                        onClick={() => setChooseOpen(true)}
-                        className="ml-3 text-primary underline-offset-4 hover:underline"
-                    >
-                        Cambiar
-                    </button>
-                </p>
-                <Button className="h-10 gap-2 px-4 text-sm" onClick={() => setNewOpen(true)}>
+                <div className="flex flex-col gap-1">
+                    <p className="text-sm text-muted-foreground">
+                        Formato: <span className="font-medium text-foreground">{template ? template.nombre : "Sin elegir"}</span>
+                        {formats.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setChooseOpen(true)}
+                                className="ml-3 text-primary underline-offset-4 hover:underline"
+                            >
+                                {template ? "Cambiar" : "Elegir formato"}
+                            </button>
+                        )}
+                    </p>
+                    {formatIssue && <p className="text-xs text-muted-foreground">{formatIssue} Tus planeaciones siguen disponibles; para crear una nueva elige otro formato.</p>}
+                </div>
+                <Button className="h-10 gap-2 px-4 text-sm" disabled={!canCreate} onClick={() => setNewOpen(true)}>
                     <Plus className="size-4" />
                     Nueva planeación
                 </Button>
@@ -146,7 +163,7 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
                     title="Aún no hay planeaciones"
                     description="Crea la primera y diligénciala con el formato de la clase."
                     action={
-                        <Button className="h-10 px-5 text-sm" onClick={() => setNewOpen(true)}>
+                        <Button className="h-10 px-5 text-sm" disabled={!canCreate} onClick={() => setNewOpen(true)}>
                             Crear la primera planeación
                         </Button>
                     }
@@ -167,7 +184,7 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
                             {plans.map((plan) => (
                                 <TableRow key={plan.id} onClick={() => router.push(`${base}/${plan.id}`)} className="cursor-pointer">
                                     <TableCell className="py-4 pl-5 font-medium text-foreground">{plan.title}</TableCell>
-                                    <TableCell className="text-muted-foreground">{plan.periodName ?? "–"}</TableCell>
+                                    <TableCell className="text-muted-foreground">{periods.find((p) => p.id === plan.periodId)?.name ?? "–"}</TableCell>
                                     <TableCell>
                                         <PlanStatusBadge status={plan.status} />
                                     </TableCell>

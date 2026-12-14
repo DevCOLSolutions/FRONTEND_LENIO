@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { FileText } from "lucide-react"
 import type { PageBand } from "@/types/builderTemplate/template-page"
 import type { SectionNode, TemplateNode } from "@/types/builderTemplate/template-node"
@@ -8,7 +8,10 @@ import type { TemplateCanvas } from "@/types/builderTemplate/canvas/template-can
 import { MM_TO_PX, pageGeometry } from "@/lib/builderTemplate/flow/flow-page"
 import { paginate } from "@/lib/builderTemplate/flow/flow-paginate"
 import { cellsOf, rowsOf } from "@/lib/builderTemplate/flow/flow-tree"
+import { useTemplateBuilderStore } from "@/store/builderTemplate/template-builder-store"
 import { PreviewContext } from "../renderer/preview-context"
+import { NumberingContext } from "../renderer/numbering-context"
+import { computeQuestionNumbers } from "@/lib/builderTemplate/question-numbering"
 import { resolveVariables, useFill } from "../renderer/fill-context"
 import FlowRow from "./flow-row"
 import { useDropAtEnd } from "./flow-drop-context"
@@ -19,7 +22,7 @@ const hasPageBreak = (row: SectionNode) =>
 interface FlowDocumentProps {
     root: SectionNode
     canvas: TemplateCanvas
-    /** `edit`: lienzo del constructor. `view`: tal como se imprime (vista previa y diligenciamiento). */
+    /** `edit`: el lienzo. `view`: tal como se imprime (vista previa y diligenciamiento). */
     mode: "edit" | "view"
     zoom?: number
 }
@@ -42,6 +45,11 @@ export default function FlowDocument({ root, canvas, mode, zoom = 1 }: FlowDocum
             ),
         [rows, heights, capacity]
     )
+    const setPageCount = useTemplateBuilderStore((state) => state.setPageCount)
+    useEffect(() => {
+        if (mode === "edit") setPageCount(pages.length)
+    }, [mode, pages.length, setPageCount])
+    const questionNumbers = useMemo(() => computeQuestionNumbers(rows), [rows])
     const rowById = useMemo(() => new Map(rows.map((row) => [row.id, row])), [rows])
 
     const dropAtEnd = useDropAtEnd()
@@ -50,6 +58,7 @@ export default function FlowDocument({ root, canvas, mode, zoom = 1 }: FlowDocum
 
     return (
         <PreviewContext.Provider value={!editing}>
+            <NumberingContext.Provider value={questionNumbers}>
             <div data-flow-canvas style={{ ["--flow-zoom" as string]: zoom }} className="flex w-max flex-col items-center gap-8 print:gap-0">
                 {pages.map((rowIds, pageIndex) => (
                     <section
@@ -84,6 +93,7 @@ export default function FlowDocument({ root, canvas, mode, zoom = 1 }: FlowDocum
                     </section>
                 ))}
             </div>
+            </NumberingContext.Provider>
         </PreviewContext.Provider>
     )
 }

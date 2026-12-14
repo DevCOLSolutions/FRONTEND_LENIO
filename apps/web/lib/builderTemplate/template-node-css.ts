@@ -1,3 +1,4 @@
+import { fontSizeCss } from "@/lib/builderTemplate/block-defaults"
 import { NodePlacement } from "@/types/builderTemplate/node/node-placement"
 import { TemplateNodeBorder, TemplateNodeStyle } from "@/types/builderTemplate/node/template-style"
 import { TemplateNode } from "@/types/builderTemplate/template-node"
@@ -54,7 +55,7 @@ function bordeACss(borde?: TemplateNodeBorder): string | undefined {
 export function nodeStyleToCss(style: TemplateNodeStyle): CSSProperties {
     return {
         fontFamily: style.fontFamily ? `'${style.fontFamily}', sans-serif` : undefined,
-        fontSize: style.fontSize ? `${style.fontSize}pt` : undefined,
+        fontSize: style.fontSize ? fontSizeCss(style.fontSize) : undefined,
         fontWeight: style.bold ? 700 : undefined,
         fontStyle: style.italic ? "italic" : undefined,
         textDecoration: style.underline ? "underline" : undefined,

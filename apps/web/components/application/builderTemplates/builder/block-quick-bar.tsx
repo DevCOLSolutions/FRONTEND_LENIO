@@ -11,7 +11,7 @@ import type { TemplateNodeBorder, TextAlign } from "@/types/builderTemplate/node
 import { DOCUMENT_FONTS, injectGoogleFont } from "../inspector/document-setup-inspector"
 
 /** Bloques a los que aplican la tipografía, el color y la alineación. */
-const STYLABLE = new Set<TemplateNode["type"]>(["text", "input", "textarea", "checkbox", "date", "signature", "table", "codigoNumeracion"])
+const STYLABLE = new Set<TemplateNode["type"]>(["text", "input", "textarea", "checkbox", "date", "signature", "table", "codigoNumeracion", "choice", "trueFalse", "cloze"])
 const SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40]
 
 type BorderSide = "borderTop" | "borderRight" | "borderBottom" | "borderLeft"

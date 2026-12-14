@@ -1,5 +1,7 @@
+/** Qué clase de documento es: un formato, una guía, un taller, una tarea... */
+export type TemplateKind = "formato" | "guia" | "taller" | "tarea"
+
 export type TemplateGenerationStrategy = "informativo" | "periodico" | "unico"
-export type Frecuencia = "semanal" | "mensual" | "bimestral" | "personalizada"
 
 export interface Template {
     id: string
@@ -9,8 +11,10 @@ export interface Template {
     descripcion?: string
     categoria?: string // "ISO", "Convivencia", "Académico"...
 
+    /** Clase de documento; los anteriores a este campo se tratan como formatos. */
+    tipo?: TemplateKind
+
     generationStrategy: TemplateGenerationStrategy
-    frecuencia?: Frecuencia // solo si generationStrategy === "periodico"
 
     creadoEn: string
     creadoPor: string

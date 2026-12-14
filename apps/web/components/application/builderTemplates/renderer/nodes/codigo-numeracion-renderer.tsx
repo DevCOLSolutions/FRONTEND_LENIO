@@ -1,4 +1,5 @@
 "use client"
+import { DEFAULT_BLOCK_FONT_SIZE, fontSizeCss } from "@/lib/builderTemplate/block-defaults"
 
 import React, { useContext } from "react"
 import { Hash } from "lucide-react"
@@ -27,7 +28,7 @@ export default function CodigoNumeracionRenderer({ node }: CodigoNumeracionRende
     } = node.props
 
     const align = node.style?.align ?? "left"
-    const fontSize = node.style?.fontSize ?? 12
+    const fontSize = node.style?.fontSize ?? DEFAULT_BLOCK_FONT_SIZE
     const fontFamily = node.style?.fontFamily
     const isBold = node.style?.bold ?? true
     const isItalic = node.style?.italic ?? false
@@ -59,7 +60,7 @@ export default function CodigoNumeracionRenderer({ node }: CodigoNumeracionRende
                 className={`w-full h-full flex items-center px-2 py-1 ${justifyClass}`}
                 style={{
                     fontFamily,
-                    fontSize: `${fontSize}pt`,
+                    fontSize: fontSizeCss(fontSize),
                     fontWeight: isBold ? 700 : 400,
                     fontStyle: isItalic ? "italic" : "normal",
                     color,
@@ -78,7 +79,7 @@ export default function CodigoNumeracionRenderer({ node }: CodigoNumeracionRende
             className={`w-full h-full flex items-center px-2 py-1 select-none overflow-hidden ${justifyClass}`}
             style={{
                 fontFamily,
-                fontSize: `${fontSize}pt`,
+                fontSize: fontSizeCss(fontSize),
                 fontWeight: isBold ? 700 : 400,
                 fontStyle: isItalic ? "italic" : "normal",
                 color,
