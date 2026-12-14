@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { capitalizeFirst } from "@/lib/normalizeText"
 import { apiClient, ENDPOINTS } from "@/lib/api"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { GradingTemplateDto, SaveTemplateFromClassRequest, ApplyTemplateRequest } from "@/types/gradebook"
@@ -113,7 +114,7 @@ export function useSaveTemplateFromClass(classId?: string) {
             }
 
             const body = {
-                templateName: payload.name,
+                templateName: capitalizeFirst(payload.name),
                 description: payload.description || null,
                 isDefault: false,
             }

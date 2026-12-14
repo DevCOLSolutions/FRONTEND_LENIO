@@ -161,11 +161,10 @@ export function GradebookToolbar({
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    size="sm"
                                     onClick={onOpenConsolidatedDialog}
-                                    className="gap-1.5"
+                                    className="h-10 px-4 text-sm"
                                 >
-                                    <Lock className="size-3.5" />
+                                    <Lock className="size-4" />
                                     <span>Ver Consolidado</span>
                                 </Button>
                             ) : (
@@ -173,11 +172,10 @@ export function GradebookToolbar({
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        size="sm"
                                         onClick={onOpenClosePeriodDialog}
-                                        className=""
+                                        className="h-10 px-4 text-sm"
                                     >
-                                        <Lock className="size-3.5" />
+                                        <Lock className="size-4" />
                                         <span>Cerrar Periodo</span>
                                     </Button>
                                 )
@@ -186,7 +184,7 @@ export function GradebookToolbar({
                     )}
                     {isCurrentClosed && selectedPeriodId !== "all" && (
                         <div className="flex items-center gap-1.5 rounded-lg border border-border bg-warning-subtle px-3 py-1.5 text-xs font-medium text-warning">
-                            <Lock className="size-3.5" />
+                            <Lock className="size-4" />
                             <span>Periodo cerrado: solo lectura</span>
                         </div>
                     )}
@@ -196,10 +194,10 @@ export function GradebookToolbar({
                             {!isEditMode ? (
                                 <Button
                                     type="button"
-                                    size="sm"
                                     onClick={onStartEditMode}
+ className="h-10 px-4 text-sm"
                                 >
-                                    <Edit3 className="size-3.5" />
+                                    <Edit3 className="size-4" />
                                     <span>Ingresar Valoraciones</span>
                                 </Button>
                             ) : (
@@ -208,7 +206,7 @@ export function GradebookToolbar({
                                     {pendingChangesCount > 0 ? (
                                         <div className="px-2 text-xs text-warning">
                                             <span className="flex items-center gap-1">
-                                                <CloudOff className="size-3.5" />{pendingChangesCount} sin guardar
+                                                <CloudOff className="size-4" />{pendingChangesCount} sin guardar
                                             </span>
                                         </div>
                                     ) : (
@@ -221,24 +219,22 @@ export function GradebookToolbar({
                                     <Button
                                         type="button"
                                         variant="destructive"
-                                        size="sm"
                                         onClick={onCancelEditMode}
                                         disabled={isSavingGrades}
-                                        className="gap-1.5"
+                                        className="h-10 px-4 text-sm"
                                     >
-                                        <X className="size-3.5" />
+                                        <X className="size-4" />
                                         <span>Cancelar</span>
                                     </Button>
 
                                     {/* Botón Guardar Calificaciones */}
                                     <Button
                                         type="button"
-                                        size="sm"
                                         onClick={onSaveGrades}
                                         disabled={isSavingGrades || pendingChangesCount === 0}
-                                        className="gap-1.5"
+                                        className="h-10 px-4 text-sm"
                                     >
-                                        <Save className="size-3.5" />
+                                        <Save className="size-4" />
                                         <span>{isSavingGrades ? "Guardando..." : "Guardar Calificaciones"}</span>
                                     </Button>
                                 </div>
@@ -255,12 +251,11 @@ export function GradebookToolbar({
                         <Button
                             type="button"
                             variant="outline"
-                            size="sm"
                             onClick={onOpenDescriptorsDialog}
-                            className="cursor-pointer gap-1.5"
+                            className="h-10 px-4 text-sm"
                             title="Configurar juicios valorativos y logros cualitativos del período"
                         >
-                            <Award className="size-3.5 text-primary" />
+                            <Award className="size-4 text-primary" />
                             <span className="hidden sm:inline">Descriptores del Período</span>
                         </Button>
                     )}
@@ -269,12 +264,11 @@ export function GradebookToolbar({
                         <Button
                             type="button"
                             variant="outline"
-                            size="sm"
                             onClick={onOpenSettingsDialog}
-                            className=" cursor-pointer"
+                            className="h-10 px-4 text-sm"
                             title="Configurar escala, decimales, desempeños y porcentajes"
                         >
-                            <Settings className="size-3.5" />
+                            <Settings className="size-4" />
                             <span className="hidden sm:inline">Configuración</span>
                         </Button>
                     )}
@@ -283,9 +277,8 @@ export function GradebookToolbar({
                         <Button
                             type="button"
                             variant="outline"
-                            size="sm"
                             onClick={onExportCsv}
-                            className=""
+                            className="h-10 px-4 text-sm"
                             title="Exportar a CSV / Excel"
                         >
                             <Download className="size-4" />

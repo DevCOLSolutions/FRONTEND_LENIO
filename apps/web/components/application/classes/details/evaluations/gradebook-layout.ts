@@ -10,8 +10,8 @@ export const STUDENT_COL_COMPACT_WIDTH = 128
 export const NARROW_CONTAINER_PX = 560
 export const EMPTY_GRADES = new Map<string, GradebookCellEntry>()
 export const EMPTY_SUMMARIES = new Map<string, number | null>()
-export const SUMMARY_COL_WIDTH = 56
-export const MIN_ACTIVITY_COL_WIDTH = 56
+export const SUMMARY_COL_WIDTH = 72
+export const MIN_ACTIVITY_COL_WIDTH = 104
 export const MIN_EMPTY_GROUP_WIDTH = 120
 export const DEFINITIVE_COL_WIDTH = 80
 

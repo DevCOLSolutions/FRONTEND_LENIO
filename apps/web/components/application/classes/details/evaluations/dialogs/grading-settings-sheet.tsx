@@ -12,6 +12,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
+import { DateRangePicker } from "@/components/ui/date-range-picker"
+import { parseLocalDate } from "@/components/ui/date-picker"
 import { Label } from "@workspace/ui/components/label"
 import { Badge } from "@workspace/ui/components/badge"
 import {
@@ -24,6 +26,7 @@ import {
 import { useClassGradingSetup, useUpdateClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { useUpdateNodeWeight } from "@/hooks/evaluations/use-evaluation-nodes"
 import { GradebookColumn, PerformanceLevelDto } from "@/types/gradebook"
+import { formatPeriodDate, validatePeriodDates } from "@/lib/current-period"
 import { DEFAULT_PERFORMANCE_LEVELS } from "@/components/application/modals/new-class/types"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@workspace/ui/components/collapsible"
 import { cn } from "@workspace/ui/lib/utils"
@@ -48,6 +51,7 @@ import {
     Plus,
     Pencil,
     Check,
+    CalendarDays,
 } from "lucide-react"
 
 interface GradingSettingsSheetProps {
@@ -132,6 +136,10 @@ export function GradingSettingsSheet({
     const [maxGrade, setMaxGrade] = useState<number | string>("5.0")
     const [passingGrade, setPassingGrade] = useState<number | string>("3.0")
     const [roundingMethod, setRoundingMethod] = useState<string>("standard")
+
+    // Fechas de los periodos de la clase (por id del periodo)
+    const [periodDates, setPeriodDates] = useState<Record<string, { startDate: string; endDate: string }>>({})
+    const [showPeriodErrors, setShowPeriodErrors] = useState(false)
 
     // Estados de Niveles de Desempeño
     const [performanceLevels, setPerformanceLevels] = useState<EditablePerformanceLevel[]>([])
@@ -313,6 +321,14 @@ export function GradingSettingsSheet({
             if (setup.maxGrade !== undefined) setMaxGrade(Number(setup.maxGrade).toFixed(dec))
             if (setup.passingGrade !== undefined) setPassingGrade(Number(setup.passingGrade).toFixed(dec))
             setRoundingMethod(setup.roundingMethod || "standard")
+            setPeriodDates(
+                Object.fromEntries(
+                    (setup.academicPeriods ?? [])
+                        .filter((p) => !!p.id)
+                        .map((p) => [p.id as string, { startDate: p.startDate?.slice(0, 10) ?? "", endDate: p.endDate?.slice(0, 10) ?? "" }])
+                )
+            )
+            setShowPeriodErrors(false)
 
             if (setup.performanceLevels && setup.performanceLevels.length > 0) {
                 setPerformanceLevels(formatPerformanceLevels(setup.performanceLevels, dec))
@@ -343,6 +359,22 @@ export function GradingSettingsSheet({
     }
 
 
+
+    // Periodos con las fechas que se están editando, y sus errores
+    const periodsDraft = useMemo(
+        () =>
+            (setup?.academicPeriods ?? []).map((p) => {
+                const d = p.id ? periodDates[p.id] : undefined
+                return p.isClosed || !p.id || !d ? p : { ...p, startDate: d.startDate || null, endDate: d.endDate || null }
+            }),
+        [setup, periodDates]
+    )
+    const yearStart = setup?.academicYearStartDate?.slice(0, 10)
+    const yearEnd = setup?.academicYearEndDate?.slice(0, 10)
+    const periodErrors = useMemo(
+        () => validatePeriodDates(periodsDraft, { startDate: yearStart, endDate: yearEnd }),
+        [periodsDraft, yearStart, yearEnd]
+    )
 
     // Guardar Configuración General (Escala, Decimales, Niveles)
     const handleSaveGeneralSetup = async (e: React.FormEvent) => {
@@ -381,6 +413,13 @@ export function GradingSettingsSheet({
             return
         }
 
+        if (Object.keys(periodErrors).length > 0) {
+            setShowPeriodErrors(true)
+            setActiveTab("periods")
+            sileo.error({ title: "Revisa las fechas de los periodos", description: Object.values(periodErrors)[0] })
+            return
+        }
+
         try {
             const formattedPerformanceLevels: PerformanceLevelDto[] = performanceLevels.map((lvl) => ({
                 name: lvl.name,
@@ -399,7 +438,7 @@ export function GradingSettingsSheet({
                 decimalPlaces,
                 gradingScaleType: 1,
                 roundingMethod,
-                academicPeriods: setup?.academicPeriods || [],
+                academicPeriods: periodsDraft,
                 evaluationCategories: setup?.evaluationCategories || [],
                 performanceLevels: formattedPerformanceLevels,
             })
@@ -560,6 +599,10 @@ export function GradingSettingsSheet({
                             <TabsTrigger value="performance" className="text-xs font-medium rounded-md flex items-center gap-1.5 cursor-pointer">
                                 <Award className="size-3.5" />
                                 <span className="hidden sm:inline">Desempeños</span>
+                            </TabsTrigger>
+                            <TabsTrigger value="periods" className="text-xs font-medium rounded-md flex items-center gap-1.5 cursor-pointer">
+                                <CalendarDays className="size-3.5" />
+                                <span className="hidden sm:inline">Periodos</span>
                             </TabsTrigger>
                             <TabsTrigger value="weights" className="text-xs font-medium rounded-md flex items-center gap-1.5 cursor-pointer">
                                 <PieChart className="size-3.5" />
@@ -870,6 +913,49 @@ export function GradingSettingsSheet({
                                         </div>
                                     ))}
                                 </div>
+                            )}
+                        </TabsContent>
+
+                        {/* TAB: FECHAS DE LOS PERIODOS */}
+                        <TabsContent value="periods" className="m-0 space-y-4 focus-visible:outline-none">
+                            <p className="text-sm text-muted-foreground">
+                                Con las fechas de tus periodos, Lenio sabe en cuál estás y organiza la asistencia por periodo.
+                                {yearStart && yearEnd && <> Deben estar dentro del año escolar ({formatPeriodDate(yearStart)} al {formatPeriodDate(yearEnd)}).</>}
+                            </p>
+                            {(setup?.academicPeriods ?? []).filter((p) => !!p.id).length === 0 ? (
+                                <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+                                    Esta clase aún no tiene periodos.
+                                </p>
+                            ) : (
+                                (setup?.academicPeriods ?? [])
+                                    .filter((p) => !!p.id)
+                                    .map((p) => {
+                                        const id = p.id as string
+                                        const value = periodDates[id] ?? { startDate: "", endDate: "" }
+                                        const error = showPeriodErrors ? periodErrors[id] : undefined
+                                        return (
+                                            <div key={id} className="space-y-3 rounded-lg border border-border p-3">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-sm font-medium text-foreground">{p.name}</span>
+                                                    {p.isClosed ? <Badge variant="secondary">Cerrado</Badge> : <Badge variant="outline">{p.weightPercentage}%</Badge>}
+                                                </div>
+                                                <div className="space-y-1.5">
+                                                    <Label htmlFor={`period-range-${id}`}>Fechas del periodo</Label>
+                                                    <DateRangePicker
+                                                        id={`period-range-${id}`}
+                                                        startDate={value.startDate}
+                                                        endDate={value.endDate}
+                                                        minDate={parseLocalDate(yearStart)}
+                                                        maxDate={parseLocalDate(yearEnd)}
+                                                        disabled={p.isClosed}
+                                                        aria-invalid={!!error}
+                                                        onChange={(range) => setPeriodDates((prev) => ({ ...prev, [id]: { ...value, ...range } }))}
+                                                    />
+                                                </div>
+                                                {error && <p className="text-xs text-destructive">{error}</p>}
+                                            </div>
+                                        )
+                                    })
                             )}
                         </TabsContent>
 

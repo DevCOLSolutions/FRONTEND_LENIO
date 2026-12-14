@@ -118,7 +118,7 @@ function GradebookRowComponent({
                         return (
                             <td
                                 key={`${col.id}_${student.id}`}
-                                className="w-14 min-w-[56px] max-w-[56px] h-9 text-center  select-none p-0 overflow-hidden border-b border-r border-border"
+                                className="w-[72px] min-w-[72px] max-w-[72px] h-9 text-center  select-none p-0 overflow-hidden border-b border-r border-border"
                                 style={theme.columnBgStyle}
                             >
                                 <div className="w-full h-full flex items-center justify-center">

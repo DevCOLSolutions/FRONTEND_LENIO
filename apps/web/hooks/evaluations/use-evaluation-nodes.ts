@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { apiClient, ENDPOINTS } from "@/lib/api"
+import { capitalizeFirst } from "@/lib/normalizeText"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import {
     CreateEvaluationNodeRequest,
@@ -18,7 +19,7 @@ function formatBulkNode(node: BulkEvaluationNodeItem): any {
     const nodeTypeEnum = typeof node.nodeType === "number" ? node.nodeType : (isLeaf ? 2 : (isGroup ? 1 : 1))
 
     return {
-        name: node.name.trim(),
+        name: capitalizeFirst(node.name),
         weightBps: node.weightBps,
         nodeType: nodeTypeEnum,
         orderIndex: node.orderIndex ?? 0,
@@ -163,7 +164,7 @@ export function useCreateEvaluationNode(classId?: string) {
 
             const hexVal = payload.colorHex || payload.color || null
             const backendBody: any = {
-                name: payload.name.trim(),
+                name: capitalizeFirst(payload.name),
                 description: payload.description ? payload.description.trim() : null,
                 weightBps: calculatedWeightBps,
                 nodeType: nodeTypeVal,
@@ -362,7 +363,7 @@ export function useUpdateEvaluationNode(classId?: string) {
             }
 
             const backendBody: any = {}
-            if (payload.name !== undefined) backendBody.name = payload.name.trim()
+            if (payload.name !== undefined) backendBody.name = capitalizeFirst(payload.name)
             if (payload.description !== undefined) backendBody.description = payload.description ? payload.description.trim() : null
             if (payload.color !== undefined || payload.colorHex !== undefined) {
                 const hexVal = payload.colorHex || payload.color || null

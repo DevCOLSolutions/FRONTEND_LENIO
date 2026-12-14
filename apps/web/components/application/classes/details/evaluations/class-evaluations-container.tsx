@@ -45,6 +45,10 @@ const ApplyTemplateDialog = dynamic(
     () => import("./dialogs/apply-template-dialog").then((m) => m.ApplyTemplateDialog),
     { ssr: false }
 )
+const GradingStructureWizard = dynamic(
+    () => import("./dialogs/grading-structure-wizard/grading-structure-wizard").then((m) => m.GradingStructureWizard),
+    { ssr: false }
+)
 const PeriodDescriptorsDialog = dynamic(
     () => import("./dialogs/period-descriptors-dialog").then((m) => m.PeriodDescriptorsDialog),
     { ssr: false }
@@ -52,6 +56,8 @@ const PeriodDescriptorsDialog = dynamic(
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { sileo } from "sileo"
 import { findCurrentAcademicPeriod, isPeriodActiveDate } from "@/lib/academic-periods"
+import { useRouter } from "next/navigation"
+import { useWorkspaceStore } from "@/store/workspace-store"
 import { useEstudiantes } from "@/hooks/classes/use-students"
 import { AcademicPeriodOption } from "../students/class-students-filters"
 
@@ -96,6 +102,13 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const [isSettingsOpen, setIsSettingsOpen] = useState(false)
     const [isDescriptorsOpen, setIsDescriptorsOpen] = useState(false)
     const [isTemplateOpen, setIsTemplateOpen] = useState(false)
+    const [isWizardOpen, setIsWizardOpen] = useState(false)
+    const router = useRouter()
+    const workspaceId = useWorkspaceStore((s) => s.active?.nanoId || s.active?.publicId)
+
+    const handleGoToStudents = () => {
+        if (workspaceId) router.push(`/w/${workspaceId}/classes/${classId}/students`)
+    }
 
 
 
@@ -426,7 +439,13 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
             </div>
 
             {/* Vista Sábana Anual (Todos los periodos) o Vista de Periodo Individual */}
-            {selectedPeriodId === "all" ? (
+            {selectedPeriodId !== "all" && !hasColumns ? (
+                <GradebookEmptyState
+                    onStartWizard={() => setIsWizardOpen(true)}
+                    onCloneFromPreviousPeriod={previousScheme ? handleCloneFromPreviousPeriod : undefined}
+                    previousPeriodName={previousPeriodName}
+                />
+            ) : selectedPeriodId === "all" ? (
                 <AnnualGradebookSpreadsheet
                     classId={classId}
                     periods={periods}
@@ -441,6 +460,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     onRecordGrade={handleRecordGrade}
                     onAddActivityInGroup={(groupId, colorHex) => handleOpenAddActivity(groupId, colorHex)}
                     onAddSubcomponent={(groupId) => handleOpenAddComponent(groupId)}
+                    onAddStudents={handleGoToStudents}
                     onAddRootGroup={() => {
                         if (!hasScheme) {
                             setIsCreateSchemeOpen(true)
@@ -450,6 +470,17 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     }}
                 />
             )}
+
+            <GradingStructureWizard
+                open={isWizardOpen}
+                onOpenChange={setIsWizardOpen}
+                classId={classId}
+                className={clase.nombre || clase.name}
+                schemeId={hasScheme ? gridData?.schemeId : null}
+                periodId={selectedPeriodId !== "all" ? selectedPeriodId : null}
+                periodName={activePeriodName}
+                setup={gradingSetup}
+            />
 
             {/* Diálogo para crear Esquema de Evaluación */}
             <CreateEvaluationSchemeDialog

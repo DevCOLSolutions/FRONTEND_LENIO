@@ -6,10 +6,11 @@ import { getNodeColorTheme } from "./gradebook-layout"
 import { formatPercent, type DisplayCol, type RootGroupTreeItem } from "./gradebook-calculations"
 import { ClipboardCheck } from "lucide-react"
 import { NodeMenuItems, type NodeAction } from "./gradebook-node-menu"
-import { Plus, FolderTree, MoreVertical, Eye, EyeOff } from "lucide-react"
+import { Plus, FolderTree, MoreHorizontal, Eye, EyeOff } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { TableHeader, TableHead, TableRow } from "@workspace/ui/components/table"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@workspace/ui/components/context-menu"
 
 interface HeaderProps {
@@ -33,6 +34,18 @@ interface HeaderProps {
     onAddActivityInGroup?: (groupId: string, colorHex?: string) => void
     onAddSubcomponent?: (groupId: string) => void
     onAddRootGroup?: () => void
+}
+
+/** Muestra el nombre completo al pasar el mouse sobre una cabecera cuyo texto puede quedar truncado. */
+function FullNameTip({ label, children }: { label: React.ReactNode; children: React.ReactElement }) {
+    return (
+        <TooltipProvider delayDuration={300}>
+            <Tooltip>
+                <TooltipTrigger asChild>{children}</TooltipTrigger>
+                <TooltipContent side="bottom">{label}</TooltipContent>
+            </Tooltip>
+        </TooltipProvider>
+    )
 }
 
 export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, displayColumns, effectiveHeaderRowSpan, ejeActions, filteredStudents, handleOpenActivityDetails, hasAnySubgroups, hasRootGroups, hiddenSummaryNodeIds, instrumentoActions, isPeriodClosed, onAddActivityInGroup, onAddRootGroup, onAddSubcomponent, rootGroupTree, setShowInstrumentTotals, showInstrumentTotals, toggleHideAllSummaries, toggleHideSummary }: HeaderProps) {
@@ -108,9 +121,10 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                                             className="group/eje relative h-8 overflow-hidden border-b border-r border-border bg-muted px-2 py-1 text-center text-xs font-medium text-foreground select-none"
                                             style={rgTheme.headerBarStyle}
                                         >
-                                            <div className="w-full max-w-full overflow-hidden flex items-center justify-center gap-1.5 px-1">
+                                            <div className="w-full max-w-full overflow-hidden flex items-center justify-center gap-1.5 pl-1 pr-6">
+                                                <FullNameTip label={globalWeight > 0 ? `${rootGroup.name} · ${formatPercent(globalWeight)}` : rootGroup.name}>
                                                 <div className="flex items-center gap-1.5 min-w-0 truncate cursor-default">
-                                                    <span className="truncate min-w-0  text-xs" title={rootGroup.name}>
+                                                    <span className="truncate min-w-0  text-xs">
                                                         {rootGroup.name}
                                                     </span>
                                                     {globalWeight > 0 ? (
@@ -119,58 +133,26 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                                                         <span className="shrink-0 font-normal text-warning" title="Define el peso de este eje para calcular su aporte">Sin definir</span>
                                                     )}
                                                 </div>
+                                                </FullNameTip>
 
                                                 {!isPeriodClosed && rootGroup.id !== "orphan-group" && (
-                                                    <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover/eje:opacity-100 focus-within:opacity-100 transition-opacity z-10 flex items-center gap-0.5">
-                                                        {(onAddRootGroup || onAddSubcomponent) && (
-                                                            <DropdownMenu>
-                                                                <DropdownMenuTrigger asChild>
-                                                                    <button
-                                                                        type="button"
-                                                                        className="size-5 rounded-md bg-background/95 hover:bg-background border border-border/80 shadow-xs flex items-center justify-center text-primary hover:text-primary transition-colors cursor-pointer hover:border-primary/50"
-                                                                        title="Agregar eje o instrumento"
-                                                                    >
-                                                                        <Plus className="size-3.5" />
-                                                                    </button>
-                                                                </DropdownMenuTrigger>
-                                                                <DropdownMenuContent align="end">
-                                                                    {onAddRootGroup && (
-                                                                        <DropdownMenuItem
-                                                                            onClick={onAddRootGroup}
-                                                                            className="font-medium"
-                                                                        >
-                                                                            <FolderTree className="size-3.5 text-primary" />
-                                                                            <span>Crear nuevo eje de evaluación</span>
-                                                                        </DropdownMenuItem>
-                                                                    )}
-                                                                    <DropdownMenuSeparator />
-                                                                    {onAddSubcomponent && (
-                                                                        <DropdownMenuItem
-                                                                            onClick={() => onAddSubcomponent(rootGroup.id)}
-                                                                            className="cursor-pointer gap-2 font-medium"
-                                                                        >
-                                                                            <ClipboardCheck className="size-3.5 " />
-                                                                            <span>Crear instrumento en este eje</span>
-                                                                        </DropdownMenuItem>
-                                                                    )}
-                                                                </DropdownMenuContent>
-                                                            </DropdownMenu>
-                                                        )}
-                                                        <DropdownMenu>
-                                                            <DropdownMenuTrigger asChild>
-                                                                <button
-                                                                    type="button"
-                                                                    className="size-5 rounded-md bg-background/90 hover:bg-background border border-border/60 shadow-xs flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                                                                    title={`Opciones de ${rootGroup.name}`}
-                                                                >
-                                                                    <MoreVertical className="size-3.5" />
-                                                                </button>
-                                                            </DropdownMenuTrigger>
-                                                            <DropdownMenuContent align="end">
-        <NodeMenuItems kind="dropdown" actions={ejeActions(rootGroup)} />
-        </DropdownMenuContent>
-                                                        </DropdownMenu>
-                                                    </div>
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button
+                                                                type="button"
+                                                                variant="ghost"
+                                                                size="icon-xs"
+                                                                className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground"
+                                                                title={`Opciones de ${rootGroup.name}`}
+                                                                aria-label={`Opciones de ${rootGroup.name}`}
+                                                            >
+                                                                <MoreHorizontal className="size-4" />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            <NodeMenuItems kind="dropdown" actions={ejeActions(rootGroup)} />
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
                                                 )}
                                             </div>
                                         </TableHead>
@@ -199,6 +181,7 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                         </TableHead>
                     )}
 
+
                                                 </TableRow>
 
                 {/* FILA 2: INSTRUMENTOS DE EVALUACIÓN O ACCIONES DIRECTAS */}
@@ -222,11 +205,12 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                                                     colSpan={sg.colSpan}
                                                     className="group/inst relative h-8 overflow-hidden border-b border-r border-border bg-muted/50 px-1 py-0.5 text-center text-xs text-foreground select-none"
                                                 >
-                                                    <div className="w-full max-w-full overflow-hidden flex items-center justify-center gap-1 px-1">
+                                                    <div className="w-full max-w-full overflow-hidden flex items-center justify-center gap-1 pl-1 pr-6">
 
-                                                        <div className="flex items-center gap-1 min-w-0 truncate cursor-default" title={`${sg.subgroup.name}${sgLocalWeight > 0 || sgGlobalWeight > 0 ? ` · ${formatPercent(sgLocalWeight)}` : ""}`}>
+                                                        <FullNameTip label={`${sg.subgroup.name}${sgLocalWeight > 0 || sgGlobalWeight > 0 ? ` · ${formatPercent(sgLocalWeight)}` : ""}`}>
+                                                        <div className="flex items-center gap-1 min-w-0 truncate cursor-default">
                                                             <span className="size-2 shrink-0 rounded-full" style={sgTheme.accentBarStyle} aria-hidden />
-                                                            <span className="truncate min-w-0 text-xs " title={sg.subgroup.name}>
+                                                            <span className="truncate min-w-0 text-xs ">
                                                                 {sg.subgroup.name}
                                                             </span>
                                                             {sgLocalWeight > 0 || sgGlobalWeight > 0 ? (
@@ -235,58 +219,27 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                                                                 <span className="min-w-0 shrink-[100] overflow-hidden text-warning" title="Define el peso de este instrumento para calcular su aporte">Sin definir</span>
                                                             )}
                                                         </div>
+                                                        </FullNameTip>
 
 
                                                         {!isPeriodClosed && (
-                                                            <div className="absolute right-0.5 top-1/2 -translate-y-1/2 opacity-0 group-hover/inst:opacity-100 focus-within:opacity-100 transition-opacity z-10 flex items-center gap-0.5">
-                                                                {(onAddActivityInGroup || onAddSubcomponent) && (
-                                                                    <DropdownMenu>
-                                                                        <DropdownMenuTrigger asChild>
-                                                                            <button
-                                                                                type="button"
-                                                                                className="size-4.5 rounded-md bg-background/95 hover:bg-background border border-border/80 shadow-xs flex items-center justify-center text-primary hover:text-primary transition-colors cursor-pointer hover:border-primary/50"
-                                                                                title="Agregar actividad o instrumento"
-                                                                            >
-                                                                                <Plus className="size-2.5" />
-                                                                            </button>
-                                                                        </DropdownMenuTrigger>
-                                                                        <DropdownMenuContent align="end">
-                                                                            {onAddActivityInGroup && (
-                                                                                <DropdownMenuItem
-                                                                                    onClick={() => onAddActivityInGroup(sg.subgroup.id, sg.subgroup.colorHex || sgTheme.hex)}
-                                                                                    className="cursor-pointer gap-2 font-medium"
-                                                                                >
-                                                                                    <Plus className="size-3.5 text-primary" />
-                                                                                    <span>Crear actividad en este instrumento</span>
-                                                                                </DropdownMenuItem>
-                                                                            )}
-                                                                            {onAddSubcomponent && (
-                                                                                <DropdownMenuItem
-                                                                                    onClick={() => onAddSubcomponent(rootGroup.id)}
-                                                                                    className="cursor-pointer gap-2 font-medium"
-                                                                                >
-                                                                                    <ClipboardCheck className="size-3.5 " />
-                                                                                    <span>Crear otro instrumento en este eje</span>
-                                                                                </DropdownMenuItem>
-                                                                            )}
-                                                                        </DropdownMenuContent>
-                                                                    </DropdownMenu>
-                                                                )}
-                                                                <DropdownMenu>
-                                                                    <DropdownMenuTrigger asChild>
-                                                                        <button
-                                                                            type="button"
-                                                                            className="size-4.5 rounded-md bg-background/90 hover:bg-background border border-border/60 shadow-xs flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                                                                            title={`Opciones de ${sg.subgroup.name}`}
-                                                                        >
-                                                                            <MoreVertical className="size-3" />
-                                                                        </button>
-                                                                    </DropdownMenuTrigger>
-                                                                    <DropdownMenuContent align="end">
-        <NodeMenuItems kind="dropdown" actions={instrumentoActions(rootGroup, sg.subgroup)} />
-        </DropdownMenuContent>
-                                                                </DropdownMenu>
-                                                            </div>
+                                                            <DropdownMenu>
+                                                                <DropdownMenuTrigger asChild>
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="ghost"
+                                                                        size="icon-xs"
+                                                                        className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground"
+                                                                        title={`Opciones de ${sg.subgroup.name}`}
+                                                                        aria-label={`Opciones de ${sg.subgroup.name}`}
+                                                                    >
+                                                                        <MoreHorizontal className="size-4" />
+                                                                    </Button>
+                                                                </DropdownMenuTrigger>
+                                                                <DropdownMenuContent align="end">
+                                                                    <NodeMenuItems kind="dropdown" actions={instrumentoActions(rootGroup, sg.subgroup)} />
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenu>
                                                         )}
                                                     </div>
                                                 </TableHead>
@@ -401,10 +354,10 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                                         <ContextMenuTrigger asChild>
                                             <TableHead
                                                 rowSpan={2}
-                                                className="w-14 min-w-[56px] max-w-[56px] overflow-hidden border-b border-r border-border px-1 text-center align-middle text-xs font-medium select-none"
-                                                style={{ ...rgTheme.headerBgStyle, width: "56px", minWidth: "56px", maxWidth: "56px" }}
+                                                className="w-[72px] min-w-[72px] max-w-[72px] overflow-hidden border-b border-r border-border px-1 text-center align-middle text-xs font-medium select-none"
+                                                style={{ ...rgTheme.headerBgStyle, width: "72px", minWidth: "72px", maxWidth: "72px" }}
                                             >
-                                                <span style={rgTheme.textStyle}>{rootGroupTree.length === 1 ? "Aporte" : "Subtotal"}</span>
+                                                <span style={rgTheme.textStyle}>Aporte</span>
                                             </TableHead>
                                         </ContextMenuTrigger>
                                         <ContextMenuContent className="w-fit">
@@ -503,8 +456,8 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                                     <ContextMenu key={col.id}>
                                         <ContextMenuTrigger asChild>
                                             <TableHead
-                                                className="h-8 p-0 text-center text-xs select-none overflow-hidden border-b border-r border-border w-14 min-w-[56px] max-w-[56px]"
-                                                style={{ ...theme.headerBgStyle, width: "56px", minWidth: "56px", maxWidth: "56px" }}
+                                                className="h-8 p-0 text-center text-xs select-none overflow-hidden border-b border-r border-border w-[72px] min-w-[72px] max-w-[72px]"
+                                                style={{ ...theme.headerBgStyle, width: "72px", minWidth: "72px", maxWidth: "72px" }}
                                             >
                                                 <div className="w-full h-full flex flex-col items-center justify-center gap-0.5 cursor-help px-1 hover:brightness-95 transition-colors">
                                                     <div className="flex items-center justify-center gap-0.5">
@@ -553,59 +506,38 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                                 <ContextMenu key={col.id}>
                                     <ContextMenuTrigger asChild>
                                         <TableHead
-                                            className="group/act relative h-8 overflow-hidden border-b border-r border-border p-0 text-center text-xs font-medium select-none"
+                                            className="relative h-8 overflow-hidden border-b border-r border-border p-0 text-left text-xs font-normal select-none"
                                         >
 
+                                            <FullNameTip label={col.dueDate ? `${col.name} · con fecha de entrega` : col.name}>
                                             <button
                                                 type="button"
                                                 onClick={() => handleOpenActivityDetails(col)}
-                                                className="w-full h-full flex flex-col items-center justify-center gap-0.5 hover:bg-muted/80 transition-colors cursor-pointer px-1 overflow-hidden"
+                                                className={`flex h-full w-full cursor-pointer items-center gap-1 overflow-hidden pl-2 transition-colors hover:bg-muted/80 ${isPeriodClosed ? "pr-2" : "pr-7"}`}
                                             >
-                                                <div className="flex items-center justify-center gap-0.5 w-full min-w-0 px-0.5">
-                                                    <span className="shrink-0 text-xs tabular-nums text-foreground" title={col.name}>
-                                                        {col.index}
-                                                    </span>
-
-                                                    {col.dueDate && (
-                                                        <span className="size-1 shrink-0 rounded-full bg-info" title="Tiene fecha límite" />
-                                                    )}
-                                                </div>
-
+                                                <span className="truncate text-xs text-foreground">{col.name}</span>
+                                                {col.dueDate && <span className="size-1 shrink-0 rounded-full bg-info" aria-hidden />}
                                             </button>
+                                            </FullNameTip>
 
-
-                                            {/* Botón 3 puntos visible al hover para actividades */}
                                             {!isPeriodClosed && (
-                                                <div className="absolute right-0.5 top-1 -translate-y-0.5 opacity-0 group-hover/act:opacity-100 focus-within:opacity-100 transition-opacity z-10 flex items-center gap-0.5">
-                                                    {onAddActivityInGroup && parentGroupId && (
-                                                        <button
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
                                                             type="button"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation()
-                                                                onAddActivityInGroup(parentGroupId)
-                                                            }}
-                                                            className="size-4 rounded bg-background/95 hover:bg-background border border-border/80 shadow-xs flex items-center justify-center text-primary hover:text-primary transition-colors cursor-pointer hover:border-primary/50"
-                                                            title={`Añadir actividad a ${col.subgroupName || col.rootGroupName || "este instrumento"}`}
+                                                            variant="ghost"
+                                                            size="icon-xs"
+                                                            className="absolute right-0.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+                                                            title={`Opciones de ${col.name}`}
+                                                            aria-label={`Opciones de ${col.name}`}
                                                         >
-                                                            <Plus className="size-2.5" />
-                                                        </button>
-                                                    )}
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild>
-                                                            <button
-                                                                type="button"
-                                                                onClick={(e) => e.stopPropagation()}
-                                                                className="size-4 rounded bg-background/90 hover:bg-background border border-border/60 shadow-xs flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                                                                title={`Opciones de ${col.name}`}
-                                                            >
-                                                                <MoreVertical className="size-2.5" />
-                                                            </button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent align="end">
-        <NodeMenuItems kind="dropdown" actions={actividadActions(col, parentGroupId)} />
-        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                </div>
+                                                            <MoreHorizontal className="size-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <NodeMenuItems kind="dropdown" actions={actividadActions(col, parentGroupId)} />
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
                                             )}
                                         </TableHead>
                                     </ContextMenuTrigger>

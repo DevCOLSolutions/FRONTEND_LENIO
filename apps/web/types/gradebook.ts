@@ -186,6 +186,9 @@ export interface ClassGradingSetup {
     academicPeriods: AcademicPeriodDto[]
     evaluationCategories: EvaluationCategoryDto[]
     performanceLevels: PerformanceLevelDto[]
+    /** Rango del año escolar de la clase ("YYYY-MM-DD"); las fechas de los periodos deben caer dentro */
+    academicYearStartDate?: string | null
+    academicYearEndDate?: string | null
 }
 
 export interface UpdateGradingSetupRequest {

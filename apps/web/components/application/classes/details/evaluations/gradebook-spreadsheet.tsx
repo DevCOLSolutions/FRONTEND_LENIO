@@ -12,6 +12,9 @@ import { ActivityDetailsSheet } from "./dialogs/activity-details-sheet"
 import { DeleteEvaluationNodeDialog } from "./dialogs/delete-evaluation-node-dialog"
 import { PostDeleteRebalanceDialog } from "./dialogs/post-delete-rebalance-dialog"
 import { EditEvaluationGroupDialog } from "./dialogs/edit-evaluation-group-dialog"
+import { Button } from "@workspace/ui/components/button"
+import { ListEmptyState } from "@/components/application/layouts"
+import { AddressBookIcon } from "@/components/application/icons/address-book-icon"
 import { ClipboardCheck } from "lucide-react"
 import { type NodeAction } from "./gradebook-node-menu"
 import { Trash2, Plus, FolderTree, FileText, Pencil, Eye, EyeOff } from "lucide-react"
@@ -31,6 +34,8 @@ interface GradebookSpreadsheetProps {
     onAddActivityInGroup?: (groupId: string, colorHex?: string) => void
     onAddSubcomponent?: (groupId: string) => void
     onAddRootGroup?: () => void
+    /** Lleva a la pestaña de estudiantes cuando la clase aún no tiene ninguno. */
+    onAddStudents?: () => void
 }
 
 /** Fila vacía que ocupa el alto de las filas que no se pintan (virtualización) */
@@ -51,6 +56,7 @@ export function GradebookSpreadsheet({
     onAddActivityInGroup,
     onAddSubcomponent,
     onAddRootGroup,
+    onAddStudents,
 }: GradebookSpreadsheetProps) {
 
     // Observaciones y Descriptores del periodo
@@ -999,7 +1005,9 @@ export function GradebookSpreadsheet({
     // Cálculo dinámico de ancho de columnas:
     // 1. La columna de estudiantes siempre tiene un ancho fijo estricto (260px).
     // 2. Las columnas de notas se ajustan exactamente al espacio disponible restante en el contenedor.
-    // 3. Si el número de actividades hace que cada una baje de su ancho mínimo (56px), se activa el scroll horizontal.
+    // 3. Si el número de actividades hace que cada una baje de su ancho mínimo, se activa el scroll horizontal.
+    // La estructura solo se edita fuera del modo de ingreso de valoraciones y con el periodo abierto
+    const isStructureLocked = isPeriodClosed || isEditMode
     const studentColWidth = containerWidth < NARROW_CONTAINER_PX ? STUDENT_COL_COMPACT_WIDTH : STUDENT_COL_WIDTH
     const { columnWidths, totalTableWidth, hasHorizontalOverflow } = useMemo(() => {
         const map = new Map<string, number>()
@@ -1081,19 +1089,19 @@ export function GradebookSpreadsheet({
     })
 
     const ejeActions = (rootGroup: GradebookColumn): NodeAction[] => [
-        editAction(rootGroup, "Editar eje de evaluación"),
-        ...summaryActions(rootGroup),
-        ...(onAddRootGroup ? [{ key: "add-eje", group: 2, icon: FolderTree, label: "Crear nuevo eje de evaluación", onSelect: onAddRootGroup }] : []),
-        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 3, icon: ClipboardCheck, label: "Añadir instrumento de evaluación", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
-        { key: "delete", group: 4, icon: Trash2, label: "Eliminar eje de evaluación", destructive: true, onSelect: () => handleDeleteColumn(rootGroup) },
+        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 0, icon: Plus, label: "Agregar instrumento", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
+        ...(onAddRootGroup ? [{ key: "add-eje", group: 0, icon: FolderTree, label: "Agregar otro eje", onSelect: onAddRootGroup }] : []),
+        { ...editAction(rootGroup, "Editar eje de evaluación"), group: 1 },
+        ...summaryActions(rootGroup).map((a) => ({ ...a, group: 2 })),
+        { key: "delete", group: 3, icon: Trash2, label: "Eliminar eje de evaluación", destructive: true, onSelect: () => handleDeleteColumn(rootGroup) },
     ]
 
     const instrumentoActions = (rootGroup: GradebookColumn, subgroup: GradebookColumn): NodeAction[] => [
-        editAction(subgroup, "Editar instrumento de evaluación"),
-        ...summaryActions(subgroup),
-        ...(onAddActivityInGroup ? [{ key: "add-actividad", group: 2, icon: Plus, label: "Crear actividad", onSelect: () => onAddActivityInGroup(subgroup.id, subgroup.colorHex || getNodeColorTheme(subgroup.colorHex).hex) }] : []),
-        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 3, icon: ClipboardCheck, label: "Crear otro instrumento", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
-        { key: "delete", group: 4, icon: Trash2, label: "Eliminar instrumento de evaluación", destructive: true, onSelect: () => handleDeleteColumn(subgroup) },
+        ...(onAddActivityInGroup ? [{ key: "add-actividad", group: 0, icon: Plus, label: "Agregar actividad", onSelect: () => onAddActivityInGroup(subgroup.id, subgroup.colorHex || getNodeColorTheme(subgroup.colorHex).hex) }] : []),
+        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 0, icon: ClipboardCheck, label: "Agregar otro instrumento al eje", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
+        { ...editAction(subgroup, "Editar instrumento de evaluación"), group: 1 },
+        ...summaryActions(subgroup).map((a) => ({ ...a, group: 2 })),
+        { key: "delete", group: 3, icon: Trash2, label: "Eliminar instrumento de evaluación", destructive: true, onSelect: () => handleDeleteColumn(subgroup) },
     ]
 
     const actividadActions = (col: DisplayCol, parentGroupId?: string | null): NodeAction[] => [
@@ -1115,7 +1123,7 @@ export function GradebookSpreadsheet({
                 hasRootGroups={hasRootGroups}
                 hasAnySubgroups={hasAnySubgroups}
                 effectiveHeaderRowSpan={effectiveHeaderRowSpan}
-                isPeriodClosed={isPeriodClosed}
+                isPeriodClosed={isStructureLocked}
                 filteredStudents={filteredStudents}
                 hiddenSummaryNodeIds={hiddenSummaryNodeIds}
                 areAllSummariesHidden={areAllSummariesHidden}
@@ -1142,6 +1150,7 @@ export function GradebookSpreadsheet({
             hasAnySubgroups,
             effectiveHeaderRowSpan,
             isPeriodClosed,
+            isStructureLocked,
             selectedPeriodId,
             filteredStudents.length,
             hiddenSummaryNodeIds,
@@ -1219,9 +1228,25 @@ export function GradebookSpreadsheet({
                             <TableRow>
                                 <TableCell
                                     colSpan={1 + displayColumns.length + (hasRootGroups ? 1 : 0)}
-                                    className="p-8 text-center text-xs text-muted-foreground border-b border-r border-border"
+                                    className="whitespace-normal border-b border-r border-border p-0 text-center"
                                 >
-                                    No se encontraron estudiantes matriculados.
+                                    {(gridData.students?.length ?? 0) === 0 ? (
+                                        <ListEmptyState
+                                            illustration={<AddressBookIcon />}
+                                            title="Aún no hay estudiantes en esta clase"
+                                            description="Cuando los agregues, aquí podrás registrar sus valoraciones."
+                                            className="rounded-none border-0 py-10"
+                                            action={
+                                                onAddStudents && (
+                                                    <Button className="h-10 px-5 text-sm" onClick={onAddStudents}>
+                                                        Agregar estudiantes
+                                                    </Button>
+                                                )
+                                            }
+                                        />
+                                    ) : (
+                                        <p className="text-xs text-muted-foreground">Ningún estudiante coincide con la búsqueda.</p>
+                                    )}
                                 </TableCell>
                             </TableRow>
                         ) : (
@@ -1333,8 +1358,8 @@ export function GradebookSpreadsheet({
                                         return (
                                             <td
                                                 key={`avg_${col.id}`}
-                                                className="w-14 min-w-[56px] max-w-[56px] h-9 p-0 text-center text-xs  overflow-hidden border-t border-r border-border"
-                                                style={{ ...theme.footerBgStyle, width: "56px", minWidth: "56px", maxWidth: "56px" }}
+                                                className="w-[72px] min-w-[72px] max-w-[72px] h-9 p-0 text-center text-xs  overflow-hidden border-t border-r border-border"
+                                                style={{ ...theme.footerBgStyle, width: "72px", minWidth: "72px", maxWidth: "72px" }}
                                                 title={
                                                     isSubgroup
                                                         ? `Aporte ponderado promedio del grupo en ${col.subgroupName}: ${avg !== null && avg !== undefined ? avg.toFixed(gridData.decimalPlaces ?? 1) : "—"}`
@@ -1432,7 +1457,6 @@ export function GradebookSpreadsheet({
                 classId={gridData.classId}
                 schemeId={gridData.schemeId}
                 activity={selectedActivityForDetails}
-                columns={gridData.columns || []}
                 students={gridData.students || []}
                 gradesMap={gradesMap}
                 passingScore={gridData.passingScore ?? 3.0}

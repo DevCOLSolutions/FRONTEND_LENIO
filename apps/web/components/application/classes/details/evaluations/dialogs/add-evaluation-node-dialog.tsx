@@ -352,7 +352,7 @@ export function AddEvaluationNodeDialog({
                         {nodeType === "Leaf" && (
                             <div className="space-y-1.5">
                                 <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                                    Fecha límite
+                                    Fecha de entrega
                                 </Label>
                                 <Input
                                     type="date"
