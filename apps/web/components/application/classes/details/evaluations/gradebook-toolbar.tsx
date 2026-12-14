@@ -33,7 +33,6 @@ interface GradebookToolbarProps {
     onSearchChange: (val: string) => void
     onAddActivity: () => void
     onAddComponent: () => void
-    onOpenClosePeriodDialog: () => void
     onOpenConsolidatedDialog: () => void
     onOpenDescriptorsDialog?: () => void
     onOpenTemplateDialog: () => void
@@ -57,7 +56,6 @@ export function GradebookToolbar({
     onSearchChange,
     onAddActivity,
     onAddComponent,
-    onOpenClosePeriodDialog,
     onOpenConsolidatedDialog,
     onOpenDescriptorsDialog,
     onOpenTemplateDialog,
@@ -151,33 +149,12 @@ export function GradebookToolbar({
 
                 {/* Acciones de la Barra (Derecha) */}
                 <div className="flex items-center flex-wrap gap-2">
-                    {/* Botón de Cierre / Consolidado del periodo actual */}
-                    {selectedPeriodId !== "all" && currentPeriod && (
-                        <>
-                            {isCurrentClosed ? (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={onOpenConsolidatedDialog}
-                                    className="h-10 px-4 text-sm"
-                                >
-                                    <Lock className="size-4" />
-                                    <span>Ver Consolidado</span>
-                                </Button>
-                            ) : (
-                                !isEditMode && (
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={onOpenClosePeriodDialog}
-                                        className="h-10 px-4 text-sm"
-                                    >
-                                        <Lock className="size-4" />
-                                        <span>Cerrar Periodo</span>
-                                    </Button>
-                                )
-                            )}
-                        </>
+                    {/* Consolidado del periodo: desde ahí también se cierra o reabre */}
+                    {selectedPeriodId !== "all" && currentPeriod && !isEditMode && (
+                        <Button type="button" variant="outline" onClick={onOpenConsolidatedDialog} className="h-10 px-4 text-sm">
+                            {isCurrentClosed && <Lock className="size-4" />}
+                            <span>Ver consolidado</span>
+                        </Button>
                     )}
                     {isCurrentClosed && selectedPeriodId !== "all" && (
                         <div className="flex items-center gap-1.5 rounded-lg border border-border bg-warning-subtle px-3 py-1.5 text-xs font-medium text-warning">

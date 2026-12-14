@@ -446,7 +446,6 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     onSearchChange={setSearchTerm}
                     onAddActivity={() => handleOpenAddActivity()}
                     onAddComponent={() => handleOpenAddComponent()}
-                    onOpenClosePeriodDialog={() => setIsClosePeriodOpen(true)}
                     onOpenConsolidatedDialog={() => setIsConsolidatedOpen(true)}
                     onOpenDescriptorsDialog={() => setIsDescriptorsOpen(true)}
                     onOpenTemplateDialog={() => setIsTemplateOpen(true)}
@@ -565,8 +564,11 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 classId={classId}
                 periodId={currentPeriod?.id}
                 periodName={currentPeriod?.name}
-                passingScore={gridData?.passingScore ?? 3.0}
                 decimalPlaces={gridData?.decimalPlaces ?? 1}
+                onRequestClose={() => {
+                    setIsConsolidatedOpen(false)
+                    setIsClosePeriodOpen(true)
+                }}
             />
 
             <ApplyTemplateDialog

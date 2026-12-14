@@ -11,9 +11,10 @@ import {
 } from "@workspace/ui/components/dialog"
 import { Button } from "@workspace/ui/components/button"
 import { Badge } from "@workspace/ui/components/badge"
+import { Skeleton } from "@workspace/ui/components/skeleton"
 import { usePeriodConsolidated, useReopenAcademicPeriod } from "@/hooks/evaluations/use-academic-period-actions"
 import { sileo } from "sileo"
-import { Award, Lock, Unlock, Users, CheckCircle2, XCircle, Download, MessageSquareText } from "lucide-react"
+import { Lock, Unlock } from "lucide-react"
 
 interface ConsolidatedPeriodDialogProps {
     open: boolean
@@ -21,8 +22,24 @@ interface ConsolidatedPeriodDialogProps {
     classId: string
     periodId?: string | null
     periodName?: string
-    passingScore?: number
     decimalPlaces?: number
+    /** Abre la confirmación para cerrar el periodo (solo se ofrece mientras el periodo está abierto). */
+    onRequestClose?: () => void
+}
+
+function Metric({ label, value, tone }: { label: string; value: string; tone?: "success" | "destructive" }) {
+    return (
+        <div className="flex items-baseline gap-2">
+            <span className="text-xs text-muted-foreground">{label}</span>
+            <span
+                className={`text-sm font-semibold ${
+                    tone === "success" ? "text-success" : tone === "destructive" ? "text-destructive" : "text-foreground"
+                }`}
+            >
+                {value}
+            </span>
+        </div>
+    )
 }
 
 export function ConsolidatedPeriodDialog({
@@ -31,8 +48,8 @@ export function ConsolidatedPeriodDialog({
     classId,
     periodId,
     periodName,
-    passingScore = 3.0,
     decimalPlaces = 1,
+    onRequestClose,
 }: ConsolidatedPeriodDialogProps) {
     const { data, isLoading } = usePeriodConsolidated(classId, periodId || undefined)
     const reopenPeriod = useReopenAcademicPeriod(classId)
@@ -47,14 +64,15 @@ export function ConsolidatedPeriodDialog({
                 description: `El periodo "${periodName || "seleccionado"}" vuelve a estar editable.`,
             })
             onOpenChange(false)
-        } catch (err: any) {
+        } catch (err: unknown) {
             sileo.error({
-                title: "Error al reabrir",
-                description: err?.message || "No se pudo reabrir el periodo.",
+                title: "No se pudo reabrir el periodo",
+                description: err instanceof Error ? err.message : "Intenta nuevamente.",
             })
         }
     }
 
+    const isClosed = Boolean(data?.isClosed)
     const students = data?.studentSummaries || data?.students || []
     // Los estudiantes sin ninguna nota (finalScore null) no cuentan como reprobados ni entran al promedio
     const gradedStudents = students.filter((s) => s.finalScore !== null && s.finalScore !== undefined)
@@ -62,133 +80,123 @@ export function ConsolidatedPeriodDialog({
     const failingCount = gradedStudents.length - passingCount
     const groupAverage =
         gradedStudents.length > 0
-            ? Number((gradedStudents.reduce((acc, s) => acc + (s.finalScore ?? 0), 0) / gradedStudents.length).toFixed(decimalPlaces))
-            : 0
+            ? gradedStudents.reduce((acc, s) => acc + (s.finalScore ?? 0), 0) / gradedStudents.length
+            : null
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-2xl rounded-2xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 max-h-[85vh] flex flex-col">
-                <DialogHeader className="space-y-1 shrink-0">
-                    <div className="flex items-center justify-between">
-                        <DialogTitle className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                            <Award className="size-5 text-[#19303E] dark:text-emerald-400" />
-                            Consolidado Oficial: {data?.periodName || periodName}
-                        </DialogTitle>
-                        {data?.isClosed && (
-                            <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-300 gap-1 font-bold text-[11px]">
-                                <Lock className="size-3" /> Periodo Cerrado
+            <DialogContent className="flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+                <DialogHeader className="border-b border-border p-6 pb-4">
+                    <DialogTitle className="flex flex-wrap items-center gap-2">
+                        Consolidado del periodo
+                        {(data?.periodName || periodName) && <Badge variant="outline">{data?.periodName || periodName}</Badge>}
+                        {!isLoading && (
+                            <Badge variant="secondary" className="gap-1">
+                                {isClosed && <Lock className="size-3" />}
+                                {isClosed ? "Cerrado" : "Abierto"}
                             </Badge>
                         )}
-                    </div>
-                    <DialogDescription className="text-xs text-slate-500">
-                        Sábana de notas definitivas calculadas tras el cierre del periodo y juicios valorativos asociados.
+                    </DialogTitle>
+                    <DialogDescription>
+                        {isClosed
+                            ? "Notas definitivas del periodo con su nivel de desempeño, juicio valorativo y observaciones."
+                            : "Las notas definitivas se consolidan cuando cierras el periodo. Mientras esté abierto puedes seguir editando las valoraciones."}
                     </DialogDescription>
                 </DialogHeader>
 
-                {/* Métricas rápidas del periodo */}
-                <div className="grid grid-cols-3 gap-3 py-2 shrink-0">
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-center">
-                        <span className="text-[10px] text-slate-500 font-medium">Promedio Grupal</span>
-                        <p className="text-lg font-black text-slate-900 dark:text-white">
-                            {groupAverage.toFixed(decimalPlaces)}
-                        </p>
+                {isClosed && gradedStudents.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-x-8 gap-y-2 border-b border-border px-6 py-3">
+                        <Metric label="Promedio del grupo" value={groupAverage !== null ? groupAverage.toFixed(decimalPlaces) : "–"} />
+                        <Metric label="Aprobados" value={String(passingCount)} tone="success" />
+                        <Metric label="Reprobados" value={String(failingCount)} tone={failingCount > 0 ? "destructive" : undefined} />
                     </div>
-                    <div className="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/40 text-center">
-                        <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">Aprobados</span>
-                        <p className="text-lg font-black text-emerald-800 dark:text-emerald-300">
-                            {passingCount} <span className="text-xs font-normal">({students.length ? Math.round((passingCount / students.length) * 100) : 0}%)</span>
-                        </p>
-                    </div>
-                    <div className="p-3 rounded-xl bg-red-50/60 dark:bg-red-950/30 border border-red-100 dark:border-red-900/40 text-center">
-                        <span className="text-[10px] text-red-700 dark:text-red-400 font-medium">Reprobados</span>
-                        <p className="text-lg font-black text-red-800 dark:text-red-300">
-                            {failingCount} <span className="text-xs font-normal">({students.length ? Math.round((failingCount / students.length) * 100) : 0}%)</span>
-                        </p>
-                    </div>
-                </div>
+                )}
 
-                {/* Lista de estudiantes, notas definitivas, descriptores y observaciones */}
-                <div className="flex-1 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-100 dark:divide-slate-800 p-1 space-y-1">
+                <div className="flex-1 overflow-y-auto">
                     {isLoading ? (
-                        <div className="p-8 text-center text-xs text-slate-500">Cargando consolidado...</div>
+                        <div className="space-y-2 p-6">
+                            {[0, 1, 2, 3].map((i) => (
+                                <Skeleton key={i} className="h-10 rounded-lg" />
+                            ))}
+                        </div>
                     ) : students.length === 0 ? (
-                        <div className="p-8 text-center text-xs text-slate-500">No hay estudiantes registrados en este periodo.</div>
+                        <div className="p-10 text-center">
+                            <p className="text-sm font-medium text-foreground">
+                                {isClosed ? "No hay estudiantes en este consolidado" : "Este periodo todavía no está consolidado"}
+                            </p>
+                            <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
+                                {isClosed
+                                    ? "Aún no hay notas consolidadas para mostrar."
+                                    : "Cuando termines de calificar, ciérralo para fijar las notas definitivas y asignar los descriptores de desempeño."}
+                            </p>
+                        </div>
                     ) : (
-                        students.map((student, idx) => (
-                            <div key={student.studentId} className="p-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors space-y-2">
-                                <div className="flex items-center justify-between text-xs">
-                                    <div className="flex items-center gap-2 min-w-0 pr-2">
-                                        <span className="w-5 text-[11px] font-mono text-slate-400 text-right">{idx + 1}</span>
-                                        <span className="font-bold text-slate-900 dark:text-white truncate">{student.fullName}</span>
-                                        {student.studentCode && <span className="text-[10px] text-slate-400 font-mono">({student.studentCode})</span>}
-                                    </div>
-                                    <div className="flex items-center gap-2.5 shrink-0">
-                                        {student.performanceLevel && (
-                                            <Badge variant="outline" className="text-[10px] font-semibold bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700">
-                                                {student.performanceLevel}
-                                            </Badge>
-                                        )}
-                                        <span className={`px-2.5 py-0.5 rounded-lg text-xs font-black min-w-10 text-center ${
-            student.finalScore === null || student.finalScore === undefined
-                                                ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-                                                : student.isPassing
-                                                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300"
-                                                    : "bg-red-100 text-red-800 dark:bg-red-950/80 dark:text-red-300"
-                                        }`}>
-                                            {student.finalScore === null || student.finalScore === undefined ? "–" : student.finalScore.toFixed(decimalPlaces)}
-                                        </span>
-                                    </div>
-                                </div>
+                        <ul className="divide-y divide-border">
+                            {students.map((student, idx) => {
+                                const hasScore = student.finalScore !== null && student.finalScore !== undefined
+                                return (
+                                    <li key={student.studentId} className="space-y-2 px-6 py-3">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <div className="flex min-w-0 items-center gap-3">
+                                                <span className="w-5 text-right text-xs tabular-nums text-muted-foreground">{idx + 1}</span>
+                                                <span className="truncate text-sm font-medium text-foreground">{student.fullName}</span>
+                                            </div>
+                                            <div className="flex shrink-0 items-center gap-3">
+                                                {student.performanceLevel && <Badge variant="outline">{student.performanceLevel}</Badge>}
+                                                <span
+                                                    className={`w-10 text-right text-sm font-semibold tabular-nums ${
+                                                        !hasScore
+                                                            ? "text-muted-foreground"
+                                                            : student.isPassing
+                                                              ? "text-success"
+                                                              : "text-destructive"
+                                                    }`}
+                                                >
+                                                    {hasScore ? (student.finalScore as number).toFixed(decimalPlaces) : "–"}
+                                                </span>
+                                            </div>
+                                        </div>
 
-                                {/* Descriptores y Observaciones si existen */}
-                                {(student.performanceDescriptor || student.teacherObservation) && (
-                                    <div className="ml-7 space-y-1.5 pt-0.5">
-                                        {student.performanceDescriptor && (
-                                            <div className="text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 rounded-md px-2.5 py-1.5 border border-slate-100 dark:border-slate-800 flex items-start gap-1.5">
-                                                <Award className="size-3.5 text-primary shrink-0 mt-0.5" />
-                                                <span className="leading-relaxed">
-                                                    <strong>Desempeño:</strong> {student.performanceDescriptor}
-                                                </span>
+                                        {(student.performanceDescriptor || student.teacherObservation) && (
+                                            <div className="ml-8 space-y-1 text-xs text-muted-foreground">
+                                                {student.performanceDescriptor && (
+                                                    <p>
+                                                        <span className="font-medium text-foreground">Desempeño:</span>{" "}
+                                                        {student.performanceDescriptor}
+                                                    </p>
+                                                )}
+                                                {student.teacherObservation && (
+                                                    <p>
+                                                        <span className="font-medium text-foreground">Observación:</span>{" "}
+                                                        {student.teacherObservation}
+                                                    </p>
+                                                )}
                                             </div>
                                         )}
-                                        {student.teacherObservation && (
-                                            <div className="text-[11px] text-amber-900 dark:text-amber-200 bg-amber-50/70 dark:bg-amber-950/40 rounded-md px-2.5 py-1.5 border border-amber-200/60 dark:border-amber-900/30 flex items-start gap-1.5">
-                                                <MessageSquareText className="size-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                                                <span className="leading-relaxed">
-                                                    <strong>Observación:</strong> {student.teacherObservation}
-                                                </span>
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-                        ))
+                                    </li>
+                                )
+                            })}
+                        </ul>
                     )}
                 </div>
 
-                <DialogFooter className="pt-3 gap-2 shrink-0 justify-between sm:justify-between">
+                <DialogFooter className="mx-0 mb-0 gap-2 border-t border-border px-6 py-4 sm:justify-between">
                     <div>
-                        {data?.isClosed && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                disabled={reopenPeriod.isPending}
-                                onClick={handleReopen}
-                                className="h-8 text-xs rounded-xl border-amber-300 text-amber-800 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-300 gap-1.5 cursor-pointer"
-                            >
-                                <Unlock className="size-3.5" />
-                                <span>{reopenPeriod.isPending ? "Reabriendo..." : "Reabrir Periodo"}</span>
+                        {!isLoading && isClosed && (
+                            <Button type="button" variant="outline" disabled={reopenPeriod.isPending} onClick={handleReopen}>
+                                <Unlock className="size-4" />
+                                {reopenPeriod.isPending ? "Reabriendo…" : "Reabrir periodo"}
+                            </Button>
+                        )}
+                        {!isLoading && !isClosed && onRequestClose && (
+                            <Button type="button" variant="outline" onClick={onRequestClose}>
+                                <Lock className="size-4" />
+                                Cerrar periodo
                             </Button>
                         )}
                     </div>
-                    <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => onOpenChange(false)}
-                        className="h-8 text-xs rounded-xl !bg-[#19303E] !text-white"
-                    >
-                        Cerrar
+                    <Button type="button" onClick={() => onOpenChange(false)}>
+                        Listo
                     </Button>
                 </DialogFooter>
             </DialogContent>
