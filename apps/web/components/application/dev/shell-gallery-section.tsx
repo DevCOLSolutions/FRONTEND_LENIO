@@ -39,7 +39,7 @@ const RAIL_ITEMS: RailItemData[] = [
 ]
 
 const RAIL_FOOTER: RailItemData[] = [
-    { key: "settings", label: "Ajustes", icon: Settings, href: "#" },
+    { key: "settings", label: "Configuración", icon: Settings, href: "#" },
 ]
 
 export function ShellGallerySection() {

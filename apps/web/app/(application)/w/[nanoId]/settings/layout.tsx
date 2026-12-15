@@ -1,17 +1,5 @@
-import React from "react"
-import { SettingsSidebar } from "@/components/application/settings/settings-sidebar"
+import { WorkspaceSettingsShell } from "@/components/application/settings/workspace/workspace-settings-shell"
 
-export default function SettingsLayout({
-    children,
-}: {
-    children: React.ReactNode
-}) {
-    return (
-        <div className="flex flex-1 min-h-0 overflow-hidden">
-            <SettingsSidebar />
-            <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-                {children}
-            </div>
-        </div>
-    )
+export default function SettingsLayout({ children }: { children: React.ReactNode }) {
+    return <WorkspaceSettingsShell>{children}</WorkspaceSettingsShell>
 }

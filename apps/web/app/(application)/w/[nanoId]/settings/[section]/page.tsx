@@ -1,44 +1,36 @@
-import { WorkspaceSettingsContainer } from "@/components/application/settings/workspace-settings-container"
-import { SETTINGS_TABS, SettingsTabId } from "@/lib/settings-tabs"
 import { notFound, redirect } from "next/navigation"
+import { SpaceSection } from "@/components/application/settings/workspace/space-section"
+import { AiSection, IrreversibleSection, PrivacySection, SoonSection } from "@/components/application/settings/workspace/other-sections"
+import { LEGACY_SECTION_TO_GROUP, groupHref, type WorkspaceSettingsGroupId } from "@/lib/workspace-settings-sections"
 
-export default async function SettingsSectionPage({
-    params,
-}: {
-    params: Promise<{ nanoId: string; section: string }>
-}) {
+// Secciones de gestión institucional que viven en Académico
+const INSTITUTIONAL_SECTIONS = [
+    "students", "grades", "areas", "subjects", "courses", "enrollments", "academic-years",
+    "workload", "schedule", "grading-scale", "institution", "members", "teams", "seats",
+]
+
+export default async function SettingsSectionPage({ params }: { params: Promise<{ nanoId: string; section: string }> }) {
     const { nanoId, section } = await params
 
-    if (section === "general") {
-        redirect(`/w/${nanoId}/settings`)
+    if (INSTITUTIONAL_SECTIONS.includes(section)) redirect(`/w/${nanoId}/academic/${section}`)
+
+    // Rutas anteriores: se llevan al grupo donde ahora viven
+    const legacy = LEGACY_SECTION_TO_GROUP[section]
+    if (legacy && legacy !== section) redirect(groupHref(nanoId, legacy))
+
+    const group = section as WorkspaceSettingsGroupId
+    switch (group) {
+        case "space":
+            redirect(groupHref(nanoId, "space"))
+        case "ai":
+            return <AiSection />
+        case "soon":
+            return <SoonSection />
+        case "privacy":
+            return <PrivacySection />
+        case "irreversible":
+            return <IrreversibleSection />
+        default:
+            notFound()
     }
-
-    const INSTITUTIONAL_SECTIONS = [
-        "students",
-        "grades",
-        "areas",
-        "subjects",
-        "courses",
-        "enrollments",
-        "academic-years",
-        "workload",
-        "schedule",
-        "grading-scale",
-        "institution",
-        "members",
-        "teams",
-        "seats",
-    ]
-
-    if (INSTITUTIONAL_SECTIONS.includes(section)) {
-        redirect(`/w/${nanoId}/academic/${section}`)
-    }
-
-    const isValid = SETTINGS_TABS.some((t) => t.id === section)
-
-    if (!isValid) {
-        notFound()
-    }
-
-    return <WorkspaceSettingsContainer initialSection={section as SettingsTabId} />
 }

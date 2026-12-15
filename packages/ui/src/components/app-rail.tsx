@@ -44,7 +44,7 @@ export function AppRail({
       data-slot="app-rail"
       aria-label="Módulos"
       className={cn(
-        "flex w-20 shrink-0 flex-col items-center gap-5 overflow-y-auto px-2 pt-5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "flex w-20 shrink-0 flex-col items-center gap-5 overflow-y-auto overflow-x-hidden px-2 pt-5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         className
       )}
     >

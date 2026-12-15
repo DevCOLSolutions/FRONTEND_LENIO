@@ -1,5 +1,5 @@
-import { WorkspaceSettingsContainer } from "@/components/application/settings/workspace-settings-container"
+import { SpaceSection } from "@/components/application/settings/workspace/space-section"
 
 export default function SettingsRootPage() {
-    return <WorkspaceSettingsContainer initialSection="general" />
+    return <SpaceSection />
 }

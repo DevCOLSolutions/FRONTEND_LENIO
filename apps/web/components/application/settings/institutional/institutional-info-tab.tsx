@@ -45,6 +45,8 @@ import {
 import { useTheme } from "next-themes"
 import { Workspace } from "@/types/workspace"
 import { lenioPalette } from "@/lib/palette"
+import { IconPicker } from "@/components/application/icons/icon-picker"
+import { WORKSPACE_ICON_BY_ID, DEFAULT_INSTITUTIONAL_ICON_ID } from "@/lib/icon-catalog/workspace-icon-catalog"
 import { lenioIcons } from "@/lib/icons"
 import { WorkspaceIcon } from "@/components/application/workspace/workspace-icons"
 import { useUpdateWorkspace } from "@/hooks/workspace/use-update-workspace"
@@ -200,7 +202,7 @@ export function InstitutionalInfoTab({
 
     // 2. Estados de Personalización
     const [paletteId, setPaletteId] = useState(activeWorkspace?.paletteId || "sage")
-    const [iconId, setIconId] = useState(activeWorkspace?.iconId || "emoji-school")
+    const [iconId, setIconId] = useState(activeWorkspace?.iconId || DEFAULT_INSTITUTIONAL_ICON_ID)
 
     // Estados de confirmación de guardado
     const [isGeneralSaved, setIsGeneralSaved] = useState(false)
@@ -237,7 +239,7 @@ export function InstitutionalInfoTab({
             setDescription(activeWorkspace.description || "")
             setLogoUrl(activeWorkspace.logoUrl ?? null)
             setPaletteId(activeWorkspace.paletteId || "sage")
-            setIconId(activeWorkspace.iconId || "emoji-school")
+            setIconId(activeWorkspace.iconId || DEFAULT_INSTITUTIONAL_ICON_ID)
         }
     }, [activeWorkspace])
 
@@ -266,7 +268,7 @@ export function InstitutionalInfoTab({
     // Detección de cambios en Personalización
     const isPersonalizationDirty =
         paletteId !== (activeWorkspace?.paletteId || "sage") ||
-        iconId !== (activeWorkspace?.iconId || "emoji-school")
+        iconId !== (activeWorkspace?.iconId || DEFAULT_INSTITUTIONAL_ICON_ID)
 
     // Subida y procesamiento de logo
     const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -443,7 +445,7 @@ export function InstitutionalInfoTab({
                         <div
                             className="size-16 rounded-lg border border-border/80 bg-background shadow-xs flex items-center justify-center overflow-hidden shrink-0  ring-4 ring-card z-10 text-foreground"
                             style={{ backgroundColor: `${currentPalette.hex}18` }}
-                            title={`Ícono distintivo del espacio: ${lenioIcons.find((i) => i.id === iconId)?.label || iconId}`}
+                            title={`Ícono distintivo del espacio: ${WORKSPACE_ICON_BY_ID.get(iconId)?.label || lenioIcons.find((i) => i.id === iconId)?.label || iconId}`}
                         >
                             <WorkspaceIcon
                                 iconId={iconId || (isInstitutional ? "school" : "briefcase")}
@@ -1233,27 +1235,7 @@ export function InstitutionalInfoTab({
                                     <WorkspaceIcon iconId={iconId} size={14} />
                                 </div>
                             </div>
-                            <div className="grid grid-cols-6 sm:grid-cols-12 md:grid-cols-6 gap-1.5">
-                                {lenioIcons.map((item) => {
-                                    const isSelected = iconId === item.id
-                                    return (
-                                        <button
-                                            key={item.id}
-                                            type="button"
-                                            onClick={() => setIconId(item.id)}
-                                            className={cn(
-                                                "size-7 rounded-md border flex items-center justify-center text-sm transition-all cursor-pointer",
-                                                isSelected
-                                                    ? "bg-muted border-foreground/40 ring-1.5 ring-foreground/20 scale-105"
-                                                    : "hover:bg-muted/40 border-border/60"
-                                            )}
-                                            title={item.label}
-                                        >
-                                            <WorkspaceIcon iconId={item.id} size={15} />
-                                        </button>
-                                    )
-                                })}
-                            </div>
+                            <IconPicker kind="workspace" value={iconId} onChange={setIconId} />
                             <p className="text-[11px] text-muted-foreground">
                                 Ícono actual: <strong className="font-medium text-foreground">{lenioIcons.find((i) => i.id === iconId)?.label || iconId}</strong>
                             </p>

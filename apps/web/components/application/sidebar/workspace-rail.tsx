@@ -46,7 +46,7 @@ export function WorkspaceRail() {
     const footerItems: RailItemData[] = [
         {
             key: "settings",
-            label: "Ajustes",
+            label: "Configuración",
             icon: Settings,
             href: nanoId ? `/w/${nanoId}/settings` : "#",
             active: isActive("settings"),

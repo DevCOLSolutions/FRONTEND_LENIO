@@ -54,19 +54,7 @@ export default function WorkspaceDocumentSettingsView() {
         <div className="flex flex-col gap-6 max-w-4xl pb-12">
             {/* Header de la sección */}
             <div className="flex flex-col gap-1 pb-4 border-b border-border">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                            <FileText className="size-5" />
-                        </div>
-                        <div>
-                            <h2 className="text-base font-semibold text-foreground">Gestión y Reglas Documentales</h2>
-                            <p className="text-xs text-muted-foreground">
-                                Define la numeración oficial, ciclo de versiones, metadatos y trazabilidad QR para todos los documentos del colegio.
-                            </p>
-                        </div>
-                    </div>
-
+                <div className="flex items-center justify-end">
                     <Button
                         type="button"
                         variant="outline"
