@@ -11,17 +11,13 @@ import { Button } from "@workspace/ui/components/button"
 import {
   GraduationCap,
   Sparkles,
-  Palette,
   ArrowLeft,
   Check,
-  Calculator,
-  BookOpen,
-  Atom,
-  Globe,
-  Activity,
-  Laptop,
 } from "lucide-react"
 import { cn } from "@workspace/ui/lib/utils"
+import { IconPicker } from "@/components/application/icons/icon-picker"
+import { DEFAULT_CLASS_ICON_ID, EMOJI_BY_ID } from "@/lib/icon-catalog/emoji-catalog"
+import { suggestClassEmojiId } from "@/lib/icon-catalog/emoji-suggest"
 
 const COLOR_PRESETS = [
   { hex: "#3B82F6", label: "Azul" },
@@ -32,16 +28,6 @@ const COLOR_PRESETS = [
   { hex: "#0D9488", label: "Turquesa" },
   { hex: "#EC4899", label: "Rosa" },
   { hex: "#6366F1", label: "Índigo" },
-]
-
-const ICON_PRESETS = [
-  { id: "calculator", label: "Matemáticas", icon: Calculator },
-  { id: "book-open", label: "Lenguaje / Humanidades", icon: BookOpen },
-  { id: "atom", label: "Ciencias", icon: Atom },
-  { id: "globe", label: "Sociales", icon: Globe },
-  { id: "activity", label: "Deportes", icon: Activity },
-  { id: "palette", label: "Artes", icon: Palette },
-  { id: "laptop", label: "Tecnología", icon: Laptop },
 ]
 
 export const StepClass: React.FC = () => {
@@ -60,7 +46,13 @@ export const StepClass: React.FC = () => {
 
   const [className, setClassName] = useState(formData.className || "Matemáticas 10°A")
   const [classColor, setClassColor] = useState(formData.classColor || "#3B82F6")
-  const [classIcon, setClassIcon] = useState(formData.classIcon || "calculator")
+  // El emoji se ajusta solo al nombre de la clase mientras la persona no elija uno.
+  const [classIcon, setClassIcon] = useState(() =>
+    EMOJI_BY_ID.has(formData.classIcon)
+      ? formData.classIcon
+      : suggestClassEmojiId(formData.className || "Matemáticas 10°A") ?? DEFAULT_CLASS_ICON_ID
+  )
+  const [iconManuallyChosen, setIconManuallyChosen] = useState(false)
   const [classDescription, setClassDescription] = useState(
     formData.classDescription || "Curso lectivo 2026"
   )
@@ -125,7 +117,13 @@ export const StepClass: React.FC = () => {
             type="text"
             placeholder="Ej. Matemáticas 10°A, Física 11°B"
             value={className}
-            onChange={(e) => setClassName(e.target.value)}
+            onChange={(e) => {
+              setClassName(e.target.value)
+              if (!iconManuallyChosen) {
+                const suggested = suggestClassEmojiId(e.target.value)
+                if (suggested) setClassIcon(suggested)
+              }
+            }}
             className="bg-muted/30 border-border rounded-xl"
           />
         </div>
@@ -133,30 +131,14 @@ export const StepClass: React.FC = () => {
         {/* Selector de Icono */}
         <div className="space-y-1.5">
           <Label className="text-xs font-semibold text-foreground">Icono de la Asignatura</Label>
-          <div className="flex items-center gap-2 flex-wrap pt-1">
-            {ICON_PRESETS.map((item) => {
-              const Icon = item.icon
-              const isSelected = classIcon === item.id
-
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setClassIcon(item.id)}
-                  className={cn(
-                    "p-2.5 rounded-xl border transition-all flex items-center gap-2 text-xs font-medium cursor-pointer",
-                    isSelected
-                      ? "border-sky-600 bg-sky-500/10 text-sky-700 dark:text-sky-300 ring-1 ring-sky-600/30"
-                      : "border-border bg-card text-muted-foreground hover:bg-muted/40"
-                  )}
-                  title={item.label}
-                >
-                  <Icon className="size-4 shrink-0" />
-                  <span className="hidden sm:inline">{item.label.split(" ")[0]}</span>
-                </button>
-              )
-            })}
-          </div>
+          <IconPicker
+            kind="class"
+            value={classIcon}
+            onChange={(id) => {
+              setClassIcon(id)
+              setIconManuallyChosen(true)
+            }}
+          />
         </div>
 
         {/* Selector de Color */}

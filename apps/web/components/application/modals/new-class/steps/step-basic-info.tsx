@@ -4,8 +4,8 @@ import React, { useMemo, useState } from "react"
 import { WizardFormState } from "../types"
 import { useCurriculum } from "@/hooks/curriculum/use-curriculum"
 import { lenioPalette } from "@/lib/palette"
-import { lenioIcons } from "@/lib/icons"
-import { WorkspaceIcon } from "@/components/application/workspace/workspace-icons"
+import { IconPicker } from "@/components/application/icons/icon-picker"
+import { suggestClassEmojiId } from "@/lib/icon-catalog/emoji-suggest"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import { StepHeader } from "../step-header"
@@ -227,6 +227,13 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
         return subj
     }, [selectedSubject, formData.courseIdentifier, selectedGrade])
 
+    // Mientras el docente no elija un emoji, se ajusta solo a la materia (o al nombre) que va escribiendo.
+    function suggestedIcon(text?: string | null): Partial<WizardFormState> {
+        if (formData.isIconManuallyEdited) return {}
+        const id = suggestClassEmojiId(text)
+        return id ? { iconId: id } : {}
+    }
+
     // Handler de cambio de área
     function handleAreaChange(newAreaId: string) {
         const targetArea = sortedAreas.find((a) => a.id === newAreaId)
@@ -235,6 +242,7 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
         onChange({
             areaId: newAreaId,
             subjectId: firstSubjId,
+            ...suggestedIcon(targetArea?.subjects[0]?.name ?? targetArea?.name),
             ...(!formData.isNameManuallyEdited && {
                 name: targetArea?.subjects[0]?.name
                     ? `${targetArea.subjects[0].name} ${formData.courseIdentifier || selectedGrade?.shortCode || ""}`.trim()
@@ -248,6 +256,7 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
         const targetSubj = availableSubjects.find((s) => s.id === newSubjId)
         onChange({
             subjectId: newSubjId,
+            ...suggestedIcon(targetSubj?.name),
             ...(!formData.isNameManuallyEdited && targetSubj && {
                 name: `${targetSubj.name} ${formData.courseIdentifier || selectedGrade?.shortCode || ""}`.trim(),
             }),
@@ -290,7 +299,7 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
                             <Input
                                 id="class-name-input"
                                 value={formData.name}
-                                onChange={(e) => onChange({ name: e.target.value, isNameManuallyEdited: true })}
+                                onChange={(e) => onChange({ name: e.target.value, isNameManuallyEdited: true, ...suggestedIcon(e.target.value) })}
                                 placeholder="Ej: Matemáticas 9A"
                                 aria-invalid={Boolean(fieldErrors.name)}
                             />
@@ -487,25 +496,7 @@ export function StepBasicInfo({ formData, onChange, fieldErrors }: StepBasicInfo
 
                             <div className="space-y-3 rounded-lg border border-border p-3">
                                 <Label className="text-sm font-medium">Ícono</Label>
-                                <div className="flex flex-wrap gap-2">
-                                    {lenioIcons.map((ico) => {
-                                        const isSelected = formData.iconId === ico.id
-                                        return (
-                                            <Button
-                                                type="button"
-                                                key={ico.id}
-                                                variant={isSelected ? "default" : "outline"}
-                                                size="icon"
-                                                onClick={() => onChange({ iconId: ico.id })}
-                                                title={ico.label}
-                                                aria-label={ico.label}
-                                                aria-pressed={isSelected}
-                                            >
-                                                <WorkspaceIcon iconId={ico.id} size={18} />
-                                            </Button>
-                                        )
-                                    })}
-                                </div>
+                                <IconPicker kind="class" value={formData.iconId} onChange={(iconId) => onChange({ iconId, isIconManuallyEdited: true })} />
                             </div>
                         </div>
                     </OptionalSection>

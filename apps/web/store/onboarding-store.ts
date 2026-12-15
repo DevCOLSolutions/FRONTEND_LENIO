@@ -1,4 +1,5 @@
 import { create } from "zustand"
+import { DEFAULT_CLASS_ICON_ID } from "@/lib/icon-catalog/emoji-catalog"
 import { OnboardingFormData } from "@/types/onboarding"
 
 interface OnboardingStore {
@@ -36,7 +37,7 @@ const INITIAL_FORM_DATA: OnboardingFormData = {
   className: "Matemáticas 10°A",
   classGradeLevel: "10° Grado",
   classColor: "#3B82F6",
-  classIcon: "calculator",
+  classIcon: DEFAULT_CLASS_ICON_ID,
   classDescription: "Curso lectivo 2026",
   skipClass: false,
 }

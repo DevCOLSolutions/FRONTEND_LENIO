@@ -1,5 +1,7 @@
 "use client"
 
+import { DEFAULT_CLASS_ICON_ID } from "@/lib/icon-catalog/emoji-catalog"
+import { suggestClassEmojiId } from "@/lib/icon-catalog/emoji-suggest"
 import { X } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import React, { useState, useEffect, useMemo, useCallback } from "react"
@@ -41,8 +43,9 @@ const INITIAL_FORM_STATE: WizardFormState = {
     academicYearId: "",
     description: "",
     paletteId: "forest",
-    iconId: "book",
+    iconId: DEFAULT_CLASS_ICON_ID,
     isNameManuallyEdited: false,
+    isIconManuallyEdited: false,
     schedules: [],
     classroom: "",
 
@@ -121,13 +124,14 @@ export function NewClassModal() {
                 updateFormData({
                     areaId: firstArea.id,
                     subjectId: firstSubj?.id || "",
+                    ...(!formData.isIconManuallyEdited && suggestClassEmojiId(firstSubj?.name) && { iconId: suggestClassEmojiId(firstSubj?.name)! }),
                     ...(!formData.isNameManuallyEdited && firstSubj && {
                         name: `${firstSubj.name} ${resolvedGradeShortCode}`.trim(),
                     }),
                 })
             }
         }
-    }, [curriculum, isOpen, formData.gradeLevelId, formData.areaId, formData.isNameManuallyEdited, formData.academicYearId, years, updateFormData])
+    }, [curriculum, isOpen, formData.gradeLevelId, formData.areaId, formData.isNameManuallyEdited, formData.isIconManuallyEdited, formData.academicYearId, years, updateFormData])
 
     // Resolver materias y áreas para el payload
     const selectedArea = useMemo(() => {
@@ -185,6 +189,22 @@ export function NewClassModal() {
             handleReset()
         }
     }, [isOpen, handleReset])
+
+    // Lo mínimo que debe tener cada paso para poder continuar; el botón se bloquea hasta entonces.
+    const isStepComplete = (step: number): boolean => {
+        if (step === 1) {
+            return Boolean(formData.academicYearId && formData.name.trim() && formData.gradeLevelId && formData.subjectId)
+        }
+        if (step === 2) return validatePeriods(formData.periods).isValid
+        if (step === 3) {
+            return (
+                formData.minGrade < formData.maxGrade &&
+                formData.passingGrade > formData.minGrade &&
+                formData.passingGrade <= formData.maxGrade
+            )
+        }
+        return true
+    }
 
     // Validación por paso
     const validateStep = (step: number, notify = false): boolean => {
@@ -500,7 +520,7 @@ export function NewClassModal() {
                                         <StepPeriods
                                             formData={formData}
                                             onChange={updateFormData}
-                                            showErrors={showPeriodErrors}
+                                            showErrors={showPeriodErrors || formData.periods.length > 0}
                                         />
                                     </div>
                                 )}
@@ -535,16 +555,7 @@ export function NewClassModal() {
                             onNext={handleNext}
                             onSubmit={handleCreate}
                             isSubmitting={isSubmitting}
-                            canContinue={
-                                currentStep === 1
-                                    ? Boolean(
-                                        formData.academicYearId &&
-                                        formData.name.trim() &&
-                                        formData.gradeLevelId &&
-                                        formData.subjectId
-                                    )
-                                    : true
-                            }
+                            canContinue={currentStep === 4 ? [1, 2, 3].every(isStepComplete) : isStepComplete(currentStep)}
                         />
                     )}
                 </div>

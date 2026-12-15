@@ -67,6 +67,8 @@ export interface WizardFormState {
     paletteId: string
     iconId: string
     isNameManuallyEdited: boolean
+    /** Si el docente ya eligió el emoji; mientras no lo haga, se ajusta solo a la materia. */
+    isIconManuallyEdited?: boolean
     schedules?: HorarioClase[]
     classroom?: string
 
