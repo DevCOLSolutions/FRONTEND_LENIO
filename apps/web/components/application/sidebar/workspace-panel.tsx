@@ -78,10 +78,14 @@ export function WorkspacePanel() {
                 </DropdownMenu>
             }
             footer={activeModule.key === "resources" ? <StorageIndicator compact /> : undefined}
+            // El selector de espacio y la bandeja solo van en el panel de la portada; en los demás está en la barra superior.
             subheader={
-                <div className="pb-1">
+                activeModule.key !== "workspace" ? undefined : (
+                <div>
                     <div className="flex items-center gap-2">
-                        <WorkspaceSelect workspaces={workspaces} fullWidth side="bottom" />
+                        <div className="min-w-0 flex-1">
+                            <WorkspaceSelect workspaces={workspaces} fullWidth side="bottom" />
+                        </div>
                         <Button
                             asChild
                             variant="outline"
@@ -97,6 +101,7 @@ export function WorkspacePanel() {
                         </Button>
                     </div>
                 </div>
+                )
             }
         >
             {activeModule.key === "resources" && <LenioLabSection />}
@@ -126,9 +131,9 @@ export function WorkspacePanel() {
             {activeModule.key === "workspace" && (
                 <>
                     <FavoritesSection />
-                    <WorkspaceAgents />
                     <WorkspaceTeams />
                     <WorkspaceRecents />
+                    <WorkspaceAgents />
                 </>
             )}
         </ContextPanel>

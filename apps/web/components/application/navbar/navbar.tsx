@@ -15,9 +15,14 @@ import { useWorkspaceStore } from '@/store/workspace-store'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { routeLabels } from '@/lib/breadcrumbs'
 import AvatarOptions from './avatar-options'
+import { HelpMenu } from './help-menu'
+import WorkspaceSelect from '@/components/application/sidebar/workspace-select'
+import { InviteMemberPopover } from '@/components/application/workspace/invite-member-popover'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@workspace/ui/components/tooltip'
 import { Button } from '@workspace/ui/components/button'
-import { AppNavbar, NavbarSearch } from '@workspace/ui/components/app-navbar'
-import { Bell } from 'lucide-react'
+import { AppNavbar } from '@workspace/ui/components/app-navbar'
+import { GlobalSearch } from './global-search'
+import { Bell, Inbox, UserPlus } from 'lucide-react'
 import { AcademicYearChip } from './academic-year-chip'
 import { useClaseStore } from '@/store/class-store'
 import { useCourseStore } from '@/store/course-store'
@@ -27,6 +32,7 @@ import { useAcademicYearNavigation } from '@/hooks/academic/use-academic-year-na
 
 function Navbar() {
     const activeWorkspace = useWorkspaceStore((s) => s.active)
+    const workspaces = useWorkspaceStore((s) => s.all)
     const pathname = usePathname()
     const searchParams = useSearchParams()
     const queryYearId = searchParams.get("yearId")
@@ -140,14 +146,17 @@ function Navbar() {
             brand={
                 <Link
                     href={activeWorkspace?.nanoId ? `/w/${activeWorkspace.nanoId}` : "/"}
-                    className="flex items-center gap-2 select-none"
+                    className="flex size-9 items-center justify-center rounded-lg select-none outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     prefetch={true}
+                    aria-label="Lenio"
                 >
-                    <Image src="/LogoLenioSVG.svg" alt="" width={28} height={28} />
-                    <span className="font-heading text-lg font-bold tracking-tight">Lenio</span>
+                    <Image src="/LogoLenioSVG.svg" alt="" width={32} height={32} />
                 </Link>
             }
             start={
+                <>
+                <WorkspaceSelect workspaces={workspaces} side="bottom" />
+                <span aria-hidden="true" className="text-muted-foreground/50">/</span>
                 <Breadcrumb className="min-w-0">
                     <BreadcrumbList className="flex-nowrap">
                         {visibleCrumbs.map((crumb, index) => {
@@ -170,8 +179,9 @@ function Navbar() {
                         })}
                     </BreadcrumbList>
                 </Breadcrumb>
+                </>
             }
-            center={<NavbarSearch placeholder="Buscar" />}
+            center={<GlobalSearch />}
             end={
                 <>
                     {isInstitutional && (
@@ -181,9 +191,30 @@ function Navbar() {
                             year={activeAcademicYear}
                         />
                     )}
-                    <Button variant="ghost" size="icon" aria-label="Notificaciones">
-                        <Bell />
-                    </Button>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button variant="ghost" size="icon" aria-label="Notificaciones" className="size-9">
+                                <Bell className="size-5" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">Notificaciones</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button asChild variant="ghost" size="icon" className="size-9">
+                                <Link href={`/w/${activeId}/inbox`} aria-label="Bandeja de entrada">
+                                    <Inbox className="size-5" />
+                                </Link>
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">Bandeja de entrada</TooltipContent>
+                    </Tooltip>
+                    <InviteMemberPopover align="end">
+                        <Button variant="ghost" size="icon" aria-label="Invitar miembros" title="Invitar miembros" className="size-9">
+                            <UserPlus className="size-5" />
+                        </Button>
+                    </InviteMemberPopover>
+                    <HelpMenu />
                     <AvatarOptions />
                 </>
             }
