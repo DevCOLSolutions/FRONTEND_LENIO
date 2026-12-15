@@ -65,6 +65,33 @@ export interface CalendarEventItem {
   attendees: CalendarEventAttendee[]
   createdAtUtc: string
   lastModifiedAtUtc: string | null
+  /** Categoría que eligió la persona (o la de Clases para lo académico). */
+  categoryId?: string | null
+  categoryName?: string | null
+  categoryColorHex?: string | null
+  /** Lo académico (clases del horario) se ve, pero no se edita ni se borra. */
+  isReadOnly?: boolean
+}
+
+/** Categoría de la agenda: la base inicial es editable y cada docente crea las suyas. */
+export interface EventCategory {
+  id: string
+  name: string
+  colorHex: string
+  icon?: string | null
+  sortOrder: number
+  /** Marca las de la base inicial (`class`, `exam`, `meeting`, `activity`, `personal`). */
+  systemKey?: string | null
+  /** Es lo que proyecta el horario de las clases: no se puede borrar. */
+  isReadOnlySource: boolean
+  eventsCount?: number
+}
+
+export interface EventCategoryPayload {
+  name: string
+  colorHex: string
+  icon?: string | null
+  sortOrder?: number
 }
 
 export interface CreateCalendarEventPayload {
@@ -81,6 +108,7 @@ export interface CreateCalendarEventPayload {
   timezone?: string | null
   targetTeamId?: string | null
   attendeeUserIds?: string[] | null
+  categoryId?: string | null
 }
 
 export interface UpdateCalendarEventPayload {
@@ -96,6 +124,7 @@ export interface UpdateCalendarEventPayload {
   isAllDay?: boolean
   timezone?: string | null
   targetTeamId?: string | null
+  categoryId?: string | null
 }
 
-export type CalendarViewType = "month" | "week" | "day" | "agenda" | "academic"
+export type CalendarViewType = "month" | "week" | "day" | "agenda" | "year"

@@ -4,6 +4,10 @@ import React, { createContext, useContext, useState, useMemo, useEffect } from "
 import { useSearchParams } from "next/navigation"
 import { CalendarEventItem, CalendarViewType } from "@/types/agenda"
 import { useCalendarEvents } from "@/hooks/agenda/use-calendar-events"
+import { useAgendaStore } from "@/store/agenda-store"
+import { filterByVisibleCategories } from "@/lib/agenda/event-categories"
+
+const VIEWS: CalendarViewType[] = ["month", "week", "day", "agenda", "year"]
 
 interface CalendarContextValue {
   // Fecha y Navegación
@@ -58,21 +62,29 @@ interface CalendarContextValue {
 
 const CalendarContext = createContext<CalendarContextValue | null>(null)
 
+/** `YYYY-MM-DD` en la zona local (no en UTC). */
+function toDateStr(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+}
+
 export function CalendarProvider({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams()
   const viewParam = searchParams.get("view") as CalendarViewType | null
 
-  const [currentDate, setCurrentDate] = useState<Date>(new Date(2026, 7, 11)) // Aug 11, 2026
-  const [viewMode, setViewMode] = useState<CalendarViewType>(() => {
-    if (viewParam && ["month", "week", "day", "agenda", "academic"].includes(viewParam)) {
-      return viewParam
-    }
-    return "month"
-  })
+  const currentDate = useAgendaStore((st) => st.currentDate)
+  const setCurrentDate = useAgendaStore((st) => st.setCurrentDate)
+  const hiddenCategoryIds = useAgendaStore((st) => st.hiddenCategoryIds)
+  const viewMode = useAgendaStore((st) => st.viewMode)
+  const setViewMode = useAgendaStore((st) => st.setViewMode)
+
+  // La vista guardada se carga una vez en el navegador (la semanal es la de inicio).
+  useEffect(() => {
+    void useAgendaStore.persist.rehydrate()
+  }, [])
 
   // Sincronizar automáticamente si cambia el parámetro ?view= en la URL
   useEffect(() => {
-    if (viewParam && ["month", "week", "day", "agenda", "academic"].includes(viewParam)) {
+    if (viewParam && VIEWS.includes(viewParam)) {
       setViewMode(viewParam)
     }
   }, [viewParam])
@@ -84,29 +96,32 @@ export function CalendarProvider({ children }: { children: React.ReactNode }) {
   // Drawer / Modals State
   const [selectedEvent, setSelectedEvent] = useState<CalendarEventItem | null>(null)
   const [isDetailOpen, setIsDetailOpen] = useState(false)
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [editingEvent, setEditingEvent] = useState<CalendarEventItem | null>(null)
-  const [formInitialDate, setFormInitialDate] = useState<string | null>(null)
+  const isFormOpen = useAgendaStore((st) => st.isFormOpen)
+  const editingEvent = useAgendaStore((st) => st.editingEvent)
+  const formInitialDate = useAgendaStore((st) => st.formInitialDate)
+  const openForm = useAgendaStore((st) => st.openForm)
+  const closeForm = useAgendaStore((st) => st.closeForm)
+  const setIsFormOpen = (open: boolean) => (open ? openForm({ event: editingEvent, date: formInitialDate }) : closeForm())
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [deletingEventId, setDeletingEventId] = useState<string | null>(null)
 
-  // Calcular rango temporal UTC para la consulta
+  // Rango UTC de la consulta: el año completo en la vista anual; en las demás, el mes con margen.
   const { fromUtc, toUtc } = useMemo(() => {
     const year = currentDate.getFullYear()
     const month = currentDate.getMonth()
-
-    // Margen amplio para cubrir la cuadrícula (mes anterior y posterior)
+    if (viewMode === "year") {
+      return {
+        fromUtc: new Date(year, 0, 1, 0, 0, 0).toISOString(),
+        toUtc: new Date(year, 11, 31, 23, 59, 59).toISOString(),
+      }
+    }
     const from = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0))
     const to = new Date(Date.UTC(year, month + 2, 0, 23, 59, 59))
-
-    return {
-      fromUtc: from.toISOString(),
-      toUtc: to.toISOString(),
-    }
-  }, [currentDate])
+    return { fromUtc: from.toISOString(), toUtc: to.toISOString() }
+  }, [currentDate, viewMode])
 
   // Hook de consulta de eventos
-  const { data: events = [], isLoading, refetch } = useCalendarEvents({
+  const { data: allEvents = [], isLoading, refetch } = useCalendarEvents({
     fromUtc,
     toUtc,
     type: selectedType || undefined,
@@ -114,11 +129,11 @@ export function CalendarProvider({ children }: { children: React.ReactNode }) {
     isUnified,
   })
 
+  const events = useMemo(() => filterByVisibleCategories(allEvents, hiddenCategoryIds), [allEvents, hiddenCategoryIds])
+
   // Formato localizado de la fecha en la cabecera
   const currentDateLabel = useMemo(() => {
-    if (viewMode === "academic") {
-      return `Calendario Institucional • Año ${currentDate.getFullYear()}`
-    }
+    if (viewMode === "year") return String(currentDate.getFullYear())
 
     if (viewMode === "day") {
       return currentDate.toLocaleDateString("es-ES", {
@@ -139,7 +154,7 @@ export function CalendarProvider({ children }: { children: React.ReactNode }) {
   // Navegación Temporal
   const handlePrev = () => {
     const d = new Date(currentDate)
-    if (viewMode === "academic") {
+    if (viewMode === "year") {
       d.setFullYear(d.getFullYear() - 1)
     } else if (viewMode === "month" || viewMode === "agenda") {
       d.setMonth(d.getMonth() - 1)
@@ -153,7 +168,7 @@ export function CalendarProvider({ children }: { children: React.ReactNode }) {
 
   const handleNext = () => {
     const d = new Date(currentDate)
-    if (viewMode === "academic") {
+    if (viewMode === "year") {
       d.setFullYear(d.getFullYear() + 1)
     } else if (viewMode === "month" || viewMode === "agenda") {
       d.setMonth(d.getMonth() + 1)
@@ -172,10 +187,8 @@ export function CalendarProvider({ children }: { children: React.ReactNode }) {
   const handleSelectDate = (d: Date | string) => {
     if (typeof d === "string") {
       const parts = d.split("-").map(Number)
-      const year = parts[0] ?? 2026
-      const month = parts[1] ?? 8
-      const day = parts[2] ?? 11
-      setCurrentDate(new Date(year, month - 1, day))
+      const [year, month, day] = parts
+      if (year && month && day) setCurrentDate(new Date(year, month - 1, day))
     } else {
       setCurrentDate(d)
     }
@@ -188,15 +201,12 @@ export function CalendarProvider({ children }: { children: React.ReactNode }) {
   }
 
   const openCreateEvent = (dateStr?: string) => {
-    setEditingEvent(null)
-    setFormInitialDate(dateStr || currentDate.toISOString().split("T")[0] || null)
-    setIsFormOpen(true)
+    openForm({ event: null, date: dateStr || toDateStr(currentDate) })
   }
 
   const openEditEvent = (evt: CalendarEventItem) => {
-    setEditingEvent(evt)
     setIsDetailOpen(false)
-    setIsFormOpen(true)
+    openForm({ event: evt })
   }
 
   const openDelete = (eventId: string) => {

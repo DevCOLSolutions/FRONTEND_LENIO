@@ -7,7 +7,7 @@ import { MonthView } from "./month-view"
 import { WeekView } from "./week-view"
 import { DayView } from "./day-view"
 import { AgendaListView } from "./agenda-list-view"
-import { AcademicCalendarView } from "./academic-calendar-view"
+import { YearView } from "./year-view"
 import { EventDetailDrawer } from "./event-detail-drawer"
 import { EventFormModal } from "./event-form-modal"
 import { DeleteEventDialog } from "./delete-event-dialog"
@@ -20,23 +20,25 @@ function CalendarContent() {
       {/* 1. Header con Navegación, Vistas y Filtros */}
       <CalendarHeader />
 
-      {/* 2. Vista Activa (Mes, Semana, Día, Agenda, Académico) */}
-      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-        {viewMode === "month" && <MonthView />}
-        {viewMode === "week" && <WeekView />}
-        {viewMode === "day" && <DayView />}
-        {viewMode === "agenda" && <AgendaListView />}
-        {viewMode === "academic" && <AcademicCalendarView />}
+      {/* 2. Vista activa (mes, semana, día, lista o año) */}
+      <div className="flex min-h-0 flex-1 flex-col p-4">
+        <div className={viewMode === "year" ? "flex min-h-0 flex-1 flex-col" : "flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-card"}>
+          {viewMode === "month" && <MonthView />}
+          {viewMode === "week" && <WeekView />}
+          {viewMode === "day" && <DayView />}
+          {viewMode === "agenda" && <AgendaListView />}
+          {viewMode === "year" && <YearView />}
+        </div>
       </div>
 
-      {/* 3. Panel Lateral de Detalle y RSVP (solo en vistas de eventos regulares) */}
-      {viewMode !== "academic" && <EventDetailDrawer />}
+      {/* 3. Detalle del evento */}
+      <EventDetailDrawer />
 
-      {/* 4. Modal de Creación / Edición (solo en vistas de eventos regulares) */}
-      {viewMode !== "academic" && <EventFormModal />}
+      {/* 4. Crear o editar */}
+      <EventFormModal />
 
-      {/* 5. Diálogo de Confirmación de Eliminación */}
-      {viewMode !== "academic" && <DeleteEventDialog />}
+      {/* 5. Confirmar eliminación */}
+      <DeleteEventDialog />
     </div>
   )
 }

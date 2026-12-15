@@ -1,5 +1,6 @@
 "use client"
 
+import { eventColor } from "@/lib/agenda/event-categories"
 import React, { useMemo } from "react"
 import { useCalendarContext } from "@/context/context-calendar"
 import { CalendarEventItem } from "@/types/agenda"
@@ -45,7 +46,7 @@ export const AgendaListView: React.FC = () => {
     switch (status) {
       case "Accepted":
         return (
-          <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 gap-1 text-[10px]">
+          <Badge variant="outline" className="bg-success-subtle text-success border-transparent gap-1 text-[10px]">
             <CheckCircle2 className="size-3 text-emerald-600" />
             Asistiré
           </Badge>
@@ -84,7 +85,7 @@ export const AgendaListView: React.FC = () => {
         <Button
           size="sm"
           onClick={() => openCreateEvent()}
-          className="text-xs !bg-[#19303E] !text-white rounded-xl gap-1.5 mt-2"
+          className="text-xs gap-1.5 mt-2"
         >
           <Plus className="size-3.5" />
           Crear primer evento
@@ -123,7 +124,7 @@ export const AgendaListView: React.FC = () => {
               {dayEvents.map((evt) => {
                 const startTime = evt.isAllDay ? "Todo el día" : utcToLocalTimeStr(evt.startAtUtc)
                 const endTime = evt.isAllDay ? "" : ` - ${utcToLocalTimeStr(evt.endAtUtc)}`
-                const bgColor = evt.colorHex || "#3B82F6"
+                const bgColor = eventColor(evt) || "var(--primary)"
 
                 return (
                   <div

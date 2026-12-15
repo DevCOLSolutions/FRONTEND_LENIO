@@ -3,12 +3,13 @@
 import React, { useState, useEffect } from "react"
 import { useCalendarContext } from "@/context/context-calendar"
 import {
-  CalendarEventType,
   CalendarEventScope,
   CreateCalendarEventPayload,
   UpdateCalendarEventPayload,
 } from "@/types/agenda"
 import { useCreateCalendarEvent, useUpdateCalendarEvent } from "@/hooks/agenda/use-calendar-events"
+import { useEventCategories } from "@/hooks/agenda/use-event-categories"
+import { eventTypeForCategory } from "@/lib/agenda/event-categories"
 import { utcToLocalDateStr, utcToLocalTimeStr, localDateTimeToUtcIso } from "@/lib/calendar-utils"
 import {
   Dialog,
@@ -30,20 +31,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select"
-import { Calendar, Video, MapPin, Palette, Check } from "lucide-react"
+import { Calendar, Video, MapPin } from "lucide-react"
 import { sileo } from "sileo"
-import { cn } from "@workspace/ui/lib/utils"
-
-const COLOR_PRESETS = [
-  { hex: "#3B82F6", label: "Azul" },
-  { hex: "#8B5CF6", label: "Púrpura" },
-  { hex: "#F59E0B", label: "Ámbar" },
-  { hex: "#10B981", label: "Verde Esmeralda" },
-  { hex: "#EF4444", label: "Rojo" },
-  { hex: "#0D9488", label: "Turquesa" },
-  { hex: "#EC4899", label: "Rosa" },
-  { hex: "#6366F1", label: "Índigo" },
-]
 
 export const EventFormModal: React.FC = () => {
   const { isFormOpen, setIsFormOpen, editingEvent, formInitialDate } = useCalendarContext()
@@ -53,7 +42,7 @@ export const EventFormModal: React.FC = () => {
   const isEditing = !!editingEvent
 
   const [title, setTitle] = useState("")
-  const [type, setType] = useState<CalendarEventType>(CalendarEventType.Class)
+  const [categoryId, setCategoryId] = useState("")
   const [scope, setScope] = useState<CalendarEventScope>(CalendarEventScope.WorkspaceWide)
   const [targetTeamId, setTargetTeamId] = useState("")
   const [isAllDay, setIsAllDay] = useState(false)
@@ -63,25 +52,19 @@ export const EventFormModal: React.FC = () => {
   const [endTime, setEndTime] = useState("09:30")
   const [location, setLocation] = useState("")
   const [meetingUrl, setMeetingUrl] = useState("")
-  const [colorHex, setColorHex] = useState("#3B82F6")
   const [description, setDescription] = useState("")
+  const { data: categories = [] } = useEventCategories()
+  // Lo académico lo proyecta el horario: no se elige a mano.
+  const choosable = categories.filter((c) => !c.isReadOnlySource)
+  const selectedCategoryId = categoryId || choosable[0]?.id || ""
+  const selectedCategory = choosable.find((c) => c.id === selectedCategoryId)
 
   // Inicializar formulario según modo Crear o Editar
   useEffect(() => {
     if (editingEvent) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- carga el formulario al cambiar el evento en edición
       setTitle(editingEvent.title)
-      const typeEnumMap: Record<string, CalendarEventType> = {
-        General: CalendarEventType.General,
-        Class: CalendarEventType.Class,
-        Exam: CalendarEventType.Exam,
-        Deadline: CalendarEventType.Deadline,
-        Meeting: CalendarEventType.Meeting,
-        Holiday: CalendarEventType.Holiday,
-        Extracurricular: CalendarEventType.Extracurricular,
-        Personal: CalendarEventType.Personal,
-      }
-      setType(typeEnumMap[editingEvent.type] || CalendarEventType.General)
+      setCategoryId(editingEvent.categoryId || "")
 
       const scopeEnumMap: Record<string, CalendarEventScope> = {
         WorkspaceWide: CalendarEventScope.WorkspaceWide,
@@ -99,12 +82,12 @@ export const EventFormModal: React.FC = () => {
       setEndTime(utcToLocalTimeStr(editingEvent.endAtUtc))
       setLocation(editingEvent.location || "")
       setMeetingUrl(editingEvent.meetingUrl || "")
-      setColorHex(editingEvent.colorHex || "#3B82F6")
       setDescription(editingEvent.description || "")
     } else {
-      const defaultDate = formInitialDate || new Date().toISOString().split("T")[0] || "2026-08-11"
+      const now = new Date()
+      const defaultDate = formInitialDate || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
       setTitle("")
-      setType(CalendarEventType.Class)
+      setCategoryId("")
       setScope(CalendarEventScope.WorkspaceWide)
       setTargetTeamId("")
       setIsAllDay(false)
@@ -114,7 +97,6 @@ export const EventFormModal: React.FC = () => {
       setEndTime("09:30")
       setLocation("")
       setMeetingUrl("")
-      setColorHex("#3B82F6")
       setDescription("")
     }
   }, [editingEvent, formInitialDate, isFormOpen])
@@ -154,12 +136,13 @@ export const EventFormModal: React.FC = () => {
           title: title.trim(),
           startAtUtc,
           endAtUtc,
-          type,
+          type: eventTypeForCategory(selectedCategory?.systemKey),
+          categoryId: selectedCategory?.id ?? null,
           scope,
           description: description.trim() || null,
           location: location.trim() || null,
           meetingUrl: meetingUrl.trim() || null,
-          colorHex,
+          colorHex: selectedCategory?.colorHex ?? null,
           isAllDay,
           timezone: detectedTimezone,
           targetTeamId: scope === CalendarEventScope.Team ? targetTeamId.trim() || null : null,
@@ -170,12 +153,13 @@ export const EventFormModal: React.FC = () => {
           title: title.trim(),
           startAtUtc,
           endAtUtc,
-          type,
+          type: eventTypeForCategory(selectedCategory?.systemKey),
+          categoryId: selectedCategory?.id ?? null,
           scope,
           description: description.trim() || null,
           location: location.trim() || null,
           meetingUrl: meetingUrl.trim() || null,
-          colorHex,
+          colorHex: selectedCategory?.colorHex ?? null,
           isAllDay,
           timezone: detectedTimezone,
           targetTeamId: scope === CalendarEventScope.Team ? targetTeamId.trim() || null : null,
@@ -201,7 +185,7 @@ export const EventFormModal: React.FC = () => {
           <DialogDescription className="text-xs text-muted-foreground">
             {isEditing
               ? "Modifica los detalles, horarios o enlaces de este evento."
-              : "Programa una clase, reunión, examen o fecha límite en tu agenda."}
+              : "Programa una reunión, evaluación o actividad en tu agenda."}
           </DialogDescription>
         </DialogHeader>
 
@@ -222,23 +206,20 @@ export const EventFormModal: React.FC = () => {
           {/* Tipo y Alcance */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-foreground">Tipo de evento</Label>
-              <Select
-                value={String(type)}
-                onValueChange={(val) => setType(Number(val) as CalendarEventType)}
-              >
+              <Label className="text-xs font-semibold text-foreground">Categoría</Label>
+              <Select value={selectedCategoryId} onValueChange={setCategoryId}>
                 <SelectTrigger className="bg-muted/30 border-border">
-                  <SelectValue placeholder="Seleccionar tipo" />
+                  <SelectValue placeholder="Elegir categoría" />
                 </SelectTrigger>
                 <SelectContent className="bg-background">
-                  <SelectItem value={String(CalendarEventType.Class)}>Clase</SelectItem>
-                  <SelectItem value={String(CalendarEventType.Exam)}>Examen</SelectItem>
-                  <SelectItem value={String(CalendarEventType.Deadline)}>Entrega / Deadline</SelectItem>
-                  <SelectItem value={String(CalendarEventType.Meeting)}>Reunión</SelectItem>
-                  <SelectItem value={String(CalendarEventType.Holiday)}>Feriado</SelectItem>
-                  <SelectItem value={String(CalendarEventType.Extracurricular)}>Extracurricular</SelectItem>
-                  <SelectItem value={String(CalendarEventType.General)}>General</SelectItem>
-                  <SelectItem value={String(CalendarEventType.Personal)}>Personal</SelectItem>
+                  {choosable.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      <span className="flex items-center gap-2">
+                        <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.colorHex }} aria-hidden="true" />
+                        {c.name}
+                      </span>
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -374,31 +355,6 @@ export const EventFormModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Selector de Color */}
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-foreground flex items-center gap-1">
-              <Palette className="size-3 text-primary" />
-              Color del evento
-            </Label>
-            <div className="flex items-center gap-2 flex-wrap pt-1">
-              {COLOR_PRESETS.map((preset) => (
-                <button
-                  key={preset.hex}
-                  type="button"
-                  onClick={() => setColorHex(preset.hex)}
-                  style={{ backgroundColor: preset.hex }}
-                  className={cn(
-                    "size-7 rounded-full flex items-center justify-center transition-transform hover:scale-110 shadow-2xs border border-black/10 cursor-pointer",
-                    colorHex === preset.hex && "ring-2 ring-foreground ring-offset-2 scale-110"
-                  )}
-                  title={preset.label}
-                >
-                  {colorHex === preset.hex && <Check className="size-3.5 text-white" />}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* Descripción */}
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold text-foreground">Descripción / Notas</Label>
@@ -422,7 +378,6 @@ export const EventFormModal: React.FC = () => {
             <Button
               type="submit"
               disabled={isPending || !title.trim()}
-              className="!bg-[#19303E] !text-white"
             >
               {isPending ? "Guardando..." : isEditing ? "Guardar cambios" : "Crear evento"}
             </Button>

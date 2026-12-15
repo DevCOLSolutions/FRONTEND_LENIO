@@ -1,6 +1,8 @@
 "use client"
 
+import { eventColor } from "@/lib/agenda/event-categories"
 import React from "react"
+import { WEEK_HOUR_HEIGHT, hourOffset, useNow, useScrollToNow } from "./use-now"
 import { useCalendarContext } from "@/context/context-calendar"
 import { utcToLocalDateStr, utcToLocalTimeStr } from "@/lib/calendar-utils"
 import { cn } from "@workspace/ui/lib/utils"
@@ -13,6 +15,8 @@ const HOURS = [
 ]
 
 export const WeekView: React.FC = () => {
+  const scrollRef = useScrollToNow(WEEK_HOUR_HEIGHT)
+  const now = useNow()
   const { currentDate, events, openDetail, openCreateEvent, isUnified } = useCalendarContext()
 
   // Obtener lunes de la semana actual
@@ -35,14 +39,15 @@ export const WeekView: React.FC = () => {
     weekDays.push({ dateStr, dayName, dayNum, fullDate: d })
   }
 
-  const now = new Date()
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-background">
+    <div ref={scrollRef} className="flex-1 h-full overflow-y-auto bg-card">
+      {/* Cabecera fija: días y eventos de todo el día. Está dentro del mismo scroll para que las columnas queden alineadas. */}
+      <div data-calendar-header className="sticky top-0 z-20 bg-card">
       {/* 1. Cabecera de Columnas por Día */}
       <div className="flex border-b border-border bg-muted/40 shrink-0">
-        <div className="w-16 border-r border-border p-2 text-center text-xs font-semibold text-muted-foreground">
+        <div className="w-16 shrink-0 border-r border-border p-2 text-center text-xs font-semibold text-muted-foreground">
           Hora
         </div>
         <div className="flex-1 grid grid-cols-7 divide-x divide-border">
@@ -53,15 +58,13 @@ export const WeekView: React.FC = () => {
               <div
                 key={w.dateStr}
                 onClick={() => openCreateEvent(w.dateStr)}
-                className="p-2 text-center cursor-pointer transition-colors hover:bg-muted/60"
+                className={cn("p-2 text-center cursor-pointer transition-colors hover:bg-muted/60", isToday && "bg-primary/5")}
               >
                 <p className="text-[11px] font-medium text-muted-foreground capitalize">{w.dayName}</p>
                 <p
                   className={cn(
                     "text-sm font-bold mx-auto h-7 w-7 rounded-full flex items-center justify-center mt-0.5",
-                    isToday
-                      ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-2xs font-bold"
-                      : "text-foreground"
+                    isToday ? "bg-primary text-primary-foreground" : "text-foreground"
                   )}
                 >
                   {w.dayNum}
@@ -73,11 +76,11 @@ export const WeekView: React.FC = () => {
       </div>
 
       {/* 2. Sección de Eventos de Todo el Día (All-Day) */}
-      <div className="flex border-b border-border bg-muted/20 shrink-0 min-h-8">
-        <div className="w-16 border-r border-border p-1.5 text-center text-[10px] font-semibold text-muted-foreground self-center">
+      <div className="flex border-b border-border bg-card shrink-0">
+        <div className="flex w-16 shrink-0 items-center justify-center border-r border-border p-1.5 text-center text-[10px] font-medium leading-tight text-muted-foreground">
           Todo el día
         </div>
-        <div className="flex-1 grid grid-cols-7 divide-x divide-border p-1">
+        <div className="flex-1 grid grid-cols-7 divide-x divide-border">
           {weekDays.map((w) => {
             const allDayEvents = events.filter((e) => {
               if (!e.isAllDay) return false
@@ -90,9 +93,9 @@ export const WeekView: React.FC = () => {
             })
 
             return (
-              <div key={w.dateStr} className="space-y-1 px-1">
+              <div key={w.dateStr} className={cn("min-h-9 space-y-1 p-1", w.dateStr === todayStr && "bg-primary/5")}>
                 {allDayEvents.map((evt) => {
-                  const bgColor = evt.colorHex || "#10B981"
+                  const bgColor = eventColor(evt) || "var(--primary)"
                   return (
                     <div
                       key={evt.id}
@@ -101,7 +104,7 @@ export const WeekView: React.FC = () => {
                         borderLeftColor: bgColor,
                         backgroundColor: `${bgColor}25`,
                       }}
-                      className="px-1.5 py-0.5 rounded text-[10px] font-semibold truncate border-l-[3px] border border-border/40 cursor-pointer text-foreground hover:shadow-xs"
+                      className="px-1.5 py-0.5 rounded-md text-xs font-medium truncate border-l-[3px] cursor-pointer text-foreground hover:shadow-xs"
                     >
                       {evt.title}
                     </div>
@@ -113,8 +116,10 @@ export const WeekView: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Cuadrícula Horaria (00:00 a 23:00) */}
-      <div className="flex-1 overflow-y-auto flex">
+      </div>
+
+      {/* 3. Cuadrícula horaria (00:00 a 23:00) */}
+      <div className="flex">
         {/* Etiquetas de Horas */}
         <div className="w-16 border-r border-border bg-muted/10 text-center divide-y divide-border/50 shrink-0">
           {HOURS.map((h) => (
@@ -126,6 +131,16 @@ export const WeekView: React.FC = () => {
 
         {/* 7 Columnas de Horarios */}
         <div className="flex-1 grid grid-cols-7 divide-x divide-border relative">
+          {/* Línea de la hora actual */}
+          {weekDays.some((w) => w.dateStr === todayStr) && (
+            <div
+              className="pointer-events-none absolute inset-x-0 z-10 flex items-center"
+              style={{ top: hourOffset(now, WEEK_HOUR_HEIGHT) }}
+              aria-hidden="true"
+            >
+              <div className="h-0.5 w-full bg-brand-orange" />
+            </div>
+          )}
           {weekDays.map((w) => {
             const timedEvents = events.filter(
               (e) => !e.isAllDay && utcToLocalDateStr(e.startAtUtc) === w.dateStr
@@ -139,10 +154,10 @@ export const WeekView: React.FC = () => {
                     openCreateEvent(w.dateStr)
                   }
                 }}
-                className="relative flex-1 divide-y divide-border/40 hover:bg-muted/15 cursor-pointer min-h-full"
+                className={cn("relative flex-1 divide-y divide-border/40 hover:bg-muted/15 cursor-pointer min-h-full", w.dateStr === todayStr && "bg-primary/5")}
               >
                 {HOURS.map((h) => (
-                  <div key={h} className="h-16" />
+                  <div key={h} style={{ height: WEEK_HOUR_HEIGHT }} />
                 ))}
 
                 {/* Tarjetas de Eventos Horarios */}
@@ -150,7 +165,7 @@ export const WeekView: React.FC = () => {
                   {timedEvents.map((evt) => {
                     const startTime = utcToLocalTimeStr(evt.startAtUtc)
                     const endTime = utcToLocalTimeStr(evt.endAtUtc)
-                    const bgColor = evt.colorHex || "#3B82F6"
+                    const bgColor = eventColor(evt) || "var(--primary)"
 
                     return (
                       <div

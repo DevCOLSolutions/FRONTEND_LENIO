@@ -1,6 +1,8 @@
 "use client"
 
+import { eventColor } from "@/lib/agenda/event-categories"
 import React from "react"
+import { DAY_HOUR_HEIGHT, useScrollToNow } from "./use-now"
 import { useCalendarContext } from "@/context/context-calendar"
 import { utcToLocalDateStr, utcToLocalTimeStr } from "@/lib/calendar-utils"
 import { Button } from "@workspace/ui/components/button"
@@ -21,6 +23,7 @@ const HOURS = [
 ]
 
 export const DayView: React.FC = () => {
+  const scrollRef = useScrollToNow(DAY_HOUR_HEIGHT)
   const { currentDate, events, openDetail, openCreateEvent, isUnified } = useCalendarContext()
 
   const year = currentDate.getFullYear()
@@ -50,7 +53,7 @@ export const DayView: React.FC = () => {
           </span>
           <div className="flex items-center gap-2 flex-wrap">
             {allDayEvents.map((evt) => {
-              const bgColor = evt.colorHex || "#10B981"
+              const bgColor = eventColor(evt) || "var(--primary)"
               return (
                 <div
                   key={evt.id}
@@ -70,7 +73,7 @@ export const DayView: React.FC = () => {
       )}
 
       {/* 2. Horario del Día */}
-      <div className="flex-1 overflow-y-auto flex relative">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto flex relative">
         {/* Columna de Horas */}
         <div className="w-20 border-r border-border bg-muted/15 text-center divide-y divide-border/50 shrink-0">
           {HOURS.map((h) => (
@@ -109,7 +112,7 @@ export const DayView: React.FC = () => {
                 <Button
                   size="sm"
                   onClick={() => openCreateEvent(dateStr)}
-                  className="text-xs !bg-[#19303E] !text-white rounded-xl gap-1.5"
+                  className="text-xs gap-1.5"
                 >
                   <Plus className="size-3.5" />
                   Crear evento
@@ -119,7 +122,7 @@ export const DayView: React.FC = () => {
               timedEvents.map((evt) => {
                 const startTime = utcToLocalTimeStr(evt.startAtUtc)
                 const endTime = utcToLocalTimeStr(evt.endAtUtc)
-                const bgColor = evt.colorHex || "#3B82F6"
+                const bgColor = eventColor(evt) || "var(--primary)"
 
                 return (
                   <div

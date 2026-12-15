@@ -5,6 +5,7 @@ import { useCalendarContext } from "@/context/context-calendar"
 import { EventAttendanceStatus } from "@/types/agenda"
 import { useRespondEventRsvp } from "@/hooks/agenda/use-calendar-events"
 import { formatEventTimeRange, getEventTypeLabel } from "@/lib/calendar-utils"
+import { eventColor, isReadOnlyEvent } from "@/lib/agenda/event-categories"
 import { formatDate } from "@/lib/dateFormat"
 import {
   Sheet,
@@ -45,6 +46,8 @@ export const EventDetailDrawer: React.FC = () => {
   if (!selectedEvent) return null
 
   const isOrganizer = selectedEvent.isCreator
+  // Lo académico (clases del horario) se ve, pero no se edita ni se borra.
+  const canManage = isOrganizer && !isReadOnlyEvent(selectedEvent)
   const currentStatus = selectedEvent.myAttendanceStatus
 
   const handleRsvp = (status: EventAttendanceStatus) => {
@@ -65,12 +68,12 @@ export const EventDetailDrawer: React.FC = () => {
             <Badge
               variant="outline"
               style={{
-                borderColor: selectedEvent.colorHex,
-                color: selectedEvent.colorHex,
+                borderColor: eventColor(selectedEvent),
+                color: eventColor(selectedEvent),
               }}
               className="text-[11px] font-bold px-2.5 py-0.5"
             >
-              {getEventTypeLabel(selectedEvent.type)}
+              {selectedEvent.categoryName || getEventTypeLabel(selectedEvent.type)}
             </Badge>
 
             {isUnified && selectedEvent.workspaceName && (
@@ -269,7 +272,7 @@ export const EventDetailDrawer: React.FC = () => {
             Cerrar
           </Button>
 
-          {isOrganizer && (
+          {canManage && (
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
@@ -285,7 +288,7 @@ export const EventDetailDrawer: React.FC = () => {
                 variant="destructive"
                 size="sm"
                 onClick={() => openDelete(selectedEvent.id)}
-                className="h-8 text-xs gap-1.5 bg-red-600 hover:bg-red-700 text-white"
+                className="h-8 text-xs gap-1.5"
               >
                 <Trash2 className="size-3.5" />
                 Eliminar

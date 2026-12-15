@@ -1,5 +1,6 @@
 "use client"
 
+import { eventColor } from "@/lib/agenda/event-categories"
 import React from "react"
 import { useCalendarContext } from "@/context/context-calendar"
 import { utcToLocalDateStr, utcToLocalTimeStr } from "@/lib/calendar-utils"
@@ -113,7 +114,7 @@ export const MonthView: React.FC = () => {
                   className={cn(
                     "text-xs font-semibold h-6 w-6 rounded-full flex items-center justify-center transition-all",
                     isToday
-                      ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-2xs font-bold"
+                      ? "bg-primary text-primary-foreground font-bold"
                       : dayObj.isCurrentMonth
                       ? "text-foreground group-hover:text-primary"
                       : "text-muted-foreground/50"
@@ -133,7 +134,7 @@ export const MonthView: React.FC = () => {
               <div className="flex-1 space-y-1 overflow-hidden">
                 {dayEvents.slice(0, 3).map((evt) => {
                   const startTime = evt.isAllDay ? "" : utcToLocalTimeStr(evt.startAtUtc)
-                  const bgColor = evt.colorHex || "#3B82F6"
+                  const bgColor = eventColor(evt) || "var(--primary)"
 
                   return (
                     <div
