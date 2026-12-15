@@ -3,7 +3,8 @@
 import { useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
-import { FileText, Plus, Trash2 } from "lucide-react"
+import { Plus, Trash2 } from "lucide-react"
+import { PlanningIcon } from "@/components/application/icons/planning-icon"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
 import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
@@ -62,7 +63,7 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
     if (formats.length === 0 && plans.length === 0) {
         return (
             <ListEmptyState
-                illustration={<FileText className="size-10" />}
+                illustration={<PlanningIcon />}
                 title="Primero, crea tu formato de planeación"
                 description="Diséñalo una vez en Lenio Lab. Después lo eliges aquí y lo diligencias cuando quieras."
                 action={
@@ -91,7 +92,7 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
         return (
             <>
                 <ListEmptyState
-                    illustration={<FileText className="size-10" />}
+                    illustration={<PlanningIcon />}
                     title="Elige el formato de planeación de esta clase"
                     description="Con él vas a crear todas las planeaciones de la clase. Puedes cambiarlo cuando quieras."
                     action={
@@ -159,7 +160,7 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
 
             {plans.length === 0 ? (
                 <ListEmptyState
-                    illustration={<FileText className="size-10" />}
+                    illustration={<PlanningIcon />}
                     title="Aún no hay planeaciones"
                     description="Crea la primera y diligénciala con el formato de la clase."
                     action={

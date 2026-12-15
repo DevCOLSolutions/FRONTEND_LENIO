@@ -20,7 +20,7 @@ export function ListEmptyState({ illustration, title, description, action, class
                 className
             )}
         >
-            <div className="flex size-16 items-center justify-center text-5xl text-muted-foreground">{illustration}</div>
+            <div className="flex size-20 items-center justify-center text-6xl text-muted-foreground">{illustration}</div>
             <div className="space-y-1">
                 <p className="font-heading text-lg font-medium text-foreground">{title}</p>
                 {description && <p className="mx-auto max-w-md text-sm text-muted-foreground">{description}</p>}
