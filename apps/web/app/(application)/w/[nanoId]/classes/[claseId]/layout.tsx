@@ -7,9 +7,11 @@ import { useEffect } from "react"
 import { ClassDetailBanner } from "@/components/application/classes/details/class-detail-banner"
 import { ClassDetailSkeleton } from "@/components/application/classes/details/class-detail-skeleton"
 import { ErrorState } from "@workspace/ui/components/error-state"
+import { NotFoundState } from "@/components/application/layouts/not-found-state"
+import { isNotFoundError } from "@/lib/api/errors"
 
 export default function ClassDetailLayout({ children }: { children: React.ReactNode }) {
-    const { claseId } = useParams<{ nanoId: string; claseId: string }>()
+    const { nanoId, claseId } = useParams<{ nanoId: string; claseId: string }>()
     const { data: clase, isLoading, isError, error, refetch } = useClase(claseId)
     const setActive = useClaseStore((s) => s.setActive)
 
@@ -19,6 +21,13 @@ export default function ClassDetailLayout({ children }: { children: React.ReactN
     }, [clase, setActive])
 
     if (isLoading) return <ClassDetailSkeleton />
+    if (isError && isNotFoundError(error)) {
+        return (
+            <div className="flex flex-1 items-center justify-center p-6">
+                <NotFoundState kind="class" workspaceId={nanoId} className="w-full max-w-2xl" />
+            </div>
+        )
+    }
     if (isError) {
         return (
             <div className="flex-1 flex items-center justify-center p-6">

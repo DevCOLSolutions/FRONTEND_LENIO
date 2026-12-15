@@ -131,3 +131,13 @@ export class ApiError extends Error {
         return this.status >= 500
     }
 }
+
+/**
+ * True si lo pedido no existe: el servidor respondió 404, o 400 porque el código de la URL no tiene un formato
+ * válido (un enlace roto o escrito a mano). Para la persona es lo mismo: ese recurso no existe.
+ */
+export function isNotFoundError(error: unknown): boolean {
+    if (!(error instanceof ApiError)) return false
+    if (error.status === 404) return true
+    return error.status === 400 && [error.code, error.title, error.detail, error.message].some((text) => text?.includes("PublicId.InvalidFormat"))
+}

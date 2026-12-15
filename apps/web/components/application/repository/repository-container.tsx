@@ -1,5 +1,6 @@
 "use client"
 
+import { useParams } from "next/navigation"
 import { Plus } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { PageHeader } from "@workspace/ui/components/page-header"
@@ -9,6 +10,7 @@ import { RepositoryBreadcrumbs } from "./repository-breadcrumbs"
 import { RepositoryFiles } from "./repository-files"
 import { RepositoryDetailPanel } from "./repository-detail-panel"
 import { RepositoryCreateMenu } from "./repository-create-menu"
+import { NotFoundState } from "@/components/application/layouts/not-found-state"
 import { RepositoryTrashView } from "./trash/repository-trash-view"
 
 const SECTION_TEXT: Record<Section, { title: string; description: string }> = {
@@ -37,6 +39,7 @@ function RepositoryInner() {
         currentFolderId,
         items,
         isLoading,
+        notFound,
         refetch,
         view,
         setView,
@@ -48,6 +51,7 @@ function RepositoryInner() {
         setSearch,
     } = useRepository()
 
+    const nanoId = useParams<{ nanoId: string }>()?.nanoId
     const text = SECTION_TEXT[section]
     const isTrash = section === "trash"
     const isSharedRoot = section === "shared" && !currentFolderId
@@ -79,6 +83,8 @@ function RepositoryInner() {
                     <div className="min-h-0 flex-1 overflow-y-auto">
                         <RepositoryTrashView />
                     </div>
+                ) : notFound ? (
+                    <NotFoundState kind="resource" workspaceId={nanoId} className="flex-1" />
                 ) : (
                     <>
                         <RepositoryToolbar

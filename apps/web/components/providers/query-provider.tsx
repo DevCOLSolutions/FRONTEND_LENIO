@@ -3,9 +3,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import dynamic from "next/dynamic"
 import { useState } from "react"
+import { ApiError } from "@/lib/api/errors"
+
+/** Las herramientas de TanStack Query solo aparecen si se pide con NEXT_PUBLIC_QUERY_DEVTOOLS=true en .env.local. */
+const SHOW_DEVTOOLS = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_QUERY_DEVTOOLS === "true"
 
 const ReactQueryDevtools =
-    process.env.NODE_ENV === "development"
+    SHOW_DEVTOOLS
         ? dynamic(
               () =>
                   import("@tanstack/react-query-devtools").then(
@@ -23,7 +27,8 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
                     queries: {
                         staleTime: 1000 * 60 * 5, // 5 minutos
                         gcTime: 1000 * 60 * 30, // 30 minutos de retención en memoria
-                        retry: 1,
+                        // Un error del cliente (404, 400, 403…) no mejora al repetirlo: solo se reintenta una vez ante fallos de red o del servidor.
+                        retry: (failureCount, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failureCount < 1,
                         refetchOnWindowFocus: false,
                     },
                 },
@@ -33,7 +38,7 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
     return (
         <QueryClientProvider client={queryClient}>
             {children}
-            {process.env.NODE_ENV === "development" && (
+            {SHOW_DEVTOOLS && (
                 <ReactQueryDevtools initialIsOpen={false} />
             )}
         </QueryClientProvider>

@@ -8,6 +8,7 @@ import { filterAndSortNodes } from "@/lib/repository/filter-nodes"
 import { RepoNode } from "@/types/RepoNode"
 import { SortBy, TypeFilter } from "@/components/application/repository/repository-filters"
 import { RepositoryBreadcrumbDto } from "@/types/repository"
+import { isNotFoundError } from "@/lib/api/errors"
 
 export type ViewMode = "list" | "grid"
 export type Section = "mine" | "shared" | "trash"
@@ -43,6 +44,8 @@ interface RepositoryContextValue {
     items: RepoNode[]
     allItems: RepoNode[]
     isLoading: boolean
+    /** La carpeta que se pidió por la URL no existe. */
+    notFound: boolean
 
     // selección
     selected: RepoNode | null
@@ -93,6 +96,7 @@ export function RepositoryProvider({
     const active = isSharedRoot ? shared : nodes
     const allItems = useMemo(() => active.data ?? [], [active.data])
     const isLoading = active.isLoading
+    const notFound = Boolean(currentFolderId) && isNotFoundError(active.error)
     const refetch = () => {
         active.refetch()
     }
@@ -182,6 +186,7 @@ export function RepositoryProvider({
                 items,
                 allItems,
                 isLoading,
+                notFound,
                 selected,
                 setSelected,
             }}
