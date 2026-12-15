@@ -1,0 +1,12 @@
+import { CreditCard, Laptop, Mail, ShieldCheck, KeyRound, CircleUser, type LucideIcon } from "lucide-react"
+
+export type AccountSectionId = "profile" | "security" | "devices" | "passwords" | "emails" | "billing"
+
+export const ACCOUNT_SECTIONS: { id: AccountSectionId; label: string; description: string; icon: LucideIcon }[] = [
+    { id: "profile", label: "Perfil", description: "Tus datos en Lenio.", icon: CircleUser },
+    { id: "security", label: "Seguridad y acceso", description: "Cómo entras a tu cuenta y qué la protege.", icon: ShieldCheck },
+    { id: "devices", label: "Dispositivos", description: "Los dispositivos donde tienes la sesión abierta.", icon: Laptop },
+    { id: "passwords", label: "Contraseñas", description: "Tu contraseña para iniciar sesión.", icon: KeyRound },
+    { id: "emails", label: "Correos asociados", description: "Los correos electrónicos con los que puedes entrar a tu cuenta.", icon: Mail },
+    { id: "billing", label: "Facturación", description: "Tu plan, tus pagos y tus facturas.", icon: CreditCard },
+]

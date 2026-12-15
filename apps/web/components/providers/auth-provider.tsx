@@ -9,23 +9,7 @@ import { useWorkspaceStore } from "@/store/workspace-store"
 import { apiClient } from "@/lib/api"
 import { queryKeys } from "@/lib/query-keys"
 import { Workspace } from "@/types/workspace"
-
-function normalizeWorkspaces(
-    res: Workspace[] | { data?: Workspace[]; workspaces?: Workspace[] } | undefined
-): Workspace[] {
-    let list: Workspace[] = []
-    if (Array.isArray(res)) list = res
-    else if (res && Array.isArray(res.data)) list = res.data
-    else if (res && Array.isArray(res.workspaces)) list = res.workspaces
-
-    return list.map((w) => ({
-        ...w,
-        nanoId: w.nanoId || w.publicId || "",
-        publicId: w.publicId || w.nanoId || "",
-        paletteId: w.paletteId || "default",
-        iconId: w.iconId || "default",
-    }))
-}
+import { normalizeWorkspaces } from "@/lib/normalize-workspaces"
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const router = useRouter()
@@ -44,7 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const res = await apiClient.get<Workspace[] | { data?: Workspace[]; workspaces?: Workspace[] }>("/workspaces")
             return normalizeWorkspaces(res)
         },
-        enabled: !isOnboardingPage && !isError,
+        enabled: !isOnboardingPage && !isError && !!me,
         staleTime: 1000 * 60 * 10, // 10 minutos
     })
 

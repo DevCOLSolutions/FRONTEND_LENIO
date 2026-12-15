@@ -1,4 +1,5 @@
 import { Workspace } from "./workspace"
+import { PlanSummary } from "./billing"
 
 /**
  * Perfil de usuario devuelto por GET /api/v1/auth/me
@@ -13,9 +14,11 @@ export interface UserMe {
     role?: string
     isOnboarded: boolean
     primaryWorkspaceId?: string | null
-    createdAtUtc: string
+    createdAtUtc?: string
     workspaces?: Workspace[]
     lastActiveWorkspace?: string
+    avatarUrl?: string | null
+    plan?: PlanSummary | null
 }
 
 /**

@@ -1,23 +1,25 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { apiClient } from "@/lib/api"
 import { useAuthStore } from "@/store/auth-store"
-import { AuthResponse, LoginPasswordDto } from "@/types/auth"
+import type { AuthResponse, LoginPasswordDto, TwoFactorChallenge } from "@/types/auth"
 
+/** Con contraseña, el backend responde con un reto de segundo factor y no entrega la sesión todavía. */
 export function useLoginPassword() {
+    return useMutation({
+        mutationFn: (payload: LoginPasswordDto) => apiClient.post<TwoFactorChallenge>("/auth/login-password", payload),
+    })
+}
+
+/** Guarda la sesión y refresca los datos del usuario tras un inicio de sesión completo. */
+export function useCompleteLogin() {
     const queryClient = useQueryClient()
     const setAuth = useAuthStore((s) => s.setAuth)
 
-    return useMutation({
-        mutationFn: async (payload: LoginPasswordDto) => {
-            const data = await apiClient.post<AuthResponse>("/auth/login-password", payload)
-            setAuth(data)
-            return data
-        },
-        onSuccess: (data) => {
-            // Solo consultar /auth/me si el usuario ya completó el onboarding
-            if (data?.isOnboarded) {
-                queryClient.invalidateQueries({ queryKey: ["me"] })
-            }
-        },
-    })
+    return (data: AuthResponse) => {
+        setAuth(data)
+        // Solo consultar el arranque si el usuario ya completó el onboarding
+        if (data?.isOnboarded) {
+            queryClient.invalidateQueries({ queryKey: ["me"] })
+        }
+    }
 }

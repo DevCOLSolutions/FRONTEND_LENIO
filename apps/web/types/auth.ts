@@ -98,3 +98,65 @@ export interface LinkEmailVerifyDto {
 export interface LogoutResponse {
     message: string
 }
+
+/**
+ * Respuesta de POST /auth/login-password: la contraseña es correcta pero falta el segundo factor.
+ */
+export interface TwoFactorChallenge {
+    requiresSecondFactor: true
+    challengeId: string
+    methods: TwoFactorMethod[]
+    expiresInSeconds: number
+    defaultMethod: TwoFactorMethod
+    maskedEmail?: string | null
+}
+
+export type TwoFactorMethod = "email" | "totp" | "recovery"
+
+export interface TwoFactorVerifyDto {
+    challengeId: string
+    method: TwoFactorMethod
+    code: string
+}
+
+export interface TwoFactorSendDto {
+    challengeId: string
+    method: "email"
+}
+
+/** Estado de seguridad de la cuenta (GET /auth/security). */
+export interface AccountSecurity {
+    hasPassword: boolean
+    twoFactor: {
+        enabled: boolean
+        methods: string[]
+        recoveryCodesRemaining: number
+    }
+    lastPasswordChangeUtc?: string | null
+}
+
+export interface TotpSetup {
+    secret: string
+    otpauthUri: string
+}
+
+export interface RecoveryCodes {
+    recoveryCodes: string[]
+}
+
+/** Sesión abierta de la cuenta (GET /auth/sessions). */
+export interface ActiveSession {
+    id: string
+    device: string
+    browser: string
+    os: string
+    ipApprox: string
+    city?: string | null
+    createdAtUtc: string
+    lastActiveUtc: string
+    isCurrent: boolean
+}
+
+export interface UserPreferences {
+    startupWorkspaceId: string | null
+}

@@ -17,7 +17,10 @@ import { ArrowLeft, KeyRound, Mail, RefreshCwIcon } from "lucide-react"
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@workspace/ui/components/input-otp"
 import { useRequestOtp } from "@/hooks/auth/use-request-otp"
 import { useVerifyOtp } from "@/hooks/auth/use-verify-otp"
-import { useLoginPassword } from "@/hooks/auth/use-login-password"
+import { useCompleteLogin, useLoginPassword } from "@/hooks/auth/use-login-password"
+import { TwoFactorStep } from "./two-factor-step"
+import { ForgotPasswordStep } from "./forgot-password-step"
+import type { AuthResponse, TwoFactorChallenge } from "@/types/auth"
 import { externalLinks } from "@/lib/links"
 import { useTranslations } from "next-intl"
 import { getApiErrorMessage, getApiErrorTitle } from "@/lib/api/translator"
@@ -38,10 +41,23 @@ export function LoginForm({
   const [password, setPassword] = useState("")
   const [code, setCode] = useState("")
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null)
+  const [forgot, setForgot] = useState(false)
 
   const requestOtp = useRequestOtp()
   const verifyOtp = useVerifyOtp()
   const loginPassword = useLoginPassword()
+  const completeLogin = useCompleteLogin()
+
+  /** Lleva al usuario a onboarding o a su espacio de inicio (el servidor ya respeta el que eligió). */
+  function goAfterLogin(res: AuthResponse) {
+    completeLogin(res)
+    if (!res.isOnboarded) {
+      router.replace("/onboarding")
+      return
+    }
+    router.replace(res.primaryWorkspaceId ? `/w/${res.primaryWorkspaceId}` : "/")
+  }
 
   async function handleSendOtp(e: React.FormEvent) {
     e.preventDefault()
@@ -65,15 +81,7 @@ export function LoginForm({
     setErrorMessage(null)
     try {
       const res = await verifyOtp.mutateAsync({ email, code })
-      if (!res.isOnboarded) {
-        router.replace("/onboarding")
-        return
-      }
-      if (res.primaryWorkspaceId) {
-        router.replace(`/w/${res.primaryWorkspaceId}`)
-      } else {
-        router.replace("/")
-      }
+      goAfterLogin(res)
     } catch (err) {
       const message = getApiErrorMessage(err, t("errors.invalidOtp"))
 
@@ -96,15 +104,7 @@ export function LoginForm({
     setErrorMessage(null)
     try {
       const res = await loginPassword.mutateAsync({ email, password })
-      if (!res.isOnboarded) {
-        router.replace("/onboarding")
-        return
-      }
-      if (res.primaryWorkspaceId) {
-        router.replace(`/w/${res.primaryWorkspaceId}`)
-      } else {
-        router.replace("/")
-      }
+      setChallenge(res)
     } catch (err) {
       const message = getApiErrorMessage(err, "Credenciales inválidas. Verifica tu correo y contraseña.")
       const title = getApiErrorTitle(err, "Error de autenticación")
@@ -115,6 +115,30 @@ export function LoginForm({
         duration: 8000,
       })
     }
+  }
+
+  if (challenge) {
+    return (
+      <div className={cn("flex flex-col gap-6", className)} {...props}>
+        <TwoFactorStep
+          challenge={challenge}
+          onSuccess={goAfterLogin}
+          onBack={() => {
+            setChallenge(null)
+            setPassword("")
+            setErrorMessage(null)
+          }}
+        />
+      </div>
+    )
+  }
+
+  if (forgot) {
+    return (
+      <div className={cn("flex flex-col gap-6", className)} {...props}>
+        <ForgotPasswordStep initialEmail={email} onDone={() => setForgot(false)} onBack={() => setForgot(false)} />
+      </div>
+    )
   }
 
   return (
@@ -182,6 +206,13 @@ export function LoginForm({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
+              <button
+                type="button"
+                onClick={() => setForgot(true)}
+                className="w-fit text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                ¿Olvidaste tu contraseña?
+              </button>
             </Field>
 
             {errorMessage && (

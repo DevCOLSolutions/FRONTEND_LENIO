@@ -227,7 +227,11 @@ async function request<T>(endpoint: string, options: RequestOptions & { body?: u
                 endpoint.includes("/auth/refresh") ||
                 endpoint.includes("/auth/logout") ||
                 endpoint.includes("/auth/request-otp") ||
-                endpoint.includes("/auth/verify-otp")
+                endpoint.includes("/auth/verify-otp") ||
+                endpoint.includes("/auth/2fa/send") ||
+                endpoint.includes("/auth/2fa/verify") ||
+                endpoint.includes("/auth/password/forgot") ||
+                endpoint.includes("/auth/password/reset")
 
             if (!isExcludedAuthPath) {
                 const refreshedAuth = await performSilentRefresh()
