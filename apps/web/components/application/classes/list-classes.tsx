@@ -10,7 +10,7 @@ import { ListEmptyState } from "@/components/application/layouts"
 import { CalendarYearIcon } from "@/components/application/icons/calendar-year-icon"
 import { PencilCaseIcon } from "@/components/application/icons/pencil-case-icon"
 import ClassRowDetails from "./card-class-row-school"
-import ListClassFilters, { ALL_GRADES, ALL_YEARS, type ClassSort } from "./list-class-filters"
+import ListClassFilters, { ALL_GRADES, type ClassSort } from "./list-class-filters"
 import { NewClassTrigger } from "./new-class-trigger"
 
 const PAGE_SIZE = 10
@@ -21,11 +21,11 @@ function normalize(text: string) {
 
 export default function ListClasses() {
     const { years, selectedYear, hasAcademicYear } = useActiveAcademicYear()
-    // Se traen las clases de todos los años y se filtra aquí, para poder mostrarlas todas juntas.
-    const { data, isLoading } = useClases({})
+    // Las clases se piden del año elegido: cada año tiene las suyas.
     const [yearFilter, setYearFilter] = useState<string | null>(null)
-    const year = yearFilter ?? selectedYear?.id ?? ALL_YEARS
-    const yearNumber = year === ALL_YEARS ? null : (years.find((y) => y.id === year)?.yearNumber ?? null)
+    const year = yearFilter ?? selectedYear?.id ?? ""
+    const yearNumber = years.find((y) => y.id === year)?.yearNumber ?? null
+    const { data, isLoading } = useClases({ academicYearPublicId: year || undefined, enabled: Boolean(year) || !hasAcademicYear })
 
     const [search, setSearch] = useState("")
     const [grade, setGrade] = useState(ALL_GRADES)
@@ -33,10 +33,10 @@ export default function ListClasses() {
     const [page, setPage] = useState(1)
 
     const allClases = useMemo(() => {
-        const items = (data?.items ?? []).filter((c) => yearNumber === null || c.año === yearNumber)
+        const items = data?.items ?? []
         // Las activas primero, luego las archivadas.
         return [...items.filter((c) => c.estado === "activa"), ...items.filter((c) => c.estado === "archivada")]
-    }, [data, yearNumber])
+    }, [data])
 
     const visibleClases = useMemo(() => {
         const query = normalize(search.trim())

@@ -13,6 +13,7 @@ import { CreateAcademicYearPopover } from "@/components/application/academic/cre
 import { useAcademicYears } from "@/hooks/academic/use-academic-years"
 import { formatDateRange } from "@/lib/dateFormat"
 import type { AcademicYear } from "@/types/academic-year"
+import { YearActionsMenu } from "./year-actions-menu"
 
 type BadgeVariant = "success" | "secondary" | "outline"
 
@@ -76,7 +77,8 @@ export function SchoolYearsList() {
                                 <TableHead className="pl-5">Año escolar</TableHead>
                                 <TableHead>Fechas</TableHead>
                                 <TableHead>Clases</TableHead>
-                                <TableHead className="pr-5">Estado</TableHead>
+                                <TableHead>Estado</TableHead>
+                                <TableHead className="w-16 pr-3"><span className="sr-only">Acciones</span></TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -93,8 +95,11 @@ export function SchoolYearsList() {
                                             {year.startDate && year.endDate ? formatDateRange(year.startDate, year.endDate) : "–"}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">{year.classesCount ?? 0}</TableCell>
-                                        <TableCell className="pr-5">
+                                        <TableCell>
                                             <Badge variant={status.variant}>{status.label}</Badge>
+                                        </TableCell>
+                                        <TableCell className="pr-3 text-right">
+                                            <YearActionsMenu year={year} />
                                         </TableCell>
                                     </TableRow>
                                 )

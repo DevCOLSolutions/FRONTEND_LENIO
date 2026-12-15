@@ -57,6 +57,9 @@ export function useCreateClass() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["classes"] })
+            // Crear una clase crea su carpeta en el repositorio.
+            queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
+            queryClient.invalidateQueries({ queryKey: ["repository-breadcrumbs"] })
         },
     })
 }

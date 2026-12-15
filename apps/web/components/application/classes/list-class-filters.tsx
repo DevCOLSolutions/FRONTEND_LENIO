@@ -12,12 +12,12 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@workspace/ui/components/select"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
 import { useCurriculum } from "@/hooks/curriculum/use-curriculum"
 
 export type ClassSort = "name-asc" | "name-desc" | "students-desc"
 export const ALL_GRADES = "all"
-export const ALL_YEARS = "all"
 
 interface ListClassFiltersProps {
     year: string
@@ -54,6 +54,9 @@ export default function ListClassFilters({
         [curriculum?.gradeLevels]
     )
 
+    const selectedYear = years.find((y) => y.id === year)
+    const selectedIsCurrent = Boolean(selectedYear?.isCurrentActive || selectedYear?.status === "active")
+
     return (
         <div className="flex flex-wrap items-center gap-3">
             <div className="relative min-w-40 max-w-56 flex-1">
@@ -73,17 +76,23 @@ export default function ListClassFilters({
             <>
                 {hasAcademicYear && (
                     <Select value={year} onValueChange={onYearChange}>
-                        <SelectTrigger className="shrink-0" aria-label="Año escolar">
-                            <SelectValue placeholder="Año escolar" />
-                        </SelectTrigger>
+                        <Tooltip open={selectedIsCurrent ? undefined : false}>
+                            <TooltipTrigger asChild>
+                                <SelectTrigger className="shrink-0" aria-label="Año escolar">
+                                    <SelectValue placeholder="Año escolar" />
+                                </SelectTrigger>
+                            </TooltipTrigger>
+                            <TooltipContent side="bottom" className="max-w-64">
+                                Año actual. Solo puedes tener un año activo a la vez.
+                            </TooltipContent>
+                        </Tooltip>
                         <SelectContent>
                             <SelectGroup>
                                 <SelectLabel className="text-xs text-muted-foreground">Año escolar</SelectLabel>
-                                <SelectItem value={ALL_YEARS} className="text-sm">Todos los años</SelectItem>
                                 {years.map((y) => (
                                     <SelectItem key={y.id} value={y.id} className="text-sm">
                                         {y.name || y.yearNumber}
-                                        {y.isCurrentActive || y.status === "active" ? " (Activo)" : ""}
+                                        {y.isCurrentActive || y.status === "active" ? " (Actual)" : ""}
                                     </SelectItem>
                                 ))}
                             </SelectGroup>

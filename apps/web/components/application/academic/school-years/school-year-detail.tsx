@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { ArrowLeft, ChevronRight } from "lucide-react"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
@@ -14,13 +14,15 @@ import { useClases } from "@/hooks/classes/use-clases"
 import { formatDateRange } from "@/lib/dateFormat"
 import { lenioPalette } from "@/lib/palette"
 import { yearStatus } from "./school-years-list"
+import { YearActionsMenu } from "./year-actions-menu"
 
 /** Detalle de un año escolar dentro del espacio: sus periodos y las clases que tiene. */
 export function SchoolYearDetail({ yearId }: { yearId: string }) {
     const { nanoId } = useParams<{ nanoId: string }>()
+    const router = useRouter()
     const { years, isLoading } = useAcademicYears()
-    const { data: classesData, isLoading: isLoadingClasses } = useClases({})
     const year = years.find((y) => y.id === yearId)
+    const { data: classesData, isLoading: isLoadingClasses } = useClases({ academicYearPublicId: year?.id, enabled: Boolean(year) })
 
     const back = (
         <Link
@@ -53,7 +55,7 @@ export function SchoolYearDetail({ yearId }: { yearId: string }) {
     }
 
     const status = yearStatus(year)
-    const classes = (classesData?.items ?? []).filter((c) => c.año === year.yearNumber)
+    const classes = classesData?.items ?? []
 
     const details = [
         year.startDate && year.endDate ? formatDateRange(year.startDate, year.endDate) : null,
@@ -77,6 +79,9 @@ export function SchoolYearDetail({ yearId }: { yearId: string }) {
                                 <Badge variant={status.variant}>{status.label}</Badge>
                             </div>
                             <p className="truncate text-sm text-muted-foreground">{details.join(" · ")}</p>
+                        </div>
+                        <div className="ml-auto shrink-0">
+                            <YearActionsMenu year={year} onDeleted={() => router.push(`/w/${nanoId}/school-years`)} />
                         </div>
                     </div>
                 </div>

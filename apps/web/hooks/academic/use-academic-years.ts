@@ -551,6 +551,9 @@ export function useAcademicYears() {
         onSuccess: (created) => {
             if (created?.id) {
                 queryClient.invalidateQueries({ queryKey: ["academic-year-periods", created.id] })
+                // Crear un año crea su carpeta en el repositorio.
+                queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
+                queryClient.invalidateQueries({ queryKey: ["repository-breadcrumbs"] })
                 queryClient.setQueryData<AcademicYearApiResponse[]>(queryKey, (old = []) => {
                     const filtered = old.filter((item) => item.id !== created.id)
                     if (created.isActive) {
@@ -568,6 +571,9 @@ export function useAcademicYears() {
             }
             queryClient.invalidateQueries({ queryKey })
             queryClient.invalidateQueries({ queryKey: ["workspace"] })
+            // Eliminar un año borra sus carpetas del repositorio.
+            queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
+            queryClient.invalidateQueries({ queryKey: ["repository-breadcrumbs"] })
         },
     })
 

@@ -60,6 +60,7 @@ import { sileo } from "sileo"
 import type { AcademicYear } from "@/types/academic-year"
 import { CreateAcademicYearDialog } from "./create-academic-year-dialog"
 import { EditAcademicYearDialog } from "./edit-academic-year-dialog"
+import { useAcademicYearActions } from "@/hooks/academic/use-academic-year-actions"
 import { useAcademicYears } from "@/hooks/academic/use-academic-years"
 import { Card, CardFooter, CardHeader } from "@workspace/ui/components/card"
 
@@ -130,10 +131,9 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
         activeYear,
         isLoading,
         createYear,
-        setActiveYear,
         updateYear,
-        deleteYear,
     } = useAcademicYears()
+    const { run: runYearAction } = useAcademicYearActions()
 
     const [createDialogOpen, setCreateDialogOpen] = useState(false)
     const [editDialogOpen, setEditDialogOpen] = useState(false)
@@ -238,198 +238,15 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
         }
     }, [filteredYears, sortBy])
 
-    const handleSetActive = async (year: AcademicYear) => {
-        if (year.isCurrentActive) return
-        const periodsCount = year.temporality?.periods?.length || 0
-        if (periodsCount === 0) {
-            sileo.error({
-                title: "Sin periodos escolares",
-                description: `El año lectivo ${year.name} no tiene periodos definidos. Debes configurar al menos un periodo antes de activarlo.`,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-            return
-        }
-        try {
-            await setActiveYear(year.id)
-            sileo.success({
-                title: `Año ${year.name} establecido como activo`,
-                description: "Las clases, matrículas y evaluaciones ahora operan bajo este ciclo lectivo.",
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-        } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : "Error al activar el ciclo lectivo."
-            sileo.error({
-                title: "No se pudo activar el año",
-                description: msg,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-        }
+    // Las acciones y sus avisos viven en un solo hook, el mismo de la pantalla de Años escolares.
+    const handleSetActive = (year: AcademicYear) => {
+        if (!year.isCurrentActive) void runYearAction("activate", year)
     }
-
-    const handleCloseYear = async (year: AcademicYear) => {
-        try {
-            await updateYear(year.id, { status: "closed" })
-            sileo.success({
-                title: `Año ${year.name} cerrado`,
-                description: "El ciclo lectivo ha sido cerrado y pasa a modo histórico.",
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-        } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : "Error al cerrar el ciclo lectivo."
-            sileo.error({
-                title: "No se pudo cerrar el año",
-                description: msg,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-        }
-    }
-
-    const handleRevertToPlanning = async (year: AcademicYear) => {
-        try {
-            await updateYear(year.id, { status: "planning" })
-            sileo.success({
-                title: `Año ${year.name} regresado a planeación`,
-                description: "El ciclo lectivo ha vuelto al estado de planeación y ya no está activo.",
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-        } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : "Error al revertir el ciclo lectivo a planeación."
-            sileo.error({
-                title: "No se pudo cambiar el estado",
-                description: msg,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-        }
-    }
-
-    const handleDelete = async (year: AcademicYear) => {
-        if (year.isCurrentActive) {
-            sileo.error({
-                title: "No se puede eliminar",
-                description: "El año escolar activo no puede ser eliminado.",
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-            return
-        }
-        try {
-            await deleteYear(year.id)
-            sileo.success({
-                title: `Año ${year.name} eliminado`,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-        } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : "No se puede eliminar este año si tiene clases o matrículas asociadas."
-            sileo.error({
-                title: "No se pudo eliminar el año",
-                description: msg,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-        }
-    }
-
-    const handleArchiveYear = async (year: AcademicYear) => {
-        if (year.isCurrentActive) {
-            sileo.error({
-                title: "No se puede archivar el año activo",
-                description: "Primero activa otro ciclo lectivo antes de archivar este.",
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-            return
-        }
-        try {
-            await updateYear(year.id, { status: "archived" })
-            sileo.success({
-                title: `Año ${year.name} archivado`,
-                description: "El ciclo lectivo ha sido movido a archivados.",
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-        } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : "Error al archivar el año lectivo."
-            sileo.error({
-                title: "No se pudo archivar el año",
-                description: msg,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-        }
-    }
-
-    const handleUnarchiveYear = async (year: AcademicYear) => {
-        try {
-            await updateYear(year.id, { status: "closed" })
-            sileo.success({
-                title: `Año ${year.name} desarchivado`,
-                description: "El ciclo lectivo ha sido restaurado a modo histórico (cerrado).",
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-        } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : "Error al desarchivar el año."
-            sileo.error({
-                title: "No se pudo desarchivar el año",
-                description: msg,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-        }
-    }
+    const handleCloseYear = (year: AcademicYear) => void runYearAction("close", year)
+    const handleRevertToPlanning = (year: AcademicYear) => void runYearAction("revertToPlanning", year)
+    const handleDelete = (year: AcademicYear) => void runYearAction("delete", year)
+    const handleArchiveYear = (year: AcademicYear) => void runYearAction("archive", year)
+    const handleUnarchiveYear = (year: AcademicYear) => void runYearAction("unarchive", year)
 
     if (!isLoading && years.length === 0) {
         return (

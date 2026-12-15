@@ -14,6 +14,7 @@ import {
 } from "@workspace/ui/components/collapsible"
 import { ContextPanelItem } from "@workspace/ui/components/context-panel"
 import { Skeleton } from "@workspace/ui/components/skeleton"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { cn } from "@workspace/ui/lib/utils"
 import { lenioPalette } from "@/lib/palette"
 import { WorkspaceIcon } from "@/components/application/workspace/workspace-icons"
@@ -25,19 +26,21 @@ import { useWorkspaceNav, type NavLink } from "./workspace-nav"
 interface ClassesSectionProps {
     link: NavLink
     /** Año con el que se trabaja; `null` si el espacio institucional no tiene año activo. */
-    yearNumber: number | null
+    yearId: string | null
     yearLabel: string
+    /** `true` si ese año es el activo del espacio. */
+    isCurrentYear?: boolean
     isYearLoading?: boolean
 }
 
-function ClassesSection({ link, yearNumber, yearLabel, isYearLoading }: ClassesSectionProps) {
+function ClassesSection({ link, yearId, yearLabel, isCurrentYear, isYearLoading }: ClassesSectionProps) {
     const [open, setOpen] = useState(true)
     const pathname = usePathname()
     const { nanoId } = useWorkspaceNav()
-    const { data, isLoading: isClassesLoading } = useClases(yearNumber ? { año: yearNumber } : {})
+    const { data, isLoading: isClassesLoading } = useClases({ academicYearPublicId: yearId ?? undefined, enabled: Boolean(yearId) })
 
-    const classes = yearNumber
-        ? (data?.items ?? []).filter((c) => c.año === yearNumber && c.estado === "activa")
+    const classes = yearId
+        ? (data?.items ?? []).filter((c) => c.estado === "activa")
         : []
     const isLoading = isYearLoading || isClassesLoading
 
@@ -56,7 +59,14 @@ function ClassesSection({ link, yearNumber, yearLabel, isYearLoading }: ClassesS
                     {isLoading ? (
                         <Skeleton className="ml-auto h-3.5 w-10 rounded" />
                     ) : (
-                        <span className="nav-label ml-auto text-xs">{yearLabel}</span>
+                        <Tooltip open={isCurrentYear ? undefined : false}>
+                            <TooltipTrigger asChild>
+                                <span className="nav-label ml-auto text-xs">{yearLabel}</span>
+                            </TooltipTrigger>
+                            <TooltipContent side="right" className="max-w-64">
+                                Año actual. Solo puedes tener un año activo a la vez.
+                            </TooltipContent>
+                        </Tooltip>
                     )}
                     <ChevronDown
                         className="size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180"
@@ -86,7 +96,7 @@ function ClassesSection({ link, yearNumber, yearLabel, isYearLoading }: ClassesS
                             <Skeleton className="h-8 w-full rounded-lg" />
                             <Skeleton className="h-8 w-full rounded-lg" />
                         </>
-                    ) : !yearNumber ? (
+                    ) : !yearId ? (
                         <NewClassTrigger>
                         <button
                             type="button"
@@ -162,8 +172,9 @@ export function WorkspaceClasses({ link }: { link: NavLink }) {
     return (
         <ClassesSection
             link={link}
-            yearNumber={viewingYear?.yearNumber ?? null}
+            yearId={viewingYear?.id ?? null}
             yearLabel={viewingYear?.name ?? "Sin año"}
+            isCurrentYear={Boolean(viewingYear?.isCurrentActive)}
             isYearLoading={isLoading}
         />
     )

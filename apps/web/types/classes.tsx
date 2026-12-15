@@ -191,6 +191,8 @@ export interface Clase {
     subject?: string
     año: number
     academicYear?: number
+    /** Año escolar al que pertenece; distingue años que comparten número. */
+    academicYearPublicId?: string | null
     anioAcademico?: number
     periodo?: string
 
@@ -249,6 +251,7 @@ interface ClassDtoLegacy {
     gradeLevelPublicId?: string | null
     curriculumAreaPublicId?: string | null
     academicYear?: number
+    academicYearPublicId?: string | null
     año?: number
     isArchived?: boolean
     estado?: EstadoClase
@@ -340,6 +343,7 @@ export function mapClassDtoToClase(dto: ClassDtoLegacy | string): Clase {
         curriculumAreaPublicId: dto.curriculumAreaPublicId ?? null,
         año: dto.academicYear || dto.año || new Date().getFullYear(),
         academicYear: dto.academicYear || dto.año || new Date().getFullYear(),
+        academicYearPublicId: dto.academicYearPublicId ?? null,
         estado: dto.isArchived ? "archivada" : dto.estado || "activa",
         isArchived: dto.isArchived ?? (dto.estado === "archivada"),
         workspaceId: dto.workspaceId || dto.workspacePublicId || "",

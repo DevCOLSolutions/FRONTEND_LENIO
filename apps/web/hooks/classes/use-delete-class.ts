@@ -19,6 +19,8 @@ function useRemoveClass(permanent: boolean) {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["classes"] })
+            queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
+            queryClient.invalidateQueries({ queryKey: ["repository-breadcrumbs"] })
         },
     })
 }
@@ -45,6 +47,8 @@ export function useUnarchiveClass() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["classes"] })
+            queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
+            queryClient.invalidateQueries({ queryKey: ["repository-breadcrumbs"] })
             queryClient.invalidateQueries({ queryKey: ["clase"] })
         },
     })
