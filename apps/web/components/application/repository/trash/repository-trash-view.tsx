@@ -113,12 +113,11 @@ export function RepositoryTrashView() {
 
                     <Button
                         variant="destructive"
-                        size="sm"
-                        className="h-8 text-xs rounded-xl gap-1.5 bg-red-600 hover:bg-red-700 text-white"
+                        className="h-10 gap-2 px-4 text-sm"
                         disabled={trashItems.length === 0}
                         onClick={() => open("empty-trash")}
                     >
-                        <Flame className="size-3.5" />
+                        <Flame className="size-4" />
                         Vaciar papelera
                     </Button>
                 </div>
@@ -200,6 +199,7 @@ export function RepositoryTrashView() {
                                                 <RepoIcon
                                                     type={mappedType}
                                                     paletteId={item.color || "default"}
+                                                    file={{ name: item.name, origin: item.type === "File" ? "upload" : "lenio" }}
                                                     size={26}
                                                 />
                                                 <span className="truncate max-w-[240px] font-semibold text-sm">

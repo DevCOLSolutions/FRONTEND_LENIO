@@ -8,6 +8,7 @@ import { ViewMode } from "./context-repository"
 import { useRepositoryNodes, useRepositoryBreadcrumbs } from "@/hooks/repository/use-repository-nodes"
 import { SortBy, TypeFilter } from "@/components/application/repository/repository-filters"
 import { RepositoryBreadcrumbDto } from "@/types/repository"
+import { filterAndSortNodes } from "@/lib/repository/filter-nodes"
 
 export type ClassFilesTab = "all" | "shared" | "private"
 
@@ -173,42 +174,10 @@ export function ClassFilesProvider({
     }
 
     // Filtrar y ordenar los elementos
-    const items = useMemo(() => {
-        let result = [...allItems]
-
-        // Filtro de búsqueda
-        if (searchQuery.trim()) {
-            const query = searchQuery.toLowerCase().trim()
-            result = result.filter((item) => item.name.toLowerCase().includes(query))
-        }
-
-        // Filtro por tipo
-        if (typeFilter !== "all") {
-            result = result.filter((item) => item.type === typeFilter)
-        }
-
-        // Ordenamiento
-        result.sort((a, b) => {
-            // Carpetas siempre primero
-            if (a.type === "folder" && b.type !== "folder") return -1
-            if (a.type !== "folder" && b.type === "folder") return 1
-
-            switch (sortBy) {
-                case "name-asc":
-                    return a.name.localeCompare(b.name)
-                case "name-desc":
-                    return b.name.localeCompare(a.name)
-                case "date":
-                    return new Date(b.modifiedAt).getTime() - new Date(a.modifiedAt).getTime()
-                case "size":
-                    return (b.size || 0) - (a.size || 0)
-                default:
-                    return 0
-            }
-        })
-
-        return result
-    }, [allItems, searchQuery, typeFilter, sortBy])
+    const items = useMemo(
+        () => filterAndSortNodes(allItems, { search: searchQuery, typeFilter, sortBy }),
+        [allItems, searchQuery, typeFilter, sortBy]
+    )
 
     return (
         <ClassFilesContext.Provider

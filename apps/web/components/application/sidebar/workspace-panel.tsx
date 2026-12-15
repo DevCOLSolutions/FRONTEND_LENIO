@@ -10,13 +10,14 @@ import {
     DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 import { ContextPanel, ContextPanelItem } from "@workspace/ui/components/context-panel"
+import { StorageIndicator } from "@/components/application/repository/storage-indicator"
 import { useContextPanelStore } from "@/store/context-panel-store"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import WorkspaceSelect from "./workspace-select"
 import { useWorkspaceNav } from "./workspace-nav"
 import { WorkspaceClasses } from "./workspace-classes"
 import { WorkspaceYears } from "./workspace-years"
-import { WorkspaceAgents, WorkspaceRecents, WorkspaceTeams } from "./workspace-panel-sections"
+import { LenioLabSection, RepositoryRecents, WorkspaceAgents, WorkspaceRecents, WorkspaceTeams } from "./workspace-panel-sections"
 
 /**
  * Panel contextual del módulo activo. Se oculta cuando el módulo tiene un solo
@@ -74,6 +75,7 @@ export function WorkspacePanel() {
                     </DropdownMenuContent>
                 </DropdownMenu>
             }
+            footer={activeModule.key === "resources" ? <StorageIndicator compact /> : undefined}
             subheader={
                 <div className="pb-1">
                     <div className="flex items-center gap-2">
@@ -110,6 +112,12 @@ export function WorkspacePanel() {
                         linkComponent={Link}
                     />
                 )
+            )}
+            {activeModule.key === "resources" && (
+                <>
+                    <LenioLabSection />
+                    <RepositoryRecents />
+                </>
             )}
             {activeModule.key === "workspace" && (
                 <>

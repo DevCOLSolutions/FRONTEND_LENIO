@@ -3,13 +3,14 @@
 import { createContext, useContext, useMemo, useState, useEffect } from "react"
 import { useRouter, useParams } from "next/navigation"
 import { useRepositoryNodes, useRepositoryBreadcrumbs } from "@/hooks/repository/use-repository-nodes"
-import { normalizeText } from "@/lib/normalizeText"
+import { useSharedWithMe } from "@/hooks/repository/use-sharing"
+import { filterAndSortNodes } from "@/lib/repository/filter-nodes"
 import { RepoNode } from "@/types/RepoNode"
 import { SortBy, TypeFilter } from "@/components/application/repository/repository-filters"
 import { RepositoryBreadcrumbDto } from "@/types/repository"
 
 export type ViewMode = "list" | "grid"
-export type Section = "mine" | "shared" | "favorites" | "recent" | "trash"
+export type Section = "mine" | "shared" | "trash"
 
 export interface FolderPath {
     id: string
@@ -24,7 +25,6 @@ interface RepositoryContextValue {
     serverBreadcrumbs: RepositoryBreadcrumbDto[]
     currentFolderId: string | null
     setCurrentFolderId: (id: string | null) => void
-    handleSectionChange: (section: Section) => void
     handleOpenFolder: (folder: RepoNode) => void
     handleBreadcrumbNavigate: (target: number | string | null) => void
     refetch: () => void
@@ -86,11 +86,16 @@ export function RepositoryProvider({
 
     // 1. Obtener la raíz del Repositorio General (currentFolderId = null) o carpeta específica
     // GET /api/v1/repository/nodes (o con ?parentId={folderPublicId})
-    const {
-        data: allItems = [],
-        isLoading,
-        refetch,
-    } = useRepositoryNodes(currentFolderId)
+    // "Compartidos conmigo" en su raíz lista lo que otros compartieron; dentro de una carpeta se navega como siempre.
+    const isSharedRoot = section === "shared" && !currentFolderId
+    const nodes = useRepositoryNodes(currentFolderId, !isSharedRoot)
+    const shared = useSharedWithMe(isSharedRoot)
+    const active = isSharedRoot ? shared : nodes
+    const allItems = useMemo(() => active.data ?? [], [active.data])
+    const isLoading = active.isLoading
+    const refetch = () => {
+        active.refetch()
+    }
 
     // 2. Obtener la ruta jerárquica de navegación (Breadcrumbs)
     // GET /api/v1/repository/nodes/{nodeId}/breadcrumbs
@@ -114,32 +119,6 @@ export function RepositoryProvider({
             router.push(`/w/${nanoId}/repository/${targetId}`)
         } else if (targetId) {
             setCurrentFolderId(targetId)
-        }
-    }
-
-    const handleSectionChange = (newSection: Section) => {
-        setSection(newSection)
-        if (nanoId) {
-            switch (newSection) {
-                case "trash":
-                    router.push(`/w/${nanoId}/repository/trash`)
-                    break
-                case "shared":
-                    router.push(`/w/${nanoId}/repository/shared`)
-                    break
-                case "favorites":
-                    router.push(`/w/${nanoId}/repository/favs`)
-                    break
-                case "recent":
-                    router.push(`/w/${nanoId}/repository/recent`)
-                    break
-                case "mine":
-                default:
-                    router.push(`/w/${nanoId}/repository`)
-                    break
-            }
-        } else {
-            setCurrentFolderId(null)
         }
     }
 
@@ -176,42 +155,10 @@ export function RepositoryProvider({
         }
     }
 
-    const items = useMemo(() => {
-        let result = [...allItems]
-
-        // Filtro por tipo
-        if (typeFilter !== "all") {
-            result = result.filter((item) => item.type === typeFilter)
-        }
-
-        // Filtro por búsqueda
-        if (search.trim()) {
-            const normalizedSearch = normalizeText(search)
-            result = result.filter((item) =>
-                normalizeText(item.name).includes(normalizedSearch)
-            )
-        }
-
-        // Ordenamiento
-        return result.sort((a, b) => {
-            // Carpetas primero
-            if (a.type === "folder" && b.type !== "folder") return -1
-            if (a.type !== "folder" && b.type === "folder") return 1
-
-            switch (sortBy) {
-                case "name-asc":
-                    return a.name.localeCompare(b.name)
-                case "name-desc":
-                    return b.name.localeCompare(a.name)
-                case "date":
-                    return new Date(b.modifiedAt).getTime() - new Date(a.modifiedAt).getTime()
-                case "size":
-                    return (b.size ?? 0) - (a.size ?? 0)
-                default:
-                    return 0
-            }
-        })
-    }, [allItems, sortBy, typeFilter, search])
+    const items = useMemo(
+        () => filterAndSortNodes(allItems, { search, typeFilter, sortBy }),
+        [allItems, search, typeFilter, sortBy]
+    )
 
     return (
         <RepositoryContext.Provider
@@ -221,7 +168,6 @@ export function RepositoryProvider({
                 serverBreadcrumbs,
                 currentFolderId,
                 setCurrentFolderId,
-                handleSectionChange,
                 handleOpenFolder,
                 handleBreadcrumbNavigate,
                 refetch,

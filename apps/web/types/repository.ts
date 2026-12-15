@@ -219,7 +219,9 @@ export function mapRepositoryNodeDtoToRepoNode(dto: RepositoryNodeDto): RepoNode
         hasChildren: dtoLegacy.hasChildren,
         description: dtoLegacy.description,
         mimeType: dtoLegacy.mimeType,
-        extension: dtoLegacy.extension,
+        // El backend la manda como `fileExtension`.
+        extension: dtoLegacy.extension ?? (dtoLegacy as { fileExtension?: string | null }).fileExtension,
+        origin: mappedType === "folder" ? undefined : rawType === "file" ? "upload" : "lenio",
         materializedPath: dtoLegacy.materializedPath,
     }
 }

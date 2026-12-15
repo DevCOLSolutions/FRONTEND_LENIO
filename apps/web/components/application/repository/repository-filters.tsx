@@ -1,8 +1,34 @@
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
-import { ArrowDown01, ArrowDownAZ, CalendarClock, ArrowUpAZ, ListFilterPlus, BookOpen, StickyNote, CheckSquare, FileStack } from 'lucide-react'
+"use client"
 
-export type SortBy = "name-asc" | "name-desc" | "date" | "size"
-export type TypeFilter = "all" | "folder" | "document" | "note" | "format"
+import { ListFilter } from "lucide-react"
+import { Button } from "@workspace/ui/components/button"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
+import type { SortBy, TypeFilter } from "@/lib/repository/filter-nodes"
+
+export type { SortBy, TypeFilter }
+
+const SORT_OPTIONS: { value: SortBy; label: string }[] = [
+    { value: "name-asc", label: "Nombre (A a Z)" },
+    { value: "name-desc", label: "Nombre (Z a A)" },
+    { value: "date", label: "Modificados recientemente" },
+    { value: "size", label: "Más pesados" },
+]
+
+const TYPE_OPTIONS: { value: TypeFilter; label: string }[] = [
+    { value: "all", label: "Todos los tipos" },
+    { value: "folder", label: "Carpetas" },
+    { value: "document", label: "Documentos" },
+    { value: "note", label: "Notas" },
+    { value: "format", label: "Formatos" },
+]
 
 type RepositoryFilterProps = {
     sortBy: SortBy
@@ -10,40 +36,43 @@ type RepositoryFilterProps = {
     typeFilter: TypeFilter
     setTypeFilter: (typeFilter: TypeFilter) => void
 }
-const RepositoryFilters = ({ sortBy, setSortBy, typeFilter, setTypeFilter }: RepositoryFilterProps) => {
-    return (
-        <div className="flex items-center gap-2">
-            <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortBy)}>
-                <SelectTrigger className="w-[200px]">
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectGroup>
-                        <SelectLabel>Ordenar por</SelectLabel>
-                        <SelectItem value="name-asc"><ArrowDownAZ />Nombre ascendente</SelectItem>
-                        <SelectItem value="name-desc"><ArrowUpAZ /> Nombre descendente</SelectItem>
-                        <SelectItem value="date"><CalendarClock /> Fecha de modificación</SelectItem>
-                        <SelectItem value="size"><ArrowDown01 />Tamaño</SelectItem>
-                    </SelectGroup>
-                </SelectContent>
-            </Select>
 
-            <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as TypeFilter)}>
-                <SelectTrigger className="w-[180px]">
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectGroup>
-                        <SelectLabel>Filtrar por</SelectLabel>
-                        <SelectItem value="all"><ListFilterPlus /> Todos los tipos</SelectItem>
-                        <SelectItem value="document"><BookOpen />Documentos</SelectItem>
-                        <SelectItem value="note"><StickyNote /> Notas</SelectItem>
-                        <SelectItem value="format"><FileStack /> Formatos</SelectItem>
-                        <SelectItem value="folder"><CheckSquare /> Carpetas</SelectItem>
-                    </SelectGroup>
-                </SelectContent>
-            </Select>
-        </div>
+/** Orden y tipo en un solo menú; el botón se marca cuando hay un filtro distinto al de siempre. */
+const RepositoryFilters = ({ sortBy, setSortBy, typeFilter, setTypeFilter }: RepositoryFilterProps) => {
+    const active = typeFilter !== "all" || sortBy !== "name-asc"
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className={`size-10 shrink-0 p-0 ${active ? "border-primary text-primary" : "text-muted-foreground"}`}
+                    aria-label="Filtros y orden"
+                    title="Filtros y orden"
+                >
+                    <ListFilter className="size-4" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuLabel className="text-xs text-muted-foreground">Ordenar por</DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={sortBy} onValueChange={(v) => setSortBy(v as SortBy)}>
+                    {SORT_OPTIONS.map((o) => (
+                        <DropdownMenuRadioItem key={o.value} value={o.value} className="text-sm">
+                            {o.label}
+                        </DropdownMenuRadioItem>
+                    ))}
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs text-muted-foreground">Mostrar</DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={typeFilter} onValueChange={(v) => setTypeFilter(v as TypeFilter)}>
+                    {TYPE_OPTIONS.map((o) => (
+                        <DropdownMenuRadioItem key={o.value} value={o.value} className="text-sm">
+                            {o.label}
+                        </DropdownMenuRadioItem>
+                    ))}
+                </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+        </DropdownMenu>
     )
 }
 

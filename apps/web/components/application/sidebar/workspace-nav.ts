@@ -4,11 +4,13 @@ import {
     BookOpen,
     CalendarDays,
     CalendarRange,
-    FolderOpen,
     GraduationCap,
     House,
     LayoutGrid,
     MessageSquare,
+    PackageOpen,
+    Trash2,
+    Users,
     type LucideIcon,
 } from "lucide-react"
 import { useSidebarNavigation } from "@/hooks/workspace/sidebar/use-sidebar-navigation"
@@ -21,6 +23,8 @@ interface NavLinkDef {
     /** Ruta relativa a /w/[nanoId]; vacío es el inicio. */
     path: string
     institutionalOnly?: boolean
+    /** Rutas (relativas a /w/[nanoId]) que, aunque empiecen igual, pertenecen a otro enlace. */
+    excludePaths?: string[]
 }
 
 interface NavModuleDef {
@@ -51,9 +55,16 @@ const NAV_MODULES: NavModuleDef[] = [
         key: "resources",
         label: "Recursos",
         title: "Recursos",
-        icon: FolderOpen,
+        icon: PackageOpen,
         links: [
-            { label: "Archivos", icon: FolderOpen, path: "repository" },
+            {
+                label: "Mi unidad",
+                icon: PackageOpen,
+                path: "repository",
+                excludePaths: ["repository/shared", "repository/trash"],
+            },
+            { label: "Compartidos conmigo", icon: Users, path: "repository/shared" },
+            { label: "Papelera", icon: Trash2, path: "repository/trash" },
         ],
     },
     {
@@ -97,7 +108,11 @@ export function useWorkspaceNav() {
     const modules: NavModule[] = NAV_MODULES.map((m) => {
         const links = m.links
             .filter((l) => !l.institutionalOnly || isInstitutional)
-            .map((l) => ({ ...l, href: hrefFor(l.path), active: isActive(l.path) }))
+            .map((l) => ({
+                ...l,
+                href: hrefFor(l.path),
+                active: isActive(l.path) && !l.excludePaths?.some((p) => isActive(p)),
+            }))
         return {
             key: m.key,
             label: m.label,

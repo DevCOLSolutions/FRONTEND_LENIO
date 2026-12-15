@@ -7,7 +7,7 @@ import {
     CalendarDays,
     BookOpen,
     Users2,
-    FolderOpen,
+    PackageOpen,
     MessageSquare,
     FileStack,
     Settings,
@@ -28,7 +28,7 @@ const navItems = [
     { label: "Calendario", icon: CalendarDays, path: "calendar" },
     { label: "Clases", icon: BookOpen, path: "classes" },
     { label: "Equipos", icon: Users2, path: "teams" },
-    { label: "Repositorio", icon: FolderOpen, path: "repository" },
+    { label: "Repositorio", icon: PackageOpen, path: "repository" },
     { label: "Mensajes", icon: MessageSquare, path: "inbox" },
     { label: "Lenio Lab", icon: FileStack, path: "forms" },
 ]

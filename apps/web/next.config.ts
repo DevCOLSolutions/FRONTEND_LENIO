@@ -37,11 +37,6 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
-        source: "/w/:nanoId/repository/favs",
-        destination: "/w/:nanoId/repository/favorites",
-        permanent: false,
-      },
-      {
         source: "/w/:nanoId/academic/temporality",
         destination: "/w/:nanoId/academic/academic-years",
         permanent: false,

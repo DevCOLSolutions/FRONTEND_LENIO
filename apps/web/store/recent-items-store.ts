@@ -10,7 +10,7 @@ export interface RecentItem {
     iconId?: string | null
 }
 
-const MAX_RECENTS = 5
+const MAX_RECENTS = 4
 
 interface RecentItemsState {
     /** Lo último que abrió el usuario, por espacio de trabajo. */

@@ -1,7 +1,9 @@
-import { FileText, StickyNote, FileStack, File, Users } from "lucide-react"
+import { Users } from "lucide-react"
 import { RepoNode } from "@/types/RepoNode"
 import { lenioPalette } from "@/lib/palette"
 import { FolderIcon } from "@/components/application/icons/folder-icon"
+import { FileTypeIcon } from "@/components/application/icons/file-type-icon"
+import { fileKind } from "@/lib/repository/file-kind"
 
 interface RepoIconProps {
     type: RepoNode["type"]
@@ -10,6 +12,8 @@ interface RepoIconProps {
     /** Color guardado en la carpeta: puede ser un id de la paleta o un color hex. */
     color?: string | null
     size?: number
+    /** Datos del archivo para elegir su ícono según el tipo. */
+    file?: Pick<RepoNode, "name" | "mimeType" | "extension" | "origin">
     /** Muestra un distintivo de "compartido" en la esquina inferior derecha. */
     shared?: boolean
 }
@@ -22,7 +26,7 @@ export function resolveFolderColor(paletteId?: string, color?: string | null): s
     return undefined
 }
 
-export function RepoIcon({ type, paletteId, color, size = 18, shared = false }: RepoIconProps) {
+export function RepoIcon({ type, paletteId, color, size = 18, shared = false, file }: RepoIconProps) {
     if (type === "folder") {
         const folder = <FolderIcon size={size} color={resolveFolderColor(paletteId, color)} />
         if (!shared) return folder
@@ -42,14 +46,5 @@ export function RepoIcon({ type, paletteId, color, size = 18, shared = false }: 
         )
     }
 
-    switch (type) {
-        case "document":
-            return <FileText size={size} className="text-muted-foreground" />
-        case "note":
-            return <StickyNote size={size} className="text-muted-foreground" />
-        case "format":
-            return <FileStack size={size} className="text-muted-foreground" />
-        default:
-            return <File size={size} className="text-muted-foreground" />
-    }
+    return <FileTypeIcon kind={fileKind({ type, name: file?.name ?? "", mimeType: file?.mimeType, extension: file?.extension, origin: file?.origin })} size={size} />
 }

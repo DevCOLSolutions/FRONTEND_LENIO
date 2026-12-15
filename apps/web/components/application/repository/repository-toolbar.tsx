@@ -1,100 +1,107 @@
-import { Star, Plus, List, LayoutGrid, Trash2, Users, Clock, PackageOpen } from "lucide-react"
-import { Button } from '@workspace/ui/components/button'
-import { cn } from '@workspace/ui/lib/utils'
+"use client"
+
+import type { ReactNode } from "react"
+import { LayoutGrid, List, RefreshCw, Search } from "lucide-react"
+import { Button } from "@workspace/ui/components/button"
 import { ButtonGroup } from "@workspace/ui/components/button-group"
-import RepositoryFilters from './repository-filters'
-import RepositoryCreate from './repository-create'
-import { Section, useRepository } from '@/context/context-repository'
+import { Input } from "@workspace/ui/components/input"
+import { cn } from "@workspace/ui/lib/utils"
+import type { ViewMode } from "@/context/context-repository"
+import RepositoryFilters, { type SortBy, type TypeFilter } from "./repository-filters"
 
-const sections = [
-    { id: "mine", label: "Mi unidad", icon: PackageOpen },
-    { id: "shared", label: "Compartidos conmigo", icon: Users },
-    { id: "favorites", label: "Favoritos", icon: Star },
-    { id: "recent", label: "Recientes", icon: Clock },
-    { id: "trash", label: "Papelera", icon: Trash2 },
-]
-
-type repositoryToolbarProps = {
-    currentFolderId: string | null
+interface RepositoryToolbarProps {
+    search: string
+    onSearchChange: (value: string) => void
+    sortBy: SortBy
+    onSortByChange: (value: SortBy) => void
+    typeFilter: TypeFilter
+    onTypeFilterChange: (value: TypeFilter) => void
+    view: ViewMode
+    onViewChange: (value: ViewMode) => void
+    onRefresh: () => void
+    isLoading: boolean
+    /** Controles antes de la búsqueda (por ejemplo, el menú de crear). */
+    leading?: ReactNode
+    /** Información al final de la barra (por ejemplo, el espacio usado). */
+    trailing?: ReactNode
 }
 
-const RepositoryToolbar = ({ currentFolderId }: repositoryToolbarProps) => {
-    const {
-        view, setView,
-        section, handleSectionChange,
-        sortBy, setSortBy,
-        typeFilter, setTypeFilter
-    } = useRepository()
-
+/** Barra del repositorio, la misma en el repositorio y en los archivos de una clase. Todos los controles miden lo mismo. */
+export default function RepositoryToolbar({
+    search,
+    onSearchChange,
+    sortBy,
+    onSortByChange,
+    typeFilter,
+    onTypeFilterChange,
+    view,
+    onViewChange,
+    onRefresh,
+    isLoading,
+    leading,
+    trailing,
+}: RepositoryToolbarProps) {
     return (
-        <div className='my-4'>
-            <div className="">
-                <div className="flex items-center justify-between flex-wrap gap-3">
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                        {sections.map((s) => {
-                            const isSelected = section === s.id
-                            return (
-                                <Button
-                                    key={s.id}
-                                    onClick={() => handleSectionChange(s.id as Section)}
-                                    variant="outline"
-                                    size="sm"
-                                    className={cn(
-                                        "flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition-all select-none",
-                                        isSelected
-                                            ? "bg-accent text-accent-foreground font-semibold border-foreground/30 shadow-2xs"
-                                            : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
-                                    )}
-                                >
-                                    <s.icon className={cn("size-3.5", isSelected ? "text-primary" : "text-muted-foreground")} />
-                                    <span>{s.label}</span>
-                                </Button>
-                            )
-                        })}
-                    </div>
-                    <div className="flex items-center gap-3">
-                        {section !== "trash" && (
-                            <RepositoryCreate
-                                currentFolderId={currentFolderId}
-                                trigger={
-                                    <Button size="sm" className="h-8 rounded-xl text-xs gap-1.5 !bg-[#19303E] !text-white shadow-xs">
-                                        <Plus className="size-3.5" />
-                                        Nuevo
-                                    </Button>
-                                }
-                            />
-                        )}
-                        <RepositoryFilters
-                            sortBy={sortBy}
-                            setSortBy={setSortBy}
-                            typeFilter={typeFilter}
-                            setTypeFilter={setTypeFilter}
-                        />
-                        <ButtonGroup>
-                            <Button
-                                size="sm"
-                                variant={view === "list" ? "default" : "outline"}
-                                className={cn("h-8 rounded-l-xl text-xs px-2.5", view === "list" && "!bg-[#19303E] !text-white")}
-                                onClick={() => setView("list")}
-                                title="Vista de lista"
-                            >
-                                <List className="size-4" />
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant={view === "grid" ? "default" : "outline"}
-                                className={cn("h-8 rounded-r-xl text-xs px-2.5", view === "grid" && "!bg-[#19303E] !text-white")}
-                                onClick={() => setView("grid")}
-                                title="Vista de cuadrícula"
-                            >
-                                <LayoutGrid className="size-4" />
-                            </Button>
-                        </ButtonGroup>
-                    </div>
-                </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-3">
+            {leading}
+
+            <div className="relative min-w-40 max-w-64 flex-1">
+                <Search
+                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                />
+                <Input
+                    value={search}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    placeholder="Buscar archivos"
+                    aria-label="Buscar archivos"
+                    className="pl-9"
+                />
+            </div>
+
+            <RepositoryFilters
+                sortBy={sortBy}
+                setSortBy={onSortByChange}
+                typeFilter={typeFilter}
+                setTypeFilter={onTypeFilterChange}
+            />
+
+            <div className="ml-auto flex items-center gap-2">
+                {trailing}
+
+                <Button
+                    variant="ghost"
+                    className="size-10 p-0 text-muted-foreground"
+                    onClick={onRefresh}
+                    title="Actualizar"
+                    aria-label="Actualizar archivos"
+                >
+                    <RefreshCw className={cn("size-4", isLoading && "animate-spin")} />
+                </Button>
+
+                <ButtonGroup>
+                    <Button
+                        variant="outline"
+                        className={cn("size-10 rounded-r-none p-0", view === "list" && "bg-accent")}
+                        onClick={() => onViewChange("list")}
+                        title="Ver como lista"
+                        aria-label="Ver como lista"
+                        aria-pressed={view === "list"}
+                    >
+                        <List className="size-4" />
+                    </Button>
+                    <Button
+                        variant="outline"
+                        className={cn("size-10 rounded-l-none border-l p-0", view === "grid" && "bg-accent")}
+                        onClick={() => onViewChange("grid")}
+                        title="Ver como cuadrícula"
+                        aria-label="Ver como cuadrícula"
+                        aria-pressed={view === "grid"}
+                    >
+                        <LayoutGrid className="size-4" />
+                    </Button>
+                </ButtonGroup>
             </div>
         </div>
     )
 }
-
-export default RepositoryToolbar

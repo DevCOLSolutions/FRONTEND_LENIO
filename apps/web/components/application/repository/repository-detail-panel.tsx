@@ -2,7 +2,10 @@
 
 import { Download, Share2, SquarePen, Trash2, X, Eye } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
+import { RepositoryShareMenuItems } from "./repository-share-menu"
 import { cn } from "@workspace/ui/lib/utils"
+import { displayName } from "@/lib/repository/file-kind"
 import { RepoIcon } from "@/lib/repositorio-icons"
 import { useIsGalleryFolder } from "@/hooks/repository/use-gallery-folder"
 import { formatDate } from "@/lib/dateFormat"
@@ -69,12 +72,13 @@ export function RepositoryDetailPanel({ selected, onClose, className, protectedF
                                 type={selected.type}
                                 paletteId={selected.paletteId}
                                 color={selected.color}
+                                file={selected}
                                 size={40}
                             />
                         </div>
                         <div className="min-w-0 flex-1">
                             {isProtected ? (
-                                <p className="truncate text-base font-semibold">{selected.name}</p>
+                                <p className="truncate text-base font-semibold">{displayName(selected)}</p>
                             ) : (
                                 <InlineEdit
                                     value={selected.name}
@@ -125,17 +129,17 @@ export function RepositoryDetailPanel({ selected, onClose, className, protectedF
                                 </Button>
                             </>
                         )}
-                        <Button
-                            variant="outline"
-                            onClick={() => open("share", {
-                                resourceId: selected.id,
-                                resourceName: selected.name,
-                                resourceType: selected.type,
-                            })}
-                        >
-                            <Share2 className="size-4" />
-                            Compartir
-                        </Button>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline">
+                                    <Share2 className="size-4" />
+                                    Compartir
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-64">
+                                <RepositoryShareMenuItems node={selected} />
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                         <Button
                             variant="outline"
                             onClick={() => open("edit-folder", {

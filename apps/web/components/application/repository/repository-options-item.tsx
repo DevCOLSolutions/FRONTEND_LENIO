@@ -1,10 +1,11 @@
 import React from 'react'
 import { Button } from "@workspace/ui/components/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
-import { Download, EllipsisIcon, Info, Share2, SquarePen, Star, Trash, Eye } from 'lucide-react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
+import { Download, EllipsisIcon, Info, Share2, SquarePen, Trash, Eye } from 'lucide-react'
 import { RepoNode } from '@/types/RepoNode'
 import { useModalStore } from '@/store/modal-store'
 import { useFileDownload } from '@/hooks/repository/use-file-download'
+import { RepositoryShareMenuItems } from './repository-share-menu'
 
 type RepositoryOptionsItemProps = {
     node: RepoNode
@@ -80,21 +81,18 @@ const RepositoryOptionsItem = ({ node, onSelect, selected, locked = false }: Rep
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                    <DropdownMenuItem onClick={() => open("share", {
-                        resourceId: node.id,
-                        resourceName: node.name,
-                        resourceType: node.type,
-                    })}>
-                        <Share2 />Compartir
-                    </DropdownMenuItem>
+                    <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                            <Share2 />Compartir
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent className="w-64">
+                            <RepositoryShareMenuItems node={node} />
+                        </DropdownMenuSubContent>
+                    </DropdownMenuSub>
                     {/* <DropdownMenuItem>
                         <FolderInput />
                         Mover
                     </DropdownMenuItem> */}
-                    <DropdownMenuItem>
-                        <Star />
-                        Añadir a favoritos
-                    </DropdownMenuItem>
                 </DropdownMenuGroup>
                 {!locked && (
                     <>

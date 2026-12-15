@@ -19,14 +19,6 @@ const EditFolderModal = dynamic(
     () => import("../application/modals/edit-folder-modal").then((m) => m.EditFolderModal),
     { ssr: false }
 )
-const ShareModal = dynamic(
-    () => import("../application/modals/share-modal").then((m) => m.ShareModal),
-    { ssr: false }
-)
-const CreateFolderModal = dynamic(
-    () => import("../application/modals/create-folder-modal").then((m) => m.CreateFolderModal),
-    { ssr: false }
-)
 const FileUploadModal = dynamic(
     () => import("../application/repository/modals/file-upload-modal").then((m) => m.FileUploadModal),
     { ssr: false }
@@ -66,10 +58,6 @@ export function ModalProvider() {
             return <EmptyTrashModal />
         case "edit-folder":
             return <EditFolderModal />
-        case "share":
-            return <ShareModal />
-        case "create-folder":
-            return <CreateFolderModal />
         case "upload-file":
             return <FileUploadModal />
         case "preview-file":

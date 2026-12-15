@@ -2,6 +2,7 @@
 
 import React, { useState } from "react"
 import { ArrowLeft, Folder, Plus, Upload } from "lucide-react"
+import { cn } from "@workspace/ui/lib/utils"
 import { sileo } from "sileo"
 import {
     DropdownMenu,
@@ -9,12 +10,15 @@ import {
     DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { useModalStore } from "@/store/modal-store"
 import { useCreateFolder } from "@/hooks/repository/use-repository-nodes"
+import { useCreateBlankDocument } from "@/hooks/builderTemplate/use-create-blank-document"
+import { TEMPLATE_KINDS } from "@/lib/builderTemplate/template-kind"
 import { ColorPicker } from "../color-picker"
 
 interface RepositoryCreateMenuProps {
@@ -33,6 +37,7 @@ const DEFAULT_PALETTE = "forest"
 export function RepositoryCreateMenu({ parentId, trigger, align = "end" }: RepositoryCreateMenuProps) {
     const openModal = useModalStore((state) => state.open)
     const createFolder = useCreateFolder()
+    const { create: createDocument, isCreating: isCreatingDocument } = useCreateBlankDocument()
 
     const [menuOpen, setMenuOpen] = useState(false)
     const [mode, setMode] = useState<"menu" | "folder">("menu")
@@ -107,6 +112,15 @@ export function RepositoryCreateMenu({ parentId, trigger, align = "end" }: Repos
                             <Upload className="size-4" />
                             Subir archivo
                         </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel>Lenio Lab</DropdownMenuLabel>
+                        {/* Cada clase de documento con su color; se abre directo en el lienzo. */}
+                        {TEMPLATE_KINDS.map((k) => (
+                            <DropdownMenuItem key={k.value} disabled={isCreatingDocument} onClick={() => createDocument(k.value)} className={cn(k.hoverClass)}>
+                                <k.icon className={cn("size-4", k.accent.text)} />
+                                {k.label}
+                            </DropdownMenuItem>
+                        ))}
                     </DropdownMenuGroup>
                 ) : (
                     <form

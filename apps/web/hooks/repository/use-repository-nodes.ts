@@ -13,8 +13,9 @@ import { RepoNode } from "@/types/RepoNode"
  * 2.A: Listar archivos y carpetas dentro de un nodo/carpeta del repositorio.
  * GET /api/v1/repository/nodes?parentId={folderNodePublicId}
  */
-export function useRepositoryNodes(parentId?: string | null) {
+export function useRepositoryNodes(parentId?: string | null, enabled = true) {
     return useQuery({
+        enabled,
         queryKey: ["repository-nodes", parentId ?? "root"],
         queryFn: async () => {
             const params = parentId && parentId !== "null" && parentId !== "" ? { parentId } : undefined

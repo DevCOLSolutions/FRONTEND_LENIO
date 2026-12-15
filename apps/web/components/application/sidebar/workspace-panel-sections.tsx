@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ArrowRight, Bot, ChevronDown, Clock, Plus, Users, type LucideIcon } from "lucide-react"
+import { ArrowRight, Bot, ChevronDown, Clock, FileStack, Plus, Users, type LucideIcon } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { LampIcon } from "@/components/application/icons/lamp-icon"
 import {
@@ -19,6 +19,12 @@ import { WorkspaceIcon } from "@/components/application/workspace/workspace-icon
 import { useClases } from "@/hooks/classes/use-clases"
 import { useTeams } from "@/hooks/teams/use-teams"
 import { useRecentItemsStore, type RecentItem } from "@/store/recent-items-store"
+import { RepoIcon } from "@/lib/repositorio-icons"
+import { useModalStore } from "@/store/modal-store"
+import { useMarkOpened, useRecentNodes } from "@/hooks/repository/use-sharing"
+import { useTemplates } from "@/hooks/builderTemplate/use-templates"
+import { useCreateBlankDocument } from "@/hooks/builderTemplate/use-create-blank-document"
+import { TEMPLATE_KINDS, templateKindOf } from "@/lib/builderTemplate/template-kind"
 import { useWorkspaceNav } from "./workspace-nav"
 
 interface PanelSectionProps {
@@ -26,6 +32,8 @@ interface PanelSectionProps {
     label: string
     open: boolean
     onOpenChange: (open: boolean) => void
+    /** Si es `false`, la sección está siempre abierta: sin flecha ni botón para cerrarla. */
+    collapsible?: boolean
     /** Texto pequeño a la derecha del título (por ejemplo, cuántos hay). */
     meta?: React.ReactNode
     /** Botón "+" a la derecha del encabezado. */
@@ -34,7 +42,20 @@ interface PanelSectionProps {
 }
 
 /** Sección colapsable del panel, con el mismo encabezado que "Clases". */
-function PanelSection({ icon: Icon, label, open, onOpenChange, meta, action, children }: PanelSectionProps) {
+function PanelSection({ icon: Icon, label, open, onOpenChange, collapsible = true, meta, action, children }: PanelSectionProps) {
+    if (!collapsible) {
+        return (
+            <div>
+                <div className="flex h-9 items-center gap-2.5 px-2.5 text-sm text-muted-foreground">
+                    <Icon className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{label}</span>
+                    {meta != null && <span className="nav-label ml-auto text-xs">{meta}</span>}
+                </div>
+                <div className="mt-0.5 ml-4 flex flex-col gap-1 border-l border-border pl-2">{children}</div>
+            </div>
+        )
+    }
+
     return (
         <Collapsible open={open} onOpenChange={onOpenChange}>
             <div className="flex items-center gap-1">
@@ -228,7 +249,7 @@ export function WorkspaceRecents() {
     }, [pathname, data, wsId, nanoId, push])
 
     return (
-        <PanelSection icon={Clock} label="Recientes" open onOpenChange={() => {}}>
+        <PanelSection icon={Clock} label="Recientes" open onOpenChange={() => {}} collapsible={false}>
             {recents.length === 0 ? (
                 <p className="flex h-9 items-center px-2.5 text-sm text-muted-foreground">No hay nada reciente</p>
             ) : (
@@ -249,6 +270,130 @@ export function WorkspaceRecents() {
                         />
                     )
                 })
+            )}
+        </PanelSection>
+    )
+}
+
+/** Archivos y carpetas que abrió el usuario hace poco en el repositorio. Siempre abierto. */
+export function RepositoryRecents() {
+    const { nanoId } = useWorkspaceNav()
+    const { data: recents = [], isLoading } = useRecentNodes()
+    const openModal = useModalStore((s) => s.open)
+    const markOpened = useMarkOpened()
+
+    const rowClass = cn(
+        "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-muted-foreground outline-none transition-colors",
+        "hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+    )
+
+    return (
+        <PanelSection icon={Clock} label="Recientes" open onOpenChange={() => {}} collapsible={false}>
+            {isLoading ? (
+                <Skeleton className="h-8 w-full rounded-lg" />
+            ) : recents.length === 0 ? (
+                <p className="flex h-9 items-center px-2.5 text-sm text-muted-foreground">No hay nada reciente</p>
+            ) : (
+                recents.map((node) => {
+                    const leading = (
+                        <span className="flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
+                            <RepoIcon type={node.type} paletteId={node.paletteId} color={node.color} file={node} size={20} />
+                        </span>
+                    )
+                    if (node.type === "folder") {
+                        return (
+                            <ContextPanelItem
+                                key={node.id}
+                                label={node.name}
+                                href={`/w/${nanoId}/repository/${node.id}`}
+                                leading={leading}
+                                linkComponent={Link}
+                            />
+                        )
+                    }
+                    // Un archivo no tiene página propia: se abre su vista previa.
+                    return (
+                        <button
+                            key={node.id}
+                            type="button"
+                            className={rowClass}
+                            onClick={() => {
+                                markOpened.mutate(node.id)
+                                const isPdf = node.mimeType === "application/pdf" || node.name.toLowerCase().endsWith(".pdf")
+                                openModal(isPdf ? "preview-pdf" : "preview-file", {
+                                    node,
+                                    resourceId: node.id,
+                                    resourceName: node.name,
+                                    mimeType: node.mimeType || undefined,
+                                    sizeInBytes: node.sizeInBytes || node.size || undefined,
+                                })
+                            }}
+                        >
+                            {leading}
+                            <span className="truncate">{node.name}</span>
+                        </button>
+                    )
+                })
+            )}
+        </PanelSection>
+    )
+}
+
+const LAB_ITEMS = 4
+
+/** Lo último que se editó en Lenio Lab. Siempre abierto; sin documentos, invita a crear el primero. */
+export function LenioLabSection() {
+    const { nanoId } = useWorkspaceNav()
+    const { data, isLoading } = useTemplates()
+    const { create, isCreating } = useCreateBlankDocument()
+
+    const docs = [...(data ?? [])].sort((a, b) => (b.modificadoEn ?? "").localeCompare(a.modificadoEn ?? "")).slice(0, LAB_ITEMS)
+
+    return (
+        <PanelSection icon={FileStack} label="Lenio Lab" open onOpenChange={() => {}} collapsible={false}>
+            {isLoading ? (
+                <Skeleton className="h-8 w-full rounded-lg" />
+            ) : docs.length === 0 ? (
+                <div className="space-y-2 px-2.5 py-1">
+                    <p className="text-sm text-muted-foreground">Aún no tienes documentos. Crea el primero:</p>
+                    <div className="flex flex-wrap gap-1.5">
+                        {TEMPLATE_KINDS.map((k) => (
+                            <button
+                                key={k.value}
+                                type="button"
+                                disabled={isCreating}
+                                onClick={() => create(k.value)}
+                                className={cn(
+                                    "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50",
+                                    k.badgeClass
+                                )}
+                            >
+                                <k.icon className="size-3.5" aria-hidden="true" />
+                                {k.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            ) : (
+                <>
+                    {docs.map((doc) => {
+                        const kind = templateKindOf(doc.tipo)
+                        return (
+                            <ContextPanelItem
+                                key={doc.id}
+                                label={doc.nombre}
+                                href={`/w/${nanoId}/forms/${doc.nanoId}`}
+                                leading={
+                                    <span className="flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
+                                        <kind.icon className={cn("size-4", kind.accent.text)} />
+                                    </span>
+                                }
+                                linkComponent={Link}
+                            />
+                        )
+                    })}
+                    <ContextPanelItem label="Ver todos" href={`/w/${nanoId}/forms`} icon={ArrowRight} linkComponent={Link} />
+                </>
             )}
         </PanelSection>
     )

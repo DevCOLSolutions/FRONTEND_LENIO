@@ -1,6 +1,8 @@
 "use client"
 
 import React, { useState, useRef, useCallback } from "react"
+import { FileTypeIcon } from "@/components/application/icons/file-type-icon"
+import { fileKind } from "@/lib/repository/file-kind"
 import { useModalStore } from "@/store/modal-store"
 import { useFileUpload } from "@/hooks/repository/use-file-upload"
 import { useRepositoryStorage } from "@/hooks/repository/use-repository-nodes"
@@ -19,12 +21,6 @@ import { Label } from "@workspace/ui/components/label"
 import {
   UploadCloud,
   File,
-  FileText,
-  FileSpreadsheet,
-  Image as ImageIcon,
-  Film,
-  Music,
-  Code2,
   CheckCircle2,
   AlertCircle,
   X,
@@ -40,33 +36,6 @@ interface UploadFileItem {
   progress: number
   status: "queued" | "uploading" | "completed" | "error"
   errorMessage?: string
-}
-
-function getFileIcon(fileName: string, mimeType: string) {
-  const ext = fileName.split(".").pop()?.toLowerCase() || ""
-  if (mimeType.startsWith("image/") || ["jpg", "jpeg", "png", "gif", "webp", "svg"].includes(ext)) {
-    return <ImageIcon className="size-5 text-blue-500" />
-  }
-  if (mimeType === "application/pdf" || ext === "pdf") {
-    return <FileText className="size-5 text-red-500" />
-  }
-  if (
-    mimeType.includes("spreadsheet") ||
-    mimeType.includes("excel") ||
-    ["xls", "xlsx", "csv"].includes(ext)
-  ) {
-    return <FileSpreadsheet className="size-5 text-emerald-500" />
-  }
-  if (mimeType.startsWith("video/") || ["mp4", "mkv", "mov", "webm"].includes(ext)) {
-    return <Film className="size-5 text-purple-500" />
-  }
-  if (mimeType.startsWith("audio/") || ["mp3", "wav", "ogg"].includes(ext)) {
-    return <Music className="size-5 text-amber-500" />
-  }
-  if (["js", "ts", "tsx", "jsx", "html", "css", "py", "json"].includes(ext)) {
-    return <Code2 className="size-5 text-cyan-500" />
-  }
-  return <File className="size-5 text-muted-foreground" />
 }
 
 export const FileUploadModal: React.FC = () => {
@@ -285,7 +254,7 @@ export const FileUploadModal: React.FC = () => {
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        {getFileIcon(item.file.name, item.file.type)}
+                        <FileTypeIcon kind={fileKind({ type: "document", name: item.file.name, mimeType: item.file.type, origin: "upload" })} size={24} />
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-foreground truncate max-w-xs sm:max-w-sm">
                             {item.file.name}

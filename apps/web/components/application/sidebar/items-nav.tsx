@@ -9,7 +9,6 @@ import {
     MessageSquare,
     FileStack,
     Clock,
-    Star,
     Users,
     Users2,
     Trash2,
@@ -29,7 +28,6 @@ const navItems = [
 
 const quickItems = [
     { label: "Recientes", icon: Clock, path: "repository/recent" },
-    { label: "Favoritos", icon: Star, path: "repository/favs" },
     { label: "Compartidos", icon: Users, path: "repository/shared" },
     { label: "Papelera", icon: Trash2, path: "repository/trash" },
 ]

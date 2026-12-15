@@ -1,9 +1,10 @@
+import { displayName } from "@/lib/repository/file-kind"
 import { RepoIcon } from "@/lib/repositorio-icons"
 import { cn } from "@workspace/ui/lib/utils"
 import RepositoryOptionsItem from "./repository-options-item"
 import { useIsGalleryFolder } from "@/hooks/repository/use-gallery-folder"
 import { RepoNode } from "@/types/RepoNode"
-import { useModalStore } from "@/store/modal-store"
+import { useOpenNode } from "@/hooks/repository/use-open-node"
 
 type RepositoryGridProps = {
     items: RepoNode[]
@@ -20,7 +21,7 @@ export const RepositoryGrid = ({
     selected,
     sharedFolderId
 }: RepositoryGridProps) => {
-    const open = useModalStore((state) => state.open)
+    const openItem = useOpenNode(onOpenFolder)
     const isGalleryFolder = useIsGalleryFolder()
     const isSystemFolder = (item: RepoNode) =>
         item.type === "folder" && Boolean(sharedFolderId) && (item.publicId || item.id) === sharedFolderId
@@ -33,20 +34,7 @@ export const RepositoryGrid = ({
                     className={cn(
                         "group cursor-pointer rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted/40",
                     )}
-                    onDoubleClick={() => {
-                        if (item.type === "folder") {
-                            onOpenFolder(item)
-                        } else {
-                            const isPdf = item.mimeType === "application/pdf" || item.name?.toLowerCase().endsWith(".pdf")
-                            open(isPdf ? "preview-pdf" : "preview-file", {
-                                node: item,
-                                resourceId: item.publicId || item.id,
-                                resourceName: item.name,
-                                mimeType: item.mimeType || undefined,
-                                sizeInBytes: item.sizeInBytes || item.size || undefined,
-                            })
-                        }
-                    }}
+                    onDoubleClick={() => openItem(item)}
                 >
                     <div className="flex items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -55,12 +43,13 @@ export const RepositoryGrid = ({
                                 type={item.type}
                                 paletteId={item.paletteId}
                                 color={item.color}
+                                file={item}
                                 size={36}
                                 shared={isSystemFolder(item)}
                             />
                             </div>
-                            <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground" title={item.name}>
-                                {item.name}
+                            <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground" title={displayName(item)}>
+                                {displayName(item)}
                             </h3>
                         </div>
                         <div className="shrink-0">

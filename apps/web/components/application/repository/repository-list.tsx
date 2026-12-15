@@ -1,11 +1,12 @@
 import React from "react"
+import { displayName } from "@/lib/repository/file-kind"
 import { RepoIcon } from "@/lib/repositorio-icons"
 import { formatBytes } from "@/lib/bytesFormat"
 import { formatDate } from "@/lib/dateFormat"
 import RepositoryOptionsItem from "./repository-options-item"
 import { useIsGalleryFolder } from "@/hooks/repository/use-gallery-folder"
 import { RepoNode } from "@/types/RepoNode"
-import { useModalStore } from "@/store/modal-store"
+import { useOpenNode } from "@/hooks/repository/use-open-node"
 
 type RepositoryListProps = {
     items: RepoNode[]
@@ -19,26 +20,11 @@ type RepositoryListProps = {
 
 /** Lista de archivos y carpetas, con el mismo estilo de fila que la lista de clases. */
 export const RepositoryList = ({ items, onOpenFolder, onSelect, selected, extraActions, sharedFolderId }: RepositoryListProps) => {
-    const open = useModalStore((state) => state.open)
-
+    const openItem = useOpenNode(onOpenFolder)
     const isGalleryFolder = useIsGalleryFolder()
     const isSystemFolder = (item: RepoNode) =>
         item.type === "folder" && Boolean(sharedFolderId) && (item.publicId || item.id) === sharedFolderId
 
-    function openItem(item: RepoNode) {
-        if (item.type === "folder") {
-            onOpenFolder(item)
-            return
-        }
-        const isPdf = item.mimeType === "application/pdf" || item.name?.toLowerCase().endsWith(".pdf")
-        open(isPdf ? "preview-pdf" : "preview-file", {
-            node: item,
-            resourceId: item.publicId || item.id,
-            resourceName: item.name,
-            mimeType: item.mimeType || undefined,
-            sizeInBytes: item.sizeInBytes || item.size || undefined,
-        })
-    }
 
     return (
         <ul className="@container divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
@@ -63,12 +49,13 @@ export const RepositoryList = ({ items, onOpenFolder, onSelect, selected, extraA
                                 type={item.type}
                                 paletteId={item.paletteId}
                                 color={item.color}
+                                file={item}
                                 size={32}
                                 shared={isSystemFolder(item)}
                             />
                         </span>
                         <span className="min-w-0 flex-1">
-                            <span className="block truncate text-base font-medium text-foreground">{item.name}</span>
+                            <span className="block truncate text-base font-medium text-foreground">{displayName(item)}</span>
                             {details.length > 0 && (
                                 <span className="block truncate text-sm text-muted-foreground">{details.join(" · ")}</span>
                             )}

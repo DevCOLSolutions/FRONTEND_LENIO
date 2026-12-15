@@ -25,8 +25,10 @@ export interface RepoNode {
     description?: string | null
     mimeType?: string | null
     extension?: string | null
+    /** De dónde viene: un archivo subido o algo creado dentro de Lenio. */
+    origin?: "upload" | "lenio"
     materializedPath?: string | null
 }
 
-export type Section = "mine" | "shared" | "favorites" | "recent" | "trash"
+export type Section = "mine" | "shared" | "trash"
 export type Visibility = "public" | "private"
