@@ -8,6 +8,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import AssistantComposer from "@/components/application/assistant/assistant-composer"
 import { AssistantHistoryDrawer } from "@/components/application/assistant/assistant-history-drawer"
 import { CreateFormatModal } from "@/components/application/forms/create-format-modal"
+import { LenioIaLogo } from "@/components/application/assistant/lenio-ia-logo"
 import { WorkspaceQuickBar } from "@/components/application/workspace/workspace-quick-bar"
 import { useClases } from "@/hooks/classes/use-clases"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
@@ -17,6 +18,21 @@ import type { LabConversation } from "@/lib/builderTemplate/lab-conversation-sto
 import type { TemplateKind } from "@/types/builderTemplate/template"
 import { useAuthStore } from "@/store/auth-store"
 import { useAgendaStore } from "@/store/agenda-store"
+
+/** Tema de cada tarjeta: en una misma portada solo aparece una por tema. */
+const TOPIC_OF: Record<string, string> = {
+  "new-class": "clases",
+  "first-class": "clases",
+  plan: "clases",
+  "new-event": "agenda",
+  agenda: "agenda",
+  "new-doc": "documentos",
+  formats: "documentos",
+  continue: "documentos",
+  workshop: "asistente",
+  "new-agent": "agentes",
+  homework: "asistente",
+}
 
 interface ActionCard {
   key: string
@@ -75,15 +91,17 @@ export function WorkspaceHero() {
   const seedPrompt = (prompt: string, kind: TemplateKind) => () => setSeed({ prompt, kind, nonce: Date.now() })
   const pool: (ActionCard & { when?: "classes" | "noClasses" | "docs" })[] = [
     { key: "plan", title: "Planear clase", description: "Objetivos y evaluación", when: "classes", onClick: seedPrompt("Un formato de plan de clase semanal con objetivos, actividades y evaluación", "formato") },
-    { key: "new-class", title: "Crear clase", description: "Organiza tus grupos", href: `/w/${nanoId}/classes` },
-    { key: "first-class", title: "Primera clase", description: "Empieza por tus grupos", when: "noClasses", href: `/w/${nanoId}/classes` },
-    { key: "new-event", title: "Nuevo evento", description: "Añádelo a tu agenda", onClick: () => { useAgendaStore.getState().openForm(); router.push(`/w/${nanoId}/calendar`) } },
-    { key: "agenda", title: "Mi agenda", description: "Mira tu semana", href: `/w/${nanoId}/calendar` },
-    { key: "upload", title: "Subir archivo", description: "Al repositorio", href: `/w/${nanoId}/repository` },
-    { key: "new-doc", title: "Nuevo documento", description: "En blanco o formato", onClick: () => setModalOpen(true) },
-    { key: "lab-guide", title: "Guía de lab", description: "Con procedimiento", onClick: seedPrompt("Una guía de laboratorio con marco teórico, procedimiento y preguntas de análisis", "guia") },
-    { key: "workshop", title: "Taller", description: "Preguntas de práctica", onClick: seedPrompt("Un taller de práctica con preguntas de selección, verdadero o falso y completar espacios", "taller") },
-    { key: "team", title: "Nuevo equipo", description: "Trabaja con colegas", href: `/w/${nanoId}/teams` },
+    { key: "new-class", title: "Crear clase", image: "/iconos-lenio/cartuchera.png", description: "Organiza tus grupos", href: `/w/${nanoId}/classes` },
+    { key: "first-class", title: "Primera clase", image: "/iconos-lenio/cartuchera.png", description: "Empieza por tus grupos", when: "noClasses", href: `/w/${nanoId}/classes` },
+    { key: "new-event", title: "Nuevo evento", image: "/iconos-lenio/addevento.png", description: "Añádelo a tu agenda", onClick: () => { useAgendaStore.getState().openForm(); router.push(`/w/${nanoId}/calendar`) } },
+    { key: "agenda", title: "Mi agenda", image: "/iconos-lenio/calendario.png", description: "Mira tu semana", href: `/w/${nanoId}/calendar` },
+    { key: "upload", title: "Subir archivo", image: "/iconos-lenio/subirArchivo.png", description: "Al repositorio", href: `/w/${nanoId}/repository` },
+    { key: "new-doc", title: "Nuevo documento", image: "/iconos-lenio/formato.png", description: "En blanco, en Lenio Lab", onClick: () => setModalOpen(true) },
+    { key: "workshop", title: "Taller", image: "/iconos-lenio/taller.png", description: "Preguntas de práctica", onClick: seedPrompt("Un taller de práctica con preguntas de selección, verdadero o falso y completar espacios", "taller") },
+    { key: "homework", title: "Crear tarea", image: "/iconos-lenio/tarea.png", description: "Para practicar en casa", onClick: seedPrompt("Una tarea para la casa con instrucciones claras, ejercicios graduados y criterios de revisión", "tarea") },
+    { key: "formats", title: "Formatos", image: "/iconos-lenio/formato.png", description: "Tus plantillas de Lenio Lab", href: `/w/${nanoId}/lab` },
+    { key: "new-agent", title: "Crear agente de IA", image: "/iconos-lenio/agentesIaVacio.png", description: "Un ayudante para tu espacio", onClick: () => sileo.info({ title: "Los agentes de IA llegan pronto", description: "Aún no se pueden crear." }) },
+    { key: "team", title: "Nuevo equipo", image: "/iconos-lenio/teams.png", description: "Trabaja con colegas", href: `/w/${nanoId}/teams` },
     { key: "continue", title: "Continuar", description: lastDoc?.nombre ?? "", when: "docs", href: lastDoc ? `/w/${nanoId}/lab/${lastDoc.nanoId}` : undefined },
   ]
   const available = pool.filter((c) => c.when === undefined || (c.when === "classes" && hasClasses) || (c.when === "noClasses" && !hasClasses) || (c.when === "docs" && Boolean(lastDoc)))
@@ -95,8 +113,16 @@ export function WorkspaceHero() {
     // Sin clases, la primera sugerencia siempre es crear la primera.
     const first = !hasClasses ? ["first-class"] : []
     const rest = keys.filter((k) => !first.includes(k)).sort(() => Math.random() - 0.5)
+    // Sin repeticiones: tarjetas del mismo tema (dos de agenda, dos de formatos…) no salen juntas.
+    const topics = new Set<string>(first.map((k) => TOPIC_OF[k] ?? k))
+    const spread = rest.filter((k) => {
+      const topic = TOPIC_OF[k] ?? k
+      if (topics.has(topic)) return false
+      topics.add(topic)
+      return true
+    })
     // eslint-disable-next-line react-hooks/set-state-in-effect -- el azar solo se calcula en el navegador
-    setPicked([...first, ...rest].slice(0, 3))
+    setPicked([...first, ...spread].slice(0, 3))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- se reordena solo cuando cambia el estado del espacio
   }, [loaded, hasClasses, Boolean(lastDoc)])
   const cards = picked.map((k) => available.find((c) => c.key === k)).filter((c): c is ActionCard => Boolean(c))
@@ -105,12 +131,16 @@ export function WorkspaceHero() {
     "group flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-border bg-card p-3 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring outline-none"
 
   return (
-    <div className="relative flex min-h-[calc(100dvh-3.5rem)] overflow-x-hidden bg-linear-to-b from-transparent via-primary/[0.03] to-brand-orange/10">
+    <div className="relative flex flex-1 overflow-x-clip bg-linear-to-b from-transparent via-primary/[0.03] to-brand-orange/10">
       <WorkspaceQuickBar />
       {/* La portada ocupa lo que deja el historial y se mantiene centrada en ese espacio. */}
       <div className="mx-auto flex min-w-0 max-w-4xl flex-1 flex-col justify-center gap-8 px-6 pt-20 pb-10">
         <section className="flex flex-col items-center gap-3 text-center">
-          <div aria-hidden="true" className="size-14 shrink-0 rounded-full bg-linear-to-br from-primary via-brand-yellow to-brand-orange opacity-90 shadow-lg shadow-primary/20" />
+          {/* El logo es el del asistente, no el de la marca: se nombra para que no se confunda con Lenio. */}
+          <div className="flex flex-col items-center gap-1.5">
+            <LenioIaLogo className="size-16" />
+            <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground">IA de Lenio</span>
+          </div>
           <h1 className="min-h-20 max-w-2xl text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{greeting}</h1>
           <p className="text-sm text-muted-foreground">¿En qué te puedo ayudar hoy?</p>
         </section>
@@ -120,7 +150,7 @@ export function WorkspaceHero() {
             const body = (
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element -- imagen decorativa pequeña de /public */}
-                {card.image && <img src={card.image} alt="" className="size-8 shrink-0" />}
+                {card.image && <img src={card.image} alt="" className="size-14 shrink-0 object-contain mix-blend-multiply dark:mix-blend-normal" />}
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold text-foreground">{card.title}</span>
                   <span className="block truncate text-xs text-muted-foreground">{card.description}</span>

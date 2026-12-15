@@ -1,9 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useQueries } from "@tanstack/react-query"
+import { apiClient, isNotFoundError } from "@/lib/api"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ArrowRight, Bot, ChevronDown, Clock, FileStack, Plus, Users, type LucideIcon } from "lucide-react"
+import { LenioLabIcon } from "@/components/application/icons/lenio-lab-icon"
+import { ArrowRight, Bot, ChevronDown, Clock, Plus, Star, Users, type LucideIcon } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import {
     DropdownMenu,
@@ -13,7 +16,6 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
-import { LampIcon } from "@/components/application/icons/lamp-icon"
 import {
     Collapsible,
     CollapsibleContent,
@@ -187,19 +189,22 @@ export function WorkspaceAgents() {
             action={{ label: "Crear agente" }}
         >
             <EmptyState
-                illustration={<LampIcon className="size-9 shrink-0" />}
+                illustration={
+                    // eslint-disable-next-line @next/next/no-img-element -- ilustración local de Lenio
+                    <img src="/iconos-lenio/agentesIaVacio.png" alt="" aria-hidden="true" width={56} height={56} className="size-14 shrink-0 object-contain mix-blend-multiply dark:mix-blend-normal" />
+                }
                 title="Aún no tienes agentes" description="Cuando crees uno, aparecerá aquí" />
         </PanelSection>
     )
 }
 
-/** Equipos del espacio: cerrado si no hay ninguno, abierto si ya existen. */
+/** Equipos del espacio. Empieza cerrado, haya o no equipos. */
 export function WorkspaceTeams() {
     const { nanoId } = useWorkspaceNav()
     const { data, isLoading } = useTeams()
     const teams = data ?? []
     const [override, setOverride] = useState<boolean | null>(null)
-    const open = override ?? teams.length > 0
+    const open = override ?? false
     const teamsHref = nanoId ? `/w/${nanoId}/teams` : "#"
 
     return (
@@ -215,7 +220,10 @@ export function WorkspaceTeams() {
                 <Skeleton className="h-8 w-full rounded-lg" />
             ) : teams.length === 0 ? (
                 <EmptyState
-                    icon={Users}
+                    illustration={
+                        // eslint-disable-next-line @next/next/no-img-element -- ilustración local de Lenio
+                        <img src="/iconos-lenio/teams.png" alt="" aria-hidden="true" width={56} height={56} className="size-14 shrink-0 object-contain mix-blend-multiply dark:mix-blend-normal" />
+                    }
                     title="Crea tu primer equipo"
                     description="Reúne a quienes trabajan contigo"
                     href={teamsHref}
@@ -244,13 +252,33 @@ export function WorkspaceTeams() {
 
 const NO_RECENTS: RecentItem[] = []
 
-/** Lo último que abrió el usuario en este espacio. Siempre abierto. */
+/** Lo último que abrió el usuario en este espacio. Empieza cerrado. */
 export function WorkspaceRecents() {
     const pathname = usePathname()
     const { nanoId, wsId } = useWorkspaceNav()
     const { data } = useClases({})
     const push = useRecentItemsStore((s) => s.push)
     const recents = useRecentItemsStore((s) => (wsId ? s.byWorkspace[wsId] : undefined)) ?? NO_RECENTS
+    const remove = useRecentItemsStore((s) => s.remove)
+    const [open, setOpen] = useState(false)
+
+    // Si una clase reciente ya no existe (la eliminaron), se quita de la lista.
+    const checks = useQueries({
+        queries: recents.map((item) => ({
+            queryKey: ["recent-class-exists", item.id, nanoId],
+            queryFn: async () => {
+                await apiClient.get(`/classes/${item.id}`, { workspaceId: nanoId })
+                return true
+            },
+            retry: false,
+            staleTime: 5 * 60_000,
+        })),
+    })
+    const missingIds = recents.filter((_, i) => isNotFoundError(checks[i]?.error)).map((item) => item.id).join(",")
+    useEffect(() => {
+        if (!wsId || !missingIds) return
+        for (const id of missingIds.split(",")) remove(wsId, id)
+    }, [missingIds, wsId, remove])
 
     // Registra la clase que se está viendo para mostrarla luego en "Recientes".
     useEffect(() => {
@@ -270,7 +298,7 @@ export function WorkspaceRecents() {
     }, [pathname, data, wsId, nanoId, push])
 
     return (
-        <PanelSection icon={Clock} label="Recientes" open onOpenChange={() => {}} collapsible={false}>
+        <PanelSection icon={Clock} label="Recientes" open={open} onOpenChange={setOpen} meta={recents.length > 0 ? recents.length : undefined}>
             {recents.length === 0 ? (
                 <p className="flex h-9 items-center px-2.5 text-sm text-muted-foreground">No hay nada reciente</p>
             ) : (
@@ -296,9 +324,10 @@ export function WorkspaceRecents() {
     )
 }
 
-/** Archivos y carpetas que abrió el usuario hace poco en el repositorio. Siempre abierto. */
+/** Archivos y carpetas que abrió el usuario hace poco en el repositorio. Empieza cerrado. */
 export function RepositoryRecents() {
     const { nanoId } = useWorkspaceNav()
+    const [open, setOpen] = useState(false)
     const { data: recents = [], isLoading } = useRecentNodes()
     const openModal = useModalStore((s) => s.open)
     const markOpened = useMarkOpened()
@@ -309,7 +338,7 @@ export function RepositoryRecents() {
     )
 
     return (
-        <PanelSection icon={Clock} label="Recientes" open onOpenChange={() => {}} collapsible={false}>
+        <PanelSection icon={Clock} label="Recientes" open={open} onOpenChange={setOpen} meta={recents.length > 0 ? recents.length : undefined}>
             {isLoading ? (
                 <Skeleton className="h-8 w-full rounded-lg" />
             ) : recents.length === 0 ? (
@@ -379,9 +408,7 @@ export function LenioLabSection() {
                         "hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
                     )}
                 >
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-yellow text-brand-ink" aria-hidden="true">
-                        <FileStack className="size-4" />
-                    </span>
+                    <LenioLabIcon className="size-7 shrink-0" aria-hidden="true" />
                     <span className="flex min-w-0 flex-col leading-tight">
                         <span className="truncate text-sm font-semibold text-foreground">Lenio Lab</span>
                         <span className="truncate text-xs text-muted-foreground">Formatos, guías y talleres</span>
@@ -438,7 +465,8 @@ export function FavoritesSection() {
     const { data: favorites = [], isLoading } = useFavorites()
     const openModal = useModalStore((s) => s.open)
     const [showAll, setShowAll] = useState(false)
-    const [open, setOpen] = useState(false)
+    // Favoritos abre por defecto: es lo que más se usa a diario.
+    const [open, setOpen] = useState(true)
 
     const rowClass = cn(
         "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-muted-foreground outline-none transition-colors",
@@ -447,11 +475,18 @@ export function FavoritesSection() {
     const visible = showAll ? favorites : favorites.slice(0, FAVORITES_COLLAPSED)
 
     return (
-        <PanelSection emoji="⭐" label="Favoritos" meta={favorites.length > 0 ? favorites.length : undefined} open={open} onOpenChange={setOpen}>
+        <PanelSection icon={Star} label="Favoritos" meta={favorites.length > 0 ? favorites.length : undefined} open={open} onOpenChange={setOpen}>
             {isLoading ? (
                 <Skeleton className="h-8 w-full rounded-lg" />
             ) : favorites.length === 0 ? (
-                <p className="px-2.5 py-1 text-sm text-muted-foreground">Marca con ⭐ lo que uses más, desde su menú “⋯”.</p>
+                <EmptyState
+                    illustration={
+                        // eslint-disable-next-line @next/next/no-img-element -- ilustración local de Lenio
+                        <img src="/iconos-lenio/favs.png" alt="" aria-hidden="true" width={56} height={56} className="size-14 shrink-0 object-contain mix-blend-multiply dark:mix-blend-normal" />
+                    }
+                    title="Aún no tienes favoritos"
+                    description="Marca con la estrella lo que uses más, desde su menú “⋯”."
+                />
             ) : (
                 <>
                     {visible.map((fav) => {

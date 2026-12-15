@@ -102,7 +102,7 @@ function ClassesSection({ link, yearId, yearLabel, isCurrentYear, isYearLoading 
                             type="button"
                             className="mt-1 flex w-full cursor-pointer items-center gap-3 rounded-lg border border-dashed border-border bg-card p-3 text-left transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         >
-                            <CalendarYearIcon className="size-9 shrink-0" />
+                            <CalendarYearIcon className="size-14 shrink-0" />
                             <span className="min-w-0">
                                 <span className="block text-sm font-medium text-foreground">Crea tu año escolar</span>
                                 <span className="nav-label block text-xs">Es el primer paso para crear clases</span>
@@ -117,7 +117,7 @@ function ClassesSection({ link, yearId, yearLabel, isCurrentYear, isYearLoading 
                                     type="button"
                                     className="mt-1 flex w-full cursor-pointer items-center gap-3 rounded-lg border border-dashed border-border bg-card p-3 text-left transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 >
-                                    <PencilCaseIcon className="size-9 shrink-0" />
+                                    <PencilCaseIcon className="size-14 shrink-0" />
                                     <span className="min-w-0">
                                         <span className="block text-sm font-medium text-foreground">Agrega tu primera clase</span>
                                         <span className="nav-label block text-xs">Crea una clase para {yearLabel}</span>
