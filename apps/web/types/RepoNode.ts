@@ -10,7 +10,8 @@ export interface RepoNode {
     modifiedAt: string
     lastModifiedAtUtc?: string | null
     createdAtUtc?: string
-    owner: { id: string; name: string }
+    /** Quien lo creó. `isApp` marca lo que genera Lenio (no un usuario). */
+    owner: { id: string; name: string; isApp?: boolean }
     isShared: boolean        // tiene colaboradores (lo compartiste tú)
     sharedWithMe: boolean    // alguien más te lo compartió a ti
     isFavorite: boolean

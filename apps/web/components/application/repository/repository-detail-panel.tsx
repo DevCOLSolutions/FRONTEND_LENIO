@@ -162,10 +162,10 @@ export function RepositoryDetailPanel({ selected, onClose, className, protectedF
                             <dd className="flex min-w-0 items-center gap-2 font-medium">
                                 <Avatar className="size-6">
                                     <AvatarFallback className="text-xs">
-                                        {selected.owner.name.charAt(0)}
+                                        {(selected.owner.name || "?").charAt(0)}
                                     </AvatarFallback>
                                 </Avatar>
-                                <span className="truncate">{selected.owner.name}</span>
+                                <span className="truncate">{selected.owner.name || "—"}</span>
                             </dd>
                         </div>
                         <div className="flex items-center justify-between gap-3 py-3">

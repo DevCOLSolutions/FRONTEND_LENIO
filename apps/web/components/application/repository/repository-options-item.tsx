@@ -1,4 +1,5 @@
 import React from 'react'
+import { FavoriteMenuItem } from "@/components/application/favorites/favorite-menu-item"
 import { Button } from "@workspace/ui/components/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { Download, EllipsisIcon, Info, Share2, SquarePen, Trash, Eye } from 'lucide-react'
@@ -64,6 +65,7 @@ const RepositoryOptionsItem = ({ node, onSelect, selected, locked = false }: Rep
                             Vista previa
                         </DropdownMenuItem>
                     )}
+                    <FavoriteMenuItem type="repository-node" targetPublicId={node.publicId || node.id} name={node.name} />
                     <DropdownMenuItem onClick={downloadResouce}>
                         <Download />
                         Descargar

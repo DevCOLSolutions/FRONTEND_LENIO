@@ -74,7 +74,9 @@ export function useFilePreview(nodeId?: string | null) {
       const data: FilePreviewInfo =
         res && "data" in res && (res as any).data ? (res as any).data : res
 
-      return data
+      // El backend entrega la URL como `downloadUrl`; el visor la usa como `previewUrl`.
+      const raw = data as FilePreviewInfo & { downloadUrl?: string }
+      return { ...data, previewUrl: raw.previewUrl || raw.downloadUrl || "" }
     },
     enabled: !!nodeId,
     staleTime: 1000 * 60 * 5, // 5 min

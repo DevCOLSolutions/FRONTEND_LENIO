@@ -178,7 +178,7 @@ export const FilePreviewModal: React.FC = () => {
             <div className="max-w-full max-h-full overflow-auto flex items-center justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={previewUrl || "https://images.unsplash.com/photo-1544717305-2782549b5136?w=800"}
+                src={previewUrl}
                 alt={fileName}
                 style={{ transform: `scale(${zoomLevel})`, transition: "transform 0.15s ease" }}
                 className="max-h-[70vh] object-contain rounded-lg shadow-md"
@@ -187,7 +187,7 @@ export const FilePreviewModal: React.FC = () => {
           ) : isPdf ? (
             /* Visor de PDF Embebido */
             <iframe
-              src={previewUrl || "/sample.pdf"}
+              src={previewUrl}
               title={fileName}
               className="w-full h-full rounded-lg border border-border shadow-xs bg-white"
             />

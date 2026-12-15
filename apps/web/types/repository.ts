@@ -59,6 +59,8 @@ export interface RepositoryNodeDto {
     mimeType?: string | null
     extension?: string | null
     materializedPath?: string | null
+    /** Propietario del nodo; `isApp` = lo creó Lenio (carpetas y archivos propios de la app). */
+    owner?: { publicId?: string; name: string; isApp?: boolean } | null
 }
 
 /**
@@ -146,7 +148,6 @@ interface RepositoryNodeDtoLegacy extends RepositoryNodeDto {
     parentId?: string | null
     size?: number | null
     modifiedAt?: string
-    owner?: { id: string; name: string }
     isShared?: boolean
     sharedWithMe?: boolean
     isFavorite?: boolean
@@ -169,7 +170,7 @@ export function mapRepositoryNodeDtoToRepoNode(dto: RepositoryNodeDto): RepoNode
             size: null,
             sizeInBytes: null,
             modifiedAt: new Date().toISOString(),
-            owner: { id: "current", name: "Docente" },
+            owner: { id: "", name: "" },
             isShared: false,
             sharedWithMe: false,
             isFavorite: false,
@@ -206,7 +207,9 @@ export function mapRepositoryNodeDtoToRepoNode(dto: RepositoryNodeDto): RepoNode
         modifiedAt: dtoLegacy.lastModifiedAtUtc || dtoLegacy.createdAtUtc || dtoLegacy.modifiedAt || new Date().toISOString(),
         lastModifiedAtUtc: dtoLegacy.lastModifiedAtUtc,
         createdAtUtc: dtoLegacy.createdAtUtc,
-        owner: dtoLegacy.owner || { id: "current", name: "Docente" },
+        owner: dtoLegacy.owner
+            ? { id: dtoLegacy.owner.publicId ?? "", name: dtoLegacy.owner.isApp ? "Lenio" : dtoLegacy.owner.name, isApp: dtoLegacy.owner.isApp }
+            : { id: "", name: "" },
         isShared: dtoLegacy.isShared ?? false,
         sharedWithMe: dtoLegacy.sharedWithMe ?? false,
         isFavorite: dtoLegacy.isFavorite ?? false,
