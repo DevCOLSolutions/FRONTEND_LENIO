@@ -56,12 +56,17 @@ export const StepProfile: React.FC = () => {
     })
 
     try {
-      await completeMutation.mutateAsync({
+      const data = await completeMutation.mutateAsync({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         country,
         password: password || undefined,
       })
+      // El espacio personal se crea aquí: los pasos siguientes (currículo y primera clase) trabajan sobre él.
+      const workspaceId = data?.defaultWorkspace?.publicId
+      if (workspaceId) {
+        updateFormData({ createdWorkspacePublicId: workspaceId, createdWorkspaceNanoId: data?.defaultWorkspace?.nanoId || workspaceId })
+      }
       nextStep()
     } catch {
       // Handled in mutation onError

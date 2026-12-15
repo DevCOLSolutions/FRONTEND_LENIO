@@ -26,7 +26,8 @@ export function useCompleteOnboarding() {
       return data
     },
     onSuccess: (data, variables) => {
-      const primaryWs = data?.primaryWorkspaceId || data?.workspaceId || user?.primaryWorkspaceId || "DUTlRVSkJX3QNYZZqWi4C"
+      // El backend responde { message, defaultWorkspace }: de ahí sale el espacio recién creado.
+      const primaryWs = data?.defaultWorkspace?.publicId || data?.primaryWorkspaceId || data?.workspaceId || user?.primaryWorkspaceId
       setUser({
         ...(user || {}),
         publicId: data?.publicId || user?.publicId || "",
@@ -97,8 +98,7 @@ export function useAvailableAreas(country: string = "CO", workspaceId?: string) 
     workspaceId ||
     activeWorkspace?.publicId ||
     activeWorkspace?.nanoId ||
-    user?.primaryWorkspaceId ||
-    "DUTlRVSkJX3QNYZZqWi4C"
+    user?.primaryWorkspaceId
 
   return useQuery({
     queryKey: ["curriculum-available-areas", country, effectiveWsId],
@@ -128,8 +128,7 @@ export function useCurricularPolicyCatalog(country: string = "CO", workspaceId?:
     workspaceId ||
     activeWorkspace?.publicId ||
     activeWorkspace?.nanoId ||
-    user?.primaryWorkspaceId ||
-    "DUTlRVSkJX3QNYZZqWi4C"
+    user?.primaryWorkspaceId
 
   return useQuery({
     queryKey: ["curriculum-policy-catalog", country, effectiveWsId],
@@ -170,9 +169,9 @@ export function useProvisionCurricularPolicies() {
         workspacePublicId ||
         activeWorkspace?.publicId ||
         activeWorkspace?.nanoId ||
-        user?.primaryWorkspaceId ||
-        "DUTlRVSkJX3QNYZZqWi4C"
+        user?.primaryWorkspaceId
 
+      if (!effectiveWsId) throw new Error("No encontramos tu espacio de trabajo. Vuelve al paso anterior e inténtalo de nuevo.")
       const headers: Record<string, string> = {
         "X-Workspace-Id": effectiveWsId,
       }
@@ -221,9 +220,9 @@ export function useCreateFirstClassOnboarding() {
         workspacePublicId ||
         activeWorkspace?.publicId ||
         activeWorkspace?.nanoId ||
-        user?.primaryWorkspaceId ||
-        "DUTlRVSkJX3QNYZZqWi4C"
+        user?.primaryWorkspaceId
 
+      if (!effectiveWsId) throw new Error("No encontramos tu espacio de trabajo.")
       const headers: Record<string, string> = {
         "X-Workspace-Id": effectiveWsId,
       }

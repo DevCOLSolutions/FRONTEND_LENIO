@@ -55,13 +55,14 @@ export const StepCurriculum: React.FC = () => {
     activeWorkspace?.publicId ||
     activeWorkspace?.nanoId ||
     user?.primaryWorkspaceId ||
-    "DUTlRVSkJX3QNYZZqWi4C"
+    undefined
 
   const { data: areas = [], isLoading } = useAvailableAreas(
     formData.country || "CO",
     effectiveWorkspaceId
   )
   const provisionMutation = useProvisionCurricularPolicies()
+  const [provisionFailed, setProvisionFailed] = useState(false)
 
   const [selectedCodes, setSelectedCodes] = useState<string[]>(
     formData.selectedAreaCodes && formData.selectedAreaCodes.length > 0
@@ -95,7 +96,9 @@ export const StepCurriculum: React.FC = () => {
           payload: { areaCodes: selectedCodes },
         })
       } catch {
-        // Proceed even if warning
+        // No se sigue en silencio: se avisa y se ofrece reintentar o continuar sin la carpeta.
+        setProvisionFailed(true)
+        return
       }
     }
 
@@ -202,6 +205,12 @@ export const StepCurriculum: React.FC = () => {
         })}
       </div>
 
+      {provisionFailed && (
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive-subtle p-3 text-sm text-destructive">
+          No pudimos preparar tu carpeta de política curricular. Puedes reintentarlo o continuar y agregarla después.
+        </div>
+      )}
+
       {/* Botones de Navegación */}
       <div className="flex items-center justify-between pt-3">
         <Button
@@ -215,6 +224,11 @@ export const StepCurriculum: React.FC = () => {
           Atrás
         </Button>
 
+        {provisionFailed && (
+          <Button type="button" variant="ghost" onClick={nextStep} disabled={provisionMutation.isPending} className="h-10 text-xs rounded-xl">
+            Continuar sin la carpeta
+          </Button>
+        )}
         <Button
           type="button"
           onClick={handleContinue}
@@ -225,7 +239,7 @@ export const StepCurriculum: React.FC = () => {
             "Configurando..."
           ) : (
             <>
-              <span>Continuar</span>
+              <span>{provisionFailed ? "Reintentar" : "Continuar"}</span>
               <ArrowRight className="size-4" />
             </>
           )}

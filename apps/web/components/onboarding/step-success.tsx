@@ -27,8 +27,7 @@ export const StepSuccess: React.FC = () => {
     activeWorkspace?.nanoId ||
     activeWorkspace?.publicId ||
     formData.createdWorkspaceNanoId ||
-    formData.createdWorkspacePublicId ||
-    "DUTlRVSkJX3QNYZZqWi4C"
+    formData.createdWorkspacePublicId
 
   useEffect(() => {
     // Disparar confeti de celebración
