@@ -96,7 +96,7 @@ function WorkspaceSelect({ workspaces, fullWidth = false, side }: {
             "teams",
             "repository",
             "inbox",
-            "forms",
+            "lab",
             "settings",
             ...(isTargetInstitutional ? ["academic"] : []),
         ]

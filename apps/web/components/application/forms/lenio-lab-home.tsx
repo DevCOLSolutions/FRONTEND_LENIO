@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/component
 import DeleteDocumentDialog from "../builderTemplates/builder/delete-document-dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { cn } from "@workspace/ui/lib/utils"
+import { FavoriteMenuItem } from "@/components/application/favorites/favorite-menu-item"
 import { useCreateTemplate } from "@/hooks/builderTemplate/use-create-template"
 import { useDownloadDocument } from "@/hooks/builderTemplate/use-download-document"
 import { useDuplicateTemplate } from "@/hooks/builderTemplate/use-duplicate-template"
@@ -82,7 +83,7 @@ export function LenioLabHome() {
     setGreeting(pickGreeting({ date: current.toDateString(), hour: current.getHours(), name: firstName, hasDocs: formats.length > 0 }))
   }, [loaded, firstName, formats.length])
 
-  const open = (fmt: FormTemplate) => router.push(`/w/${nanoId}/forms/${fmt.nanoId}`)
+  const open = (fmt: FormTemplate) => router.push(`/w/${nanoId}/lab/${fmt.nanoId}`)
 
   const createDocument = async (name: string, kind: TemplateKind, description: string): Promise<string> => {
     const { template } = await createTemplate.mutateAsync({
@@ -93,7 +94,7 @@ export function LenioLabHome() {
       generationStrategy: "unico",
       ...buildInitialDocument(),
     })
-    router.push(`/w/${nanoId}/forms/${template.nanoId}`)
+    router.push(`/w/${nanoId}/lab/${template.nanoId}`)
     return template.nanoId
   }
 
@@ -113,7 +114,7 @@ export function LenioLabHome() {
       sileo.error({ title: "El documento ya no existe", description: "Se eliminó después de esta conversación." })
       return
     }
-    router.push(`/w/${nanoId}/forms/${conversation.documentNanoId}`)
+    router.push(`/w/${nanoId}/lab/${conversation.documentNanoId}`)
   }
 
   const handleCreateSubmit = async (config: PageSetupConfig) => {
@@ -127,7 +128,7 @@ export function LenioLabHome() {
         ...buildInitialDocument({ pageSize: config.pageSize, orientation: config.orientation, margins: config.margins }),
       })
       setModalOpen(false)
-      router.push(`/w/${nanoId}/forms/${template.nanoId}`)
+      router.push(`/w/${nanoId}/lab/${template.nanoId}`)
     } catch {
       sileo.error({ title: "No se pudo crear el documento", description: "Intenta nuevamente." })
     }
@@ -135,7 +136,7 @@ export function LenioLabHome() {
 
   const closeModal = () => {
     setModalOpen(false)
-    if (searchParams.get("crear") === "1") router.replace(`/w/${nanoId}/forms`)
+    if (searchParams.get("crear") === "1") router.replace(`/w/${nanoId}/lab`)
   }
 
   const counts = useMemo(() => {
@@ -456,6 +457,7 @@ function DocumentCard({ fmt, onOpen, onDuplicate, onDownload, onDelete, onRestor
                 Restaurar
               </DropdownMenuItem>
             )}
+            <FavoriteMenuItem type="document-template" targetPublicId={fmt.nanoId} name={fmt.title} />
             <DropdownMenuItem onClick={() => onDuplicate(fmt)}>
               <Copy className="size-4" />
               Duplicar

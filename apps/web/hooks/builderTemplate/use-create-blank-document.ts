@@ -24,7 +24,7 @@ export function useCreateBlankDocument() {
                 generationStrategy: "unico",
                 ...buildInitialDocument(),
             })
-            router.push(`/w/${nanoId}/forms/${template.nanoId}`)
+            router.push(`/w/${nanoId}/lab/${template.nanoId}`)
         } catch {
             sileo.error({ title: "No se pudo crear el documento", description: "Intenta nuevamente." })
         }

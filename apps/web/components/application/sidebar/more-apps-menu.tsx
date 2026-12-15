@@ -17,11 +17,11 @@ interface AppEntry {
 /** Aplicaciones que viven fuera del menú principal. Cada una abre a pantalla completa, solo con el riel. */
 export const MORE_APPS: AppEntry[] = [
     {
-        key: "forms",
+        key: "lab",
         label: "Lenio Lab",
         description: "Diseña los formatos que usas y reutilízalos.",
         icon: FileStack,
-        path: "forms",
+        path: "lab",
     },
 ]
 

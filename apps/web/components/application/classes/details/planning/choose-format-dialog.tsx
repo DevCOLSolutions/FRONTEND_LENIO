@@ -65,7 +65,7 @@ export function ChooseFormatDialog({ open, onOpenChange, currentTemplateId, onCh
                     })}
                 </ul>
                 <Button asChild variant="outline" className="h-10 w-full text-sm">
-                    <Link href={`/w/${nanoId}/forms?crear=1`}>Crear un formato nuevo</Link>
+                    <Link href={`/w/${nanoId}/lab?crear=1`}>Crear un formato nuevo</Link>
                 </Button>
             </DialogContent>
         </Dialog>

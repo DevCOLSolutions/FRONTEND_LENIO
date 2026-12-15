@@ -32,8 +32,13 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
+        source: "/w/:nanoId/forms/:path*",
+        destination: "/w/:nanoId/lab/:path*",
+        permanent: false,
+      },
+      {
         source: "/w/:nanoId/constructor",
-        destination: "/w/:nanoId/forms",
+        destination: "/w/:nanoId/lab",
         permanent: false,
       },
       {

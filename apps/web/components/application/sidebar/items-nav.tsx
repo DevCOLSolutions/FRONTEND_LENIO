@@ -18,12 +18,12 @@ import { useSidebarNavigation } from '@/hooks/workspace/sidebar/use-sidebar-navi
 
 const navItems = [
     { label: "Inicio", icon: LayoutDashboard, path: "" },
-    { label: "Calendar", icon: CalendarDays, path: "calendar" },
+    { label: "Agenda", icon: CalendarDays, path: "calendar" },
     { label: "Clases", icon: BookOpen, path: "classes" },
     { label: "Equipos", icon: Users2, path: "teams" },
     { label: "Repositorio", icon: FolderOpen, path: "repository" },
     { label: "Mensajes", icon: MessageSquare, path: "inbox" },
-    { label: "Lenio Lab", icon: FileStack, path: "forms" },
+    { label: "Lenio Lab", icon: FileStack, path: "lab" },
 ]
 
 const quickItems = [

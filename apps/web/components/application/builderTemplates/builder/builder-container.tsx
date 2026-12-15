@@ -194,7 +194,7 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
   }, [selectedNodeId, root, puedeDeshacer, puedeRehacer, undo, redo, eliminarNodoSeleccionado, seleccionarNodo])
 
   const [confirmExit, setConfirmExit] = useState(false)
-  const goBack = () => router.push(`/w/${workspaceNanoId || ""}/forms`)
+  const goBack = () => router.push(`/w/${workspaceNanoId || ""}/lab`)
   // Con cambios sin guardar se pide confirmar antes de salir.
   const handleVolver = () => {
     if (isDirty && !soloLectura) setConfirmExit(true)
@@ -215,7 +215,7 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
     try {
       const copia = await duplicateTemplate.mutateAsync(template.nanoId)
       sileo.success({ title: "Copia creada", description: "Ahora puedes editarla." })
-      router.push(`/w/${workspaceNanoId || ""}/forms/${copia.nanoId}`)
+      router.push(`/w/${workspaceNanoId || ""}/lab/${copia.nanoId}`)
     } catch {
       sileo.error({ title: "No se pudo duplicar el documento", description: "Intenta nuevamente." })
     }

@@ -117,7 +117,7 @@ export default function DocumentSetupInspector({ soloLectura = false, templateNa
       if (outcome === "archived") {
         sileo.info({ title: "Documento archivado", description: "Ya tiene planeaciones, así que se archivó en lugar de eliminarse." })
       }
-      router.push(`/w/${workspaceNanoId || ""}/forms`)
+      router.push(`/w/${workspaceNanoId || ""}/lab`)
     } catch {
       sileo.error({ title: "No se pudo eliminar el documento", description: "Intenta nuevamente." })
     }

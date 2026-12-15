@@ -9,7 +9,7 @@ export default function ConstructorRedirectPage() {
 
   useEffect(() => {
     if (nanoId) {
-      router.replace(`/w/${nanoId}/forms`)
+      router.replace(`/w/${nanoId}/lab`)
     }
   }, [nanoId, router])
 

@@ -67,7 +67,7 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
                 description="Diséñalo una vez en Lenio Lab. Después lo eliges aquí y lo diligencias cuando quieras."
                 action={
                     <Button asChild className="h-10 px-5 text-sm">
-                        <Link href={`/w/${nanoId}/forms?crear=1`}>Crear formato</Link>
+                        <Link href={`/w/${nanoId}/lab?crear=1`}>Crear formato</Link>
                     </Button>
                 }
             />
