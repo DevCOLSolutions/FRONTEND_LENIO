@@ -35,6 +35,8 @@ interface NavModuleDef {
     title: string
     icon: LucideIcon
     links: NavLinkDef[]
+    /** No aparece en el riel (su código se conserva para retomarlo después). */
+    hiddenInRail?: boolean
 }
 
 /** Los cuatro módulos del riel y los enlaces que muestra el panel contextual de cada uno. */
@@ -72,6 +74,7 @@ const NAV_MODULES: NavModuleDef[] = [
         label: "Comunicación",
         title: "Comunicación",
         icon: MessageSquare,
+        hiddenInRail: true,
         links: [{ label: "Mensajes", icon: MessageSquare, path: "inbox" }],
     },
     {
@@ -118,6 +121,7 @@ export function useWorkspaceNav() {
             label: m.label,
             title: m.title,
             icon: m.icon,
+            hiddenInRail: m.hiddenInRail,
             links,
             href: links[0]?.href ?? "#",
             active: links.some((l) => l.active),

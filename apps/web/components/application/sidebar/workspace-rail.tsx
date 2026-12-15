@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Settings } from "lucide-react"
+import { FileStack, Settings } from "lucide-react"
 import { AppRail, type RailItemData } from "@workspace/ui/components/app-rail"
 import { useContextPanelStore } from "@/store/context-panel-store"
 import { useWorkspaceNav } from "./workspace-nav"
@@ -15,7 +15,7 @@ export function WorkspaceRail() {
     const setOpen = useContextPanelStore((s) => s.setOpen)
 
     const items: RailItemData[] = [
-        ...modules.map((m) => ({
+        ...modules.filter((m) => !m.hiddenInRail).map((m) => ({
             key: m.key,
             label: m.label,
             icon: m.icon,
@@ -25,11 +25,19 @@ export function WorkspaceRail() {
             onClick: m.active ? toggle : () => setOpen(true),
         })),
         {
+            key: "lab",
+            label: "Lenio Lab",
+            icon: FileStack,
+            href: nanoId ? `/w/${nanoId}/lab` : "#",
+            dividerBefore: true,
+            active: isActive("lab"),
+        },
+        {
             key: "more-apps",
             label: "Más Apps",
             icon: LayoutGridPlus,
-            dividerBefore: true,
-            active: MORE_APPS.some((app) => isActive(app.path)),
+            // Lenio Lab ya tiene su propio ítem: solo se marca "Más Apps" para las demás apps.
+            active: MORE_APPS.some((app) => app.key !== "lab" && isActive(app.path)),
             wrap: (node) => <MoreAppsMenu nanoId={nanoId}>{node}</MoreAppsMenu>,
         },
     ]
