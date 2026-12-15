@@ -17,7 +17,8 @@ import WorkspaceSelect from "./workspace-select"
 import { useWorkspaceNav } from "./workspace-nav"
 import { WorkspaceClasses } from "./workspace-classes"
 import { WorkspaceYears } from "./workspace-years"
-import { LenioLabSection, RepositoryRecents, WorkspaceAgents, WorkspaceRecents, WorkspaceTeams } from "./workspace-panel-sections"
+import { AgendaPanel } from "./agenda-panel"
+import { FavoritesSection, LenioLabSection, RepositoryRecents, WorkspaceAgents, WorkspaceRecents, WorkspaceTeams } from "./workspace-panel-sections"
 
 /**
  * Panel contextual del módulo activo. Se oculta cuando el módulo tiene un solo
@@ -29,7 +30,8 @@ export function WorkspacePanel() {
     const setOpen = useContextPanelStore((s) => s.setOpen)
     const workspaces = useWorkspaceStore((s) => s.all)
 
-    if (!activeModule || activeModule.links.length <= 1) return null
+    // La agenda tiene un solo enlace, pero su panel lleva el calendario y las categorías.
+    if (!activeModule || (activeModule.key !== "agenda" && activeModule.links.length <= 1)) return null
 
     // Con el panel cerrado queda un botón superpuesto, arriba a la izquierda del contenedor.
     if (!open) {
@@ -97,7 +99,9 @@ export function WorkspacePanel() {
                 </div>
             }
         >
-            {activeModule.links.map((link) =>
+            {activeModule.key === "resources" && <LenioLabSection />}
+            {activeModule.key === "agenda" && <AgendaPanel />}
+            {activeModule.key !== "agenda" && activeModule.links.map((link) =>
                 activeModule.key === "workspace" && link.path === "classes" ? (
                     <WorkspaceClasses key="classes" link={link} />
                 ) : activeModule.key === "workspace" && link.path === "school-years" ? (
@@ -115,12 +119,13 @@ export function WorkspacePanel() {
             )}
             {activeModule.key === "resources" && (
                 <>
-                    <LenioLabSection />
+                    <FavoritesSection />
                     <RepositoryRecents />
                 </>
             )}
             {activeModule.key === "workspace" && (
                 <>
+                    <FavoritesSection />
                     <WorkspaceAgents />
                     <WorkspaceTeams />
                     <WorkspaceRecents />

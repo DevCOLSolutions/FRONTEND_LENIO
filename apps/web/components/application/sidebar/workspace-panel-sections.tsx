@@ -5,6 +5,14 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ArrowRight, Bot, ChevronDown, Clock, FileStack, Plus, Users, type LucideIcon } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
 import { LampIcon } from "@/components/application/icons/lamp-icon"
 import {
     Collapsible,
@@ -22,13 +30,18 @@ import { useRecentItemsStore, type RecentItem } from "@/store/recent-items-store
 import { RepoIcon } from "@/lib/repositorio-icons"
 import { useModalStore } from "@/store/modal-store"
 import { useMarkOpened, useRecentNodes } from "@/hooks/repository/use-sharing"
+import { useFavorites } from "@/hooks/favorites/use-favorites"
+import { favoriteToNode } from "@/lib/favorites/favorites-api"
+import type { TemplateKind } from "@/types/builderTemplate/template"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
 import { useCreateBlankDocument } from "@/hooks/builderTemplate/use-create-blank-document"
 import { TEMPLATE_KINDS, templateKindOf } from "@/lib/builderTemplate/template-kind"
 import { useWorkspaceNav } from "./workspace-nav"
 
 interface PanelSectionProps {
-    icon: LucideIcon
+    icon?: LucideIcon
+    /** Emoji en lugar de un ícono (por ejemplo, ⭐ en Favoritos). */
+    emoji?: string
     label: string
     open: boolean
     onOpenChange: (open: boolean) => void
@@ -42,12 +55,16 @@ interface PanelSectionProps {
 }
 
 /** Sección colapsable del panel, con el mismo encabezado que "Clases". */
-function PanelSection({ icon: Icon, label, open, onOpenChange, collapsible = true, meta, action, children }: PanelSectionProps) {
+function PanelSection({ icon: Icon, emoji, label, open, onOpenChange, collapsible = true, meta, action, children }: PanelSectionProps) {
     if (!collapsible) {
         return (
             <div>
                 <div className="flex h-9 items-center gap-2.5 px-2.5 text-sm text-muted-foreground">
-                    <Icon className="size-4 shrink-0" aria-hidden="true" />
+                    {emoji ? (
+                        <span className="flex size-4 shrink-0 items-center justify-center text-sm leading-none" aria-hidden="true">{emoji}</span>
+                    ) : (
+                        Icon && <Icon className="size-4 shrink-0" aria-hidden="true" />
+                    )}
                     <span className="truncate">{label}</span>
                     {meta != null && <span className="nav-label ml-auto text-xs">{meta}</span>}
                 </div>
@@ -65,7 +82,11 @@ function PanelSection({ icon: Icon, label, open, onOpenChange, collapsible = tru
                     "hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 )}
             >
-                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                {emoji ? (
+                        <span className="flex size-4 shrink-0 items-center justify-center text-sm leading-none" aria-hidden="true">{emoji}</span>
+                    ) : (
+                        Icon && <Icon className="size-4 shrink-0" aria-hidden="true" />
+                    )}
                 <span className="truncate">{label}</span>
                 {meta != null && <span className="nav-label ml-auto text-xs">{meta}</span>}
                 <ChevronDown
@@ -113,7 +134,7 @@ interface EmptyStateProps {
 }
 
 /** Estado vacío del panel: tarjeta punteada, con enlace si hay a dónde llevar al usuario. */
-function EmptyState({ icon: Icon, illustration, title, description, href }: EmptyStateProps) {
+export function EmptyState({ icon: Icon, illustration, title, description, href }: EmptyStateProps) {
     const content = (
         <>
             {illustration ?? (
@@ -339,9 +360,9 @@ export function RepositoryRecents() {
     )
 }
 
-const LAB_ITEMS = 4
+const LAB_ITEMS = 5
 
-/** Lo último que se editó en Lenio Lab. Siempre abierto; sin documentos, invita a crear el primero. */
+/** Acceso a Lenio Lab: un botón compacto que abre un menú con lo último editado (o con crear el primero). */
 export function LenioLabSection() {
     const { nanoId } = useWorkspaceNav()
     const { data, isLoading } = useTemplates()
@@ -350,51 +371,165 @@ export function LenioLabSection() {
     const docs = [...(data ?? [])].sort((a, b) => (b.modificadoEn ?? "").localeCompare(a.modificadoEn ?? "")).slice(0, LAB_ITEMS)
 
     return (
-        <PanelSection icon={FileStack} label="Lenio Lab" open onOpenChange={() => {}} collapsible={false}>
+        <div className="mb-3">
+            <DropdownMenu>
+                <DropdownMenuTrigger
+                    className={cn(
+                        "group flex h-11 w-full items-center gap-2.5 rounded-lg border border-border bg-card px-2.5 text-left shadow-sm outline-none transition-colors",
+                        "hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
+                    )}
+                >
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-yellow text-brand-ink" aria-hidden="true">
+                        <FileStack className="size-4" />
+                    </span>
+                    <span className="flex min-w-0 flex-col leading-tight">
+                        <span className="truncate text-sm font-semibold text-foreground">Lenio Lab</span>
+                        <span className="truncate text-xs text-muted-foreground">Formatos, guías y talleres</span>
+                    </span>
+                    <ChevronDown className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-56">
+                    {isLoading ? (
+                        <div className="p-2">
+                            <Skeleton className="h-6 w-full rounded-lg" />
+                        </div>
+                    ) : docs.length === 0 ? (
+                        <>
+                            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Aún no tienes documentos. Crea el primero:</DropdownMenuLabel>
+                            {TEMPLATE_KINDS.map((k) => (
+                                <DropdownMenuItem key={k.value} disabled={isCreating} onSelect={() => create(k.value)}>
+                                    <k.icon className={cn("size-4", k.accent.text)} aria-hidden="true" />
+                                    {k.label}
+                                </DropdownMenuItem>
+                            ))}
+                        </>
+                    ) : (
+                        docs.map((doc) => {
+                            const kind = templateKindOf(doc.tipo)
+                            return (
+                                <DropdownMenuItem key={doc.id} asChild>
+                                    <Link href={`/w/${nanoId}/lab/${doc.nanoId}`}>
+                                        <kind.icon className={cn("size-4", kind.accent.text)} aria-hidden="true" />
+                                        <span className="truncate">{doc.nombre}</span>
+                                    </Link>
+                                </DropdownMenuItem>
+                            )
+                        })
+                    )}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                        <Link href={`/w/${nanoId}/lab`}>
+                            <ArrowRight className="size-4" aria-hidden="true" />
+                            Abrir Lenio Lab
+                        </Link>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+    )
+}
+
+const FAVORITES_COLLAPSED = 6
+
+/** Lo que la persona marcó con la estrella: clases, archivos, carpetas y documentos de Lenio Lab. Colapsable, cerrado al inicio. */
+export function FavoritesSection() {
+    const { nanoId } = useWorkspaceNav()
+    const pathname = usePathname()
+    const { data: favorites = [], isLoading } = useFavorites()
+    const openModal = useModalStore((s) => s.open)
+    const [showAll, setShowAll] = useState(false)
+    const [open, setOpen] = useState(false)
+
+    const rowClass = cn(
+        "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-muted-foreground outline-none transition-colors",
+        "hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+    )
+    const visible = showAll ? favorites : favorites.slice(0, FAVORITES_COLLAPSED)
+
+    return (
+        <PanelSection emoji="⭐" label="Favoritos" meta={favorites.length > 0 ? favorites.length : undefined} open={open} onOpenChange={setOpen}>
             {isLoading ? (
                 <Skeleton className="h-8 w-full rounded-lg" />
-            ) : docs.length === 0 ? (
-                <div className="space-y-2 px-2.5 py-1">
-                    <p className="text-sm text-muted-foreground">Aún no tienes documentos. Crea el primero:</p>
-                    <div className="flex flex-wrap gap-1.5">
-                        {TEMPLATE_KINDS.map((k) => (
-                            <button
-                                key={k.value}
-                                type="button"
-                                disabled={isCreating}
-                                onClick={() => create(k.value)}
-                                className={cn(
-                                    "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50",
-                                    k.badgeClass
-                                )}
-                            >
-                                <k.icon className="size-3.5" aria-hidden="true" />
-                                {k.label}
-                            </button>
-                        ))}
-                    </div>
-                </div>
+            ) : favorites.length === 0 ? (
+                <p className="px-2.5 py-1 text-sm text-muted-foreground">Marca con ⭐ lo que uses más, desde su menú “⋯”.</p>
             ) : (
                 <>
-                    {docs.map((doc) => {
-                        const kind = templateKindOf(doc.tipo)
+                    {visible.map((fav) => {
+                        const id = fav.targetPublicId
+                        const key = `${fav.type}:${id}`
+                        if (fav.type === "class") {
+                            const color = lenioPalette.find((c) => c.id === fav.color || c.hex === fav.color)
+                            return (
+                                <ContextPanelItem
+                                    key={key}
+                                    label={fav.name}
+                                    href={`/w/${nanoId}/classes/${id}`}
+                                    active={pathname.includes(`/classes/${id}`)}
+                                    leading={
+                                        <ColorTile hex={color?.hex ?? fav.color ?? undefined}>
+                                            <WorkspaceIcon iconId={fav.icon ?? undefined} size={14} />
+                                        </ColorTile>
+                                    }
+                                    linkComponent={Link}
+                                />
+                            )
+                        }
+                        if (fav.type === "document-template") {
+                            const kind = templateKindOf(KIND_BY_API[fav.kind ?? ""])
+                            return (
+                                <ContextPanelItem
+                                    key={key}
+                                    label={fav.name}
+                                    href={`/w/${nanoId}/lab/${id}`}
+                                    active={pathname.includes(`/lab/${id}`)}
+                                    leading={
+                                        <span className="flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
+                                            <kind.icon className={cn("size-4", kind.accent.text)} />
+                                        </span>
+                                    }
+                                    linkComponent={Link}
+                                />
+                            )
+                        }
+                        const node = favoriteToNode(fav)
+                        const leading = (
+                            <span className="flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
+                                <RepoIcon type={node.type} color={node.color} file={node} size={20} />
+                            </span>
+                        )
+                        if (node.type === "folder") {
+                            return <ContextPanelItem key={key} label={fav.name} href={`/w/${nanoId}/repository/${id}`} leading={leading} linkComponent={Link} />
+                        }
                         return (
-                            <ContextPanelItem
-                                key={doc.id}
-                                label={doc.nombre}
-                                href={`/w/${nanoId}/forms/${doc.nanoId}`}
-                                leading={
-                                    <span className="flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
-                                        <kind.icon className={cn("size-4", kind.accent.text)} />
-                                    </span>
-                                }
-                                linkComponent={Link}
-                            />
+                            <button
+                                key={key}
+                                type="button"
+                                className={rowClass}
+                                onClick={() => {
+                                    const isPdf = node.mimeType === "application/pdf" || node.name.toLowerCase().endsWith(".pdf")
+                                    openModal(isPdf ? "preview-pdf" : "preview-file", {
+                                        node,
+                                        resourceId: id,
+                                        resourceName: node.name,
+                                        mimeType: node.mimeType || undefined,
+                                    })
+                                }}
+                            >
+                                {leading}
+                                <span className="truncate">{fav.name}</span>
+                            </button>
                         )
                     })}
-                    <ContextPanelItem label="Ver todos" href={`/w/${nanoId}/forms`} icon={ArrowRight} linkComponent={Link} />
+                    {favorites.length > FAVORITES_COLLAPSED && (
+                        <button type="button" className={rowClass} onClick={() => setShowAll((v) => !v)}>
+                            <span className="truncate">{showAll ? "Ver menos" : `Ver todos (${favorites.length})`}</span>
+                        </button>
+                    )}
                 </>
             )}
         </PanelSection>
     )
 }
+
+/** El `kind` de un documento en la API (en inglés) y su clase en el constructor. */
+const KIND_BY_API: Record<string, TemplateKind> = { format: "formato", guide: "guia", workshop: "taller", task: "tarea" }

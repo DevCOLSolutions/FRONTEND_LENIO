@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { FavoriteMenuItem } from "@/components/application/favorites/favorite-menu-item"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import {
@@ -149,6 +150,7 @@ export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
                             <CheckSquare className="size-4" />
                             Tomar asistencia
                         </DropdownMenuItem>
+                        <FavoriteMenuItem type="class" targetPublicId={clase.nanoId || clase.id} name={clase.nombre} />
                         <DropdownMenuSeparator />
                         {!isActive && (
                             <DropdownMenuItem onSelect={handleRestore} disabled={unarchiveClass.isPending}>
