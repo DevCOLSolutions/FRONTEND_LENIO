@@ -1,8 +1,8 @@
 "use client"
 
+import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import React, { useMemo, useState } from "react"
 import { Button } from "@workspace/ui/components/button"
-import { Skeleton } from "@workspace/ui/components/skeleton"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { formatPeriodDate } from "@/lib/current-period"
 import type { Clase } from "@/types/classes"
@@ -32,7 +32,7 @@ export function AttendanceSection({ clase }: { clase: Clase }) {
     )
 
     if (isLoading || !setup) {
-        return <Skeleton className="h-40 rounded-lg" />
+        return <LenioLoader inline label="Cargando la configuración…" minHeight="10rem" />
     }
 
     if (periods.length === 0) {

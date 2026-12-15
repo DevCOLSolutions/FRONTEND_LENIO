@@ -56,10 +56,10 @@ export function DeleteSection({ clase }: { clase: Clase }) {
         const action = pending
         try {
             await mutation.mutateAsync(classId)
-            setPending(null)
-            useClaseStore.getState().setActive(null)
-            sileo.success({ title: copy[action].done })
+            // Primero se sale de la clase: ya no existe (o está archivada), así que no hay nada más que mostrar aquí.
             router.replace(`/w/${workspaceId}/classes`)
+            setPending(null)
+            sileo.success({ title: copy[action].done })
         } catch (err) {
             setPending(null)
             sileo.error({ title: copy[action].error, description: getApiErrorMessage(err, "Intenta nuevamente.") })

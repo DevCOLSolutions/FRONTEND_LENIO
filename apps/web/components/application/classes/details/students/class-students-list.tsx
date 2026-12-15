@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react"
+import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
@@ -146,13 +147,7 @@ export function ClassStudentsList({
     }
 
     if (isLoading) {
-        return (
-            <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-                {[...Array(5)].map((_, i) => (
-                    <div key={i} className="h-14 animate-pulse bg-muted/40" />
-                ))}
-            </div>
-        )
+        return <LenioLoader label="Cargando los estudiantes…" />
     }
 
     if (items.length === 0) {

@@ -1,9 +1,9 @@
 "use client"
 
+import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import { memo, useCallback, useMemo, useState } from "react"
 import { Lock, Users } from "lucide-react"
 import { Badge } from "@workspace/ui/components/badge"
-import { Skeleton } from "@workspace/ui/components/skeleton"
 import { useAnnualGradebook } from "@/hooks/evaluations/use-annual-gradebook"
 import type { AnnualGradebookStudentRow, AnnualStudentPeriodGrade } from "@/lib/annual-gradebook"
 import { normalizeText } from "@/lib/normalizeText"
@@ -158,12 +158,7 @@ export function AnnualGradebookSpreadsheet({ classId, periods = [], searchTerm =
     }
 
     if (isLoading || !data) {
-        return (
-            <div className="space-y-4 px-3">
-                <Skeleton className="h-12 rounded-lg" />
-                <Skeleton className="h-96 rounded-lg" />
-            </div>
-        )
+        return <LenioLoader label="Cargando la sábana…" />
     }
 
     if (data.students.length === 0) {

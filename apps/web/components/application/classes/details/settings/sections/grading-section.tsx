@@ -1,11 +1,11 @@
 "use client"
 
+import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import React, { useState } from "react"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { useClassGradingSetup, useUpdateClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import type { ClassGradingSetup, PerformanceLevelDto } from "@/types/gradebook"
@@ -259,12 +259,7 @@ function GradingForm({ classId, setup }: { classId: string; setup: ClassGradingS
 export function GradingSection({ classId }: { classId: string }) {
     const { data: setup, isLoading } = useClassGradingSetup(classId)
     if (isLoading || !setup) {
-        return (
-            <div className="space-y-4">
-                <Skeleton className="h-40 rounded-lg" />
-                <Skeleton className="h-48 rounded-lg" />
-            </div>
-        )
+        return <LenioLoader inline label="Cargando la configuración…" minHeight="12rem" />
     }
     return <GradingForm classId={classId} setup={setup} />
 }

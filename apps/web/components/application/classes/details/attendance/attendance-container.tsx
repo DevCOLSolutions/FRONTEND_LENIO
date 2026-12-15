@@ -1,5 +1,6 @@
 "use client"
 
+import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import { useState, useMemo } from "react"
 import { Clase } from "@/types/classes"
 import { AcademicPeriodOption } from "@/types/schedule-cycles"
@@ -8,7 +9,6 @@ import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setu
 import { useToday } from "@/hooks/use-today"
 import { suggestPeriod } from "@/lib/current-period"
 import { Button } from "@workspace/ui/components/button"
-import { Skeleton } from "@workspace/ui/components/skeleton"
 import { ListEmptyState } from "@/components/application/layouts"
 import { NotesNotepadIcon } from "@/components/application/icons/notes-notepad-icon"
 import AttendanceWeekView from "./attendance-week-view"
@@ -92,11 +92,7 @@ export default function AttendanceContainer({ clase }: AttendanceContainerProps)
     return (
         <div className="flex flex-col h-full overflow-y-auto px-6 py-5 gap-6">
             {isLoadingSetup || isLoadingSchedule ? (
-                /* Skeleton de carga inicial */
-                <div className="space-y-6">
-                    <Skeleton className="h-10 w-72 rounded-lg" />
-                    <Skeleton className="h-96 rounded-lg" />
-                </div>
+                <LenioLoader label="Cargando la asistencia…" />
             ) : !hasConfiguredSchedule ? (
                 <ListEmptyState
                     illustration={<NotesNotepadIcon />}

@@ -49,7 +49,7 @@ export default function ClassDetailLayout({ children }: { children: React.ReactN
                     Esta clase está archivada y es de solo lectura. Puedes restaurarla desde Configuración.
                 </div>
             )}
-            <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+            <main data-loader-host className="relative min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
                 {children}
             </main>
         </div>

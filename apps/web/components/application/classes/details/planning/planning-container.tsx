@@ -1,5 +1,6 @@
 "use client"
 
+import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import { useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
@@ -8,7 +9,6 @@ import { PlanningIcon } from "@/components/application/icons/planning-icon"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
 import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
-import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
 import { ListEmptyState } from "@/components/application/layouts"
 import { Clase } from "@/types/classes"
@@ -51,12 +51,7 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
         .map((p) => ({ id: p.id, name: p.name }))
 
     if (loadingFormats || loadingTemplate || loadingPlans) {
-        return (
-            <div className="space-y-4">
-                <Skeleton className="h-12 w-full rounded-lg" />
-                <Skeleton className="h-40 w-full rounded-lg" />
-            </div>
-        )
+        return <LenioLoader label="Cargando las planeaciones…" />
     }
 
     // Las planeaciones ya hechas se muestran siempre; los estados vacíos solo aplican si aún no hay ninguna.

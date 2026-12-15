@@ -12,6 +12,7 @@ import { AppShell } from "@workspace/ui/components/app-shell"
 import { WorkspaceRail } from "@/components/application/sidebar/workspace-rail"
 import { WorkspacePanel } from "@/components/application/sidebar/workspace-panel"
 import Navbar from "@/components/application/navbar/navbar"
+import { NavigationLoader } from "@/components/application/navigation-loader"
 import { FloatingAssistant } from "@/components/application/assistant/floating-assistant"
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
@@ -54,6 +55,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
                     aside={<FloatingAssistant />}
                 >
                     {children}
+                    <NavigationLoader />
                 </AppShell>
             </SidebarProvider>
         </TooltipProvider>

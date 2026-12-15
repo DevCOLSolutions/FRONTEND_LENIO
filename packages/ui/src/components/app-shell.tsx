@@ -47,7 +47,8 @@ export function AppShell({
           {panel}
           <main
             data-slot="app-shell-content"
-            className="flex min-w-0 flex-1 flex-col overflow-y-auto"
+            data-loader-host
+            className="relative flex min-w-0 flex-1 flex-col overflow-y-auto"
           >
             {children}
           </main>

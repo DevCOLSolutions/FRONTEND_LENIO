@@ -1,10 +1,10 @@
 "use client"
 
+import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import { useMemo, useState } from "react"
 import { Clase } from "@/types/classes"
 import { EstadoTarea, Tarea } from "@/types/homeworks"
 import { Button } from "@workspace/ui/components/button"
-import { Skeleton } from "@workspace/ui/components/skeleton"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@workspace/ui/components/input-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { Plus, RefreshCw, Search, X } from "lucide-react"
@@ -211,22 +211,7 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
             {/* Contenido: al pulsar "+" la lista (o el estado vacío) se convierte en el formulario */}
             <NewHomeworkWizard key={String(showNew)} open={showNew} claseId={clase.id} clase={clase} onClose={() => setShowNew(false)} />
             {isLoading ? (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4">
-                    {[...Array(4)].map((_, i) => (
-                        <div key={i} className="overflow-hidden rounded-lg border border-border bg-card">
-                            <Skeleton className="h-28 rounded-none" />
-                            <div className="space-y-2 px-4 pt-4 pb-4">
-                                <Skeleton className="h-4 w-2/3" />
-                                <Skeleton className="h-3 w-full" />
-                                <Skeleton className="h-3 w-1/2" />
-                            </div>
-                            <div className="flex gap-4 border-t border-border px-4 py-3">
-                                <Skeleton className="h-3 w-24" />
-                                <Skeleton className="h-3 w-20" />
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                <LenioLoader label="Cargando las tareas…" />
             ) : enPapelera && all.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-border p-8 text-center">
                     <p className="text-sm font-medium">La papelera está vacía</p>

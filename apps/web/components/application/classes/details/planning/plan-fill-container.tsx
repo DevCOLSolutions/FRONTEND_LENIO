@@ -1,11 +1,11 @@
 "use client"
 
+import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { ArrowLeft, Check, CheckCircle2, Loader2, Printer, RotateCcw } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
-import { Skeleton } from "@workspace/ui/components/skeleton"
 import { ListEmptyState } from "@/components/application/layouts"
 import { FillContext, type FillContextValue } from "@/components/application/builderTemplates/renderer/fill-context"
 import TemplatePaper from "@/components/application/builderTemplates/renderer/template-paper"
@@ -68,7 +68,7 @@ export function PlanFillContainer({ planId }: { planId: string }) {
     const today = useToday()
 
     if (isLoading) {
-        return <Skeleton className="mx-auto h-96 w-full max-w-3xl rounded-lg" />
+        return <LenioLoader label="Cargando la planeación…" />
     }
 
     if (!plan) {

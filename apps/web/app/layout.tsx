@@ -8,7 +8,6 @@ import { MswProvider } from "@/components/providers/msw-provider";
 import { Toaster } from "sileo";
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getLocale, getTranslations } from 'next-intl/server';
-import NextTopLoader from 'nextjs-toploader';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
@@ -43,17 +42,6 @@ export default async function RootLayout({
       className={cn("antialiased", fontMono.variable, "font-sans", inter.variable)}
     >
       <body>
-        <NextTopLoader
-          color="#FFC903"
-          initialPosition={0.08}
-          crawlSpeed={200}
-          height={1}
-          crawl={true}
-          showSpinner={false}
-          easing="ease"
-          speed={200}
-          shadow="0 0 10px rgba(99, 102, 241, 0.5),0 0 5px rgba(99, 102, 241, 0.5)"
-        />
         <NextIntlClientProvider messages={messages} locale={locale}>
           <MswProvider>
             <QueryProvider>

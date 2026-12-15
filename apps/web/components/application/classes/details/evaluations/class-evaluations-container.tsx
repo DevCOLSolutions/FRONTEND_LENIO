@@ -1,5 +1,6 @@
 "use client"
 
+import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import React, { useState, useMemo, useCallback, useEffect } from "react"
 import dynamic from "next/dynamic"
 import { Clase } from "@/types/classes"
@@ -50,7 +51,6 @@ const PeriodDescriptorsDialog = dynamic(
     () => import("./dialogs/period-descriptors-dialog").then((m) => m.PeriodDescriptorsDialog),
     { ssr: false }
 )
-import { Skeleton } from "@workspace/ui/components/skeleton"
 import { sileo } from "sileo"
 import { findCurrentAcademicPeriod, isPeriodActiveDate } from "@/lib/academic-periods"
 import { useRouter } from "next/navigation"
@@ -406,15 +406,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     }
 
     if (isLoading) {
-        return (
-            <div className="space-y-4 p-4">
-                <div className="flex items-center justify-between">
-                    <Skeleton className="h-9 w-64 rounded-lg" />
-                    <Skeleton className="h-9 w-48 rounded-lg" />
-                </div>
-                <Skeleton className="h-[400px] w-full rounded-lg" />
-            </div>
-        )
+        return <LenioLoader label="Cargando las evaluaciones…" />
     }
 
     if (isError) {

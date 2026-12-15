@@ -1,11 +1,11 @@
 "use client"
 
+import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import React, { useMemo, useState } from "react"
 import { sileo } from "sileo"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { Label } from "@workspace/ui/components/label"
-import { Skeleton } from "@workspace/ui/components/skeleton"
 import { DateRangePicker } from "@/components/ui/date-range-picker"
 import { parseLocalDate } from "@/components/ui/date-picker"
 import { useClassGradingSetup, useUpdateClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
@@ -105,12 +105,7 @@ function PeriodsForm({ classId, setup }: { classId: string; setup: ClassGradingS
 export function PeriodsSection({ classId }: { classId: string }) {
     const { data: setup, isLoading } = useClassGradingSetup(classId)
     if (isLoading || !setup) {
-        return (
-            <div className="space-y-4">
-                <Skeleton className="h-32 rounded-lg" />
-                <Skeleton className="h-32 rounded-lg" />
-            </div>
-        )
+        return <LenioLoader inline label="Cargando los periodos…" minHeight="12rem" />
     }
     return <PeriodsForm classId={classId} setup={setup} />
 }
