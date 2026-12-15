@@ -32,6 +32,14 @@ export const TEMPLATE_KINDS: TemplateKindDefinition[] = [
     { value: "tarea", description: "Actividad corta para que el estudiante haga fuera de clase.", useWhen: "Para reforzar lo visto, con instrucciones claras y espacio de respuesta.", label: "Tarea", feminine: true, icon: ListChecks, badgeClass: "bg-success-subtle text-success", hoverClass: "hover:text-success focus:bg-success-subtle focus:text-success", accent: { border: "border-success", soft: "bg-success-subtle", solid: "bg-success", text: "text-success" }, blockGroups: ["estructura", "texto", "preguntas", "captura", "multimedia"] },
 ]
 
+/** Categoría con la que se guarda cada clase de documento. */
+export const CATEGORY_BY_KIND: Record<TemplateKind, "institucional" | "guia_taller"> = {
+    formato: "institucional",
+    guia: "guia_taller",
+    taller: "guia_taller",
+    tarea: "guia_taller",
+}
+
 export const DEFAULT_TEMPLATE_KIND: TemplateKind = "formato"
 
 /** Datos de una clase de documento; los documentos antiguos, sin clase, se tratan como formatos. */

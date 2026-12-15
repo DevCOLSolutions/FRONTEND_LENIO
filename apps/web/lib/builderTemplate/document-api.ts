@@ -221,6 +221,11 @@ export const documentApi = {
         return toTemplate(await apiClient.put<DocumentSummaryDto>(`${BASE}/${templateId}`, body))
     },
 
+    /** El documento como lo guarda un archivo `.lenio` (el JSON ya viene sin envoltura). */
+    async download(templateId: string): Promise<unknown> {
+        return apiClient.get<unknown>(`${BASE}/${templateId}/download`)
+    },
+
     async duplicate(templateId: string): Promise<DocumentSummary> {
         const result = await apiClient.post<DocumentWithVersionDto>(`${BASE}/${templateId}/duplicate`)
         return toTemplate(result.template)

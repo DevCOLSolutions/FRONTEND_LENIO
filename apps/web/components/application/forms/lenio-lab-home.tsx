@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
-import { ArchiveRestore, ArrowRight, ChevronDown, Clock, Copy, FolderOpen, MoreHorizontal, Plus, Trash2 } from "lucide-react"
+import { ArchiveRestore, ArrowRight, Download, ChevronDown, Clock, Copy, FolderOpen, MoreHorizontal, Plus, Trash2 } from "lucide-react"
 import { sileo } from "sileo"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
@@ -11,13 +11,14 @@ import DeleteDocumentDialog from "../builderTemplates/builder/delete-document-di
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { cn } from "@workspace/ui/lib/utils"
 import { useCreateTemplate } from "@/hooks/builderTemplate/use-create-template"
+import { useDownloadDocument } from "@/hooks/builderTemplate/use-download-document"
 import { useDuplicateTemplate } from "@/hooks/builderTemplate/use-duplicate-template"
 import { useRemoveOrArchiveTemplate, useUnarchiveTemplate } from "@/hooks/builderTemplate/use-delete-template"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
 import { useCanManageDocument } from "@/hooks/builderTemplate/use-document-permissions"
 import { buildInitialDocument } from "@/lib/builderTemplate/initial-document"
 import type { DocumentSummary } from "@/lib/builderTemplate/document-api"
-import { DEFAULT_TEMPLATE_KIND, TEMPLATE_KINDS, templateKindOf } from "@/lib/builderTemplate/template-kind"
+import { CATEGORY_BY_KIND, DEFAULT_TEMPLATE_KIND, TEMPLATE_KINDS, templateKindOf } from "@/lib/builderTemplate/template-kind"
 import type { TemplateKind } from "@/types/builderTemplate/template"
 import { pickGreeting } from "@/lib/builderTemplate/lab-greetings"
 import { LabConversationStorageService, type LabConversation } from "@/lib/builderTemplate/lab-conversation-storage-service"
@@ -39,13 +40,6 @@ const SUGGESTIONS: { label: string; kind: TemplateKind; prompt: string }[] = [
 const RECENT_COUNT = 3
 const PAGE_SIZE = 6
 
-const CATEGORY_BY_KIND: Record<TemplateKind, TemplateCategory> = {
-  formato: "institucional",
-  guia: "guia_taller",
-  taller: "guia_taller",
-  tarea: "guia_taller",
-}
-
 export function LenioLabHome() {
   const router = useRouter()
   const params = useParams()
@@ -63,6 +57,7 @@ export function LenioLabHome() {
   const showArchived = archivedRequested && archivedDocs.length > 0
   const createTemplate = useCreateTemplate()
   const duplicateTemplate = useDuplicateTemplate()
+  const { download: downloadDocument } = useDownloadDocument()
   const removeTemplate = useRemoveOrArchiveTemplate()
   const unarchiveTemplate = useUnarchiveTemplate()
   const firstName = useAuthStore((state) => state.user?.firstName)
@@ -366,7 +361,7 @@ export function LenioLabHome() {
             <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {organized.slice(0, visible).map((fmt) => (
-                  <DocumentCard key={fmt.id} fmt={fmt} onOpen={open} onDuplicate={duplicate} onDelete={remove} onRestore={restore} />
+                  <DocumentCard key={fmt.id} fmt={fmt} onOpen={open} onDuplicate={duplicate} onDownload={(f) => downloadDocument(f.nanoId, f.title)} onDelete={remove} onRestore={restore} />
                 ))}
               </div>
               {organized.length > visible && <ShowMore label={`Ver ${Math.min(PAGE_SIZE, organized.length - visible)} más`} onClick={() => setVisible((v) => v + PAGE_SIZE)} />}
@@ -429,11 +424,12 @@ interface DocumentCardProps {
   fmt: FormTemplate
   onOpen: (fmt: FormTemplate) => void
   onDuplicate: (fmt: FormTemplate) => void
+  onDownload: (fmt: FormTemplate) => void
   onDelete: (fmt: FormTemplate) => void
   onRestore: (fmt: FormTemplate) => void
 }
 
-function DocumentCard({ fmt, onOpen, onDuplicate, onDelete, onRestore }: DocumentCardProps) {
+function DocumentCard({ fmt, onOpen, onDuplicate, onDownload, onDelete, onRestore }: DocumentCardProps) {
   const kind = templateKindOf(fmt.kind)
   return (
     <div
@@ -463,6 +459,10 @@ function DocumentCard({ fmt, onOpen, onDuplicate, onDelete, onRestore }: Documen
             <DropdownMenuItem onClick={() => onDuplicate(fmt)}>
               <Copy className="size-4" />
               Duplicar
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onDownload(fmt)}>
+              <Download className="size-4" />
+              Descargar .lenio
             </DropdownMenuItem>
             {fmt.canManage && (
               <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => onDelete(fmt)}>

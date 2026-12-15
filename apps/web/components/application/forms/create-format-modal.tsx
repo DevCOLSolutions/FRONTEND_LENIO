@@ -7,7 +7,7 @@ import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/ui/components/dialog"
 import { cn } from "@workspace/ui/lib/utils"
-import { DEFAULT_TEMPLATE_KIND, TEMPLATE_KINDS, templateKindOf, type TemplateKindDefinition } from "@/lib/builderTemplate/template-kind"
+import { CATEGORY_BY_KIND, DEFAULT_TEMPLATE_KIND, TEMPLATE_KINDS, templateKindOf, type TemplateKindDefinition } from "@/lib/builderTemplate/template-kind"
 import type { TemplateCategory, TemplateGenerationStrategy, TemplateKind } from "./types"
 
 export interface PageSetupConfig {
@@ -56,14 +56,6 @@ const MARGINS: (Option<MarginPreset> & { mm: number })[] = [
   { value: "estandar", label: "Normal", hint: "20 mm", icon: Square, mm: 20 },
   { value: "ancho", label: "Amplio", hint: "30 mm", icon: Maximize2, mm: 30 },
 ]
-
-/** Categoría con la que se guarda cada clase de documento. */
-const CATEGORY_BY_KIND: Record<TemplateKind, TemplateCategory> = {
-  formato: "institucional",
-  guia: "guia_taller",
-  taller: "guia_taller",
-  tarea: "guia_taller",
-}
 
 const STEPS = [
   { key: "kind", title: "Tu idea", heading: "Tipo de documento", text: "Elige qué vas a crear.", icon: Shapes },
