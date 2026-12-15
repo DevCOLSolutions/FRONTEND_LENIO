@@ -77,13 +77,13 @@ export interface ComposerSubmit {
   attachments: string[]
 }
 
-interface LabComposerProps {
+interface AssistantComposerProps {
   onSubmit: (value: ComposerSubmit) => void
   /** Texto y clase que llegan desde los atajos de arriba. */
   seed?: { prompt: string; kind: TemplateKind; nonce: number } | null
 }
 
-export default function LabComposer({ onSubmit, seed }: LabComposerProps) {
+export default function AssistantComposer({ onSubmit, seed }: AssistantComposerProps) {
   const [prompt, setPrompt] = useState("")
   const [kind, setKind] = useState<TemplateKind | null>(null)
   const [model, setModel] = useState<AiModelId>(AI_MODELS[0].id)
