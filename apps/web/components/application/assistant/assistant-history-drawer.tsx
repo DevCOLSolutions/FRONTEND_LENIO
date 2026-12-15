@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
-import { Check, History, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Search, Trash2, X } from "lucide-react"
+import { ArrowLeft, Check, History, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Search, Trash2, X } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
@@ -16,6 +16,10 @@ interface AssistantHistoryProps {
   now: Date | null
   onNew: () => void
   onOpen: (conversation: LabConversation) => void
+  /** Dentro del panel flotante: lo abre y lo cierra quien lo contiene, sin botón propio ni márgenes. */
+  embedded?: boolean
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 const DAY_MS = 86_400_000
@@ -38,13 +42,15 @@ function groupOf(conversation: LabConversation, now: Date | null): string {
  * queda; al cerrarlo con la X queda un botón flotante arriba a la derecha para volver a abrirlo.
  * Debe ir dentro de un contenedor `relative` que sea una fila (flex).
  */
-export function AssistantHistoryDrawer({ now, onNew, onOpen }: AssistantHistoryProps) {
+export function AssistantHistoryDrawer({ now, onNew, onOpen, embedded = false, open: openProp, onOpenChange }: AssistantHistoryProps) {
   const conversations = useSyncExternalStore(
     LabConversationStorageService.subscribe,
     LabConversationStorageService.getSnapshot,
     LabConversationStorageService.getServerSnapshot
   )
-  const [open, setOpen] = useState(true)
+  const [ownOpen, setOwnOpen] = useState(true)
+  const open = openProp ?? ownOpen
+  const setOpen = onOpenChange ?? setOwnOpen
   const [query, setQuery] = useState("")
   const [renaming, setRenaming] = useState<string | null>(null)
   const [draft, setDraft] = useState("")
@@ -52,9 +58,10 @@ export function AssistantHistoryDrawer({ now, onNew, onOpen }: AssistantHistoryP
 
   // En pantallas angostas no cabe junto al contenido: empieza cerrado y, si se abre, flota encima.
   useEffect(() => {
+    if (embedded) return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- el ancho de pantalla solo se conoce en el navegador
-    if (!window.matchMedia("(min-width: 1024px)").matches) setOpen(false)
-  }, [])
+    if (!window.matchMedia("(min-width: 1024px)").matches) setOwnOpen(false)
+  }, [embedded])
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -75,7 +82,7 @@ export function AssistantHistoryDrawer({ now, onNew, onOpen }: AssistantHistoryP
 
   return (
     <>
-      {!open && (
+      {!open && !embedded && (
         <Tooltip>
           <TooltipTrigger asChild>
             <Button type="button" variant="outline" size="icon" onClick={() => setOpen(true)} aria-label="Conversaciones" className="absolute top-3 right-3 z-10 bg-background text-muted-foreground shadow-xs">
@@ -89,10 +96,22 @@ export function AssistantHistoryDrawer({ now, onNew, onOpen }: AssistantHistoryP
       {open && (
       <aside
         aria-label="Conversaciones"
-        className="absolute top-3 right-3 bottom-3 z-30 flex w-80 max-w-[calc(100%-1.5rem)] flex-col rounded-lg border border-border bg-card shadow-lg lg:static lg:m-3 lg:shrink-0 lg:shadow-xs"
+        className={cn(
+          "flex flex-col bg-card",
+          embedded
+            ? "h-full min-h-0 w-full flex-1"
+            : "absolute top-3 right-3 bottom-3 z-30 w-80 max-w-[calc(100%-1.5rem)] rounded-lg border border-border shadow-lg lg:static lg:m-3 lg:shrink-0 lg:shadow-xs"
+        )}
       >
         <div className="flex items-center justify-between gap-2 px-4 pt-4">
-          <h2 className="text-base font-semibold text-foreground">Conversaciones</h2>
+          <div className="flex min-w-0 items-center gap-1.5">
+            {embedded && (
+              <Button type="button" variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Volver al chat" className="-ml-1.5 text-muted-foreground">
+                <ArrowLeft className="size-4" />
+              </Button>
+            )}
+            <h2 className="text-base font-semibold text-foreground">Conversaciones</h2>
+          </div>
           <div className="flex items-center gap-1">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -107,9 +126,11 @@ export function AssistantHistoryDrawer({ now, onNew, onOpen }: AssistantHistoryP
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button type="button" variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Cerrar conversaciones" className="text-muted-foreground">
-              <X className="size-4" />
-            </Button>
+            {!embedded && (
+              <Button type="button" variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Cerrar conversaciones" className="text-muted-foreground">
+                <X className="size-4" />
+              </Button>
+            )}
           </div>
         </div>
 

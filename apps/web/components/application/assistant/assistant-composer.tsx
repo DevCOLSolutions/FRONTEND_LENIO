@@ -10,6 +10,9 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 import { Textarea } from "@workspace/ui/components/textarea"
@@ -81,9 +84,11 @@ interface AssistantComposerProps {
   onSubmit: (value: ComposerSubmit) => void
   /** Texto y clase que llegan desde los atajos de arriba. */
   seed?: { prompt: string; kind: TemplateKind; nonce: number } | null
+  /** Para espacios angostos (la barra del asistente): todas las opciones van en un solo menú, junto al botón de enviar. */
+  compact?: boolean
 }
 
-export default function AssistantComposer({ onSubmit, seed }: AssistantComposerProps) {
+export default function AssistantComposer({ onSubmit, seed, compact = false }: AssistantComposerProps) {
   const [prompt, setPrompt] = useState("")
   const [kind, setKind] = useState<TemplateKind | null>(null)
   const [model, setModel] = useState<AiModelId>(AI_MODELS[0].id)
@@ -161,6 +166,103 @@ export default function AssistantComposer({ onSubmit, seed }: AssistantComposerP
         </div>
       )}
 
+      {compact ? (
+        <div className="flex items-center justify-between gap-2 pt-2">
+          <input
+            ref={fileInput}
+            type="file"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              setFiles((prev) => [...prev, ...Array.from(e.target.files ?? [])])
+              e.target.value = ""
+            }}
+          />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="icon" aria-label="Más opciones" title="Más opciones" className={cn("size-9", skills.length > 0 || kind ? "bg-primary/10 text-primary hover:bg-primary/15" : "text-muted-foreground")}>
+                <Plus className="size-4.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-60">
+              <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
+                <Paperclip className="size-4" />
+                Adjuntar archivos
+              </DropdownMenuItem>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <Puzzle className="size-4" />
+                  Skills
+                  {skills.length > 0 && <span className="ml-auto rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{skills.length}</span>}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="w-72">
+                  <DropdownMenuLabel className="text-xs text-muted-foreground">Qué puede hacer el asistente</DropdownMenuLabel>
+                  {AI_SKILLS.map((skill) => (
+                    <DropdownMenuCheckboxItem
+                      key={skill.id}
+                      checked={skills.includes(skill.id)}
+                      onSelect={(e) => e.preventDefault()}
+                      onCheckedChange={(checked) => setSkills((prev) => (checked ? [...prev, skill.id] : prev.filter((id) => id !== skill.id)))}
+                    >
+                      <span className="flex flex-col">
+                        <span className="text-sm">{skill.label}</span>
+                        <span className="text-xs text-muted-foreground">{skill.hint}</span>
+                      </span>
+                    </DropdownMenuCheckboxItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  {kindDef ? <kindDef.icon className="size-4" /> : <Shapes className="size-4" />}
+                  {kindDef ? kindDef.label : "Tipo de documento"}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  {TEMPLATE_KINDS.map((k) => (
+                    <DropdownMenuItem key={k.value} onClick={() => setKind(k.value)} className={cn("items-start", k.hoverClass)}>
+                      <k.icon className="mt-0.5 size-4" />
+                      <span className="flex max-w-60 flex-col">
+                        <span className="font-medium">{k.label}</span>
+                        <span className="text-xs font-normal text-muted-foreground">{k.description}</span>
+                      </span>
+                      {kind === k.value && <Check className="ml-auto size-4" />}
+                    </DropdownMenuItem>
+                  ))}
+                  {kind && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => setKind(null)} className="text-muted-foreground">
+                        Sin tipo
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <Bot className="size-4" />
+                  {modelDef.label}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="w-64">
+                  <DropdownMenuLabel className="text-xs text-muted-foreground">Modelo de IA</DropdownMenuLabel>
+                  {AI_MODELS.map((m) => (
+                    <DropdownMenuItem key={m.id} onClick={() => setModel(m.id)}>
+                      <span className="flex flex-col">
+                        <span className="text-sm">{m.label}</span>
+                        <span className="text-xs text-muted-foreground">{m.hint}</span>
+                      </span>
+                      {model === m.id && <Check className="ml-auto size-4 text-primary" />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button type="button" size="icon" className="size-9" disabled={!prompt.trim()} onClick={send} title="Crear">
+            <ArrowUp className="size-4.5" />
+          </Button>
+        </div>
+      ) : (
       <div className="flex items-center justify-between gap-2 pt-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <input
@@ -264,6 +366,7 @@ export default function AssistantComposer({ onSubmit, seed }: AssistantComposerP
           </Button>
         </div>
       </div>
+      )}
     </div>
   )
 }

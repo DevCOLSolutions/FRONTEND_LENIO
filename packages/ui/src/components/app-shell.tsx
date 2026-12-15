@@ -9,6 +9,8 @@ export interface AppShellProps {
   rail?: React.ReactNode
   /** Panel contextual del módulo activo (usa `ContextPanel`); vive dentro del contenedor. */
   panel?: React.ReactNode
+  /** Barra lateral derecha (por ejemplo, un asistente): vive debajo del navbar y empuja el contenido. */
+  aside?: React.ReactNode
   children: React.ReactNode
   className?: string
 }
@@ -23,6 +25,7 @@ export function AppShell({
   navbar,
   rail,
   panel,
+  aside,
   children,
   className,
 }: AppShellProps) {
@@ -48,6 +51,7 @@ export function AppShell({
           >
             {children}
           </main>
+          {aside}
         </div>
       </div>
     </div>

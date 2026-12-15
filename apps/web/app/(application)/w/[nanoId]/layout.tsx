@@ -12,6 +12,7 @@ import { AppShell } from "@workspace/ui/components/app-shell"
 import { WorkspaceRail } from "@/components/application/sidebar/workspace-rail"
 import { WorkspacePanel } from "@/components/application/sidebar/workspace-panel"
 import Navbar from "@/components/application/navbar/navbar"
+import { FloatingAssistant } from "@/components/application/assistant/floating-assistant"
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
     const { nanoId } = useParams<{ nanoId: string }>()
@@ -50,6 +51,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
                     }
                     rail={<WorkspaceRail />}
                     panel={<WorkspacePanel />}
+                    aside={<FloatingAssistant />}
                 >
                     {children}
                 </AppShell>
