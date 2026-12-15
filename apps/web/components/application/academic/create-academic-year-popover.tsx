@@ -16,7 +16,7 @@ import {
     SelectValue,
 } from "@workspace/ui/components/select"
 import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
-import { BrandGlow } from "@workspace/ui/components/brand-glow"
+import { DatePicker, parseLocalDate } from "@/components/ui/date-picker"
 import type { CalendarType } from "@/types/academic-year"
 
 const NO_CALENDAR = "none"
@@ -145,28 +145,13 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
                         <Label htmlFor="new-year-start" className="text-sm font-medium">
                             Fecha de inicio <span className="text-destructive">*</span>
                         </Label>
-                        <Input
-                            id="new-year-start"
-                            type="date"
-                            value={startDate}
-                            onChange={(e) => setStartDate(e.target.value)}
-                            className=""
-                            required
-                        />
+                        <DatePicker id="new-year-start" value={startDate} onChange={setStartDate} placeholder="Elegir fecha" className="w-full" />
                     </div>
                     <div className="space-y-1.5">
                         <Label htmlFor="new-year-end" className="text-sm font-medium">
                             Fecha de finalización <span className="text-destructive">*</span>
                         </Label>
-                        <Input
-                            id="new-year-end"
-                            type="date"
-                            value={endDate}
-                            min={startDate || undefined}
-                            onChange={(e) => setEndDate(e.target.value)}
-                            className=""
-                            required
-                        />
+                        <DatePicker id="new-year-end" value={endDate} onChange={setEndDate} minDate={parseLocalDate(startDate)} placeholder="Elegir fecha" className="w-full" />
                     </div>
                 </div>
             </div>
@@ -205,8 +190,7 @@ export function CreateAcademicYearPopover({
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>{children}</PopoverTrigger>
-            <PopoverContent align={align} side={side} className="relative isolate w-[28rem] p-5">
-                <BrandGlow />
+            <PopoverContent align={align} side={side} className="w-[28rem] p-5">
                 <CreateYearForm
                     onCancel={() => setOpen(false)}
                     onDone={() => {
