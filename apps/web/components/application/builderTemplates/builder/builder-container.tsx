@@ -28,6 +28,7 @@ import { TemplateVersion } from "@/types/builderTemplate/template-version"
 
 import UnsavedChangesDialog from "./unsaved-changes-dialog"
 import SaveSectionModal from "./save-section-modal"
+import { LenioLabLoader, useMinimumLoader } from "@/components/application/icons/lenio-lab-loader"
 
 interface BuilderContainerProps {
   templateNanoId: string
@@ -38,6 +39,7 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
   const { nanoId: workspaceNanoId } = useParams<{ nanoId: string }>()
 
   const { data: template, isLoading: isLoadingTemplate } = useTemplate(templateNanoId)
+  const showLoader = useMinimumLoader(false)
   const { data: versionesData, isLoading: isLoadingVersions } = useTemplateVersions(template?.id ?? "")
 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
@@ -273,13 +275,8 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
     return () => clearTimeout(timer)
   }, [isDirty, root, soloLectura, saveDraft.isPending])
 
-  if (isLoadingTemplate || (!template && !root)) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-2 text-sm text-muted-foreground h-full">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-        <p>Cargando formato pedagógico...</p>
-      </div>
-    )
+  if (showLoader || isLoadingTemplate || (!template && !root)) {
+    return <LenioLabLoader className="flex-1" minHeight="100%" label="Abriendo el lienzo" />
   }
 
   if (!template) {

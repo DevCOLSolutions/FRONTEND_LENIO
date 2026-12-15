@@ -2,14 +2,15 @@
 
 import { useRef, useState } from "react"
 import Link from "next/link"
-import { FileStack, type LucideIcon } from "lucide-react"
+import type { LucideIcon } from "lucide-react"
+import { LenioLabIcon } from "@/components/application/icons/lenio-lab-icon"
 import { Popover, PopoverAnchor, PopoverContent } from "@workspace/ui/components/popover"
 
 interface AppEntry {
     key: string
     label: string
     description: string
-    icon: LucideIcon
+    icon: LucideIcon | React.ComponentType<React.SVGProps<SVGSVGElement>>
     /** Ruta relativa a /w/[nanoId]. */
     path: string
 }
@@ -20,7 +21,7 @@ export const MORE_APPS: AppEntry[] = [
         key: "lab",
         label: "Lenio Lab",
         description: "Diseña los formatos que usas y reutilízalos.",
-        icon: FileStack,
+        icon: LenioLabIcon,
         path: "lab",
     },
 ]

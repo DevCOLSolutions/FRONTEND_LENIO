@@ -6,7 +6,7 @@ import { cn } from "@workspace/ui/lib/utils"
 export interface RailItemData {
   key: string
   label: string
-  icon: LucideIcon
+  icon: LucideIcon | React.ComponentType<React.SVGProps<SVGSVGElement>>
   /** Sin `href` el ítem se muestra como botón. `onClick` funciona en ambos casos. */
   href?: string
   onClick?: () => void

@@ -1,7 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { FileStack, Settings } from "lucide-react"
+import { Settings } from "lucide-react"
+import { LenioLabIcon } from "@/components/application/icons/lenio-lab-icon"
 import { AppRail, type RailItemData } from "@workspace/ui/components/app-rail"
 import { useContextPanelStore } from "@/store/context-panel-store"
 import { useWorkspaceNav } from "./workspace-nav"
@@ -27,7 +28,7 @@ export function WorkspaceRail() {
         {
             key: "lab",
             label: "Lenio Lab",
-            icon: FileStack,
+            icon: LenioLabIcon,
             href: nanoId ? `/w/${nanoId}/lab` : "#",
             dividerBefore: true,
             active: isActive("lab"),

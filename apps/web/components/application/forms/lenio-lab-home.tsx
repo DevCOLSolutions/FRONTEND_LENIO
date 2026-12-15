@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
-import { ArchiveRestore, FileStack, ChevronDown, Copy, Download, MoreHorizontal, Plus, Trash2 } from "lucide-react"
+import { LenioLabIcon } from "@/components/application/icons/lenio-lab-icon"
+import { ArchiveRestore, ChevronDown, Copy, Download, MoreHorizontal, Plus, Trash2 } from "lucide-react"
 import { sileo } from "sileo"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
@@ -14,6 +15,7 @@ import { useDownloadDocument } from "@/hooks/builderTemplate/use-download-docume
 import { useDuplicateTemplate } from "@/hooks/builderTemplate/use-duplicate-template"
 import { useRemoveOrArchiveTemplate, useUnarchiveTemplate } from "@/hooks/builderTemplate/use-delete-template"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
+import { LenioLabLoader, useMinimumLoader } from "@/components/application/icons/lenio-lab-loader"
 import { useCanManageDocument } from "@/hooks/builderTemplate/use-document-permissions"
 import { useLabCreate } from "@/hooks/builderTemplate/use-lab-create"
 import type { DocumentSummary } from "@/lib/builderTemplate/document-api"
@@ -32,7 +34,8 @@ export function LenioLabHome() {
   const searchParams = useSearchParams()
   const nanoId = (params?.nanoId as string) || "workspace-docente"
 
-  const { data: templates } = useTemplates({ includeArchived: true })
+  const { data: templates, isLoading: loadingTemplates } = useTemplates({ includeArchived: true })
+  const showLoader = useMinimumLoader(loadingTemplates)
   const canManage = useCanManageDocument()
   const { createFromConfig } = useLabCreate()
   const duplicateTemplate = useDuplicateTemplate()
@@ -104,6 +107,10 @@ export function LenioLabHome() {
     }
   }
 
+  if (showLoader) {
+    return <LenioLabLoader label="Abriendo Lenio Lab" />
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6 px-6 pt-6 pb-12">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -156,7 +163,7 @@ export function LenioLabHome() {
 
       {organized.length === 0 ? (
         <ListEmptyState
-          illustration={<FileStack className="size-10" />}
+          illustration={<LenioLabIcon className="size-10" />}
           title={showArchived ? "No hay documentos archivados" : filter === "all" ? "Aún no tienes documentos" : "No hay documentos de esta clase"}
           description={filter === "all" && !showArchived ? "Crea el primero con “Nuevo documento”." : undefined}
         />
