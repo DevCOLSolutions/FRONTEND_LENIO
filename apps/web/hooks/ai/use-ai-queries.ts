@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiClient } from "@/lib/api"
-import type { AiActionResult, AiConsent, AiConsentLevel, AiContextPreview, AiConversationDetail, AiModel, AiUsage, AiWorkspaceSettings, PagedAiConversations } from "@/types/ai"
+import type { AiActionResult, AiConsent, AiConsentLevel, AiContextPreview, AiConversationDetail, AiModel, AiUsage, AiUserContext, AiUserContextFields, AiWorkspaceSettings, PagedAiConversations } from "@/types/ai"
 
 /** Modelos habilitados: salen del servidor, no están escritos en el frontend. */
 export function useAiModels() {
@@ -110,5 +110,45 @@ export function useSetAiWorkspaceEnabled(workspaceId: string | undefined) {
   return useMutation({
     mutationFn: (isEnabled: boolean) => apiClient.put<void>(`/workspaces/${workspaceId}/ai/settings`, { isEnabled }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["ai", "settings", workspaceId] }),
+  })
+}
+
+/** Contexto que la persona escribe para IA de Lenio en este espacio. */
+export function useAiUserContext(workspaceId: string | undefined) {
+  return useQuery({
+    queryKey: ["ai", "user-context", workspaceId],
+    queryFn: () => apiClient.get<AiUserContext>(`/workspaces/${workspaceId}/ai/user-context`),
+    enabled: Boolean(workspaceId),
+    retry: false,
+  })
+}
+
+function invalidateUserContext(queryClient: ReturnType<typeof useQueryClient>, workspaceId: string | undefined) {
+  void queryClient.invalidateQueries({ queryKey: ["ai", "user-context", workspaceId] })
+  void queryClient.invalidateQueries({ queryKey: ["ai", "context-preview", workspaceId] })
+}
+
+export function useSaveAiUserContext(workspaceId: string | undefined) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (fields: AiUserContextFields) => apiClient.put<AiUserContext>(`/workspaces/${workspaceId}/ai/user-context`, fields),
+    onSuccess: () => invalidateUserContext(queryClient, workspaceId),
+  })
+}
+
+export function useDeleteAiUserContext(workspaceId: string | undefined) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => apiClient.delete<void>(`/workspaces/${workspaceId}/ai/user-context`),
+    onSuccess: () => invalidateUserContext(queryClient, workspaceId),
+  })
+}
+
+/** Copia tu contexto desde otro de tus espacios; reemplaza lo que hubiera en este. */
+export function useCopyAiUserContext(workspaceId: string | undefined) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (sourceWorkspaceId: string) => apiClient.post<AiUserContext>(`/workspaces/${workspaceId}/ai/user-context/copy-from/${sourceWorkspaceId}`),
+    onSuccess: () => invalidateUserContext(queryClient, workspaceId),
   })
 }

@@ -8,6 +8,7 @@ import { Switch } from "@workspace/ui/components/switch"
 import { sileo } from "sileo"
 import { useAiConsent, useAiWorkspaceSettings, useSetAiConsent, useSetAiWorkspaceEnabled } from "@/hooks/ai/use-ai-queries"
 import { getApiErrorMessage } from "@/lib/api/translator"
+import { AiContextBlock } from "./ai-context-block"
 import { SettingsBlock, SettingsGroup, SettingsRow } from "./settings-block"
 
 function SoonCard({ title, description, icon: Icon }: { title: string; description: string; icon: React.ElementType }) {
@@ -63,8 +64,8 @@ export function AiSection() {
             <SettingsBlock title="Agentes" description="Asistentes de IA creados para este espacio." soon>
                 <SoonCard title="Aún no hay agentes" description="Cuando puedas crearlos, los verás aquí con sus permisos." icon={Plug} />
             </SettingsBlock>
-            <SettingsBlock title="Contexto" description="Lo que la IA de Lenio sabe de este espacio para responderte mejor: tu nivel, tus asignaturas y tus preferencias." soon>
-                <SoonCard title="Contexto del espacio" description="Podrás elegir qué información usa la IA de Lenio." icon={Plug} />
+            <SettingsBlock title="Contexto" description="Lo que IA de Lenio sabe de ti en este espacio y lo que tú le cuentas para que te responda mejor.">
+                <AiContextBlock workspaceId={nanoId} />
             </SettingsBlock>
             <SettingsBlock title="Skills" description="Capacidades que puedes sumar a la IA de Lenio." soon>
                 <SoonCard title="Skills" description="Todavía no se pueden crear ni activar." icon={Plug} />

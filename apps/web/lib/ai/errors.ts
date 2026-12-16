@@ -24,6 +24,8 @@ const MESSAGES: Record<string, string> = {
   "Ai.WorkspaceDisabled": "IA de Lenio no está activada en este espacio. Pídele a un administrador que la active.",
   "Ai.Forbidden": "Solo un propietario o administrador puede hacer este cambio.",
   "Ai.SettingNotApplicable": "Este ajuste no aplica a espacios personales.",
+  "Ai.UserContextTooLong": "Tu contexto es demasiado largo. Acórtalo e inténtalo de nuevo.",
+  "Ai.UserContextSensitiveData": "Quita correos, teléfonos o números largos del texto. No escribas datos personales ni de estudiantes.",
   "Ai.Timeout": "La respuesta tardó demasiado. Inténtalo de nuevo.",
 }
 

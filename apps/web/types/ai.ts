@@ -173,3 +173,18 @@ export interface AiContextPreview {
   level: AiConsentLevel
   items: AiContextLine[]
 }
+
+/** Contexto que la persona escribe para IA de Lenio. Es suyo y privado, por espacio. */
+export interface AiUserContext {
+  responseStyle: string
+  practice: string
+  pedagogicalPreferences: string
+  fixedInstructions: string
+  updatedAtUtc?: string | null
+  limits?: { maxWordsPerField: number; maxWordsTotal: number }
+  /** Por qué no se puede guardar en este espacio (por ejemplo "NotIncludedInPlan" en School). */
+  unavailableReason?: string | null
+  consentLevel?: AiConsentLevel
+}
+
+export type AiUserContextFields = Pick<AiUserContext, "responseStyle" | "practice" | "pedagogicalPreferences" | "fixedInstructions">
