@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiClient } from "@/lib/api"
-import type { AiConversationDetail, AiModel, AiUsage, PagedAiConversations } from "@/types/ai"
+import type { AiActionResult, AiConversationDetail, AiModel, AiUsage, PagedAiConversations } from "@/types/ai"
 
 /** Modelos habilitados: salen del servidor, no están escritos en el frontend. */
 export function useAiModels() {
@@ -16,11 +16,12 @@ export function useAiUsage(workspaceId: string | undefined) {
   })
 }
 
-export function useAiConversations(workspaceId: string | undefined, page = 1, pageSize = 20) {
+/** `enabled` permite no pedir la lista mientras el historial está cerrado. */
+export function useAiConversations(workspaceId: string | undefined, page = 1, pageSize = 20, enabled = true) {
   return useQuery({
     queryKey: ["ai", "conversations", workspaceId, page, pageSize],
     queryFn: () => apiClient.get<PagedAiConversations>(`/workspaces/${workspaceId}/ai/conversations`, { params: { page, pageSize } }),
-    enabled: Boolean(workspaceId),
+    enabled: Boolean(workspaceId) && enabled,
   })
 }
 
@@ -48,6 +49,6 @@ export function useDeleteAiConversation(workspaceId: string | undefined) {
 export function useResolveAiAction(workspaceId: string | undefined) {
   return useMutation({
     mutationFn: ({ actionId, decision }: { actionId: string; decision: "confirm" | "reject" }) =>
-      apiClient.post<unknown>(`/workspaces/${workspaceId}/ai/actions/${actionId}/${decision}`),
+      apiClient.post<AiActionResult>(`/workspaces/${workspaceId}/ai/actions/${actionId}/${decision}`),
   })
 }

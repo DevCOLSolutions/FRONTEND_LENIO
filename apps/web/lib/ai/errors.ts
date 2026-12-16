@@ -13,6 +13,12 @@ const MESSAGES: Record<string, string> = {
   "Ai.ProviderUnavailable": "IA de Lenio no está disponible en este momento. Inténtalo de nuevo en unos minutos.",
   "Ai.ContentBlocked": "No puedo responder a esa solicitud. Prueba con otra formulación.",
   "Ai.StreamInterrupted": "La conexión con IA de Lenio se cortó antes de terminar la respuesta. Inténtalo de nuevo.",
+  "Ai.ActionNotFound": "No encontramos esta acción.",
+  "Ai.ActionAlreadyResolved": "Esta acción ya se había procesado.",
+  "Ai.ActionExpired": "La propuesta venció. Pídesela de nuevo a IA de Lenio.",
+  "Ai.ToolDisabled": "Esta acción no está disponible por ahora.",
+  "Ai.ToolExecutionFailed": "No se pudo completar la acción. Inténtalo de nuevo.",
+  "CalendarEvent.Forbidden": "No tienes permiso para crear este evento.",
   "Ai.Timeout": "La respuesta tardó demasiado. Inténtalo de nuevo.",
 }
 

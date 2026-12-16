@@ -5,7 +5,7 @@ import { readSseEvents } from "@/lib/ai/sse"
 import { aiErrorMessage, toAiError } from "@/lib/ai/errors"
 import { fetchAiConversation } from "@/hooks/ai/use-ai-queries"
 import { useWorkspaceGuideStore } from "@/store/workspace-guide-store"
-import type { AiChatContext, AiChatRequest, AiStreamEvent, AiThreadMessage } from "@/types/ai"
+import type { AiChatContext, AiChatRequest, AiPendingActionView, AiStoredAction, AiStreamEvent, AiThreadMessage } from "@/types/ai"
 
 interface ChatState {
   conversationId: string | null
@@ -23,9 +23,12 @@ type Action =
   | { type: "append"; assistantId: string; text: string }
   | { type: "fail"; assistantId: string; code: string; message: string }
   | { type: "stop"; assistantId: string }
-  | { type: "action_resolved"; actionId: string; status: "approved" | "rejected" | "failed" }
+  | { type: "action_patch"; actionId: string; patch: Partial<AiPendingActionView> }
 
 const initialState: ChatState = { conversationId: null, messages: [], isStreaming: false, epoch: 0 }
+
+/** Muestra las tarjetas de acciones que esperaban a que el asistente terminara de escribir. */
+const revealActions = (m: AiThreadMessage): AiThreadMessage => ({ ...m, actions: m.actions.map((a) => (a.hidden ? { ...a, hidden: false } : a)) })
 
 const mapAssistant = (state: ChatState, id: string, fn: (m: AiThreadMessage) => AiThreadMessage): ChatState => ({
   ...state,
@@ -43,14 +46,14 @@ function reducer(state: ChatState, action: Action): ChatState {
     case "append":
       return mapAssistant(state, action.assistantId, (m) => ({ ...m, content: m.content + action.text }))
     case "stop":
-      return { ...mapAssistant(state, action.assistantId, (m) => ({ ...m, status: "stopped" })), isStreaming: false }
+      return { ...mapAssistant(state, action.assistantId, (m) => ({ ...revealActions(m), status: "stopped" })), isStreaming: false }
     case "fail":
       return {
-        ...mapAssistant(state, action.assistantId, (m) => ({ ...m, status: "error", error: { code: action.code, message: action.message }, steps: m.steps.map((s) => (s.status === "running" ? { ...s, status: "error" } : s)) })),
+        ...mapAssistant(state, action.assistantId, (m) => ({ ...revealActions(m), status: "error", error: { code: action.code, message: action.message }, steps: m.steps.map((s) => (s.status === "running" ? { ...s, status: "error" } : s)) })),
         isStreaming: false,
       }
-    case "action_resolved":
-      return { ...state, messages: state.messages.map((m) => ({ ...m, actions: m.actions.map((a) => (a.actionId === action.actionId ? { ...a, status: action.status } : a)) })) }
+    case "action_patch":
+      return { ...state, messages: state.messages.map((m) => ({ ...m, actions: m.actions.map((a) => (a.actionId === action.actionId ? { ...a, ...action.patch } : a)) })) }
     case "event": {
       const { event } = action
       switch (event.event) {
@@ -72,13 +75,39 @@ function reducer(state: ChatState, action: Action): ChatState {
             return { ...m, steps: steps.reverse() }
           })
         case "action_proposed":
-          return mapAssistant(state, action.assistantId, (m) => ({ ...m, actions: [...m.actions, { ...event.data, status: "pending" }] }))
+          return mapAssistant(state, action.assistantId, (m) => ({ ...m, actions: [...m.actions, { actionId: event.data.actionId, toolName: event.data.toolName ?? event.data.tool ?? "", summary: event.data.summary, expiresAtUtc: event.data.expiresAtUtc, fields: event.data.fields, status: "pending", hidden: true }] }))
+        case "usage":
+          return mapAssistant(state, action.assistantId, revealActions)
         case "done":
-          return { ...mapAssistant(state, action.assistantId, (m) => ({ ...m, status: "done" })), conversationId: event.data.conversationId, isStreaming: false }
+          return { ...mapAssistant(state, action.assistantId, (m) => ({ ...revealActions(m), status: "done" })), conversationId: event.data.conversationId, isStreaming: false }
         default:
           return state
       }
     }
+  }
+}
+
+/** El servidor describe el estado con palabras en inglés; la tarjeta usa las suyas. */
+const STORED_STATUS: Record<string, AiPendingActionView["status"]> = {
+  Pending: "pending",
+  Confirmed: "approved",
+  Rejected: "rejected",
+  Expired: "expired",
+  Failed: "failed",
+}
+
+function storedActionView(a: AiStoredAction): AiPendingActionView {
+  const expired = a.status === "Pending" && new Date(a.expiresAtUtc).getTime() <= Date.now()
+  return {
+    actionId: a.id,
+    toolName: a.toolName,
+    summary: a.summary,
+    expiresAtUtc: a.expiresAtUtc,
+    fields: a.fields,
+    status: expired ? "expired" : (STORED_STATUS[a.status] ?? "failed"),
+    resultMessage: a.resultMessage,
+    resultEntityType: a.resultEntityType,
+    resultEntityId: a.resultEntityId,
   }
 }
 
@@ -120,6 +149,7 @@ export function useAiChat({ workspaceId }: Options) {
       const message = text.trim()
       if (!message || !workspaceId || abortRef.current) return
       lastRef.current = { text: message, options }
+      const isNewConversation = conversationRef.current === null
 
       const assistantId = localId("assistant")
       dispatch({
@@ -184,7 +214,8 @@ export function useAiChat({ workspaceId }: Options) {
       } finally {
         abortRef.current = null
         void queryClient.invalidateQueries({ queryKey: ["ai", "usage", workspaceId] })
-        void queryClient.invalidateQueries({ queryKey: ["ai", "conversations", workspaceId] })
+        // La lista de conversaciones solo cambia cuando nace una nueva (con su título); no en cada mensaje.
+        if (isNewConversation) void queryClient.invalidateQueries({ queryKey: ["ai", "conversations", workspaceId] })
       }
     },
     [workspaceId, queryClient]
@@ -218,14 +249,14 @@ export function useAiChat({ workspaceId }: Options) {
           createdAt: m.createdAtUtc,
           status: m.isIncomplete ? "stopped" : "done",
           steps: [],
-          actions: [],
+          actions: (m.actions ?? []).map(storedActionView),
         })),
       })
     },
     [workspaceId]
   )
 
-  const markAction = useCallback((actionId: string, status: "approved" | "rejected" | "failed") => dispatch({ type: "action_resolved", actionId, status }), [])
+  const patchAction = useCallback((actionId: string, patch: Partial<AiPendingActionView>) => dispatch({ type: "action_patch", actionId, patch }), [])
 
-  return { ...state, send, stop, retry, reset, load, markAction }
+  return { ...state, send, stop, retry, reset, load, patchAction }
 }

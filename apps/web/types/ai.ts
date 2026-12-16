@@ -27,6 +27,29 @@ export interface AiConversationSummary {
   lastModifiedAtUtc: string
 }
 
+/** Dato ya formateado que el servidor muestra en la tarjeta de una acción (Título, Fecha, Hora…). */
+export interface AiActionField {
+  label: string
+  value: string
+}
+
+/** Respuesta de aprobar o descartar una acción. */
+export interface AiActionResult {
+  id: string
+  toolName: string
+  summary: string
+  status: string
+  resultMessage?: string | null
+  resultEntityType?: string | null
+  resultEntityId?: string | null
+}
+
+/** Acción tal como la devuelve una conversación guardada. */
+export interface AiStoredAction extends AiActionResult {
+  fields?: AiActionField[]
+  expiresAtUtc: string
+}
+
 export interface AiStoredMessage {
   id: string
   role: "user" | "assistant"
@@ -37,6 +60,7 @@ export interface AiStoredMessage {
   creditsCharged: number
   isIncomplete: boolean
   createdAtUtc: string
+  actions?: AiStoredAction[]
 }
 
 export interface AiConversationDetail extends AiConversationSummary {
@@ -71,7 +95,7 @@ export type AiStreamEvent =
   | { event: "delta"; data: { text: string } }
   | { event: "tool_call"; data: { name: string; summary: string } }
   | { event: "tool_result"; data: { name: string; success: boolean; summary: string } }
-  | { event: "action_proposed"; data: { actionId: string; toolName: string; summary: string; expiresAtUtc: string } }
+  | { event: "action_proposed"; data: { actionId: string; /** El servidor lo envía como `tool`. */ tool?: string; toolName?: string; summary: string; expiresAtUtc: string; fields?: AiActionField[] } }
   | { event: "title"; data: { conversationId: string; title: string } }
   | { event: "usage"; data: { inputTokens: number; outputTokens: number; creditsCharged: number } }
   | { event: "done"; data: { conversationId: string; messageId: string } }
@@ -89,7 +113,16 @@ export interface AiPendingActionView {
   toolName: string
   summary: string
   expiresAtUtc: string
-  status: "pending" | "approved" | "rejected" | "failed"
+  fields?: AiActionField[]
+  /** "approving" mientras se espera la respuesta del servidor. */
+  status: "pending" | "approving" | "approved" | "rejected" | "failed" | "expired"
+  resultMessage?: string | null
+  resultEntityType?: string | null
+  resultEntityId?: string | null
+  /** Por qué no se pudo aprobar; si la acción sigue pendiente, se puede reintentar. */
+  errorMessage?: string | null
+  /** Llegó antes que el texto de cierre del asistente: se oculta hasta que termine de escribir, para que primero se lea la respuesta. */
+  hidden?: boolean
 }
 
 /** Mensaje tal como lo pinta el hilo del chat. */
