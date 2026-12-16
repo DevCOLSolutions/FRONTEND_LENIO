@@ -1,8 +1,10 @@
 "use client"
 
+import { usePathname } from "next/navigation"
 import Link from "next/link"
-import { Ellipsis, Inbox, PanelLeftOpen, SlidersHorizontal } from "lucide-react"
+import { Ellipsis, Inbox, SlidersHorizontal } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
+import { cn } from "@workspace/ui/lib/utils"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -26,34 +28,30 @@ import { FavoritesSection, LenioLabSection, RepositoryRecents, WorkspaceAgents, 
  */
 export function WorkspacePanel() {
     const { activeModule, nanoId } = useWorkspaceNav()
+    const pathname = usePathname()
     const open = useContextPanelStore((s) => s.open)
-    const setOpen = useContextPanelStore((s) => s.setOpen)
     const workspaces = useWorkspaceStore((s) => s.all)
 
     // La agenda tiene un solo enlace, pero su panel lleva el calendario y las categorías.
     if (!activeModule || (activeModule.key !== "agenda" && activeModule.links.length <= 1)) return null
 
-    // Con el panel cerrado queda un botón superpuesto, arriba a la izquierda del contenedor.
-    if (!open) {
-        return (
-            <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                onClick={() => setOpen(true)}
-                aria-label="Mostrar panel"
-                title="Mostrar panel"
-                className="absolute top-2 left-2 z-20 bg-background text-muted-foreground shadow-xs"
-            >
-                <PanelLeftOpen className="size-4" />
-            </Button>
-        )
-    }
+    // El botón para abrir y cerrar el panel vive en la barra de la portada. En las demás pantallas no hay botón, así que el panel siempre se ve.
+    const isHome = pathname === `/w/${nanoId}`
+    const collapsed = isHome && !open
 
+    // El panel sigue montado al cerrarse: el contenedor reduce su ancho y se ve cómo se recoge de derecha a izquierda.
     return (
+        <div
+            inert={collapsed}
+            aria-hidden={collapsed}
+            className={cn(
+                "hidden shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out motion-reduce:transition-none lg:block",
+                collapsed ? "w-0" : "w-80"
+            )}
+        >
         <ContextPanel
+            className="h-full"
             title={activeModule.title}
-            onClose={() => setOpen(false)}
             actions={
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -137,5 +135,6 @@ export function WorkspacePanel() {
                 </>
             )}
         </ContextPanel>
+        </div>
     )
 }
