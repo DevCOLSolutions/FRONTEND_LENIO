@@ -2,7 +2,7 @@
 
 import { useState, type ComponentType } from "react"
 import Image from "next/image"
-import { ArrowLeft, ArrowRight, Check, FilePlus2, FileText, Maximize2, Minimize2, Pencil, RectangleHorizontal, RectangleVertical, Shapes, Square } from "lucide-react"
+import { ArrowLeft, ArrowRight, Check, FilePlus2, Loader2, FileText, Maximize2, Minimize2, Pencil, RectangleHorizontal, RectangleVertical, Shapes, Square } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/ui/components/dialog"
@@ -24,7 +24,7 @@ export interface PageSetupConfig {
 interface CreateFormatModalProps {
   isOpen: boolean
   onClose: () => void
-  onSubmit: (config: PageSetupConfig) => void
+  onSubmit: (config: PageSetupConfig) => void | Promise<unknown>
 }
 
 type PageSize = PageSetupConfig["pageSize"]
@@ -89,6 +89,7 @@ function WizardBody({ onClose, onSubmit }: Pick<CreateFormatModalProps, "onClose
   const [orientation, setOrientation] = useState<Orientation>("portrait")
   const [margin, setMargin] = useState<MarginPreset>("estandar")
   const [name, setName] = useState("")
+  const [submitting, setSubmitting] = useState(false)
 
   const kindDef = templateKindOf(kind)
   const defaultName = `${kindDef.feminine ? "Nueva" : "Nuevo"} ${kindDef.label.toLowerCase()}`
@@ -106,8 +107,11 @@ function WizardBody({ onClose, onSubmit }: Pick<CreateFormatModalProps, "onClose
     name: name.trim() || defaultName,
   }
 
-  const finish = () => {
-    onSubmit({
+  const finish = async () => {
+    if (submitting) return
+    setSubmitting(true)
+    try {
+      await onSubmit({
       title: name.trim() || defaultName,
       category: CATEGORY_BY_KIND[kind],
       kind,
@@ -116,7 +120,10 @@ function WizardBody({ onClose, onSubmit }: Pick<CreateFormatModalProps, "onClose
       orientation,
       marginPreset: margin,
       margins: { top: marginDef.mm, bottom: marginDef.mm, left: marginDef.mm, right: marginDef.mm },
-    })
+      })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -230,8 +237,8 @@ function WizardBody({ onClose, onSubmit }: Pick<CreateFormatModalProps, "onClose
             {step === 1 ? "Cancelar" : "Volver"}
           </Button>
           {isLast ? (
-            <Button type="button" onClick={finish}>
-              <FilePlus2 className="size-4" />
+            <Button type="button" onClick={finish} disabled={submitting}>
+              {submitting ? <Loader2 className="size-4 animate-spin" /> : <FilePlus2 className="size-4" />}
               Crear
             </Button>
           ) : (

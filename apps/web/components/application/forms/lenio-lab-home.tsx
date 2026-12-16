@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { LenioLabIcon } from "@/components/application/icons/lenio-lab-icon"
 import { ArchiveRestore, ChevronDown, Copy, Download, MoreHorizontal, Plus, Trash2 } from "lucide-react"
 import { sileo } from "sileo"
+import { getApiErrorMessage } from "@/lib/api/translator"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import DeleteDocumentDialog from "../builderTemplates/builder/delete-document-dialog"
@@ -81,19 +82,20 @@ export function LenioLabHome() {
   )
 
   const duplicate = async (f: FormTemplate) => {
+    if (duplicateTemplate.isPending) return
     try {
       await duplicateTemplate.mutateAsync(f.nanoId)
       sileo.success({ title: "Documento duplicado" })
-    } catch {
-      sileo.error({ title: "No se pudo duplicar el documento", description: "Intenta nuevamente." })
+    } catch (err) {
+      sileo.error({ title: "No se pudo duplicar el documento", description: getApiErrorMessage(err, "Intenta nuevamente.") })
     }
   }
   const restore = async (f: FormTemplate) => {
     try {
       await unarchiveTemplate.mutateAsync(f.nanoId)
       sileo.success({ title: "Documento restaurado", description: `«${f.title}» vuelve a estar disponible.` })
-    } catch {
-      sileo.error({ title: "No se pudo restaurar el documento", description: "Intenta nuevamente." })
+    } catch (err) {
+      sileo.error({ title: "No se pudo restaurar el documento", description: getApiErrorMessage(err, "Intenta nuevamente.") })
     }
   }
   const confirmRemove = async () => {

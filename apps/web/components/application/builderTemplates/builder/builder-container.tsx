@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
 import type { TemplateKind } from "@/types/builderTemplate/template"
 import { sileo } from "sileo"
+import { getApiErrorMessage } from "@/lib/api/translator"
 import { documentApi } from "@/lib/builderTemplate/document-api"
 import { ApiError } from "@/lib/api"
 import { useCanManageDocument } from "@/hooks/builderTemplate/use-document-permissions"
@@ -213,13 +214,13 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
 
   /** Hace una copia propia del documento y la abre para editarla. */
   const handleDuplicarParaEditar = async () => {
-    if (!template) return
+    if (!template || duplicateTemplate.isPending) return
     try {
       const copia = await duplicateTemplate.mutateAsync(template.nanoId)
       sileo.success({ title: "Copia creada", description: "Ahora puedes editarla." })
       router.push(`/w/${workspaceNanoId || ""}/lab/${copia.nanoId}`)
-    } catch {
-      sileo.error({ title: "No se pudo duplicar el documento", description: "Intenta nuevamente." })
+    } catch (err) {
+      sileo.error({ title: "No se pudo duplicar el documento", description: getApiErrorMessage(err, "Intenta nuevamente.") })
     }
   }
 
