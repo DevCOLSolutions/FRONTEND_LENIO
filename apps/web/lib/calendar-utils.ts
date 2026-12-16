@@ -72,3 +72,58 @@ export function getEventTypeLabel(type: string): string {
       return "General"
   }
 }
+
+export interface PositionedEvent<T> {
+  event: T
+  /** Minutos desde las 00:00 locales. */
+  startMin: number
+  /** Minutos desde las 00:00 locales; mínimo 30 minutos para que se pueda leer. */
+  endMin: number
+  /** Columna dentro del grupo de eventos que se cruzan, desde 0. */
+  column: number
+  /** Cuántas columnas tiene ese grupo. */
+  columns: number
+}
+
+const MIN_EVENT_MINUTES = 30
+
+const localMinutes = (iso: string): number => {
+  const d = new Date(iso)
+  return d.getHours() * 60 + d.getMinutes()
+}
+
+/**
+ * Coloca los eventos de un día en la cuadrícula por su hora. Los que se cruzan comparten
+ * el ancho en columnas, para que ninguno tape a otro.
+ */
+export function layoutDayEvents<T extends { startAtUtc: string; endAtUtc: string }>(events: T[]): PositionedEvent<T>[] {
+  const items = events
+    .map((event) => {
+      const startMin = localMinutes(event.startAtUtc)
+      const rawEnd = localMinutes(event.endAtUtc)
+      // Si termina otro día (o antes de empezar), se recorta al fin del día.
+      const endMin = Math.min(24 * 60, Math.max(rawEnd > startMin ? rawEnd : 24 * 60, startMin + MIN_EVENT_MINUTES))
+      return { event, startMin, endMin, column: 0, columns: 1 }
+    })
+    .sort((a, b) => a.startMin - b.startMin || b.endMin - a.endMin)
+
+  let group: typeof items = []
+  let groupEnd = 0
+  const closeGroup = () => {
+    const columns = group.reduce((max, i) => Math.max(max, i.column + 1), 1)
+    for (const i of group) i.columns = columns
+    group = []
+  }
+
+  for (const item of items) {
+    if (group.length > 0 && item.startMin >= groupEnd) closeGroup()
+    const used = new Set(group.filter((g) => g.endMin > item.startMin).map((g) => g.column))
+    let column = 0
+    while (used.has(column)) column++
+    item.column = column
+    group.push(item)
+    groupEnd = Math.max(groupEnd, item.endMin)
+  }
+  closeGroup()
+  return items
+}

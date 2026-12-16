@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react"
 
-/** Alto de cada hora en la vista semanal (h-16). */
-export const WEEK_HOUR_HEIGHT = 64
-/** Alto de cada hora en la vista diaria (h-20). */
-export const DAY_HOUR_HEIGHT = 80
+/** Alto de cada hora (px) en la vista semanal. Todo lo demás se calcula a partir de este valor. */
+export const WEEK_HOUR_HEIGHT = 48
+/** Alto de cada hora (px) en la vista diaria. */
+export const DAY_HOUR_HEIGHT = 64
 
 /** La hora actual, refrescada cada minuto (para mover la línea de "ahora"). */
 export function useNow(intervalMs = 60_000): Date {

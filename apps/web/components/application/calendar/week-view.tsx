@@ -4,7 +4,7 @@ import { eventColor } from "@/lib/agenda/event-categories"
 import React from "react"
 import { WEEK_HOUR_HEIGHT, hourOffset, useNow, useScrollToNow } from "./use-now"
 import { useCalendarContext } from "@/context/context-calendar"
-import { utcToLocalDateStr, utcToLocalTimeStr } from "@/lib/calendar-utils"
+import { layoutDayEvents, utcToLocalDateStr, utcToLocalTimeStr } from "@/lib/calendar-utils"
 import { cn } from "@workspace/ui/lib/utils"
 
 const HOURS = [
@@ -123,7 +123,7 @@ export const WeekView: React.FC = () => {
         {/* Etiquetas de Horas */}
         <div className="w-16 border-r border-border bg-muted/10 text-center divide-y divide-border/50 shrink-0">
           {HOURS.map((h) => (
-            <div key={h} className="h-16 text-[11px] text-muted-foreground font-medium pt-1">
+            <div key={h} style={{ height: WEEK_HOUR_HEIGHT }} className="text-[11px] text-muted-foreground font-medium pt-1">
               {h}
             </div>
           ))}
@@ -161,8 +161,8 @@ export const WeekView: React.FC = () => {
                 ))}
 
                 {/* Tarjetas de Eventos Horarios */}
-                <div className="absolute inset-0 p-1 space-y-1 pointer-events-none">
-                  {timedEvents.map((evt) => {
+                <div className="absolute inset-0 pointer-events-none">
+                  {layoutDayEvents(timedEvents).map(({ event: evt, startMin, endMin, column, columns }) => {
                     const startTime = utcToLocalTimeStr(evt.startAtUtc)
                     const endTime = utcToLocalTimeStr(evt.endAtUtc)
                     const bgColor = eventColor(evt) || "var(--primary)"
@@ -175,10 +175,14 @@ export const WeekView: React.FC = () => {
                           openDetail(evt)
                         }}
                         style={{
+                          top: (startMin / 60) * WEEK_HOUR_HEIGHT + 1,
+                          height: ((endMin - startMin) / 60) * WEEK_HOUR_HEIGHT - 2,
+                          left: `calc(${(column / columns) * 100}% + 2px)`,
+                          width: `calc(${100 / columns}% - 4px)`,
                           borderLeftColor: bgColor,
                           backgroundColor: `${bgColor}20`,
                         }}
-                        className="p-1.5 rounded-lg text-xs font-medium border-l-[3px] border border-border/60 shadow-2xs pointer-events-auto leading-tight transition-transform hover:scale-[1.01] cursor-pointer"
+                        className="absolute overflow-hidden p-1.5 rounded-lg text-xs font-medium border-l-[3px] border border-border/60 shadow-2xs pointer-events-auto leading-tight transition-transform hover:scale-[1.01] cursor-pointer"
                       >
                         <div className="flex items-center justify-between text-[10px] opacity-80 mb-0.5">
                           <span className="font-bold">{startTime} - {endTime}</span>

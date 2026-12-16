@@ -4,7 +4,7 @@ import { eventColor } from "@/lib/agenda/event-categories"
 import React from "react"
 import { DAY_HOUR_HEIGHT, useScrollToNow } from "./use-now"
 import { useCalendarContext } from "@/context/context-calendar"
-import { utcToLocalDateStr, utcToLocalTimeStr } from "@/lib/calendar-utils"
+import { layoutDayEvents, utcToLocalDateStr, utcToLocalTimeStr } from "@/lib/calendar-utils"
 import { Button } from "@workspace/ui/components/button"
 import { Badge } from "@workspace/ui/components/badge"
 import {
@@ -77,7 +77,7 @@ export const DayView: React.FC = () => {
         {/* Columna de Horas */}
         <div className="w-20 border-r border-border bg-muted/15 text-center divide-y divide-border/50 shrink-0">
           {HOURS.map((h) => (
-            <div key={h} className="h-20 text-xs text-muted-foreground font-medium pt-2">
+            <div key={h} style={{ height: DAY_HOUR_HEIGHT }} className="text-xs text-muted-foreground font-medium pt-2">
               {h}
             </div>
           ))}
@@ -93,11 +93,11 @@ export const DayView: React.FC = () => {
           className="flex-1 divide-y divide-border/40 relative min-h-full cursor-pointer hover:bg-muted/5"
         >
           {HOURS.map((h) => (
-            <div key={h} className="h-20" />
+            <div key={h} style={{ height: DAY_HOUR_HEIGHT }} />
           ))}
 
           {/* Tarjetas de Eventos del Día */}
-          <div className="absolute inset-0 p-3 space-y-2 pointer-events-none">
+          <div className="absolute inset-0 pointer-events-none">
             {timedEvents.length === 0 && allDayEvents.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-24 text-center space-y-3 pointer-events-auto">
                 <div className="size-12 rounded-2xl bg-muted/40 flex items-center justify-center text-muted-foreground border">
@@ -119,7 +119,7 @@ export const DayView: React.FC = () => {
                 </Button>
               </div>
             ) : (
-              timedEvents.map((evt) => {
+              layoutDayEvents(timedEvents).map(({ event: evt, startMin, endMin, column, columns }) => {
                 const startTime = utcToLocalTimeStr(evt.startAtUtc)
                 const endTime = utcToLocalTimeStr(evt.endAtUtc)
                 const bgColor = eventColor(evt) || "var(--primary)"
@@ -132,10 +132,14 @@ export const DayView: React.FC = () => {
                       openDetail(evt)
                     }}
                     style={{
+                      top: (startMin / 60) * DAY_HOUR_HEIGHT + 2,
+                      minHeight: ((endMin - startMin) / 60) * DAY_HOUR_HEIGHT - 4,
+                      left: `calc(${(column / columns) * 100}% + 8px)`,
+                      width: `calc(${100 / columns}% - 16px)`,
                       borderLeftColor: bgColor,
                       backgroundColor: `${bgColor}18`,
                     }}
-                    className="p-3.5 rounded-xl border-l-4 border border-border shadow-xs pointer-events-auto transition-all hover:scale-[1.005] hover:shadow-sm cursor-pointer space-y-2 max-w-3xl"
+                    className="absolute p-3.5 rounded-xl border-l-4 border border-border shadow-xs pointer-events-auto transition-all hover:scale-[1.005] hover:shadow-sm cursor-pointer space-y-2 max-w-3xl"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
