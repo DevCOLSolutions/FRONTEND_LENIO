@@ -7,12 +7,31 @@ import { formatBytes } from "@/lib/bytesFormat"
 import type { PlanLimits } from "@/types/billing"
 import { Panel, PanelError, PanelLoading, Row, formatDateTime } from "./account-ui"
 
+/** `null` es ilimitado; `undefined` es que el servidor todavía no informa el dato y no se muestra. */
+function capText(value: number | null | undefined, singular: string, plural: string, unlimited: string): string | null {
+    if (value === undefined) return null
+    if (value === null) return unlimited
+    return `${value} ${value === 1 ? singular : plural}`
+}
+
 function limitsText(limits: PlanLimits): string {
     return [
         `${limits.maxPersonalWorkspaces} ${limits.maxPersonalWorkspaces === 1 ? "espacio personal" : "espacios personales"}`,
+        capText(limits.maxClasses, "clase", "clases", "clases ilimitadas"),
+        capText(limits.maxFormats, "formato", "formatos", "formatos ilimitados"),
+        limits.maxStudentsPerClass ? `${limits.maxStudentsPerClass} estudiantes por clase` : null,
         `${formatBytes(limits.maxStorageBytes)} de almacenamiento`,
         `${limits.maxInstitutionalTrials} ${limits.maxInstitutionalTrials === 1 ? "prueba institucional" : "pruebas institucionales"}`,
-    ].join(" · ")
+    ]
+        .filter(Boolean)
+        .join(" · ")
+}
+
+/** Uso actual frente al tope, por ejemplo "2 de 5"; sin tope conocido solo muestra el uso. */
+function usageText(used: number, max: number | null | undefined): string {
+    if (max === null) return `${used} (ilimitadas)`
+    if (max === undefined) return `${used}`
+    return `${used} de ${max}`
 }
 
 export function BillingPanel() {
@@ -35,6 +54,21 @@ export function BillingPanel() {
                     {current.trialEndsAtUtc && <span>La prueba termina el {formatDateTime(current.trialEndsAtUtc)}</span>}
                 </div>
             </Panel>
+
+            {(current.activeClasses !== undefined || current.activeFormats !== undefined) && (
+                <Panel title="Tu uso" description="Solo cuentan las clases y los formatos activos. Archivar una clase libera cupo.">
+                    {current.activeClasses !== undefined && (
+                        <Row title="Clases activas" description="Suma de todos tus espacios personales.">
+                            <span className="text-sm font-medium text-foreground">{usageText(current.activeClasses, current.limits.maxClasses)}</span>
+                        </Row>
+                    )}
+                    {current.activeFormats !== undefined && (
+                        <Row title="Formatos activos" description="Suma de todos tus espacios personales.">
+                            <span className="text-sm font-medium text-foreground">{usageText(current.activeFormats, current.limits.maxFormats)}</span>
+                        </Row>
+                    )}
+                </Panel>
+            )}
 
             {plans.data && plans.data.length > 0 && (
                 <section className="space-y-3">
