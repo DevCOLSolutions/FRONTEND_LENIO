@@ -28,6 +28,26 @@ export interface AiConversationSummary {
 }
 
 /** Dato ya formateado que el servidor muestra en la tarjeta de una acción (Título, Fecha, Hora…). */
+/** Tarjeta estructurada de una propuesta sobre un evento de la agenda. */
+export interface AiActionCard {
+  kind: "calendarEvent"
+  operation: "create" | "update" | "delete"
+  event: {
+    eventId?: string
+    title: string
+    type: string
+    typeLabel?: string
+    isAllDay: boolean
+    startLocal: string
+    endLocal?: string
+    timezone?: string
+    location?: string | null
+    description?: string | null
+  }
+  changes?: { field: string; label: string; before: string; after: string }[]
+  conflict?: { title: string; startLocal: string; endLocal?: string } | null
+}
+
 export interface AiActionField {
   label: string
   value: string
@@ -47,6 +67,7 @@ export interface AiActionResult {
 /** Acción tal como la devuelve una conversación guardada. */
 export interface AiStoredAction extends AiActionResult {
   fields?: AiActionField[]
+  card?: AiActionCard | null
   expiresAtUtc: string
 }
 
@@ -95,7 +116,7 @@ export type AiStreamEvent =
   | { event: "delta"; data: { text: string } }
   | { event: "tool_call"; data: { name: string; summary: string } }
   | { event: "tool_result"; data: { name: string; success: boolean; summary: string } }
-  | { event: "action_proposed"; data: { actionId: string; /** El servidor lo envía como `tool`. */ tool?: string; toolName?: string; summary: string; expiresAtUtc: string; fields?: AiActionField[] } }
+  | { event: "action_proposed"; data: { actionId: string; /** El servidor lo envía como `tool`. */ tool?: string; toolName?: string; summary: string; expiresAtUtc: string; fields?: AiActionField[]; card?: AiActionCard | null } }
   | { event: "title"; data: { conversationId: string; title: string } }
   | { event: "usage"; data: { inputTokens: number; outputTokens: number; creditsCharged: number } }
   | { event: "done"; data: { conversationId: string; messageId: string } }
@@ -114,6 +135,7 @@ export interface AiPendingActionView {
   summary: string
   expiresAtUtc: string
   fields?: AiActionField[]
+  card?: AiActionCard | null
   /** "approving" mientras se espera la respuesta del servidor. */
   status: "pending" | "approving" | "approved" | "rejected" | "failed" | "expired"
   resultMessage?: string | null

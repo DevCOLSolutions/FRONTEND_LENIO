@@ -75,7 +75,7 @@ function reducer(state: ChatState, action: Action): ChatState {
             return { ...m, steps: steps.reverse() }
           })
         case "action_proposed":
-          return mapAssistant(state, action.assistantId, (m) => ({ ...m, actions: [...m.actions, { actionId: event.data.actionId, toolName: event.data.toolName ?? event.data.tool ?? "", summary: event.data.summary, expiresAtUtc: event.data.expiresAtUtc, fields: event.data.fields, status: "pending", hidden: true }] }))
+          return mapAssistant(state, action.assistantId, (m) => ({ ...m, actions: [...m.actions, { actionId: event.data.actionId, toolName: event.data.toolName ?? event.data.tool ?? "", summary: event.data.summary, expiresAtUtc: event.data.expiresAtUtc, fields: event.data.fields, card: event.data.card ?? null, status: "pending", hidden: true }] }))
         case "usage":
           return mapAssistant(state, action.assistantId, revealActions)
         case "done":
@@ -104,6 +104,7 @@ function storedActionView(a: AiStoredAction): AiPendingActionView {
     summary: a.summary,
     expiresAtUtc: a.expiresAtUtc,
     fields: a.fields,
+    card: a.card ?? null,
     status: expired ? "expired" : (STORED_STATUS[a.status] ?? "failed"),
     resultMessage: a.resultMessage,
     resultEntityType: a.resultEntityType,

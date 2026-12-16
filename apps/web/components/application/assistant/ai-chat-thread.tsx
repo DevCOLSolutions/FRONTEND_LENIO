@@ -1,8 +1,6 @@
 "use client"
 
 import { Fragment, useState } from "react"
-import Link from "next/link"
-import { useParams } from "next/navigation"
 import { AlertCircle, Check, CheckCircle2, Copy, RotateCcw, Square, XCircle } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Bubble, BubbleContent } from "@workspace/ui/components/bubble"
@@ -18,6 +16,7 @@ import {
 } from "@workspace/ui/components/message-scroller"
 import { Spinner } from "@workspace/ui/components/spinner"
 import { AiMarkdown } from "@/components/application/assistant/ai-markdown"
+import { AiActionCardView } from "@/components/application/assistant/ai-action-card"
 import { LenioIaLogo } from "@/components/application/assistant/lenio-ia-logo"
 import { useToday } from "@/hooks/use-today"
 import type { AiPendingActionView, AiThreadMessage, AiToolStep } from "@/types/ai"
@@ -116,94 +115,6 @@ function StepMarker({ step }: { step: AiToolStep }) {
 }
 
 /** Propuesta del asistente que cambia algo en Lenio: nada se hace hasta que la persona la aprueba. */
-function ActionCard({ action, onResolve }: { action: AiPendingActionView; onResolve: Props["onResolveAction"] }) {
-  const params = useParams()
-  const nanoId = params?.nanoId as string | undefined
-  const pending = action.status === "pending"
-  const approving = action.status === "approving"
-
-  return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 text-sm">
-      <p className="font-medium text-foreground">{action.summary}</p>
-
-      {action.fields && action.fields.length > 0 && (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-          {action.fields.map((field) => (
-            <Fragment key={field.label}>
-              <dt className="text-muted-foreground">{field.label}</dt>
-              <dd className="min-w-0 wrap-break-word text-foreground">{field.value}</dd>
-            </Fragment>
-          ))}
-        </dl>
-      )}
-
-      {action.errorMessage && (
-        <Marker role="alert" className="text-destructive">
-          <MarkerIcon>
-            <AlertCircle />
-          </MarkerIcon>
-          <MarkerContent>{action.errorMessage}</MarkerContent>
-        </Marker>
-      )}
-
-      {(pending || approving) && (
-        <div className="flex gap-2">
-          <Button size="sm" disabled={approving} onClick={() => onResolve(action, "confirm")}>
-            {approving && <Spinner />}
-            Aprobar
-          </Button>
-          <Button size="sm" variant="outline" disabled={approving} onClick={() => onResolve(action, "reject")}>
-            Cancelar
-          </Button>
-        </div>
-      )}
-
-      {action.status === "approved" && (
-        <Marker>
-          <MarkerIcon>
-            <CheckCircle2 className="text-primary" />
-          </MarkerIcon>
-          <MarkerContent>
-            {action.resultMessage ?? "Hecho."}
-            {action.resultEntityType === "calendarEvent" && nanoId && (
-              <>
-                {" "}
-                <Link href={`/w/${nanoId}/calendar`} className="text-primary underline underline-offset-3 hover:text-primary/80">
-                  Ver en la agenda
-                </Link>
-              </>
-            )}
-          </MarkerContent>
-        </Marker>
-      )}
-      {action.status === "rejected" && (
-        <Marker>
-          <MarkerIcon>
-            <XCircle />
-          </MarkerIcon>
-          <MarkerContent>Cancelada. No se hizo ningún cambio.</MarkerContent>
-        </Marker>
-      )}
-      {action.status === "expired" && (
-        <Marker>
-          <MarkerIcon>
-            <XCircle />
-          </MarkerIcon>
-          <MarkerContent>Esta propuesta venció. Pídesela de nuevo a IA de Lenio.</MarkerContent>
-        </Marker>
-      )}
-      {action.status === "failed" && !action.errorMessage && (
-        <Marker>
-          <MarkerIcon>
-            <XCircle />
-          </MarkerIcon>
-          <MarkerContent>No se pudo completar.</MarkerContent>
-        </Marker>
-      )}
-    </div>
-  )
-}
-
 interface AssistantProps extends Omit<Props, "messages"> {
   message: AiThreadMessage
   isLast: boolean
@@ -247,7 +158,7 @@ function AssistantMessage({ message, isLast, onRetry, onResolveAction }: Assista
         )}
 
         {message.actions.filter((action) => !action.hidden).map((action) => (
-          <ActionCard key={action.actionId} action={action} onResolve={onResolveAction} />
+          <AiActionCardView key={action.actionId} action={action} onResolve={onResolveAction} />
         ))}
 
         {message.status === "stopped" && (

@@ -17,7 +17,7 @@ const MESSAGES: Record<string, string> = {
   "Ai.ActionAlreadyResolved": "Esta acción ya se había procesado.",
   "Ai.ActionExpired": "La propuesta venció. Pídesela de nuevo a IA de Lenio.",
   "Ai.ToolDisabled": "Esta acción no está disponible por ahora.",
-  "Ai.ToolExecutionFailed": "No se pudo completar la acción. Inténtalo de nuevo.",
+  "Ai.ToolExecutionFailed": "No pudimos completar la acción. Inténtalo de nuevo.",
   "CalendarEvent.Forbidden": "No tienes permiso para crear este evento.",
   "Ai.ConsentRequired": "Para usar IA de Lenio primero debes aceptar cómo usa tus datos.",
   "Ai.ConsentVersionMismatch": "Los textos cambiaron. Vuelve a abrir el aviso y acéptalo de nuevo.",
