@@ -38,15 +38,18 @@ function AiWorkspaceSwitch({ workspaceId }: { workspaceId: string }) {
     }
 
     const personal = data.workspaceType?.toLowerCase() === "personal"
+    const unavailable = !personal && (Boolean(data.unavailableReason) || data.workspaceType?.toLowerCase() === "institutional")
     const description = personal
         ? "En tu espacio personal siempre está activa."
-        : data.canManage
+        : unavailable
+          ? "El plan School todavía no incluye IA de Lenio."
+          : data.canManage
           ? "Cada docente también debe aceptar cómo se usan sus datos antes de usarla."
           : "Solo un propietario o administrador puede cambiarlo."
     return (
-        <SettingsBlock title="IA de Lenio en este espacio" description="Quién puede usar IA de Lenio aquí.">
+        <SettingsBlock title="IA de Lenio en este espacio" description="Quién puede usar IA de Lenio aquí." soon={unavailable}>
             <SettingsRow title="Activar IA de Lenio" description={description}>
-                <Switch checked={data.isEnabled} disabled={personal || !data.canManage || setEnabled.isPending} onCheckedChange={toggle} aria-label="Activar IA de Lenio en este espacio" />
+                <Switch checked={data.isEnabled} disabled={personal || unavailable || !data.canManage || setEnabled.isPending} onCheckedChange={toggle} aria-label="Activar IA de Lenio en este espacio" />
             </SettingsRow>
         </SettingsBlock>
     )

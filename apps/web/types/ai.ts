@@ -160,6 +160,8 @@ export interface AiWorkspaceSettings {
   workspaceType?: string
   enabledAtUtc?: string | null
   enabledByName?: string | null
+  /** Por qué la IA no está disponible en este espacio (por ejemplo, "NotIncludedInPlan" en School). */
+  unavailableReason?: string | null
 }
 
 export interface AiContextLine {

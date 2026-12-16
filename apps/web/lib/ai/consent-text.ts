@@ -23,6 +23,7 @@ export const AI_CONSENT_TEXT = {
   scope: "Si en el futuro IA de Lenio usa otro tipo de información, te lo avisaremos y volveremos a preguntarte.",
   change: "Puedes cambiar tu elección o retirarla cuando quieras en Tu cuenta, IA y privacidad.",
   workspaceOffTitle: "IA de Lenio no está activada en este espacio",
+  workspaceUnavailable: "El plan School todavía no incluye IA de Lenio. Cuando esté disponible, la verás activa aquí.",
   workspaceOffAdmin: "En los espacios institucionales, un propietario o administrador debe activarla primero. Puedes hacerlo ahora.",
   workspaceOffMember: "En los espacios institucionales, un propietario o administrador debe activarla primero. Pídeselo y vuelve a intentarlo.",
 } as const

@@ -54,13 +54,14 @@ export function AiAccessDialog({ open, reason, workspaceId, consent, settings, o
   }
 
   if (reason === "workspace") {
-    const canManage = Boolean(settings?.canManage)
+    const unavailable = Boolean(settings?.unavailableReason) || settings?.workspaceType?.toLowerCase() === "institutional"
+    const canManage = Boolean(settings?.canManage) && !unavailable
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{T.workspaceOffTitle}</DialogTitle>
-            <DialogDescription>{canManage ? T.workspaceOffAdmin : T.workspaceOffMember}</DialogDescription>
+            <DialogDescription>{unavailable ? T.workspaceUnavailable : canManage ? T.workspaceOffAdmin : T.workspaceOffMember}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
