@@ -24,6 +24,7 @@ import type { TemplateKind } from "@/types/builderTemplate/template"
 import { ListEmptyState } from "@/components/application/layouts/list-empty-state"
 import { CreateFormatModal } from "./create-format-modal"
 import type { FormTemplate, TemplateCategory } from "./types"
+import { FirstTimeHint } from "@/components/application/workspace/first-time-hint"
 
 const PAGE_SIZE = 12
 
@@ -123,6 +124,10 @@ export function LenioLabHome() {
           Nuevo documento
         </Button>
       </header>
+
+      <FirstTimeHint hint="lab" title="Crea tu primer formato">
+        Elige «Nuevo documento», define el tamaño de página y arma tu instrumento en el lienzo: planes de clase, guías, talleres o tareas.
+      </FirstTimeHint>
 
       <div className="flex flex-wrap items-center gap-2">
         {[{ value: "all" as const, label: "Todos" }, ...TEMPLATE_KINDS].map((k) => (

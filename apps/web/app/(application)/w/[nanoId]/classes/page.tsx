@@ -2,6 +2,7 @@
 
 import { Plus } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
+import { FirstTimeHint } from "@/components/application/workspace/first-time-hint"
 import ListClasses from "@/components/application/classes/list-classes"
 import { NewClassTrigger } from "@/components/application/classes/new-class-trigger"
 import { ListPageTemplate } from "@/components/application/layouts"
@@ -21,6 +22,9 @@ export default function ClasesPage() {
                 </NewClassTrigger>
             }
         >
+            <FirstTimeHint hint="classes" title="Así funcionan tus clases">
+                Cada clase reúne a su grupo de estudiantes, sus actividades y sus archivos. Crea una por cada curso que acompañes.
+            </FirstTimeHint>
             <ListClasses />
         </ListPageTemplate>
     )

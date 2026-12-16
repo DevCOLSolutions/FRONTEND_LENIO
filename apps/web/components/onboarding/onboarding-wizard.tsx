@@ -1,58 +1,42 @@
 "use client"
 
 import React from "react"
+import Image from "next/image"
+import { BrandGlow } from "@workspace/ui/components/brand-glow"
 import { useOnboardingStore } from "@/store/onboarding-store"
 import { OnboardingStepper } from "./onboarding-stepper"
+import { StepWelcome } from "./step-welcome"
 import { StepProfile } from "./step-profile"
 import { StepCurriculum } from "./step-curriculum"
-import { StepClass } from "./step-class"
-import { StepSuccess } from "./step-success"
-import { Sparkles } from "lucide-react"
+import { StepWorkspace } from "./step-workspace"
+import { StepFirstExperience } from "./step-first-experience"
 
-export const OnboardingWizard: React.FC = () => {
+export const OnboardingWizard: React.FC<{ footer?: React.ReactNode }> = ({ footer }) => {
   const { currentStep } = useOnboardingStore()
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-b from-background via-muted/20 to-background flex flex-col justify-between p-4 sm:p-8">
-      {/* Header con Logo y Badge */}
-      <header className="max-w-3xl mx-auto w-full flex items-center justify-between py-2">
-        <div className="flex items-center gap-2.5">
-          <div className="size-8 rounded-xl bg-gradient-to-tr from-sky-600 to-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-xs">
-            L
-          </div>
-          <span className="font-extrabold text-base tracking-tight text-foreground">
-            Lenio <span className="text-sky-600 font-medium text-xs ml-1">OS</span>
-          </span>
-        </div>
-
-        {currentStep <= 3 && (
-          <div className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground bg-muted/60 px-2.5 py-1 rounded-full border border-border/50">
-            <Sparkles className="size-3 text-sky-600" />
-            <span>Paso {currentStep} de 3</span>
-          </div>
-        )}
-      </header>
-
-      {/* Contenedor Principal del Wizard */}
-      <main className="max-w-3xl mx-auto w-full py-6 flex flex-col items-center">
-        <div className="w-full bg-card/70 backdrop-blur-sm border border-border rounded-3xl p-6 sm:p-10 shadow-xl shadow-black/[0.02] space-y-8">
-          {/* Stepper Superior */}
-          <OnboardingStepper />
-
-          {/* Renderizado de Pantalla Activa */}
-          <div className="transition-all duration-300">
-            {currentStep === 1 && <StepProfile />}
-            {currentStep === 2 && <StepCurriculum />}
-            {currentStep === 3 && <StepClass />}
-            {currentStep === 4 && <StepSuccess />}
-          </div>
+    <div className="flex min-h-svh w-full flex-col items-center justify-center gap-4 bg-muted/30 p-4">
+      {/* Mismo velo que el de los diálogos de la app */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-black/10" />
+      {/* Alto fijo: el contenido no salta al pasar de un paso a otro. */}
+      <main className="relative isolate z-10 flex h-[min(44rem,calc(100svh-4rem))] w-full max-w-4xl flex-col gap-6 overflow-hidden rounded-xl bg-popover p-6 shadow-2xl ring-1 ring-foreground/10 sm:p-10">
+        <BrandGlow />
+        <header className="flex items-center gap-2.5">
+          <Image src="/LogoLenioSVG.svg" alt="" width={28} height={28} />
+          <span className="font-heading text-xl font-semibold text-foreground">Lenio</span>
+        </header>
+        <OnboardingStepper />
+        {/* La key reinicia la transición suave en cada paso. */}
+        <div key={currentStep} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 slide-in-from-right-4 duration-300 sm:px-8">
+          {currentStep === 1 && <StepWelcome />}
+          {currentStep === 2 && <StepProfile />}
+          {currentStep === 3 && <StepCurriculum />}
+          {currentStep === 4 && <StepWorkspace />}
+          {currentStep === 5 && <StepFirstExperience />}
         </div>
       </main>
 
-      {/* Footer Minimalista */}
-      <footer className="max-w-3xl mx-auto w-full text-center py-4 text-[11px] text-muted-foreground">
-        <p>© 2026 Lenio EdTech. Plataforma de gestión educativa para docentes y colegios.</p>
-      </footer>
+      <div className="relative z-10">{footer}</div>
     </div>
   )
 }

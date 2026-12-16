@@ -2,73 +2,46 @@
 
 import React from "react"
 import { useOnboardingStore } from "@/store/onboarding-store"
-import { User, BookOpen, GraduationCap, Check } from "lucide-react"
+import { Check } from "lucide-react"
 import { cn } from "@workspace/ui/lib/utils"
 
+/** `step` es el paso del recorrido (1 es la bienvenida, que no lleva indicador). */
 const STEPS = [
-  { step: 1, title: "Perfil", description: "Datos personales", icon: User },
-  { step: 2, title: "Currículo", description: "Políticas oficiales", icon: BookOpen },
-  { step: 3, title: "Primera Clase", description: "Opcional", icon: GraduationCap },
+  { step: 2, title: "Perfil", description: "Tus datos" },
+  { step: 3, title: "Tus áreas", description: "Lo que enseñas" },
+  { step: 4, title: "Tu espacio", description: "Dónde trabajas" },
 ]
 
 export const OnboardingStepper: React.FC = () => {
   const { currentStep } = useOnboardingStore()
 
-  // Si está en pantalla de éxito (paso 4), no mostramos el stepper
-  if (currentStep > 3) return null
-
-  const progressPercent = ((currentStep - 1) / (STEPS.length - 1)) * 100
+  if (currentStep < 2 || currentStep > 4) return null
 
   return (
-    <div className="w-full space-y-4">
-      {/* Barra de Progreso Superior */}
-      <div className="h-1.5 w-full bg-muted/60 rounded-full overflow-hidden">
-        <div
-          className="h-full bg-gradient-to-r from-sky-600 to-indigo-600 transition-all duration-500 rounded-full"
-          style={{ width: `${progressPercent}%` }}
-        />
-      </div>
+    <ol className="flex w-full items-center gap-3" aria-label="Pasos de configuración">
+      {STEPS.map((s, index) => {
+        const isCompleted = currentStep > s.step
+        const isCurrent = currentStep === s.step
+        const isLast = index === STEPS.length - 1
 
-      {/* Lista de Pasos */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        {STEPS.map((s) => {
-          const isCompleted = currentStep > s.step
-          const isCurrent = currentStep === s.step
-          const Icon = s.icon
-
-          return (
-            <div
-              key={s.step}
+        return (
+          <li key={s.step} aria-current={isCurrent ? "step" : undefined} className={cn("flex items-center gap-3", !isLast && "flex-1")}>
+            <span
               className={cn(
-                "flex items-center gap-2.5 p-2.5 rounded-xl border transition-all text-left",
-                isCurrent
-                  ? "border-sky-500/40 bg-sky-500/5 text-foreground shadow-2xs ring-1 ring-sky-500/20"
-                  : isCompleted
-                  ? "border-emerald-500/30 bg-emerald-500/5 text-muted-foreground"
-                  : "border-border/50 bg-muted/20 text-muted-foreground/60"
+                "flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium",
+                isCurrent || isCompleted ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
               )}
             >
-              <div
-                className={cn(
-                  "size-7 rounded-lg flex items-center justify-center shrink-0 text-xs font-bold transition-all",
-                  isCurrent
-                    ? "bg-sky-600 text-white shadow-xs"
-                    : isCompleted
-                    ? "bg-emerald-600 text-white"
-                    : "bg-muted text-muted-foreground"
-                )}
-              >
-                {isCompleted ? <Check className="size-3.5" /> : <Icon className="size-3.5" />}
-              </div>
-
-              <div className="hidden sm:block min-w-0">
-                <p className="text-xs font-bold truncate leading-tight">{s.title}</p>
-                <p className="text-[10px] text-muted-foreground truncate">{s.description}</p>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </div>
+              {isCompleted ? <Check className="size-4" /> : index + 1}
+            </span>
+            <span className="hidden min-w-0 sm:block">
+              <span className={cn("block truncate text-sm font-medium", isCurrent || isCompleted ? "text-foreground" : "text-muted-foreground")}>{s.title}</span>
+              <span className="block truncate text-xs text-muted-foreground">{s.description}</span>
+            </span>
+            {!isLast && <span aria-hidden="true" className={cn("h-px flex-1", isCompleted ? "bg-primary" : "bg-border")} />}
+          </li>
+        )
+      })}
+    </ol>
   )
 }

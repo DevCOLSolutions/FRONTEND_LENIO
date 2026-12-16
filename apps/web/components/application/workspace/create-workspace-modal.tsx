@@ -34,6 +34,7 @@ import {
     Loader2,
     School,
 } from "lucide-react"
+import Image from "next/image"
 import { cn } from "@workspace/ui/lib/utils"
 import { useCreateWorkspace, EducationalLevel, CreateWorkspacePayload, parseWorkspaceError } from "@/hooks/workspace/use-create-workspace"
 
@@ -354,9 +355,7 @@ export function CreateWorkspaceModal({
                                     )}
                                 >
                                     <div className="flex items-start justify-between gap-2 mb-3">
-                                        <div className="size-10 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center">
-                                            <Building2 className="size-5" />
-                                        </div>
+                                        <Image src="/iconos-lenio/winstitucional.png" alt="" width={128} height={128} className="size-32 object-contain mix-blend-multiply dark:mix-blend-normal" />
                                         <Badge className="bg-emerald-600 hover:bg-emerald-600 text-[10px] font-semibold text-white px-2 py-0.5 tracking-tight shadow-xs">
                                             15 DÍAS DE PRUEBA
                                         </Badge>
@@ -402,9 +401,7 @@ export function CreateWorkspaceModal({
                                     )}
                                 >
                                     <div className="flex items-start justify-between gap-2 mb-3">
-                                        <div className="size-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
-                                            <User className="size-5" />
-                                        </div>
+                                        <Image src="/iconos-lenio/wpersonal.png" alt="" width={128} height={128} className="size-32 object-contain mix-blend-multiply dark:mix-blend-normal" />
                                         <Badge variant="secondary" className="text-[10px] text-muted-foreground font-medium">
                                             Docente individual
                                         </Badge>

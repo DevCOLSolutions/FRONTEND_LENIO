@@ -4,92 +4,48 @@ import React, { useState } from "react"
 import { useOnboardingStore } from "@/store/onboarding-store"
 import { useAuthStore } from "@/store/auth-store"
 import { useWorkspaceStore } from "@/store/workspace-store"
-import {
-  useAvailableAreas,
-  useProvisionCurricularPolicies,
-} from "@/hooks/onboarding/use-onboarding"
+import { useAvailableAreas, useProvisionCurricularPolicies } from "@/hooks/onboarding/use-onboarding"
 import { Button } from "@workspace/ui/components/button"
-import {
-  Check,
-  BookOpen,
-  Calculator,
-  Atom,
-  Globe,
-  Languages,
-  Activity,
-  Palette,
-  Laptop,
-  Scale,
-  Sparkles,
-  Brain,
-  ArrowRight,
-  ArrowLeft,
-  CheckSquare2,
-  Square,
-  Loader2,
-  FileText,
-} from "lucide-react"
+import { Check, ArrowRight, ArrowLeft, CheckSquare2, Square, Loader2 } from "lucide-react"
 import { cn } from "@workspace/ui/lib/utils"
+import { useWorkspaceGuideStore } from "@/store/workspace-guide-store"
+import { DEFAULT_CLASS_ICON_ID, EMOJI_BY_ID } from "@/lib/icon-catalog/emoji-catalog"
+import { StepBody, StepFooter, StepHeader } from "./step-layout"
+import { suggestClassEmojiId } from "@/lib/icon-catalog/emoji-suggest"
 
-const ICON_MAP: Record<string, React.ElementType> = {
-  calculator: Calculator,
-  "book-open": BookOpen,
-  atom: Atom,
-  globe: Globe,
-  languages: Languages,
-  activity: Activity,
-  palette: Palette,
-  laptop: Laptop,
-  scale: Scale,
-  sparkles: Sparkles,
-  brain: Brain,
-}
+/** El emoji de Lenio que representa el área, según su nombre. */
+const areaEmoji = (name: string) => EMOJI_BY_ID.get(suggestClassEmojiId(name) ?? DEFAULT_CLASS_ICON_ID) ?? "📚"
 
 export const StepCurriculum: React.FC = () => {
-  const { formData, updateFormData, nextStep, prevStep } = useOnboardingStore()
+  const { formData, updateFormData, nextStep, prevStep, preview } = useOnboardingStore()
   const user = useAuthStore((s) => s.user)
   const activeWorkspace = useWorkspaceStore((s) => s.active)
 
   const effectiveWorkspaceId =
-    formData.createdWorkspacePublicId ||
-    activeWorkspace?.publicId ||
-    activeWorkspace?.nanoId ||
-    user?.primaryWorkspaceId ||
-    undefined
+    formData.createdWorkspacePublicId || activeWorkspace?.publicId || activeWorkspace?.nanoId || user?.primaryWorkspaceId || undefined
 
-  const { data: areas = [], isLoading } = useAvailableAreas(
-    formData.country || "CO",
-    effectiveWorkspaceId
-  )
+  const { data: areas = [], isLoading } = useAvailableAreas(formData.country || "CO", effectiveWorkspaceId)
   const provisionMutation = useProvisionCurricularPolicies()
   const [provisionFailed, setProvisionFailed] = useState(false)
 
-  const [selectedCodes, setSelectedCodes] = useState<string[]>(
-    formData.selectedAreaCodes && formData.selectedAreaCodes.length > 0
-      ? formData.selectedAreaCodes
-      : ["MAT", "LEN", "CN"]
-  )
+  const [selectedCodes, setSelectedCodes] = useState<string[]>(formData.selectedAreaCodes ?? [])
 
   const toggleArea = (code: string) => {
-    setSelectedCodes((prev) =>
-      prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
-    );
-  };
+    setSelectedCodes((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]))
+  }
 
   const handleSelectAll = () => {
-    if (selectedCodes.length === areas.length) {
-      setSelectedCodes([])
-    } else {
-      setSelectedCodes(areas.map((a) => a.code))
-    }
+    setSelectedCodes(selectedCodes.length === areas.length ? [] : areas.map((a) => a.code))
   }
 
   const handleContinue = async () => {
     updateFormData({
       selectedAreaCodes: selectedCodes,
+      selectedAreaNames: areas.filter((a) => selectedCodes.includes(a.code)).map((a) => a.name),
+      areasSkipped: false,
     })
 
-    if (selectedCodes.length > 0) {
+    if (selectedCodes.length > 0 && !preview) {
       try {
         await provisionMutation.mutateAsync({
           workspacePublicId: effectiveWorkspaceId,
@@ -100,143 +56,107 @@ export const StepCurriculum: React.FC = () => {
         setProvisionFailed(true)
         return
       }
+      const guideId = formData.createdWorkspaceNanoId || activeWorkspace?.nanoId
+      if (guideId) useWorkspaceGuideStore.getState().mark(guideId, "setupDone")
     }
 
     nextStep()
   }
 
+  const handleSkip = () => {
+    updateFormData({ selectedAreaCodes: [], selectedAreaNames: [], areasSkipped: true })
+    nextStep()
+  }
+
   if (isLoading) {
     return (
-      <div className="py-20 flex flex-col items-center justify-center gap-3 text-muted-foreground">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
         <Loader2 className="size-8 animate-spin text-primary" />
-        <p className="text-sm font-medium">Cargando áreas de enseñanza...</p>
+        <p className="text-sm">Cargando tus áreas…</p>
       </div>
     )
   }
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto w-full">
-      {/* Encabezado */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-center sm:text-left">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            ¿Qué asignaturas impartes?
-          </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Aprovisionaremos automáticamente la política curricular oficial vigente para tus áreas.
-          </p>
-        </div>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <StepBody>
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+        <StepHeader title="¿Qué áreas enseñas?" description="Prepararemos la política curricular oficial vigente para tus áreas." />
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleSelectAll}
-          className="h-8 text-xs gap-1.5 shrink-0 rounded-xl self-center sm:self-auto"
-        >
+        <Button type="button" variant="outline" size="sm" onClick={handleSelectAll} className="shrink-0 gap-1.5 self-start">
           {selectedCodes.length === areas.length && areas.length > 0 ? (
             <>
-              <Square className="size-3.5" /> Deseleccionar todo
+              <Square className="size-4" /> Deseleccionar todo
             </>
           ) : (
             <>
-              <CheckSquare2 className="size-3.5" /> Seleccionar todas
+              <CheckSquare2 className="size-4" /> Seleccionar todas
             </>
           )}
         </Button>
       </div>
 
-      {/* Grid de Áreas Visuales */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 max-h-[460px] overflow-y-auto pr-1">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
         {areas.map((area) => {
           const isSelected = selectedCodes.includes(area.code)
-          const IconComponent = ICON_MAP[area.icon] || BookOpen
 
           return (
-            <div
+            <button
               key={area.code}
+              type="button"
+              aria-pressed={isSelected}
               onClick={() => toggleArea(area.code)}
               className={cn(
-                "relative cursor-pointer rounded-2xl border-2 p-4 transition-all duration-200 hover:shadow-md flex flex-col justify-between select-none",
-                isSelected
-                  ? "border-sky-600 bg-sky-500/5 ring-2 ring-sky-500/20 shadow-xs"
-                  : "border-border bg-card hover:border-border/80 hover:bg-muted/20"
+                "flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                isSelected ? "border-primary bg-primary/5" : "border-border bg-card hover:bg-muted/40"
               )}
             >
-              <div className="flex items-start justify-between">
-                <div
-                  className="size-11 rounded-xl flex items-center justify-center text-white shadow-xs"
-                  style={{ backgroundColor: area.color || "#0284C7" }}
-                >
-                  <IconComponent className="size-5.5" />
-                </div>
-
-                <div
-                  className={cn(
-                    "size-6 rounded-full flex items-center justify-center border transition-all",
-                    isSelected
-                      ? "bg-sky-600 border-sky-600 text-white shadow-xs"
-                      : "border-muted-foreground/30 bg-background"
-                  )}
-                >
-                  {isSelected && <Check className="size-3.5 stroke-[3]" />}
-                </div>
-              </div>
-
-              <div className="mt-3.5 space-y-1">
-                <div className="flex items-center justify-between gap-1.5">
-                  <h3 className="font-bold text-sm text-foreground truncate">
-                    {area.name}
-                  </h3>
-                  {area.documentCount > 0 && (
-                    <span className="text-[10px] text-muted-foreground flex items-center gap-0.5 shrink-0 bg-muted/60 px-1.5 py-0.5 rounded-md">
-                      <FileText className="size-2.5" />
-                      {area.documentCount} {area.documentCount === 1 ? "doc" : "docs"}
-                    </span>
-                  )}
-                </div>
-
-                <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                  {area.description}
-                </p>
-              </div>
-            </div>
+              <span
+                className="flex size-10 shrink-0 items-center justify-center rounded-lg text-xl"
+                style={{ backgroundColor: area.color ? `${area.color}26` : "var(--muted)" }}
+              >
+                {areaEmoji(area.name)}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{area.name}</span>
+              <span
+                className={cn(
+                  "flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors",
+                  isSelected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"
+                )}
+              >
+                {isSelected && <Check className="size-3" />}
+              </span>
+            </button>
           )
         })}
       </div>
 
       {provisionFailed && (
-        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive-subtle p-3 text-sm text-destructive">
+        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive-subtle p-3 text-sm text-destructive">
           No pudimos preparar tu carpeta de política curricular. Puedes reintentarlo o continuar y agregarla después.
         </div>
       )}
 
-      {/* Botones de Navegación */}
-      <div className="flex items-center justify-between pt-3">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={prevStep}
-          disabled={provisionMutation.isPending}
-          className="h-10 text-xs gap-1.5 rounded-xl"
-        >
-          <ArrowLeft className="size-3.5" />
+      </StepBody>
+
+      <StepFooter>
+        <Button type="button" variant="outline" onClick={prevStep} disabled={provisionMutation.isPending} className="gap-1.5">
+          <ArrowLeft className="size-4" />
           Atrás
         </Button>
 
-        {provisionFailed && (
-          <Button type="button" variant="ghost" onClick={nextStep} disabled={provisionMutation.isPending} className="h-10 text-xs rounded-xl">
-            Continuar sin la carpeta
-          </Button>
-        )}
         <Button
           type="button"
-          onClick={handleContinue}
-          disabled={selectedCodes.length === 0 || provisionMutation.isPending}
-          className="h-10 text-xs font-semibold !bg-[#19303E] !text-white rounded-xl gap-2 shadow-xs transition-all hover:opacity-90 px-6"
+          variant="ghost"
+          onClick={provisionFailed ? nextStep : handleSkip}
+          disabled={provisionMutation.isPending}
+          className="ml-auto text-muted-foreground"
         >
+          {provisionFailed ? "Continuar sin la carpeta" : "Hacerlo después"}
+        </Button>
+        <Button type="button" onClick={handleContinue} disabled={selectedCodes.length === 0 || provisionMutation.isPending} className="gap-2">
           {provisionMutation.isPending ? (
-            "Configurando..."
+            "Preparando…"
           ) : (
             <>
               <span>{provisionFailed ? "Reintentar" : "Continuar"}</span>
@@ -244,7 +164,7 @@ export const StepCurriculum: React.FC = () => {
             </>
           )}
         </Button>
-      </div>
+      </StepFooter>
     </div>
   )
 }

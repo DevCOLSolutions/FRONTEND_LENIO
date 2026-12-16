@@ -2,6 +2,7 @@ import React from "react"
 import { Metadata } from "next"
 import { AuthProvider } from "@/components/providers/auth-provider"
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard"
+import { AuthFooter } from "@/components/auth/auth-footer"
 
 export const metadata: Metadata = {
   title: "Bienvenido a Lenio | Configuración Inicial",
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 export default function OnboardingPage() {
   return (
     <AuthProvider>
-      <OnboardingWizard />
+      <OnboardingWizard footer={<AuthFooter />} />
     </AuthProvider>
   )
 }

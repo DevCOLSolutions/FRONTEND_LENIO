@@ -11,6 +11,7 @@ import {
   mapRepositoryNodeDtoToRepoNode,
 } from "@/types/repository"
 import { sileo } from "sileo"
+import { useWorkspaceGuideStore } from "@/store/workspace-guide-store"
 
 export interface UploadOptions {
   file: File
@@ -197,6 +198,8 @@ export function useFileUpload() {
       queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
       queryClient.invalidateQueries({ queryKey: ["class-files"] })
       queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
+      const activeNanoId = useWorkspaceStore.getState().active?.nanoId
+      if (activeNanoId) useWorkspaceGuideStore.getState().mark(activeNanoId, "resourceAdded")
 
       sileo.success({
         title: "Archivo subido con éxito",

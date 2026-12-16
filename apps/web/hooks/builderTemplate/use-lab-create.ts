@@ -7,6 +7,7 @@ import { LabConversationStorageService } from "@/lib/builderTemplate/lab-convers
 import type { TemplateKind } from "@/types/builderTemplate/template"
 import type { ComposerSubmit } from "@/components/application/assistant/assistant-composer"
 import type { PageSetupConfig } from "@/components/application/forms/create-format-modal"
+import { useWorkspaceGuideStore } from "@/store/workspace-guide-store"
 
 /** Crear documentos de Lenio Lab (desde el asistente o con la configuración de página) y abrirlos en el lienzo. */
 export function useLabCreate() {
@@ -30,6 +31,7 @@ export function useLabCreate() {
 
   /** Desde el cuadro del asistente. */
   const createFromPrompt = async ({ prompt, kind, model, skills, attachments }: ComposerSubmit) => {
+    useWorkspaceGuideStore.getState().mark(nanoId, "aiExplored")
     const name = prompt.length > 60 ? `${prompt.slice(0, 57).trimEnd()}…` : prompt
     try {
       const documentNanoId = await createDocument(name, kind ?? DEFAULT_TEMPLATE_KIND, prompt)

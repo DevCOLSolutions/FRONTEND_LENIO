@@ -66,6 +66,8 @@ export interface OnboardingFormData {
 
   // Paso 2: Currículo
   selectedAreaCodes: string[]
+  selectedAreaNames: string[]
+  areasSkipped: boolean
 
   // Paso 3: Primera Clase
   className: string

@@ -12,6 +12,7 @@ import { RepositoryDetailPanel } from "./repository-detail-panel"
 import { RepositoryCreateMenu } from "./repository-create-menu"
 import { NotFoundState } from "@/components/application/layouts/not-found-state"
 import { RepositoryTrashView } from "./trash/repository-trash-view"
+import { FirstTimeHint } from "@/components/application/workspace/first-time-hint"
 
 const SECTION_TEXT: Record<Section, { title: string; description: string }> = {
     mine: {
@@ -78,6 +79,12 @@ function RepositoryInner() {
                         )
                     }
                 />
+
+                {!isTrash && (
+                    <FirstTimeHint hint="repository" title="Organiza tus recursos">
+                        Crea carpetas por clase o por tema y sube tus archivos. Todo lo que guardes aquí lo encuentras también desde el asistente.
+                    </FirstTimeHint>
+                )}
 
                 {isTrash ? (
                     <div className="min-h-0 flex-1 overflow-y-auto">
