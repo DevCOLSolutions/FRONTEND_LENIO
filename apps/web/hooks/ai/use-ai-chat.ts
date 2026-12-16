@@ -132,6 +132,12 @@ export interface SendOptions {
  */
 export function useAiChat({ workspaceId }: Options) {
   const queryClient = useQueryClient()
+  /** Si el servidor bloqueó por permisos, se consulta de nuevo para que el aviso aparezca en el siguiente intento. */
+  const refreshAccess = (code: string) => {
+    if (code !== "Ai.ConsentRequired" && code !== "Ai.WorkspaceDisabled") return
+    void queryClient.invalidateQueries({ queryKey: ["ai", "consent"] })
+    void queryClient.invalidateQueries({ queryKey: ["ai", "settings", workspaceId] })
+  }
   const [state, dispatch] = useReducer(reducer, initialState)
   const abortRef = useRef<AbortController | null>(null)
   const conversationRef = useRef<string | null>(null)
@@ -192,6 +198,7 @@ export function useAiChat({ workspaceId }: Options) {
           if (frame) cancelAnimationFrame(frame)
           flush()
           if (event.event === "error") {
+            refreshAccess(event.data.code)
             dispatch({ type: "fail", assistantId, code: event.data.code, message: aiErrorMessage(event.data.code, event.data.message) })
             finished = true
             break
@@ -209,6 +216,7 @@ export function useAiChat({ workspaceId }: Options) {
         if (controller.signal.aborted) dispatch({ type: "stop", assistantId })
         else {
           const { code, message: errorMessage } = toAiError(error)
+          refreshAccess(code)
           dispatch({ type: "fail", assistantId, code, message: errorMessage })
         }
       } finally {

@@ -18,6 +18,7 @@ import { resolveAssistantContext } from "@/lib/assistant/page-context"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
 import { useLabCreate } from "@/hooks/builderTemplate/use-lab-create"
 import { useAiChat } from "@/hooks/ai/use-ai-chat"
+import { useAiGate } from "@/hooks/ai/use-ai-gate"
 import type { LabConversation } from "@/lib/builderTemplate/lab-conversation-storage-service"
 import type { ComposerSubmit } from "@/components/application/assistant/assistant-composer"
 
@@ -48,6 +49,7 @@ export function FloatingAssistant() {
   const { data: templates } = useTemplates()
   const { createFromPrompt } = useLabCreate()
   const chat = useAiChat({ workspaceId: nanoId })
+  const gate = useAiGate(nanoId)
 
   const open = useAssistantStore((s) => s.open)
   const setOpen = useAssistantStore((s) => s.setOpen)
@@ -126,7 +128,7 @@ export function FloatingAssistant() {
       await createFromPrompt(value)
       return
     }
-    void chat.send(value.prompt, { modelId: value.model || null, skills: value.skills, context: { screen: segments[2] ?? "home", classId: segments[2] === "classes" ? segments[3] : undefined, documentId: segments[2] === "lab" ? segments[3] : undefined } })
+    gate.guard(() => void chat.send(value.prompt, { modelId: value.model || null, skills: value.skills, context: { screen: segments[2] ?? "home", classId: segments[2] === "classes" ? segments[3] : undefined, documentId: segments[2] === "lab" ? segments[3] : undefined } }))
   }
   const hasConversation = chat.messages.length > 0
 
@@ -241,6 +243,7 @@ export function FloatingAssistant() {
         </TooltipTrigger>
         <TooltipContent side="left">{open ? "Cerrar" : ASSISTANT_NAME} · arrastra para moverlo</TooltipContent>
       </Tooltip>
+      {gate.dialog}
     </>
   )
 }

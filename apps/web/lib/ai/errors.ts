@@ -19,6 +19,11 @@ const MESSAGES: Record<string, string> = {
   "Ai.ToolDisabled": "Esta acción no está disponible por ahora.",
   "Ai.ToolExecutionFailed": "No se pudo completar la acción. Inténtalo de nuevo.",
   "CalendarEvent.Forbidden": "No tienes permiso para crear este evento.",
+  "Ai.ConsentRequired": "Para usar IA de Lenio primero debes aceptar cómo usa tus datos.",
+  "Ai.ConsentVersionMismatch": "Los textos cambiaron. Vuelve a abrir el aviso y acéptalo de nuevo.",
+  "Ai.WorkspaceDisabled": "IA de Lenio no está activada en este espacio. Pídele a un administrador que la active.",
+  "Ai.Forbidden": "Solo un propietario o administrador puede hacer este cambio.",
+  "Ai.SettingNotApplicable": "Este ajuste no aplica a espacios personales.",
   "Ai.Timeout": "La respuesta tardó demasiado. Inténtalo de nuevo.",
 }
 

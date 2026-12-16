@@ -137,3 +137,37 @@ export interface AiThreadMessage {
   actions: AiPendingActionView[]
   error?: { code: string; message: string }
 }
+
+/** Qué datos de la persona puede usar IA de Lenio. "None": no puede usarla; "Basic": solo sus mensajes; "WorkContext": también el contexto de su trabajo. */
+export type AiConsentLevel = "None" | "Basic" | "WorkContext"
+
+export interface AiConsent {
+  level: AiConsentLevel
+  /** Lo que el servidor aplica hoy: "None" si falta aceptar la versión vigente. */
+  effectiveLevel: AiConsentLevel
+  policyVersion?: string | null
+  currentPolicyVersion: string
+  requiresReconsent: boolean
+  acceptedAtUtc?: string | null
+  withdrawnAtUtc?: string | null
+  termsUrl?: string | null
+  privacyUrl?: string | null
+}
+
+export interface AiWorkspaceSettings {
+  isEnabled: boolean
+  canManage: boolean
+  workspaceType?: string
+  enabledAtUtc?: string | null
+  enabledByName?: string | null
+}
+
+export interface AiContextLine {
+  label: string
+  value: string
+}
+
+export interface AiContextPreview {
+  level: AiConsentLevel
+  items: AiContextLine[]
+}

@@ -18,6 +18,7 @@ import { useClases } from "@/hooks/classes/use-clases"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
 import { useLabCreate } from "@/hooks/builderTemplate/use-lab-create"
 import { useAiChat } from "@/hooks/ai/use-ai-chat"
+import { useAiGate } from "@/hooks/ai/use-ai-gate"
 import { pickGreeting } from "@/lib/builderTemplate/lab-greetings"
 import type { LabConversation } from "@/lib/builderTemplate/lab-conversation-storage-service"
 import type { ComposerSubmit } from "@/components/application/assistant/assistant-composer"
@@ -63,6 +64,7 @@ export function WorkspaceHero() {
   const { data: classes, isSuccess: classesLoaded } = useClases({})
   const { createFromPrompt, createFromConfig } = useLabCreate()
   const chat = useAiChat({ workspaceId: nanoId })
+  const gate = useAiGate(nanoId)
   const hasConversation = chat.messages.length > 0
 
   // Con un tipo de documento elegido se crea en el lienzo; sin tipo, es una conversación con IA de Lenio.
@@ -71,7 +73,7 @@ export function WorkspaceHero() {
       await createFromPrompt(value)
       return
     }
-    void chat.send(value.prompt, { modelId: value.model || null, skills: value.skills, context: { screen: "home" } })
+    gate.guard(() => void chat.send(value.prompt, { modelId: value.model || null, skills: value.skills, context: { screen: "home" } }))
   }
 
   const docs = useMemo(
@@ -217,6 +219,7 @@ export function WorkspaceHero() {
           if (await createFromConfig(config)) setModalOpen(false)
         }}
       />
+      {gate.dialog}
     </div>
   )
 }
