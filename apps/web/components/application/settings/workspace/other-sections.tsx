@@ -6,7 +6,7 @@ import { Bell, Download, History, Plug, Archive, Trash2 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Switch } from "@workspace/ui/components/switch"
 import { sileo } from "sileo"
-import { useAiWorkspaceSettings, useSetAiWorkspaceEnabled } from "@/hooks/ai/use-ai-queries"
+import { useAiConsent, useAiWorkspaceSettings, useSetAiConsent, useSetAiWorkspaceEnabled } from "@/hooks/ai/use-ai-queries"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { SettingsBlock, SettingsGroup, SettingsRow } from "./settings-block"
 
@@ -88,14 +88,39 @@ export function SoonSection() {
     )
 }
 
+/** Tu decisión sobre qué datos usa IA de Lenio. Es personal: vale en todos tus espacios. */
+function AiDataUseBlock() {
+    const { data: consent } = useAiConsent()
+    const setConsent = useSetAiConsent()
+    const level = consent?.effectiveLevel
+    const active = level === "WorkContext" || level === "Basic"
+
+    async function change(useWork: boolean) {
+        if (!consent) return
+        try {
+            await setConsent.mutateAsync({ level: useWork ? "WorkContext" : "Basic", policyVersion: consent.currentPolicyVersion })
+            sileo.success({ title: useWork ? "IA de Lenio usará el contexto de tu trabajo" : "IA de Lenio usará solo lo básico", duration: 3000 })
+        } catch (err) {
+            sileo.error({ title: "No se pudo guardar", description: getApiErrorMessage(err, "Inténtalo de nuevo."), duration: 5000 })
+        }
+    }
+
+    return (
+        <SettingsBlock title="Uso de datos con IA" description="Decide qué puede usar IA de Lenio de tu trabajo. Es una decisión tuya y vale en todos tus espacios.">
+            <SettingsRow
+                title="Usar el contexto de mi trabajo"
+                description={active || !consent ? "Tu perfil, tus espacios y la información de tu trabajo en Lenio. Sin esto, responde solo con lo que escribes." : "Todavía no has autorizado. Se te preguntará la primera vez que uses IA de Lenio."}
+            >
+                <Switch checked={level === "WorkContext"} disabled={!consent || !active || setConsent.isPending} onCheckedChange={change} aria-label="Usar el contexto de mi trabajo" />
+            </SettingsRow>
+        </SettingsBlock>
+    )
+}
+
 export function PrivacySection() {
     return (
         <SettingsGroup>
-            <SettingsBlock title="Uso de datos con IA" description="Decide si la IA de Lenio puede usar la información de este espacio." soon>
-                <SettingsRow title="Permitir a la IA usar los datos del espacio" description="Clases, documentos y recursos.">
-                    <Switch disabled aria-label="Permitir a la IA usar los datos del espacio" />
-                </SettingsRow>
-            </SettingsBlock>
+            <AiDataUseBlock />
             <SettingsBlock title="Datos de estudiantes" description="Protección adicional para la información de tus estudiantes." soon>
                 <SettingsRow title="Protección reforzada" description="Oculta datos personales en la IA y en lo que exportas.">
                     <Switch disabled aria-label="Protección reforzada de estudiantes" />
