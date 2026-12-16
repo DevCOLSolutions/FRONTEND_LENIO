@@ -5,6 +5,9 @@ import { useParams } from "next/navigation"
 import { Bell, Download, History, Plug, Archive, Trash2 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Switch } from "@workspace/ui/components/switch"
+import { sileo } from "sileo"
+import { useAiWorkspaceSettings, useSetAiWorkspaceEnabled } from "@/hooks/ai/use-ai-queries"
+import { getApiErrorMessage } from "@/lib/api/translator"
 import { SettingsBlock, SettingsGroup, SettingsRow } from "./settings-block"
 
 function SoonCard({ title, description, icon: Icon }: { title: string; description: string; icon: React.ElementType }) {
@@ -19,10 +22,41 @@ function SoonCard({ title, description, icon: Icon }: { title: string; descripti
     )
 }
 
+/** Activar IA de Lenio en el espacio. En espacios personales siempre está activa; en los institucionales lo decide un propietario o administrador. */
+function AiWorkspaceSwitch({ workspaceId }: { workspaceId: string }) {
+    const { data } = useAiWorkspaceSettings(workspaceId)
+    const setEnabled = useSetAiWorkspaceEnabled(workspaceId)
+    if (!data) return null
+
+    async function toggle(value: boolean) {
+        try {
+            await setEnabled.mutateAsync(value)
+            sileo.success({ title: value ? "IA de Lenio activada en este espacio" : "IA de Lenio desactivada en este espacio", duration: 3000 })
+        } catch (err) {
+            sileo.error({ title: "No se pudo cambiar", description: getApiErrorMessage(err, "Inténtalo de nuevo."), duration: 5000 })
+        }
+    }
+
+    const personal = data.workspaceType?.toLowerCase() === "personal"
+    const description = personal
+        ? "En tu espacio personal siempre está activa."
+        : data.canManage
+          ? "Cada docente también debe aceptar cómo se usan sus datos antes de usarla."
+          : "Solo un propietario o administrador puede cambiarlo."
+    return (
+        <SettingsBlock title="IA de Lenio en este espacio" description="Quién puede usar IA de Lenio aquí.">
+            <SettingsRow title="Activar IA de Lenio" description={description}>
+                <Switch checked={data.isEnabled} disabled={personal || !data.canManage || setEnabled.isPending} onCheckedChange={toggle} aria-label="Activar IA de Lenio en este espacio" />
+            </SettingsRow>
+        </SettingsBlock>
+    )
+}
+
 export function AiSection() {
     const { nanoId } = useParams<{ nanoId: string }>()
     return (
         <SettingsGroup>
+            <AiWorkspaceSwitch workspaceId={nanoId} />
             <SettingsBlock title="Agentes" description="Asistentes de IA creados para este espacio." soon>
                 <SoonCard title="Aún no hay agentes" description="Cuando puedas crearlos, los verás aquí con sus permisos." icon={Plug} />
             </SettingsBlock>

@@ -6,6 +6,7 @@ import { Button } from "@workspace/ui/components/button"
 import { Dialog, DialogContent, DialogTitle } from "@workspace/ui/components/dialog"
 import { cn } from "@workspace/ui/lib/utils"
 import { ACCOUNT_SECTIONS, type AccountSectionId } from "./account-sections"
+import { AiPrivacyPanel } from "./ai-privacy-panel"
 import { BillingPanel } from "./billing-panel"
 import { DevicesPanel } from "./devices-panel"
 import { PasswordsPanel } from "./passwords-panel"
@@ -26,6 +27,7 @@ const PANELS: Record<AccountSectionId, React.ReactNode> = {
     devices: <DevicesPanel />,
     passwords: <PasswordsPanel />,
     emails: <EmailsPanel />,
+    ai: <AiPrivacyPanel />,
     billing: <BillingPanel />,
 }
 

@@ -1,7 +1,7 @@
 import { PASSWORD_LOGIN_ENABLED } from "@/lib/auth-features"
-import { CreditCard, Laptop, Mail, ShieldCheck, KeyRound, CircleUser, type LucideIcon } from "lucide-react"
+import { CreditCard, Laptop, Mail, ShieldCheck, KeyRound, CircleUser, Sparkles, type LucideIcon } from "lucide-react"
 
-export type AccountSectionId = "profile" | "security" | "devices" | "passwords" | "emails" | "billing"
+export type AccountSectionId = "profile" | "security" | "devices" | "passwords" | "emails" | "ai" | "billing"
 
 const ALL_ACCOUNT_SECTIONS: { id: AccountSectionId; label: string; description: string; icon: LucideIcon }[] = [
     { id: "profile", label: "Perfil", description: "Tus datos en Lenio.", icon: CircleUser },
@@ -9,6 +9,7 @@ const ALL_ACCOUNT_SECTIONS: { id: AccountSectionId; label: string; description: 
     { id: "devices", label: "Dispositivos", description: "Los dispositivos donde tienes la sesión abierta.", icon: Laptop },
     { id: "passwords", label: "Contraseñas", description: "Tu contraseña para iniciar sesión.", icon: KeyRound },
     { id: "emails", label: "Correos asociados", description: "Los correos electrónicos con los que puedes entrar a tu cuenta.", icon: Mail },
+    { id: "ai", label: "IA y privacidad", description: "Qué datos usa IA de Lenio y cómo retirar tu autorización.", icon: Sparkles },
     { id: "billing", label: "Facturación", description: "Tu plan, tus pagos y tus facturas.", icon: CreditCard },
 ]
 
