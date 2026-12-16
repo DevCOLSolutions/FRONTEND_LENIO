@@ -4,9 +4,24 @@
         "loginTitle": "Sign in"
     },
     "auth": {
+        "comingSoon": "Coming soon",
+        "madeBy": "Made by",
+        "heading": "Sign in to your account",
+        "whyNoPasswordLabel": "Why no passwords?",
+        "whyNoPassword": "Lenio does not use passwords because they are the most vulnerable point and the main reason people lose access to their accounts. A one-time code sent to your email makes sure only the real owner of the account can sign in, with no forgotten keys and no risk of leaks.",
+        "headingHint": "We will email you a code. If you do not have an account yet, we will create one for you.",
+        "headingHintPassword": "Only existing accounts can sign in with a password. If you do not have an account yet, sign in with an email code first.",
+        "usePassword": "Sign in with your password",
+        "useCode": "Sign in with an email code",
+        "forgotPassword": "Forgot your password?",
+        "showPassword": "Show password",
+        "hidePassword": "Hide password",
+        "sendCode": "Continue",
+        "heroTitle": "Your workspace for education.",
         "title": "Your all-in-one workspace for education.",
         "subtitle": "Sign in to your <lenio>Lenio</lenio> account.",
         "form": {
+            "emailPlaceholder": "Enter your email address",
             "email": "Email address",
             "password": "Password",
             "signIn": "Continue"

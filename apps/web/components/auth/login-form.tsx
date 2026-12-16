@@ -2,43 +2,40 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { ArrowLeft, CircleHelp, Eye, EyeOff, RefreshCwIcon } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { cn } from "@workspace/ui/lib/utils"
 import { Spinner } from "@workspace/ui/components/spinner"
 import { Button } from "@workspace/ui/components/button"
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldSeparator,
-} from "@workspace/ui/components/field"
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldSeparator } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
-import { ArrowLeft, KeyRound, Mail, RefreshCwIcon } from "lucide-react"
-import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@workspace/ui/components/input-otp"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { useRequestOtp } from "@/hooks/auth/use-request-otp"
 import { useVerifyOtp } from "@/hooks/auth/use-verify-otp"
 import { useCompleteLogin, useLoginPassword } from "@/hooks/auth/use-login-password"
+import { externalLinks } from "@/lib/links"
+import { PASSWORD_LOGIN_ENABLED } from "@/lib/auth-features"
+import { GOOGLE_CLIENT_ID } from "@/lib/google-identity"
+import { useGoogleLogin } from "@/hooks/auth/use-google-login"
+import { getApiErrorMessage } from "@/lib/api/translator"
+import type { AuthResponse, TwoFactorChallenge } from "@/types/auth"
 import { TwoFactorStep } from "./two-factor-step"
 import { ForgotPasswordStep } from "./forgot-password-step"
-import type { AuthResponse, TwoFactorChallenge } from "@/types/auth"
-import { externalLinks } from "@/lib/links"
-import { useTranslations } from "next-intl"
-import { getApiErrorMessage, getApiErrorTitle } from "@/lib/api/translator"
-import { sileo } from "sileo"
+import { OtpCodeInput } from "./otp-code-input"
+import { ChatGptIcon, ClaudeIcon, GoogleIcon, MicrosoftIcon } from "./provider-icons"
 
 type AuthMode = "otp" | "password"
 
-export function LoginForm({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
   const router = useRouter()
   const t = useTranslations("auth")
 
-  const [mode, setMode] = useState<AuthMode>("password")
+  // Lo principal es el código por correo; la contraseña queda como opción discreta
+  const [mode, setMode] = useState<AuthMode>("otp")
   const [step, setStep] = useState<1 | 2>(1)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
   const [code, setCode] = useState("")
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null)
@@ -48,6 +45,7 @@ export function LoginForm({
   const verifyOtp = useVerifyOtp()
   const loginPassword = useLoginPassword()
   const completeLogin = useCompleteLogin()
+  const googleLogin = useGoogleLogin()
 
   /** Lleva al usuario a onboarding o a su espacio de inicio (el servidor ya respeta el que eligió). */
   function goAfterLogin(res: AuthResponse) {
@@ -59,6 +57,13 @@ export function LoginForm({
     router.replace(res.primaryWorkspaceId ? `/w/${res.primaryWorkspaceId}` : "/")
   }
 
+  function switchMode(next: AuthMode) {
+    setMode(next)
+    setStep(1)
+    setCode("")
+    setErrorMessage(null)
+  }
+
   async function handleSendOtp(e: React.FormEvent) {
     e.preventDefault()
     setErrorMessage(null)
@@ -66,36 +71,28 @@ export function LoginForm({
       await requestOtp.mutateAsync({ email })
       setStep(2)
     } catch (err) {
-      const message = getApiErrorMessage(err, t("errors.sendOtp"))
-      const title = getApiErrorTitle(err, "Error al enviar código")
-      setErrorMessage(message)
-      sileo.error({
-        title,
-        description: message,
-        duration: 5000,
-      })
+      setErrorMessage(getApiErrorMessage(err, t("errors.sendOtp")))
     }
   }
 
-  async function handleVerifyOtp() {
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault()
     setErrorMessage(null)
     try {
-      const res = await verifyOtp.mutateAsync({ email, code })
-      goAfterLogin(res)
+      goAfterLogin(await verifyOtp.mutateAsync({ email, code }))
     } catch (err) {
-      const message = getApiErrorMessage(err, t("errors.invalidOtp"))
+      setErrorMessage(getApiErrorMessage(err, t("errors.invalidOtp")))
+    }
+  }
 
-      setErrorMessage(message)
-      sileo.error({
-        title: "Código inválido",
-        fill: "#171717",
-        description: message,
-        styles: {
-          title: "text-white!",
-          description: "text-white/75!",
-        },
-        duration: 8000,
-      })
+  async function handleGoogle() {
+    setErrorMessage(null)
+    try {
+      goAfterLogin(await googleLogin.mutateAsync())
+    } catch (err) {
+      // Cerrar el popup no es un error
+      if (err instanceof Error && err.message === "popup_closed") return
+      setErrorMessage(getApiErrorMessage(err, "No pudimos entrar con Google. Inténtalo de nuevo."))
     }
   }
 
@@ -103,272 +100,194 @@ export function LoginForm({
     e.preventDefault()
     setErrorMessage(null)
     try {
-      const res = await loginPassword.mutateAsync({ email, password })
-      setChallenge(res)
+      setChallenge(await loginPassword.mutateAsync({ email, password }))
     } catch (err) {
-      const message = getApiErrorMessage(err, "Credenciales inválidas. Verifica tu correo y contraseña.")
-      const title = getApiErrorTitle(err, "Error de autenticación")
-      setErrorMessage(message)
-      sileo.error({
-        title,
-        description: message,
-        duration: 8000,
-      })
+      setErrorMessage(getApiErrorMessage(err, "Credenciales inválidas. Verifica tu correo y contraseña."))
     }
   }
 
-  if (challenge) {
-    return (
-      <div className={cn("flex flex-col gap-6", className)} {...props}>
-        <TwoFactorStep
-          challenge={challenge}
-          onSuccess={goAfterLogin}
-          onBack={() => {
-            setChallenge(null)
-            setPassword("")
-            setErrorMessage(null)
-          }}
-        />
-      </div>
-    )
-  }
+  const inCodeStep = mode === "otp" && step === 2
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())
+  const showProviders = !challenge && !forgot && !inCodeStep
 
-  if (forgot) {
-    return (
-      <div className={cn("flex flex-col gap-6", className)} {...props}>
-        <ForgotPasswordStep initialEmail={email} onDone={() => setForgot(false)} onBack={() => setForgot(false)} />
-      </div>
-    )
-  }
+  const body = challenge ? (
+    <TwoFactorStep
+      challenge={challenge}
+      onSuccess={goAfterLogin}
+      onBack={() => {
+        setChallenge(null)
+        setPassword("")
+        setErrorMessage(null)
+      }}
+    />
+  ) : forgot ? (
+    <ForgotPasswordStep initialEmail={email} onDone={() => setForgot(false)} onBack={() => setForgot(false)} />
+  ) : mode === "otp" && step === 1 ? (
+    <form onSubmit={handleSendOtp}>
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="email">{t("form.email")}</FieldLabel>
+          <Input id="email" type="email" placeholder={t("form.emailPlaceholder")} required autoFocus autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+        {errorMessage && <p className="text-sm text-destructive">{errorMessage}</p>}
+        <Field>
+          <Button type="submit" disabled={!emailValid || requestOtp.isPending}>
+            {requestOtp.isPending ? <Spinner /> : t("sendCode")}
+          </Button>
+        </Field>
+      </FieldGroup>
+    </form>
+  ) : inCodeStep ? (
+    <form onSubmit={handleVerifyOtp}>
+      <FieldGroup>
+        <p className="text-sm text-muted-foreground">{t.rich("otp.sentTo", { email, primary: (chunks) => <span className="text-primary">{chunks}</span> })}</p>
+        <Field>
+          <div className="mb-1 flex items-center justify-between">
+            <FieldLabel htmlFor="otp-verification">{t("otp.label")}</FieldLabel>
+            <Button variant="outline" size="xs" type="button" disabled={requestOtp.isPending} onClick={() => requestOtp.mutate(email)}>
+              <RefreshCwIcon className="h-3.5 w-3.5" />
+              {requestOtp.isPending ? t("otp.resending") : t("otp.resend")}
+            </Button>
+          </div>
+          <OtpCodeInput id="otp-verification" value={code} onChange={setCode} autoFocus />
+        </Field>
+        {errorMessage && <p className="text-sm text-destructive">{errorMessage}</p>}
+        <Field>
+          <Button type="submit" disabled={code.length < 6 || verifyOtp.isPending}>
+            {verifyOtp.isPending ? <Spinner /> : t("otp.submit")}
+          </Button>
+        </Field>
+        <button
+          type="button"
+          onClick={() => switchMode("otp")}
+          className="flex w-fit items-center gap-1.5 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
+          <ArrowLeft className="size-3.5" />
+          Cambiar de correo
+        </button>
+      </FieldGroup>
+    </form>
+  ) : (
+    <form onSubmit={handlePasswordLogin}>
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="email">{t("form.email")}</FieldLabel>
+          <Input id="email" type="email" placeholder={t("form.emailPlaceholder")} required autoFocus autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="password">{t("form.password")}</FieldLabel>
+          <div className="relative">
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              required
+              autoComplete="current-password"
+              className="pr-10"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground"
+            >
+              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              <span className="sr-only">{showPassword ? t("hidePassword") : t("showPassword")}</span>
+            </Button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setForgot(true)}
+            className="w-fit text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            {t("forgotPassword")}
+          </button>
+        </Field>
+        {errorMessage && <p className="text-sm text-destructive">{errorMessage}</p>}
+        <Field>
+          <Button type="submit" disabled={!emailValid || !password || loginPassword.isPending}>
+            {loginPassword.isPending ? <Spinner /> : t("form.signIn")}
+          </Button>
+        </Field>
+      </FieldGroup>
+    </form>
+  )
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      {/* Selector de Modo: Contraseña vs OTP Passwordless */}
-      <div className="flex rounded-lg bg-muted p-1 text-xs font-medium">
-        <button
-          type="button"
-          onClick={() => {
-            setMode("password")
-            setStep(1)
-            setErrorMessage(null)
-          }}
-          className={cn(
-            "flex-1 py-1.5 text-center rounded-md transition-all flex items-center justify-center gap-1.5",
-            mode === "password"
-              ? "bg-background text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          <KeyRound className="h-3.5 w-3.5" />
-          Contraseña
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setMode("otp")
-            setStep(1)
-            setErrorMessage(null)
-          }}
-          className={cn(
-            "flex-1 py-1.5 text-center rounded-md transition-all flex items-center justify-center gap-1.5",
-            mode === "otp"
-              ? "bg-background text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          <Mail className="h-3.5 w-3.5" />
-          Código OTP (Sin contraseña)
-        </button>
+    <div className={cn("flex flex-col gap-8", className)} {...props}>
+      {/* Encabezado fijo */}
+      <div className="space-y-3">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-semibold tracking-tight">{t("heading")}</h1>
+          <p className="min-h-10 text-sm text-muted-foreground">
+            {mode === "otp" ? t("headingHint") : t("headingHintPassword")}{" "}
+            <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button type="button" aria-label={t("whyNoPasswordLabel")} className="inline-flex translate-y-0.5 text-muted-foreground/50 transition-colors hover:text-muted-foreground">
+                  <CircleHelp className="size-4" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-xs text-pretty">
+                {t("whyNoPassword")}
+              </TooltipContent>
+            </Tooltip>
+            </TooltipProvider>
+          </p>
+        </div>
       </div>
 
-      {mode === "password" && (
-        <form onSubmit={handlePasswordLogin}>
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="email">{t("form.email")}</FieldLabel>
-              <Input
-                id="email"
-                type="email"
-                placeholder="profesor@ceti.edu.co"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </Field>
+      {/* Cuerpo: alto fijo para que no salte al cambiar de forma de ingreso */}
+      <div className="flex h-[26rem] flex-col gap-4">
+        <div className="flex flex-col gap-5">
+          {body}
+          {PASSWORD_LOGIN_ENABLED && !challenge && !forgot && !inCodeStep && (
+            <button
+              type="button"
+              onClick={() => switchMode(mode === "otp" ? "password" : "otp")}
+              className="w-fit text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              {mode === "otp" ? t("usePassword") : t("useCode")}
+            </button>
+          )}
+        </div>
 
-            <Field>
-              <FieldLabel htmlFor="password">{t("form.password")}</FieldLabel>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <button
-                type="button"
-                onClick={() => setForgot(true)}
-                className="w-fit text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                ¿Olvidaste tu contraseña?
-              </button>
-            </Field>
-
-            {errorMessage && (
-              <p className="text-sm text-destructive">{errorMessage}</p>
-            )}
-
-            <Field className="mb-2">
-              <Button
-                type="submit"
-                disabled={loginPassword.isPending}
-                className="bg-gradient-to-r from-[#19303E] to-[#1D5969] text-white"
-              >
-                {loginPassword.isPending ? <Spinner /> : t("form.signIn")}
-              </Button>
-            </Field>
-          </FieldGroup>
-        </form>
-      )}
-
-      {mode === "otp" && (
-        <form onSubmit={step === 1 ? handleSendOtp : (e) => { e.preventDefault(); handleVerifyOtp() }}>
-          <FieldGroup>
-            {step === 1 && (
-              <>
-                <Field>
-                  <FieldLabel htmlFor="email">{t("form.email")}</FieldLabel>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="profesor@ceti.edu.co"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </Field>
-
-                {errorMessage && (
-                  <p className="text-sm text-destructive">{errorMessage}</p>
-                )}
-
-                <Field className="mb-2">
+        {showProviders && (
+          <div className="mt-auto flex flex-col gap-4">
+            <FieldSeparator>{t("o")}</FieldSeparator>
+            <div className="grid grid-cols-4 gap-2">
+              {[
+                { name: "Google", Icon: GoogleIcon },
+                { name: "Microsoft", Icon: MicrosoftIcon },
+                { name: "ChatGPT", Icon: ChatGptIcon },
+                { name: "Claude", Icon: ClaudeIcon },
+              ].map(({ name, Icon }) => {
+                // Google ya funciona si está configurado; los demás llegan después
+                const active = name === "Google" && Boolean(GOOGLE_CLIENT_ID)
+                return (
                   <Button
-                    type="submit"
-                    disabled={requestOtp.isPending}
-                    className="bg-gradient-to-r from-[#19303E] to-[#1D5969] text-white"
-                  >
-                    {requestOtp.isPending ? <Spinner /> : "Enviar código OTP"}
-                  </Button>
-                </Field>
-              </>
-            )}
-
-            {step === 2 && (
-              <>
-                <Field>
-                  <div className="flex gap-3 mb-1">
-                    <Button
-                      variant="link"
-                      type="button"
-                      className="cursor-pointer"
-                      onClick={() => {
-                        setStep(1)
-                        setErrorMessage(null)
-                      }}
-                    >
-                      <ArrowLeft className="h-4 w-4" />
-                    </Button>
-                    <p className="text-sm text-muted-foreground -mt-1">
-                      {t.rich("otp.sentTo", {
-                        email,
-                        primary: (chunks) => <span className="text-primary">{chunks}</span>,
-                      })}
-                    </p>
-                  </div>
-                </Field>
-
-                <Field>
-                  <div className="flex items-center justify-between mb-1">
-                    <FieldLabel htmlFor="otp-verification">
-                      {t("otp.label")}
-                    </FieldLabel>
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      type="button"
-                      disabled={requestOtp.isPending}
-                      onClick={() => requestOtp.mutate(email)}
-                    >
-                      <RefreshCwIcon className="h-3.5 w-3.5" />
-                      {requestOtp.isPending ? t("otp.resending") : t("otp.resend")}
-                    </Button>
-                  </div>
-
-                  <div className="flex items-center justify-center w-full">
-                    <InputOTP
-                      maxLength={6}
-                      id="otp-verification"
-                      required
-                      className="w-full"
-                      value={code}
-                      onChange={(val) => setCode(val)}
-                    >
-                      <InputOTPGroup className="*:data-[slot=input-otp-slot]:h-12 *:data-[slot=input-otp-slot]:w-11 *:data-[slot=input-otp-slot]:text-xl">
-                        <InputOTPSlot index={0} />
-                        <InputOTPSlot index={1} />
-                        <InputOTPSlot index={2} />
-                      </InputOTPGroup>
-                      <InputOTPSeparator className="mx-2" />
-                      <InputOTPGroup className="*:data-[slot=input-otp-slot]:h-12 *:data-[slot=input-otp-slot]:w-11 *:data-[slot=input-otp-slot]:text-xl">
-                        <InputOTPSlot index={3} />
-                        <InputOTPSlot index={4} />
-                        <InputOTPSlot index={5} />
-                      </InputOTPGroup>
-                    </InputOTP>
-                  </div>
-                </Field>
-
-                {errorMessage && (
-                  <p className="text-sm text-destructive">{errorMessage}</p>
-                )}
-
-                <Field>
-                  <Button
+                    key={name}
                     type="button"
-                    className="w-fit !bg-gradient-to-r !from-[#19303E] !to-[#1D5969] !text-white"
-                    disabled={code.length < 6 || verifyOtp.isPending}
-                    onClick={handleVerifyOtp}
+                    variant="secondary"
+                    disabled={!active || googleLogin.isPending}
+                    onClick={active ? handleGoogle : undefined}
+                    className="h-12"
+                    title={active ? name : `${name} · ${t("comingSoon")}`}
                   >
-                    {verifyOtp.isPending ? <Spinner /> : t("otp.submit")}
+                    {name === "Google" && googleLogin.isPending ? <Spinner className="size-6" /> : <Icon className="size-6" />}
+                    <span className="sr-only">{name}</span>
                   </Button>
-                </Field>
-              </>
-            )}
-          </FieldGroup>
-        </form>
-      )}
+                )
+              })}
+            </div>
+          </div>
+        )}
+      </div>
 
-      <FieldSeparator>{t("o")}</FieldSeparator>
-
-      <Field className="grid gap-3 sm:grid-cols-2">
-        <Button variant="outline" type="button">
-          <svg viewBox="-3 0 262 262" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid" fill="#000000" className="h-4 w-4"><path d="M255.878 133.451c0-10.734-.871-18.567-2.756-26.69H130.55v48.448h71.947c-1.45 12.04-9.283 30.172-26.69 42.356l-.244 1.622 38.755 30.023 2.685.268c24.659-22.774 38.875-56.282 38.875-96.027" fill="#4285F4"></path><path d="M130.55 261.1c35.248 0 64.839-11.605 86.453-31.622l-41.196-31.913c-11.024 7.688-25.82 13.055-45.257 13.055-34.523 0-63.824-22.773-74.269-54.25l-1.531.13-40.298 31.187-.527 1.465C35.393 231.798 79.49 261.1 130.55 261.1" fill="#34A853"></path><path d="M56.281 156.37c-2.756-8.123-4.351-16.827-4.351-25.82 0-8.994 1.595-17.697 4.206-25.82l-.073-1.73L15.26 71.312l-1.335.635C5.077 89.644 0 109.517 0 130.55s5.077 40.905 13.925 58.602l42.356-32.782" fill="#FBBC05"></path><path d="M130.55 50.479c24.514 0 41.05 10.589 50.479 19.438l36.844-35.974C195.245 12.91 165.798 0 130.55 0 79.49 0 35.393 29.301 13.925 71.947l42.211 32.783c10.59-31.477 39.891-54.251 74.414-54.251" fill="#EB4335"></path></svg>
-          Google
-        </Button>
-        <Button variant="outline" type="button">
-          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4"><rect x="17" y="17" width="10" height="10" fill="#FEBA08"></rect><rect x="5" y="17" width="10" height="10" fill="#05A6F0"></rect><rect x="17" y="5" width="10" height="10" fill="#80BC06"></rect><rect x="5" y="5" width="10" height="10" fill="#F25325"></rect></svg>
-          Microsoft
-        </Button>
-      </Field>
-
-      <FieldDescription className="text-center text-xs leading-snug">
-        © {new Date().getFullYear()} Lenio, {t("legal.productOf")}{" "}
-        <a href={externalLinks.ceti.website} target="_blank" rel="noopener noreferrer">
-          CETI Team
-        </a>.
-        <br />
+      {/* Pie fijo */}
+      <FieldDescription className="text-xs leading-snug [&_a]:text-primary">
         {t.rich("legal.continue", {
           termsLink: (chunks) => (
             <a href={externalLinks.ceti.terms} target="_blank" rel="noopener noreferrer">

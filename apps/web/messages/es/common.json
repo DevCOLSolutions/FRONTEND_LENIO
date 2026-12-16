@@ -4,9 +4,24 @@
         "loginTitle": "Iniciar sesión"
     },
     "auth": {
+        "comingSoon": "Próximamente",
+        "madeBy": "Hecho por",
+        "heading": "Entra a tu cuenta",
+        "whyNoPasswordLabel": "¿Por qué no usamos contraseñas?",
+        "whyNoPassword": "En Lenio no usamos contraseñas porque son el punto más vulnerable y el motivo principal por el que los usuarios pierden acceso a sus cuentas. Con un código temporal de un solo uso al correo, garantizamos que solo el dueño real de la cuenta pueda entrar, sin claves olvidadas ni riesgo de filtraciones.",
+        "headingHint": "Te enviaremos un código a tu correo. Si aún no tienes cuenta, la creamos por ti.",
+        "headingHintPassword": "Con contraseña solo entran cuentas que ya existen. Si aún no tienes cuenta, entra primero con un código por correo.",
+        "usePassword": "Ingresa con tu contraseña",
+        "useCode": "Ingresa con un código por correo",
+        "forgotPassword": "¿Olvidaste tu contraseña?",
+        "showPassword": "Mostrar contraseña",
+        "hidePassword": "Ocultar contraseña",
+        "sendCode": "Continuar",
+        "heroTitle": "Un espacio de trabajo para la educación.",
         "title": "Tu espacio de trabajo para la educación.",
         "subtitle": "Ingresa a tu cuenta de <lenio>Lenio</lenio>.",
         "form": {
+            "emailPlaceholder": "Ingresa tu correo electrónico",
             "email": "Correo electrónico",
             "password": "Contraseña",
             "signIn": "Continuar"

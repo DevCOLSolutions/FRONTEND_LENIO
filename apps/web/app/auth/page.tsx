@@ -1,10 +1,9 @@
 import { LoginForm } from "@/components/auth/login-form"
 import { GuestGuard } from "@/components/auth/guest-guard"
-import { FieldDescription } from "@workspace/ui/components/field"
-import Image from "next/image"
+import { AuthHero } from "@/components/auth/auth-hero"
+import { AuthFooter } from "@/components/auth/auth-footer"
 import { Metadata } from "next"
 import { getTranslations } from "next-intl/server"
-import { externalLinks } from "@/lib/links"
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("meta")
@@ -19,32 +18,14 @@ export default async function AuthPage() {
 
   return (
     <GuestGuard>
-      <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
-        <div className="w-full max-w-sm">
-          <div className="flex items-center justify-center gap-4 mb-8">
-            <Image src="/LogoLenioSVG.svg" alt="Lenio" width={56} height={56} />
-            <div>
-              <h1 className="text-xl font-bold">{t("title")} 👋</h1>
-              <FieldDescription className="-mt-4">
-                {t.rich("subtitle", {
-                  lenio: (chunks) => (
-                    <a
-                      href={externalLinks.lenio.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className=""
-                    >
-                      {chunks}
-                    </a>
-                  ),
-                })}
-              </FieldDescription>
-            </div>
-          </div>
-          <div>
+      <div className="flex min-h-svh flex-col items-center justify-center gap-4 bg-muted/30 p-4 md:p-6">
+        <div className="grid w-full max-w-5xl gap-3 rounded-lg bg-card p-3 shadow-sm md:grid-cols-2">
+          <AuthHero title={t("heroTitle")} />
+          <div className="flex flex-col justify-center px-3 py-6 sm:px-10 md:py-8">
             <LoginForm />
           </div>
         </div>
+        <AuthFooter />
       </div>
     </GuestGuard>
   )

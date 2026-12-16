@@ -16,7 +16,6 @@ import {
     DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 import { useAuthStore } from "@/store/auth-store"
-import { useRouter } from "next/navigation"
 import { useLogout } from "@/hooks/auth/use-logout"
 import Link from 'next/link'
 import { externalLinks } from '@/lib/links'
@@ -29,16 +28,11 @@ interface AvatarOptionsProps {
 
 const AvatarOptions = ({ isExpanded = true }: AvatarOptionsProps) => {
     const user = useAuthStore((s) => s.user)
-    const router = useRouter()
     const logout = useLogout()
     const { navigate } = useSidebarNavigation()
 
     async function handleLogout() {
-        try {
-            await logout.mutateAsync()
-        } finally {
-            router.replace("/auth")
-        }
+        await logout.mutateAsync()
     }
     return (
         <div className="flex w-full items-center cursor-pointer hover:bg-sidebar-accent/50 text-sidebar-foreground/75 hover:text-sidebar-accent-foreground transition-all rounded-lg h-10">

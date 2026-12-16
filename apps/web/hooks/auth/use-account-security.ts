@@ -129,3 +129,15 @@ export function useUpdateUserPreferences() {
         },
     })
 }
+
+/** Desvincula Google de la cuenta (el backend lo rechaza si sería el último método de ingreso). */
+export function useUnlinkGoogle() {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: () => apiClient.delete<{ message?: string }>("/auth/providers/google"),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() })
+            queryClient.invalidateQueries({ queryKey: SECURITY_KEY })
+        },
+    })
+}

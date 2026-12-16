@@ -9,6 +9,9 @@ import { Input } from "@workspace/ui/components/input"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { useAuthStore } from "@/store/auth-store"
 import { getApiErrorMessage } from "@/lib/api/translator"
+import { GoogleIcon } from "@/components/auth/provider-icons"
+import { useMe } from "@/hooks/auth/use-me"
+import { useUnlinkGoogle } from "@/hooks/auth/use-account-security"
 import {
     useDeleteLinkedEmail,
     useLinkedEmails,
@@ -27,6 +30,10 @@ export function EmailsPanel() {
         user?.email && !linked.some((e) => e.email.toLowerCase() === user.email.toLowerCase())
             ? [{ id: "account-email", email: user.email, isPrimary: !linked.some((e) => e.isPrimary), isVerified: true, createdAtUtc: "" }, ...linked]
             : linked
+    const { data: me } = useMe()
+    const googleLinked = me?.linkedProviders?.includes("google") ?? false
+    const unlinkGoogle = useUnlinkGoogle()
+    const [confirmingGoogle, setConfirmingGoogle] = useState(false)
     const setPrimary = useSetPrimaryEmail()
     const remove = useDeleteLinkedEmail()
     const requestLink = useRequestLinkEmail()
@@ -118,6 +125,43 @@ export function EmailsPanel() {
                         </li>
                     ))}
                 </ul>
+            )}
+
+            {googleLinked && (
+                <div className="space-y-2">
+                    <h3 className="text-sm font-medium text-foreground">Cuentas conectadas</h3>
+                    <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
+                        <GoogleIcon className="size-4 shrink-0" />
+                        <div className="min-w-0 flex-1">
+                            <p className="text-sm text-foreground">Google</p>
+                            <p className="text-sm text-muted-foreground">Puedes entrar a Lenio con tu cuenta de Google.</p>
+                        </div>
+                        {confirmingGoogle ? (
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                className="h-9 text-sm"
+                                disabled={unlinkGoogle.isPending}
+                                onClick={() =>
+                                    unlinkGoogle.mutate(undefined, {
+                                        onSuccess: () => {
+                                            setConfirmingGoogle(false)
+                                            sileo.success({ title: "Google desvinculado" })
+                                        },
+                                        onError: (err) => fail("No pudimos desvincular Google", err),
+                                    })
+                                }
+                            >
+                                {unlinkGoogle.isPending && <Loader2 className="size-4 animate-spin" />}
+                                Confirmar
+                            </Button>
+                        ) : (
+                            <Button type="button" variant="ghost" className="h-9 text-sm" onClick={() => setConfirmingGoogle(true)}>
+                                Desvincular
+                            </Button>
+                        )}
+                    </div>
+                </div>
             )}
 
             {step === "closed" ? (

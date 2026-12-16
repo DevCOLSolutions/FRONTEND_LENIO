@@ -133,6 +133,7 @@ export interface AccountSecurity {
         recoveryCodesRemaining: number
     }
     lastPasswordChangeUtc?: string | null
+    linkedProviders?: string[]
 }
 
 export interface TotpSetup {

@@ -17,6 +17,7 @@ import {
     useTotpSetup,
 } from "@/hooks/auth/use-account-security"
 import { getApiErrorMessage } from "@/lib/api/translator"
+import { PASSWORD_LOGIN_ENABLED } from "@/lib/auth-features"
 import type { AccountSecurity, TotpSetup } from "@/types/auth"
 import { Panel, PanelError, PanelLoading, Row } from "./account-ui"
 
@@ -307,6 +308,7 @@ export function SecurityPanel() {
                     Activo
                 </Badge>
             </Row>
+            {PASSWORD_LOGIN_ENABLED && (
             <Row
                 title="Contraseña"
                 description={security.hasPassword ? "Al entrar con ella te pedimos un segundo paso." : "Aún no tienes una. Puedes crearla en la sección Contraseñas."}
@@ -320,7 +322,8 @@ export function SecurityPanel() {
                     <Badge variant="outline">Sin crear</Badge>
                 )}
             </Row>
-            <TotpSection security={security} />
+            )}
+            {PASSWORD_LOGIN_ENABLED && <TotpSection security={security} />}
         </div>
     )
 }

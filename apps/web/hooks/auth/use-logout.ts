@@ -13,6 +13,10 @@ export function useLogout() {
             try {
                 return await apiClient.post<LogoutResponse>("/auth/logout", {}, { skipAuthRefresh: true })
             } finally {
+                // Primero se sale de la página: si se limpiara antes, la pantalla mostraría
+                // esqueletos de carga mientras los datos desaparecen. La recarga completa
+                // también descarta todo lo que había en memoria.
+                window.location.assign("/auth")
                 clearAuth()
                 useWorkspaceStore.setState({ active: null, all: [] })
                 queryClient.clear()

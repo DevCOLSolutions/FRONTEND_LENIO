@@ -18,6 +18,8 @@ export interface UserMe {
     workspaces?: Workspace[]
     lastActiveWorkspace?: string
     avatarUrl?: string | null
+    /** Proveedores externos con los que la cuenta puede entrar (por ejemplo "google"). */
+    linkedProviders?: string[]
     plan?: PlanSummary | null
 }
 

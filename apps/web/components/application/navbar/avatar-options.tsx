@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useState } from "react"
-import { useParams, useRouter } from "next/navigation"
+import { useParams } from "next/navigation"
 import { useTheme } from "next-themes"
 import { ArrowUpRight, ChevronDown, CircleUser, LogOut, UserCog, Monitor, Moon, Sun, Trash2, UsersRound } from "lucide-react"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
@@ -33,7 +33,6 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 const AvatarOptions = () => {
     const user = useAuthStore((s) => s.user)
     const { data: me } = useMe()
-    const router = useRouter()
     const { nanoId } = useParams<{ nanoId: string }>()
     const logout = useLogout()
     const { theme, setTheme } = useTheme()
@@ -45,11 +44,7 @@ const AvatarOptions = () => {
     }
 
     async function handleLogout() {
-        try {
-            await logout.mutateAsync()
-        } finally {
-            router.replace("/auth")
-        }
+        await logout.mutateAsync()
     }
 
     const base = `/w/${nanoId}`
