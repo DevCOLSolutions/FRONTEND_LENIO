@@ -135,7 +135,7 @@ export function AssistantHistoryDrawer({ onNew, onOpen, workspaceId, activeChatI
           "flex flex-col bg-card",
           embedded
             ? "h-full min-h-0 w-full flex-1"
-            : "absolute top-3 right-3 bottom-3 z-30 w-80 max-w-[calc(100%-1.5rem)] rounded-lg border border-border shadow-lg lg:static lg:m-3 lg:shrink-0 lg:shadow-xs"
+            : "absolute top-3 right-3 bottom-3 z-30 w-80 max-w-[calc(100%-1.5rem)] rounded-lg border border-border shadow-lg lg:sticky lg:top-3 lg:m-3 lg:h-[calc(100svh-6rem)] lg:min-h-0 lg:shrink-0 lg:self-start lg:shadow-xs"
         )}
       >
         <div className="flex items-center justify-between gap-2 px-4 pt-4">
@@ -259,10 +259,7 @@ export function AssistantHistoryDrawer({ onNew, onOpen, workspaceId, activeChatI
           <Button
             type="button"
             className="w-full"
-            onClick={() => {
-              setOpen(false)
-              onNew()
-            }}
+            onClick={onNew}
           >
             <MessageSquarePlus className="size-4" />
             Nuevo chat
