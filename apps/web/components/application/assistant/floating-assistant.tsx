@@ -2,19 +2,21 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useParams, usePathname, useRouter } from "next/navigation"
-import { GripVertical, History, X } from "lucide-react"
+import { GripVertical, History, SquarePen, X } from "lucide-react"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { cn } from "@workspace/ui/lib/utils"
 import AssistantComposer from "@/components/application/assistant/assistant-composer"
 import { AssistantHistoryDrawer } from "@/components/application/assistant/assistant-history-drawer"
+import { AiConversation, AiCreditsNote } from "@/components/application/assistant/ai-conversation"
 import { LenioIaLogo } from "@/components/application/assistant/lenio-ia-logo"
 import { useAssistantStore } from "@/store/assistant-store"
 import { useClaseStore } from "@/store/class-store"
 import { resolveAssistantContext } from "@/lib/assistant/page-context"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
 import { useLabCreate } from "@/hooks/builderTemplate/use-lab-create"
+import { useAiChat } from "@/hooks/ai/use-ai-chat"
 import type { LabConversation } from "@/lib/builderTemplate/lab-conversation-storage-service"
 import type { ComposerSubmit } from "@/components/application/assistant/assistant-composer"
 
@@ -41,13 +43,13 @@ export function FloatingAssistant() {
   const router = useRouter()
   const { data: templates } = useTemplates()
   const { createFromPrompt } = useLabCreate()
+  const chat = useAiChat({ workspaceId: nanoId })
 
   const open = useAssistantStore((s) => s.open)
   const setOpen = useAssistantStore((s) => s.setOpen)
   const buttonTop = useAssistantStore((s) => s.buttonTop)
   const setButtonTop = useAssistantStore((s) => s.setButtonTop)
   const [historyView, setHistoryView] = useState(false)
-  const [now, setNow] = useState<Date | null>(null)
   const [composerKey, setComposerKey] = useState(0)
   const [dragging, setDragging] = useState(false)
   const drag = useRef<{ startY: number; startTop: number; moved: boolean } | null>(null)
@@ -110,13 +112,23 @@ export function FloatingAssistant() {
   }
 
   const openHistory = () => {
-    setNow(new Date())
     setHistoryView(true)
   }
 
   const submit = async (value: ComposerSubmit) => {
-    setOpen(false)
-    await createFromPrompt(value)
+    // Con un tipo de documento elegido se crea en el lienzo; sin tipo, es una conversación con IA de Lenio.
+    if (value.kind) {
+      setOpen(false)
+      await createFromPrompt(value)
+      return
+    }
+    void chat.send(value.prompt, { modelId: value.model || null, skills: value.skills, context: { screen: segments[2] ?? "home", classId: segments[2] === "classes" ? segments[3] : undefined, documentId: segments[2] === "lab" ? segments[3] : undefined } })
+  }
+  const hasConversation = chat.messages.length > 0
+
+  const openChat = (id: string) => {
+    // Se vuelve al chat cuando la conversación ya cargó, para que no se vea la pantalla vacía.
+    chat.load(id).then(() => setHistoryView(false)).catch(() => sileo.error({ title: "No se pudo abrir la conversación", description: "Inténtalo de nuevo." }))
   }
 
   const openConversation = (conversation: LabConversation) => {
@@ -142,7 +154,7 @@ export function FloatingAssistant() {
       >
         <div className="flex h-full flex-col" style={{ width: `min(${DOCK_WIDTH}, 100vw)` }}>
           {historyView ? (
-            <AssistantHistoryDrawer embedded open onOpenChange={(value) => !value && setHistoryView(false)} now={now} onNew={() => { setComposerKey((k) => k + 1); setHistoryView(false) }} onOpen={openConversation} />
+            <AssistantHistoryDrawer embedded open workspaceId={nanoId} activeChatId={chat.conversationId} onOpenChat={openChat} onChatDeleted={(id) => id === chat.conversationId && chat.reset()} onOpenChange={(value) => !value && setHistoryView(false)} onNew={() => { chat.reset(); setComposerKey((k) => k + 1); setHistoryView(false) }} onOpen={openConversation} />
           ) : (
             <>
               <header className="flex items-center gap-2.5 border-b border-border px-4 py-3">
@@ -159,19 +171,41 @@ export function FloatingAssistant() {
                   </TooltipTrigger>
                   <TooltipContent side="bottom">Conversaciones</TooltipContent>
                 </Tooltip>
+                {hasConversation && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button type="button" variant="ghost" size="icon-sm" onClick={() => { chat.reset(); setComposerKey((k) => k + 1) }} aria-label="Nueva conversación" className="text-muted-foreground">
+                        <SquarePen className="size-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">Nueva conversación</TooltipContent>
+                  </Tooltip>
+                )}
                 <Button type="button" variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Cerrar" className="text-muted-foreground">
                   <X className="size-4" />
                 </Button>
               </header>
 
-              <div className="flex flex-1 flex-col justify-end gap-8 overflow-y-auto p-4">
-                <div className="flex flex-col items-center gap-2 text-center">
-                  <LenioIaLogo className="size-16" />
-                  <p className="text-base font-semibold text-foreground">¿En qué te puedo ayudar?</p>
-                  <p className="rounded-lg bg-muted px-3 py-1.5 text-sm text-foreground">{context.message}</p>
+              {hasConversation ? (
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <div className="min-h-0 flex-1">
+                    <AiConversation chat={chat} workspaceId={nanoId} />
+                  </div>
+                  <div className="flex flex-col gap-2 p-4 pt-2">
+                    <AssistantComposer key={composerKey} onSubmit={submit} compact inConversation isResponding={chat.isStreaming} onStop={chat.stop} />
+                    <AiCreditsNote workspaceId={nanoId} />
+                  </div>
                 </div>
-                <AssistantComposer key={composerKey} onSubmit={submit} compact />
-              </div>
+              ) : (
+                <div className="flex flex-1 flex-col justify-end gap-8 overflow-y-auto p-4">
+                  <div className="flex flex-col items-center gap-2 text-center">
+                    <LenioIaLogo className="size-16" />
+                    <p className="text-base font-semibold text-foreground">¿En qué te puedo ayudar?</p>
+                    <p className="rounded-lg bg-muted px-3 py-1.5 text-sm text-foreground">{context.message}</p>
+                  </div>
+                  <AssistantComposer key={composerKey} onSubmit={submit} compact />
+                </div>
+              )}
             </>
           )}
         </div>

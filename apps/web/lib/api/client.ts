@@ -160,15 +160,14 @@ async function performSilentRefresh(): Promise<AuthResponse | null> {
 }
 
 /**
- * Realiza una petición HTTP genérica configurada con cookies, headers multi-tenant
- * y mecanismo de recuperación silenciosa ante expiración de token (401).
+ * Arma los headers de una petición: JSON por defecto, Bearer token y el espacio de trabajo activo (multi-tenancy).
  */
-async function request<T>(endpoint: string, options: RequestOptions & { body?: unknown } = {}): Promise<T> {
-    const { params, authToken, workspaceId, skipAuthRefresh, headers = {}, body, credentials = "include", ...customOptions } = options
-    const url = resolveUrl(endpoint, params)
-
-    const isFormData = typeof FormData !== "undefined" && body instanceof FormData
-
+function buildRequestHeaders(
+    endpoint: string,
+    options: { headers?: HeadersInit; authToken?: string; workspaceId?: string },
+    isFormData: boolean
+): Record<string, string> {
+    const { headers = {}, authToken, workspaceId } = options
     const requestHeaders: Record<string, string> = {
         ...(isFormData ? {} : API_CONFIG.DEFAULT_HEADERS),
         ...(headers as Record<string, string>),
@@ -205,6 +204,20 @@ async function request<T>(endpoint: string, options: RequestOptions & { body?: u
         requestHeaders["X-Workspace-Id"] = activeWorkspaceId
     }
 
+    return requestHeaders
+}
+
+/**
+ * Realiza una petición HTTP genérica configurada con cookies, headers multi-tenant
+ * y mecanismo de recuperación silenciosa ante expiración de token (401).
+ */
+async function request<T>(endpoint: string, options: RequestOptions & { body?: unknown } = {}): Promise<T> {
+    const { params, authToken, workspaceId, skipAuthRefresh, headers = {}, body, credentials = "include", ...customOptions } = options
+    const url = resolveUrl(endpoint, params)
+
+    const isFormData = typeof FormData !== "undefined" && body instanceof FormData
+    const requestHeaders = buildRequestHeaders(endpoint, { headers, authToken, workspaceId }, isFormData)
+
     let requestBody = body
     if (body !== undefined && !isFormData && typeof body === "object") {
         requestBody = JSON.stringify(body)
@@ -228,6 +241,7 @@ async function request<T>(endpoint: string, options: RequestOptions & { body?: u
                 endpoint.includes("/auth/logout") ||
                 endpoint.includes("/auth/request-otp") ||
                 endpoint.includes("/auth/verify-otp") ||
+                endpoint.includes("/auth/google") ||
                 endpoint.includes("/auth/2fa/send") ||
                 endpoint.includes("/auth/2fa/verify") ||
                 endpoint.includes("/auth/password/forgot") ||
@@ -300,6 +314,31 @@ export const apiClient = {
             return request<T>(endpoint, { ...(bodyOrOptions as RequestOptions), method: "DELETE" })
         }
         return request<T>(endpoint, { ...options, method: "DELETE", body: bodyOrOptions })
+    },
+
+    /**
+     * Petición POST cuya respuesta se lee como flujo (por ejemplo SSE). Devuelve la Response sin consumir el cuerpo.
+     * Renueva la sesión una vez si el servidor responde 401.
+     */
+    async stream(endpoint: string, body: unknown, options: RequestOptions = {}): Promise<Response> {
+        const { params, authToken, workspaceId, headers = {}, signal } = options
+        const url = resolveUrl(endpoint, params)
+        const send = (token?: string) =>
+            fetch(url, {
+                method: "POST",
+                credentials: "include",
+                signal,
+                headers: { ...buildRequestHeaders(endpoint, { headers: { ...(headers as Record<string, string>), Accept: "text/event-stream" }, authToken: token ?? authToken, workspaceId }, false) },
+                body: JSON.stringify(body),
+            })
+
+        let response = await send()
+        if (response.status === 401) {
+            const refreshed = await performSilentRefresh()
+            if (refreshed) response = await send(refreshed.accessToken)
+        }
+        if (!response.ok) await handleResponse<unknown>(response, url)
+        return response
     },
 
     /**

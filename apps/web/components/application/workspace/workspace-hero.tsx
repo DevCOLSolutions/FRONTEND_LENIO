@@ -6,15 +6,20 @@ import { useParams, useRouter } from "next/navigation"
 import { sileo } from "sileo"
 import { cn } from "@workspace/ui/lib/utils"
 import AssistantComposer from "@/components/application/assistant/assistant-composer"
+import { AiConversation, AiCreditsNote } from "@/components/application/assistant/ai-conversation"
 import { AssistantHistoryDrawer } from "@/components/application/assistant/assistant-history-drawer"
 import { CreateFormatModal } from "@/components/application/forms/create-format-modal"
 import { LenioIaLogo } from "@/components/application/assistant/lenio-ia-logo"
+import { FirstTimeHint } from "@/components/application/workspace/first-time-hint"
+import { WorkspaceProgressCard } from "@/components/application/workspace/workspace-progress-card"
 import { WorkspaceQuickBar } from "@/components/application/workspace/workspace-quick-bar"
 import { useClases } from "@/hooks/classes/use-clases"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
 import { useLabCreate } from "@/hooks/builderTemplate/use-lab-create"
+import { useAiChat } from "@/hooks/ai/use-ai-chat"
 import { pickGreeting } from "@/lib/builderTemplate/lab-greetings"
 import type { LabConversation } from "@/lib/builderTemplate/lab-conversation-storage-service"
+import type { ComposerSubmit } from "@/components/application/assistant/assistant-composer"
 import type { TemplateKind } from "@/types/builderTemplate/template"
 import { useAuthStore } from "@/store/auth-store"
 import { useAgendaStore } from "@/store/agenda-store"
@@ -53,6 +58,17 @@ export function WorkspaceHero() {
   const { data: templates, isSuccess: docsLoaded } = useTemplates()
   const { data: classes, isSuccess: classesLoaded } = useClases({})
   const { createFromPrompt, createFromConfig } = useLabCreate()
+  const chat = useAiChat({ workspaceId: nanoId })
+  const hasConversation = chat.messages.length > 0
+
+  // Con un tipo de documento elegido se crea en el lienzo; sin tipo, es una conversación con IA de Lenio.
+  const submit = async (value: ComposerSubmit) => {
+    if (value.kind) {
+      await createFromPrompt(value)
+      return
+    }
+    void chat.send(value.prompt, { modelId: value.model || null, skills: value.skills, context: { screen: "home" } })
+  }
 
   const docs = useMemo(
     () => [...(templates ?? [])].sort((a, b) => (b.modificadoEn ?? "").localeCompare(a.modificadoEn ?? "")),
@@ -64,7 +80,6 @@ export function WorkspaceHero() {
   const loaded = docsLoaded && classesLoaded
 
   const [greeting, setGreeting] = useState("")
-  const [now, setNow] = useState<Date | null>(null)
   const [composerKey, setComposerKey] = useState(0)
   const [seed, setSeed] = useState<{ prompt: string; kind: TemplateKind; nonce: number } | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
@@ -74,7 +89,6 @@ export function WorkspaceHero() {
     if (!loaded) return
     const current = new Date()
     // eslint-disable-next-line react-hooks/set-state-in-effect -- la hora solo se conoce en el navegador
-    setNow(current)
     setGreeting(pickGreeting({ date: current.toDateString(), hour: current.getHours(), name: firstName, hasDocs: docs.length > 0, hasClasses }))
   }, [loaded, firstName, docs.length, hasClasses])
 
@@ -135,6 +149,12 @@ export function WorkspaceHero() {
       <WorkspaceQuickBar />
       {/* La portada ocupa lo que deja el historial y se mantiene centrada en ese espacio. */}
       <div className="mx-auto flex min-w-0 max-w-4xl flex-1 flex-col justify-center gap-8 px-6 pt-20 pb-10">
+        {hasConversation ? (
+          <div className="flex h-[60svh] min-h-80 flex-col overflow-hidden">
+            <AiConversation chat={chat} workspaceId={nanoId} />
+          </div>
+        ) : (
+          <>
         <section className="flex flex-col items-center gap-3 text-center">
           {/* El logo es el del asistente, no el de la marca: se nombra para que no se confunda con Lenio. */}
           <div className="flex flex-col items-center gap-1.5">
@@ -165,10 +185,26 @@ export function WorkspaceHero() {
           })}
         </section>
 
-        <AssistantComposer key={composerKey} onSubmit={createFromPrompt} seed={seed} />
+        <FirstTimeHint hint="ai" title="Cuéntale a la IA de Lenio qué necesitas">
+          Escribe una instrucción, por ejemplo: «Un taller de fracciones para grado quinto con 5 preguntas». Se crea un documento que puedes ajustar en el lienzo.
+        </FirstTimeHint>
+
+        {loaded && <WorkspaceProgressCard nanoId={nanoId} hasClasses={(classes?.items.length ?? 0) > 0} />}
+          </>
+        )}
+
+        <AssistantComposer key={composerKey} onSubmit={submit} seed={seed} inConversation={hasConversation} isResponding={chat.isStreaming} onStop={chat.stop} />
+        {hasConversation && (
+          <div className="flex items-center justify-between gap-3">
+            <AiCreditsNote workspaceId={nanoId} />
+            <button type="button" onClick={() => chat.reset()} className="shrink-0 text-xs text-muted-foreground underline underline-offset-3 hover:text-foreground">
+              Nueva conversación
+            </button>
+          </div>
+        )}
       </div>
 
-      <AssistantHistoryDrawer now={now} onNew={() => { setComposerKey((k) => k + 1); setSeed(null) }} onOpen={openConversation} />
+      <AssistantHistoryDrawer workspaceId={nanoId} activeChatId={chat.conversationId} onOpenChat={(id) => chat.load(id).catch(() => sileo.error({ title: "No se pudo abrir la conversación", description: "Inténtalo de nuevo." }))} onChatDeleted={(id) => id === chat.conversationId && chat.reset()} onNew={() => { chat.reset(); setComposerKey((k) => k + 1); setSeed(null) }} onOpen={openConversation} />
 
       <CreateFormatModal
         isOpen={modalOpen}

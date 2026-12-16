@@ -1,0 +1,45 @@
+"use client"
+
+import { memo } from "react"
+import ReactMarkdown, { type Components } from "react-markdown"
+import remarkGfm from "remark-gfm"
+import { cn } from "@workspace/ui/lib/utils"
+
+/** Estilos de cada elemento del markdown con los tokens de Lenio (sin HTML crudo: react-markdown no lo interpreta). */
+const components: Components = {
+  p: ({ className, ...props }) => <p className={cn("leading-relaxed", className)} {...props} />,
+  h1: ({ className, ...props }) => <h3 className={cn("mt-1 text-base font-semibold text-foreground", className)} {...props} />,
+  h2: ({ className, ...props }) => <h3 className={cn("mt-1 text-base font-semibold text-foreground", className)} {...props} />,
+  h3: ({ className, ...props }) => <h4 className={cn("mt-1 text-sm font-semibold text-foreground", className)} {...props} />,
+  h4: ({ className, ...props }) => <h4 className={cn("text-sm font-semibold text-foreground", className)} {...props} />,
+  strong: ({ className, ...props }) => <strong className={cn("font-semibold text-foreground", className)} {...props} />,
+  ul: ({ className, ...props }) => <ul className={cn("list-disc space-y-1 ps-5 marker:text-muted-foreground", className)} {...props} />,
+  ol: ({ className, ...props }) => <ol className={cn("list-decimal space-y-1 ps-5 marker:text-muted-foreground", className)} {...props} />,
+  blockquote: ({ className, ...props }) => <blockquote className={cn("border-s-2 border-border ps-3 text-muted-foreground", className)} {...props} />,
+  hr: () => <hr className="border-border" />,
+  a: ({ className, ...props }) => (
+    <a target="_blank" rel="noopener noreferrer" className={cn("text-primary underline underline-offset-3 hover:text-primary/80", className)} {...props} />
+  ),
+  code: ({ className, ...props }) => <code className={cn("rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.85em]", className)} {...props} />,
+  pre: ({ className, ...props }) => (
+    <pre className={cn("overflow-x-auto rounded-lg border border-border bg-muted/50 p-3 text-xs [&_code]:bg-transparent [&_code]:p-0", className)} {...props} />
+  ),
+  table: ({ className, ...props }) => (
+    <div className="overflow-x-auto rounded-lg border border-border">
+      <table className={cn("w-full border-collapse text-left text-sm", className)} {...props} />
+    </div>
+  ),
+  th: ({ className, ...props }) => <th className={cn("border-b border-border bg-muted/50 px-3 py-1.5 font-medium text-foreground", className)} {...props} />,
+  td: ({ className, ...props }) => <td className={cn("border-b border-border px-3 py-1.5 last:border-b-0", className)} {...props} />,
+}
+
+/** Respuesta del asistente con formato. Se vuelve a pintar solo cuando cambia el texto. */
+export const AiMarkdown = memo(function AiMarkdown({ children }: { children: string }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-3 text-sm text-foreground">
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+        {children}
+      </ReactMarkdown>
+    </div>
+  )
+})

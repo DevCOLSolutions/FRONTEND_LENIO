@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { ArrowUp, Bot, ChevronDown, Check, Paperclip, Plus, Puzzle, Shapes, X } from "lucide-react"
+import { ArrowUp, Bot, ChevronDown, Check, Paperclip, Plus, Puzzle, Shapes, Square, X } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import {
   DropdownMenu,
@@ -18,14 +18,8 @@ import {
 import { Textarea } from "@workspace/ui/components/textarea"
 import { cn } from "@workspace/ui/lib/utils"
 import { TEMPLATE_KINDS, templateKindOf } from "@/lib/builderTemplate/template-kind"
+import { useAiModels } from "@/hooks/ai/use-ai-queries"
 import type { TemplateKind } from "@/types/builderTemplate/template"
-
-/** Modelos de IA para empezar: rápidos y económicos. */
-export const AI_MODELS = [
-  { id: "gemini-flash", label: "Gemini Flash", hint: "Rápido y económico" },
-  { id: "claude-haiku", label: "Claude Haiku", hint: "Ligero, buen español" },
-] as const
-export type AiModelId = (typeof AI_MODELS)[number]["id"]
 
 /** Habilidades que se pueden activar para que el asistente las use al crear. */
 export const AI_SKILLS = [
@@ -68,14 +62,15 @@ const EXAMPLES = [
 const STORAGE_KEY = "lenio_lab_composer_v1"
 
 interface StoredChoices {
-  model: AiModelId
+  model: string
   skills: string[]
 }
 
 export interface ComposerSubmit {
   prompt: string
   kind: TemplateKind | null
-  model: AiModelId
+  /** Id del modelo elegido; vacío si aún no cargó la lista (el servidor usa el predeterminado). */
+  model: string
   skills: string[]
   attachments: string[]
 }
@@ -86,12 +81,18 @@ interface AssistantComposerProps {
   seed?: { prompt: string; kind: TemplateKind; nonce: number } | null
   /** Para espacios angostos (la barra del asistente): todas las opciones van en un solo menú, junto al botón de enviar. */
   compact?: boolean
+  /** Hay una conversación en curso: el cuadro deja de mostrar ejemplos que cambian y queda listo para el siguiente mensaje. */
+  inConversation?: boolean
+  /** La IA está respondiendo: el botón de enviar pasa a ser el de detener. */
+  isResponding?: boolean
+  onStop?: () => void
 }
 
-export default function AssistantComposer({ onSubmit, seed, compact = false }: AssistantComposerProps) {
+export default function AssistantComposer({ onSubmit, seed, compact = false, inConversation = false, isResponding = false, onStop }: AssistantComposerProps) {
   const [prompt, setPrompt] = useState("")
   const [kind, setKind] = useState<TemplateKind | null>(null)
-  const [model, setModel] = useState<AiModelId>(AI_MODELS[0].id)
+  const [model, setModel] = useState<string | null>(null)
+  const { data: models = [] } = useAiModels()
   const [skills, setSkills] = useState<string[]>([])
   const [files, setFiles] = useState<File[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
@@ -104,7 +105,7 @@ export default function AssistantComposer({ onSubmit, seed, compact = false }: A
       if (raw) {
         const stored = JSON.parse(raw) as Partial<StoredChoices>
         // eslint-disable-next-line react-hooks/set-state-in-effect -- lee las últimas elecciones del almacenamiento local
-        if (stored.model && AI_MODELS.some((m) => m.id === stored.model)) setModel(stored.model)
+        if (stored.model) setModel(stored.model)
         if (Array.isArray(stored.skills)) setSkills(stored.skills)
       }
     } catch {
@@ -114,7 +115,7 @@ export default function AssistantComposer({ onSubmit, seed, compact = false }: A
   }, [])
   useEffect(() => {
     if (!loaded.current) return
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ model, skills } satisfies StoredChoices))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ model: model ?? "", skills } satisfies StoredChoices))
   }, [model, skills])
 
   useEffect(() => {
@@ -127,11 +128,14 @@ export default function AssistantComposer({ onSubmit, seed, compact = false }: A
   const send = () => {
     const text = prompt.trim()
     if (!text) return
-    onSubmit({ prompt: text, kind, model, skills, attachments: files.map((f) => f.name) })
+    onSubmit({ prompt: text, kind, model: activeModel?.id ?? "", skills, attachments: files.map((f) => f.name) })
+    // Una conversación sigue en la misma pantalla: el cuadro queda listo para el siguiente mensaje.
+    if (!kind) setPrompt("")
   }
 
   const kindDef = kind ? templateKindOf(kind) : null
-  const modelDef = AI_MODELS.find((m) => m.id === model) ?? AI_MODELS[0]
+  // El modelo elegido se valida contra la lista del servidor: si ya no existe, se usa el predeterminado.
+  const activeModel = models.find((m) => m.id === model) ?? models.find((m) => m.isDefault) ?? models[0]
 
   return (
     <div className="w-full rounded-[2rem] border border-border bg-card p-3 pl-4 text-left shadow-xl shadow-primary/10 transition-shadow focus-within:border-primary/40">
@@ -142,14 +146,15 @@ export default function AssistantComposer({ onSubmit, seed, compact = false }: A
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault()
-              send()
+              if (!isResponding) send()
             }
           }}
           rows={2}
-          aria-label="Describe lo que quieres crear"
+          placeholder={inConversation ? "Escribe un mensaje…" : undefined}
+          aria-label={inConversation ? "Escribe un mensaje" : "Describe lo que quieres crear"}
           className="max-h-40 min-h-16 resize-none border-0 bg-transparent px-2 py-1.5 text-base shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
         />
-        {!prompt && <TypingHint phrases={EXAMPLES} />}
+        {!prompt && !inConversation && <TypingHint phrases={EXAMPLES} />}
       </div>
 
       {files.length > 0 && (
@@ -241,25 +246,33 @@ export default function AssistantComposer({ onSubmit, seed, compact = false }: A
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <Bot className="size-4" />
-                  {modelDef.label}
+                  {activeModel?.label ?? "Modelo"}
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-64">
                   <DropdownMenuLabel className="text-xs text-muted-foreground">Modelo de IA</DropdownMenuLabel>
-                  {AI_MODELS.map((m) => (
+                  {models.map((m) => (
                     <DropdownMenuItem key={m.id} onClick={() => setModel(m.id)}>
                       <span className="flex flex-col">
                         <span className="text-sm">{m.label}</span>
                         <span className="text-xs text-muted-foreground">{m.hint}</span>
                       </span>
-                      {model === m.id && <Check className="ml-auto size-4 text-primary" />}
+                      {activeModel?.id === m.id && <Check className="ml-auto size-4 text-primary" />}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button type="button" size="icon" className="size-9" disabled={!prompt.trim()} onClick={send} title="Crear">
-            <ArrowUp className="size-4.5" />
+          <Button
+            type="button"
+            size="icon"
+            className="size-9"
+            disabled={isResponding ? !onStop : !prompt.trim()}
+            onClick={isResponding ? onStop : send}
+            title={isResponding ? "Detener" : kind ? "Crear" : "Enviar"}
+            aria-label={isResponding ? "Detener respuesta" : kind ? "Crear" : "Enviar"}
+          >
+            {isResponding ? <Square className="size-4 fill-current" /> : <ArrowUp className="size-4.5" />}
           </Button>
         </div>
       ) : (
@@ -344,25 +357,33 @@ export default function AssistantComposer({ onSubmit, seed, compact = false }: A
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="ghost" size="sm" className="h-9 gap-1.5 px-2.5 text-sm text-muted-foreground">
                 <Bot className="size-4" />
-                {modelDef.label}
+                {activeModel?.label ?? "Modelo"}
                 <ChevronDown className="size-3.5 opacity-70" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
               <DropdownMenuLabel className="text-xs text-muted-foreground">Modelo de IA</DropdownMenuLabel>
-              {AI_MODELS.map((m) => (
+              {models.map((m) => (
                 <DropdownMenuItem key={m.id} onClick={() => setModel(m.id)}>
                   <span className="flex flex-col">
                     <span className="text-sm">{m.label}</span>
                     <span className="text-xs text-muted-foreground">{m.hint}</span>
                   </span>
-                  {model === m.id && <Check className="ml-auto size-4 text-primary" />}
+                  {activeModel?.id === m.id && <Check className="ml-auto size-4 text-primary" />}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button type="button" size="icon" className="size-9" disabled={!prompt.trim()} onClick={send} title="Crear">
-            <ArrowUp className="size-4.5" />
+          <Button
+            type="button"
+            size="icon"
+            className="size-9"
+            disabled={isResponding ? !onStop : !prompt.trim()}
+            onClick={isResponding ? onStop : send}
+            title={isResponding ? "Detener" : kind ? "Crear" : "Enviar"}
+            aria-label={isResponding ? "Detener respuesta" : kind ? "Crear" : "Enviar"}
+          >
+            {isResponding ? <Square className="size-4 fill-current" /> : <ArrowUp className="size-4.5" />}
           </Button>
         </div>
       </div>

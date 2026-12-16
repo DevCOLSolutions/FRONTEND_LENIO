@@ -8,12 +8,28 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from "@workspace/ui/components/input"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { cn } from "@workspace/ui/lib/utils"
+import { sileo } from "sileo"
+import { useAiConversations, useDeleteAiConversation, useRenameAiConversation } from "@/hooks/ai/use-ai-queries"
 import { LabConversationStorageService, type LabConversation } from "@/lib/builderTemplate/lab-conversation-storage-service"
-import { DEFAULT_TEMPLATE_KIND, templateKindOf } from "@/lib/builderTemplate/template-kind"
+
+/** Una fila del historial: una conversación con la IA (guardada en el servidor) o una de creación de documentos (de este navegador). */
+interface HistoryEntry {
+  key: string
+  title: string
+  updatedAt: string | number
+  pinned: boolean
+  chatId?: string
+  lab?: LabConversation
+}
 
 interface AssistantHistoryProps {
-  /** Momento actual (se conoce solo en el navegador); sin él no se agrupa por fecha. */
-  now: Date | null
+  /** Espacio del que se listan las conversaciones guardadas con la IA. */
+  workspaceId?: string
+  /** Conversación abierta ahora, para marcarla. */
+  activeChatId?: string | null
+  onOpenChat?: (conversationId: string) => void
+  /** Se eliminó una conversación guardada (para limpiar el hilo si era la abierta). */
+  onChatDeleted?: (conversationId: string) => void
   onNew: () => void
   onOpen: (conversation: LabConversation) => void
   /** Dentro del panel flotante: lo abre y lo cierra quien lo contiene, sin botón propio ni márgenes. */
@@ -22,19 +38,11 @@ interface AssistantHistoryProps {
   onOpenChange?: (open: boolean) => void
 }
 
-const DAY_MS = 86_400_000
-const GROUP_ORDER = ["Fijadas", "Recientes", "Hoy", "Ayer", "Últimos 7 días", "Anteriores"]
+const GROUP_ORDER = ["Fijadas", "Recientes"]
 
-/** Grupo de fecha de una conversación: Fijadas, Hoy, Ayer, Últimos 7 días o Anteriores. */
-function groupOf(conversation: LabConversation, now: Date | null): string {
-  if (conversation.pinned) return "Fijadas"
-  if (!now) return "Recientes"
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  const time = new Date(conversation.updatedAt).getTime()
-  if (time >= startOfToday) return "Hoy"
-  if (time >= startOfToday - DAY_MS) return "Ayer"
-  if (time >= startOfToday - 6 * DAY_MS) return "Últimos 7 días"
-  return "Anteriores"
+/** Grupo de una conversación: las fijadas arriba y todas las demás en Recientes, de la más nueva a la más antigua. */
+function groupOf(conversation: Pick<HistoryEntry, "pinned">): string {
+  return conversation.pinned ? "Fijadas" : "Recientes"
 }
 
 /**
@@ -42,8 +50,11 @@ function groupOf(conversation: LabConversation, now: Date | null): string {
  * queda; al cerrarlo con la X queda un botón flotante arriba a la derecha para volver a abrirlo.
  * Debe ir dentro de un contenedor `relative` que sea una fila (flex).
  */
-export function AssistantHistoryDrawer({ now, onNew, onOpen, embedded = false, open: openProp, onOpenChange }: AssistantHistoryProps) {
-  const conversations = useSyncExternalStore(
+export function AssistantHistoryDrawer({ onNew, onOpen, workspaceId, activeChatId, onOpenChat, onChatDeleted, embedded = false, open: openProp, onOpenChange }: AssistantHistoryProps) {
+  const { data: chats } = useAiConversations(workspaceId, 1, 50)
+  const renameChat = useRenameAiConversation(workspaceId)
+  const deleteChat = useDeleteAiConversation(workspaceId)
+  const labConversations = useSyncExternalStore(
     LabConversationStorageService.subscribe,
     LabConversationStorageService.getSnapshot,
     LabConversationStorageService.getServerSnapshot
@@ -63,21 +74,44 @@ export function AssistantHistoryDrawer({ now, onNew, onOpen, embedded = false, o
     if (!window.matchMedia("(min-width: 1024px)").matches) setOwnOpen(false)
   }, [embedded])
 
+  const conversations = useMemo<HistoryEntry[]>(
+    () => [
+      ...(chats?.items ?? []).map((c) => ({ key: `chat-${c.id}`, title: c.title, updatedAt: c.lastModifiedAtUtc, pinned: false, chatId: c.id })),
+      ...labConversations.map((c) => ({ key: `lab-${c.id}`, title: c.title, updatedAt: c.updatedAt, pinned: Boolean(c.pinned), lab: c })),
+    ],
+    [chats, labConversations]
+  )
+
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const byGroup = new Map<string, LabConversation[]>()
-    for (const c of conversations) {
-      if (q && !c.title.toLowerCase().includes(q) && !c.prompt.toLowerCase().includes(q)) continue
-      const key = groupOf(c, now)
+    const byGroup = new Map<string, HistoryEntry[]>()
+    const sorted = [...conversations].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+    for (const c of sorted) {
+      if (q && !c.title.toLowerCase().includes(q) && !c.lab?.prompt.toLowerCase().includes(q)) continue
+      const key = groupOf(c)
       byGroup.set(key, [...(byGroup.get(key) ?? []), c])
     }
     return GROUP_ORDER.filter((g) => byGroup.has(g)).map((g) => ({ label: g, items: byGroup.get(g)! }))
-  }, [conversations, now, query])
+  }, [conversations, query])
 
-  const commitRename = (id: string) => {
+  const commitRename = (entry: HistoryEntry) => {
     const title = draft.trim()
-    if (title) LabConversationStorageService.rename(id, title)
+    if (title && entry.lab) LabConversationStorageService.rename(entry.lab.id, title)
+    if (title && entry.chatId) {
+      renameChat.mutate({ id: entry.chatId, title }, { onError: () => sileo.error({ title: "No se pudo cambiar el nombre", description: "Inténtalo de nuevo." }) })
+    }
     setRenaming(null)
+  }
+
+  const removeEntry = (entry: HistoryEntry) => {
+    if (entry.lab) LabConversationStorageService.remove(entry.lab.id)
+    if (entry.chatId) {
+      const id = entry.chatId
+      deleteChat.mutate(id, {
+        onSuccess: () => onChatDeleted?.(id),
+        onError: () => sileo.error({ title: "No se pudo eliminar la conversación", description: "Inténtalo de nuevo." }),
+      })
+    }
   }
 
   return (
@@ -120,7 +154,7 @@ export function AssistantHistoryDrawer({ now, onNew, onOpen, embedded = false, o
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem disabled={conversations.length === 0} className="text-destructive focus:text-destructive" onClick={() => setConfirmClear(true)}>
+                <DropdownMenuItem disabled={labConversations.length === 0} className="text-destructive focus:text-destructive" onClick={() => setConfirmClear(true)}>
                   <Trash2 className="size-4" />
                   Borrar recientes
                 </DropdownMenuItem>
@@ -140,27 +174,26 @@ export function AssistantHistoryDrawer({ now, onNew, onOpen, embedded = false, o
         </div>
 
         <div className="mt-2 flex-1 space-y-2 overflow-y-auto px-2 py-2">
-          {conversations.length === 0 && <p className="px-2 py-4 text-sm text-muted-foreground">Aquí aparecerán tus conversaciones con el asistente.</p>}
+          {conversations.length === 0 && <p className="px-2 py-4 text-sm text-muted-foreground">Aquí aparecerán tus conversaciones con la IA de Lenio.</p>}
           {conversations.length > 0 && groups.length === 0 && <p className="px-2 py-4 text-sm text-muted-foreground">No hay conversaciones con ese texto.</p>}
           {groups.map((group) => (
             <section key={group.label}>
               <h3 className="px-2 pb-1 text-xs font-semibold text-muted-foreground">{group.label}</h3>
               {group.items.map((conversation) => {
-                const kind = templateKindOf(conversation.kind ?? DEFAULT_TEMPLATE_KIND)
-                if (renaming === conversation.id) {
+                if (renaming === conversation.key) {
                   return (
-                    <div key={conversation.id} className="flex items-center gap-1 px-1">
+                    <div key={conversation.key} className="flex items-center gap-1 px-1">
                       <Input
                         autoFocus
                         value={draft}
                         onChange={(e) => setDraft(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter") commitRename(conversation.id)
+                          if (e.key === "Enter") commitRename(conversation)
                           if (e.key === "Escape") setRenaming(null)
                         }}
                         aria-label="Nuevo nombre de la conversación"
                       />
-                      <Button type="button" variant="ghost" size="icon-sm" aria-label="Guardar nombre" onClick={() => commitRename(conversation.id)}>
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label="Guardar nombre" onClick={() => commitRename(conversation)}>
                         <Check className="size-4" />
                       </Button>
                       <Button type="button" variant="ghost" size="icon-sm" aria-label="Cancelar" onClick={() => setRenaming(null)}>
@@ -170,16 +203,20 @@ export function AssistantHistoryDrawer({ now, onNew, onOpen, embedded = false, o
                   )
                 }
                 return (
-                  <div key={conversation.id} className="group flex items-center rounded-lg transition-colors hover:bg-accent/60">
+                  <div key={conversation.key} className={cn("group flex items-center rounded-lg transition-colors hover:bg-accent/60", conversation.chatId && conversation.chatId === activeChatId && "bg-accent/60")}>
                     <button
                       type="button"
                       onClick={() => {
+                        // Un chat se abre sin cerrar el panel: así la portada no se reacomoda y no hay salto. Quien contiene el panel lo cierra si hace falta.
+                        if (conversation.chatId) {
+                          onOpenChat?.(conversation.chatId)
+                          return
+                        }
                         setOpen(false)
-                        onOpen(conversation)
+                        if (conversation.lab) onOpen(conversation.lab)
                       }}
                       className="flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-foreground/80 outline-none transition-colors group-hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <kind.icon className={cn("size-4 shrink-0", conversation.kind ? kind.accent.text : "text-muted-foreground")} aria-hidden="true" />
                       <span className="truncate">{conversation.title}</span>
                     </button>
                     <DropdownMenu>
@@ -189,20 +226,22 @@ export function AssistantHistoryDrawer({ now, onNew, onOpen, embedded = false, o
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => LabConversationStorageService.togglePin(conversation.id)}>
-                          {conversation.pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
-                          {conversation.pinned ? "Quitar de fijadas" : "Fijar"}
-                        </DropdownMenuItem>
+                        {conversation.lab && (
+                          <DropdownMenuItem onClick={() => LabConversationStorageService.togglePin(conversation.lab!.id)}>
+                            {conversation.pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
+                            {conversation.pinned ? "Quitar de fijadas" : "Fijar"}
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem
                           onClick={() => {
                             setDraft(conversation.title)
-                            setRenaming(conversation.id)
+                            setRenaming(conversation.key)
                           }}
                         >
                           <Pencil className="size-4" />
                           Renombrar
                         </DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => LabConversationStorageService.remove(conversation.id)}>
+                        <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => removeEntry(conversation)}>
                           <Trash2 className="size-4" />
                           Eliminar
                         </DropdownMenuItem>
@@ -235,7 +274,7 @@ export function AssistantHistoryDrawer({ now, onNew, onOpen, embedded = false, o
         open={confirmClear}
         onOpenChange={setConfirmClear}
         title="Borrar recientes"
-        description="Se borrarán todas las conversaciones. Los documentos creados no se eliminan."
+        description="Se borrarán las conversaciones de creación de documentos de este navegador. Los documentos y tus conversaciones con la IA no se eliminan."
         confirmLabel="Borrar recientes"
         variant="destructive"
         onConfirm={() => {
