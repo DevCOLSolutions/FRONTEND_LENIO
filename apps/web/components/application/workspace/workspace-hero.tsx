@@ -6,7 +6,8 @@ import { useParams, useRouter } from "next/navigation"
 import { sileo } from "sileo"
 import { cn } from "@workspace/ui/lib/utils"
 import AssistantComposer from "@/components/application/assistant/assistant-composer"
-import { AiConversation, AiCreditsNote } from "@/components/application/assistant/ai-conversation"
+import dynamic from "next/dynamic"
+import { AiCreditsNote } from "@/components/application/assistant/ai-credits-note"
 import { AssistantHistoryDrawer } from "@/components/application/assistant/assistant-history-drawer"
 import { CreateFormatModal } from "@/components/application/forms/create-format-modal"
 import { LenioIaLogo } from "@/components/application/assistant/lenio-ia-logo"
@@ -23,6 +24,9 @@ import type { ComposerSubmit } from "@/components/application/assistant/assistan
 import type { TemplateKind } from "@/types/builderTemplate/template"
 import { useAuthStore } from "@/store/auth-store"
 import { useAgendaStore } from "@/store/agenda-store"
+
+// El hilo (con markdown y scroller) se descarga solo cuando hay una conversación.
+const AiConversation = dynamic(() => import("@/components/application/assistant/ai-conversation").then((m) => m.AiConversation), { ssr: false })
 
 /** Tema de cada tarjeta: en una misma portada solo aparece una por tema. */
 const TOPIC_OF: Record<string, string> = {

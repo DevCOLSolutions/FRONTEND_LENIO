@@ -4,6 +4,7 @@ import { memo } from "react"
 import ReactMarkdown, { type Components } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { cn } from "@workspace/ui/lib/utils"
+import { splitMarkdownBlocks } from "@/lib/ai/markdown-blocks"
 
 /** Estilos de cada elemento del markdown con los tokens de Lenio (sin HTML crudo: react-markdown no lo interpreta). */
 const components: Components = {
@@ -33,13 +34,22 @@ const components: Components = {
   td: ({ className, ...props }) => <td className={cn("border-b border-border px-3 py-1.5 last:border-b-0", className)} {...props} />,
 }
 
-/** Respuesta del asistente con formato. Se vuelve a pintar solo cuando cambia el texto. */
+const Block = memo(function Block({ children }: { children: string }) {
+  return (
+    <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+      {children}
+    </ReactMarkdown>
+  )
+})
+
+/** Respuesta del asistente con formato. */
 export const AiMarkdown = memo(function AiMarkdown({ children }: { children: string }) {
+  const blocks = splitMarkdownBlocks(children)
   return (
     <div className="flex min-w-0 flex-col gap-3 text-sm text-foreground">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
-        {children}
-      </ReactMarkdown>
+      {blocks.map((block, index) => (
+        <Block key={index}>{block}</Block>
+      ))}
     </div>
   )
 })

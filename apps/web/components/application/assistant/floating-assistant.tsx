@@ -9,7 +9,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/component
 import { cn } from "@workspace/ui/lib/utils"
 import AssistantComposer from "@/components/application/assistant/assistant-composer"
 import { AssistantHistoryDrawer } from "@/components/application/assistant/assistant-history-drawer"
-import { AiConversation, AiCreditsNote } from "@/components/application/assistant/ai-conversation"
+import dynamic from "next/dynamic"
+import { AiCreditsNote } from "@/components/application/assistant/ai-credits-note"
 import { LenioIaLogo } from "@/components/application/assistant/lenio-ia-logo"
 import { useAssistantStore } from "@/store/assistant-store"
 import { useClaseStore } from "@/store/class-store"
@@ -19,6 +20,9 @@ import { useLabCreate } from "@/hooks/builderTemplate/use-lab-create"
 import { useAiChat } from "@/hooks/ai/use-ai-chat"
 import type { LabConversation } from "@/lib/builderTemplate/lab-conversation-storage-service"
 import type { ComposerSubmit } from "@/components/application/assistant/assistant-composer"
+
+// El hilo (con markdown y scroller) se descarga solo cuando hay una conversación.
+const AiConversation = dynamic(() => import("@/components/application/assistant/ai-conversation").then((m) => m.AiConversation), { ssr: false })
 
 /** Nombre del agente en la interfaz. */
 const ASSISTANT_NAME = "IA de Lenio"

@@ -51,7 +51,6 @@ function groupOf(conversation: Pick<HistoryEntry, "pinned">): string {
  * Debe ir dentro de un contenedor `relative` que sea una fila (flex).
  */
 export function AssistantHistoryDrawer({ onNew, onOpen, workspaceId, activeChatId, onOpenChat, onChatDeleted, embedded = false, open: openProp, onOpenChange }: AssistantHistoryProps) {
-  const { data: chats } = useAiConversations(workspaceId, 1, 50)
   const renameChat = useRenameAiConversation(workspaceId)
   const deleteChat = useDeleteAiConversation(workspaceId)
   const labConversations = useSyncExternalStore(
@@ -62,6 +61,8 @@ export function AssistantHistoryDrawer({ onNew, onOpen, workspaceId, activeChatI
   const [ownOpen, setOwnOpen] = useState(true)
   const open = openProp ?? ownOpen
   const setOpen = onOpenChange ?? setOwnOpen
+  // Con el panel cerrado no se pide la lista.
+  const { data: chats } = useAiConversations(workspaceId, 1, 50, open)
   const [query, setQuery] = useState("")
   const [renaming, setRenaming] = useState<string | null>(null)
   const [draft, setDraft] = useState("")
