@@ -1,10 +1,24 @@
 "use client"
 
 import { memo } from "react"
-import ReactMarkdown, { type Components } from "react-markdown"
+import Link from "next/link"
+import { useParams } from "next/navigation"
+import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { cn } from "@workspace/ui/lib/utils"
 import { splitMarkdownBlocks } from "@/lib/ai/markdown-blocks"
+
+const PRIVACY_LINK = "lenio:privacidad-ia"
+
+/** Enlaces del asistente. `lenio:privacidad-ia` lleva a los ajustes de privacidad del espacio actual; el resto se abre en otra pestaña. */
+function AssistantLink({ className, href, ...props }: React.ComponentProps<"a">) {
+  const { nanoId } = useParams<{ nanoId?: string }>()
+  const linkClass = cn("text-primary underline underline-offset-3 hover:text-primary/80", className)
+  if (href === PRIVACY_LINK) {
+    return nanoId ? <Link href={`/w/${nanoId}/settings/privacy`} className={linkClass} {...props} /> : <span {...props} />
+  }
+  return <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass} {...props} />
+}
 
 /** Estilos de cada elemento del markdown con los tokens de Lenio (sin HTML crudo: react-markdown no lo interpreta). */
 const components: Components = {
@@ -18,9 +32,7 @@ const components: Components = {
   ol: ({ className, ...props }) => <ol className={cn("list-decimal space-y-1 ps-5 marker:text-muted-foreground", className)} {...props} />,
   blockquote: ({ className, ...props }) => <blockquote className={cn("border-s-2 border-border ps-3 text-muted-foreground", className)} {...props} />,
   hr: () => <hr className="border-border" />,
-  a: ({ className, ...props }) => (
-    <a target="_blank" rel="noopener noreferrer" className={cn("text-primary underline underline-offset-3 hover:text-primary/80", className)} {...props} />
-  ),
+  a: AssistantLink,
   code: ({ className, ...props }) => <code className={cn("rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.85em]", className)} {...props} />,
   pre: ({ className, ...props }) => (
     <pre className={cn("overflow-x-auto rounded-lg border border-border bg-muted/50 p-3 text-xs [&_code]:bg-transparent [&_code]:p-0", className)} {...props} />
@@ -36,7 +48,7 @@ const components: Components = {
 
 const Block = memo(function Block({ children }: { children: string }) {
   return (
-    <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+    <ReactMarkdown remarkPlugins={[remarkGfm]} components={components} urlTransform={(url) => (url === PRIVACY_LINK ? url : defaultUrlTransform(url))}>
       {children}
     </ReactMarkdown>
   )
