@@ -4,6 +4,8 @@ import { ApiError } from "./errors"
  * Diccionario de códigos de error estándar del backend traducidos al español.
  */
 const ERROR_CODE_TRANSLATIONS: Record<string, string> = {
+    // Agenda
+    "Agenda.EventEnded": "Este evento ya terminó hace más de 24 horas y queda como historial: no se puede editar ni eliminar.",
     // Escalas de valoración
     "EvaluationScheme.DuplicateName": "Ya tienes una estructura con ese nombre.",
     "EvaluationScheme.NotATemplate": "Solo se pueden editar o eliminar estructuras guardadas como plantilla.",

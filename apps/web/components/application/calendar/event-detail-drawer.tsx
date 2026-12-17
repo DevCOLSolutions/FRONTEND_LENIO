@@ -1,11 +1,11 @@
 "use client"
 
-import React from "react"
+import React, { useState } from "react"
 import { useCalendarContext } from "@/context/context-calendar"
 import { EventAttendanceStatus } from "@/types/agenda"
 import { useRespondEventRsvp } from "@/hooks/agenda/use-calendar-events"
 import { formatEventTimeRange, getEventTypeLabel } from "@/lib/calendar-utils"
-import { eventColor, isReadOnlyEvent } from "@/lib/agenda/event-categories"
+import { eventColor, isPastEventLocked, isReadOnlyEvent } from "@/lib/agenda/event-categories"
 import { formatDate } from "@/lib/dateFormat"
 import {
   Sheet,
@@ -42,12 +42,16 @@ export const EventDetailDrawer: React.FC = () => {
   } = useCalendarContext()
 
   const rsvpMutation = useRespondEventRsvp()
+  // Se fija al abrir el panel: no se lee el reloj al pintar.
+  const [openedAtMs] = useState(() => Date.now())
 
   if (!selectedEvent) return null
 
   const isOrganizer = selectedEvent.isCreator
   // Lo académico (clases del horario) se ve, pero no se edita ni se borra.
   const canManage = isOrganizer && !isReadOnlyEvent(selectedEvent)
+  // Un evento terminado hace más de 24 h es historial: no se edita ni se elimina.
+  const isLocked = isPastEventLocked(selectedEvent, openedAtMs)
   const currentStatus = selectedEvent.myAttendanceStatus
 
   const handleRsvp = (status: EventAttendanceStatus) => {
@@ -272,7 +276,11 @@ export const EventDetailDrawer: React.FC = () => {
             Cerrar
           </Button>
 
-          {canManage && (
+          {canManage && isLocked && (
+            <p className="text-xs text-muted-foreground">Este evento ya terminó hace más de 24 horas y queda como historial.</p>
+          )}
+
+          {canManage && !isLocked && (
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"

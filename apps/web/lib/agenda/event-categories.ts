@@ -18,6 +18,15 @@ export function isReadOnlyEvent(event: Pick<CalendarEventItem, "id" | "isReadOnl
   return event.isReadOnly ?? event.id.startsWith("cls_")
 }
 
+/** Pasadas estas horas desde que termina, un evento ya no se edita ni se elimina (regla del servidor: conserva el historial). */
+export const PAST_EVENT_LOCK_HOURS = 24
+
+/** true si el evento terminó hace más tiempo que el permitido para modificarlo. `nowMs` se recibe de fuera para no leer el reloj al pintar. */
+export function isPastEventLocked(event: Pick<CalendarEventItem, "endAtUtc">, nowMs: number): boolean {
+  const end = new Date(event.endAtUtc).getTime()
+  return Number.isFinite(end) && end < nowMs - PAST_EVENT_LOCK_HOURS * 60 * 60 * 1000
+}
+
 /** Color con el que se pinta el evento: el de su categoría, o el propio si no tiene. */
 export function eventColor(event: Pick<CalendarEventItem, "categoryColorHex" | "colorHex">): string {
   return event.categoryColorHex || event.colorHex

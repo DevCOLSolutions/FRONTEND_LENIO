@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { countEventsByDay, eventColor, filterByVisibleCategories, heatLevel, isReadOnlyEvent, upcomingEvents } from "./event-categories"
+import { countEventsByDay, eventColor, filterByVisibleCategories, heatLevel, isPastEventLocked, isReadOnlyEvent, upcomingEvents } from "./event-categories"
 
 describe("isReadOnlyEvent", () => {
   it("lo académico proyectado (cls_) es de solo lectura", () => {
@@ -63,5 +63,16 @@ describe("upcomingEvents", () => {
   })
   it("respeta el límite", () => {
     expect(upcomingEvents([at(11), at(12), at(13), at(14)], now, 3)).toHaveLength(3)
+  })
+})
+
+describe("isPastEventLocked", () => {
+  const now = Date.parse("2026-12-17T12:00:00Z")
+  it("bloquea lo que terminó hace más de 24 horas", () => {
+    expect(isPastEventLocked({ endAtUtc: "2026-12-16T11:00:00Z" }, now)).toBe(true)
+  })
+  it("deja editar lo reciente y lo futuro", () => {
+    expect(isPastEventLocked({ endAtUtc: "2026-12-17T01:00:00Z" }, now)).toBe(false)
+    expect(isPastEventLocked({ endAtUtc: "2026-12-20T01:00:00Z" }, now)).toBe(false)
   })
 })
