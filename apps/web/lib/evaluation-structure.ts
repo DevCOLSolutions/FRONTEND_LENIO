@@ -1,0 +1,68 @@
+import type { EvaluationNodeDto } from "@/types/gradebook"
+
+/** Plantilla de estructura de evaluación tal como la lista el servidor. */
+export interface EvaluationStructureTemplate {
+  id: string
+  publicId?: string
+  name: string
+  description?: string | null
+  scaleMin: number
+  scaleMax: number
+  passingScore: number
+  decimalPlaces: number
+  nodeCount?: number
+  activityCount?: number
+  /** Nodos de primer nivel con su peso en porcentaje. */
+  rootNodes?: { name: string; weightPercentage: number }[]
+}
+
+export const NAME_MAX = 150
+
+export const structureId = (t: { id: string; publicId?: string }) => t.publicId ?? t.id
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/** "4 categorías · 12 actividades", o "Sin actividades todavía" si la estructura está vacía. */
+export function structureSummary(t: Pick<EvaluationStructureTemplate, "rootNodes" | "activityCount">): string {
+  const categories = t.rootNodes?.length ?? 0
+  const activities = t.activityCount ?? 0
+  if (categories === 0 && activities === 0) return "Sin actividades todavía"
+  return `${plural(categories, "categoría", "categorías")} · ${plural(activities, "actividad", "actividades")}`
+}
+
+/** Peso en porcentaje con coma decimal y sin ceros sobrantes: 30 %, 12,5 %. */
+export function formatWeight(percentage: number): string {
+  return `${percentage.toLocaleString("es-CO", { maximumFractionDigits: 1 })} %`
+}
+
+/** Un nodo del árbol listo para dibujar, con su nivel de sangría. */
+export interface TreeRow {
+  id: string
+  name: string
+  weightPercentage: number
+  isGroup: boolean
+  depth: number
+}
+
+/** Aplana el árbol de la estructura en filas, en orden de aparición. */
+export function flattenStructure(nodes: EvaluationNodeDto[] | undefined, depth = 0): TreeRow[] {
+  if (!nodes) return []
+  return [...nodes]
+    .sort((a, b) => a.orderIndex - b.orderIndex)
+    .flatMap((node) => {
+      const hasChildren = Boolean(node.children && node.children.length > 0)
+      const isGroup = hasChildren || node.nodeType === 1 || node.nodeType === "Group"
+      const weight = node.weightPercentage ?? node.weightBps / 100
+      return [{ id: node.publicId ?? node.id, name: node.name, weightPercentage: weight, isGroup, depth }, ...flattenStructure(node.children, depth + 1)]
+    })
+}
+
+/** Nombre para una copia: "Nombre (copia)", y "(copia 2)", "(copia 3)"… si ya existe. */
+export function copyName(name: string, existing: string[]): string {
+  const taken = new Set(existing.map((n) => n.trim().toLowerCase()))
+  const base = name.trim()
+  let candidate = `${base} (copia)`
+  let n = 2
+  while (taken.has(candidate.toLowerCase())) candidate = `${base} (copia ${n++})`
+  return candidate
+}

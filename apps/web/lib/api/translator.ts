@@ -4,11 +4,16 @@ import { ApiError } from "./errors"
  * Diccionario de códigos de error estándar del backend traducidos al español.
  */
 const ERROR_CODE_TRANSLATIONS: Record<string, string> = {
-    // Sistemas de valoración
-    "GradingTemplate.DuplicateName": "Ya tienes un sistema de valoración con ese nombre.",
-    "GradingTemplate.Forbidden": "Solo el propietario o un administrador puede gestionar los sistemas de valoración.",
-    "GradingTemplate.LimitReached": "Llegaste al máximo de sistemas de valoración de este espacio.",
-    "GradingTemplate.NotFound": "Ese sistema de valoración ya no existe.",
+    // Escalas de valoración
+    "EvaluationScheme.DuplicateName": "Ya tienes una estructura con ese nombre.",
+    "EvaluationScheme.NotATemplate": "Solo se pueden editar o eliminar estructuras guardadas como plantilla.",
+    "EvaluationScheme.HasGrades": "No podemos eliminarla porque tiene calificaciones asociadas.",
+    "EvaluationScheme.Forbidden": "Solo el propietario o un administrador puede gestionar las estructuras de evaluación.",
+    "EvaluationScheme.NotFound": "Esa estructura ya no existe.",
+    "GradingTemplate.DuplicateName": "Ya tienes una escala de valoración con ese nombre.",
+    "GradingTemplate.Forbidden": "Solo el propietario o un administrador puede gestionar las escalas de valoración.",
+    "GradingTemplate.LimitReached": "Llegaste al máximo de escalas de valoración de este espacio.",
+    "GradingTemplate.NotFound": "Esa escala de valoración ya no existe.",
     // Autenticación & OTP
     "Auth.InvalidOtp": "El código de verificación es inválido o ha expirado.",
     "Auth.OtpExpired": "El código de verificación ha expirado. Solicita uno nuevo.",

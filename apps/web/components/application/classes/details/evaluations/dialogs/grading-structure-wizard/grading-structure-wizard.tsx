@@ -15,7 +15,7 @@ import { getApiErrorMessage } from "@/lib/api/translator"
 import { lenioPalette } from "@/lib/palette"
 import { useBulkCreateEvaluationNodes } from "@/hooks/evaluations/use-evaluation-nodes"
 import { useCreateEvaluationScheme } from "@/hooks/evaluations/use-evaluation-schemes"
-import { useSaveTemplateFromClass } from "@/hooks/evaluations/use-grading-templates"
+import { useEvaluationTemplateMutations } from "@/hooks/evaluations/use-evaluation-templates"
 import type { ClassGradingSetup } from "@/types/gradebook"
 import { parseWeight, round2 } from "@/components/application/modals/new-class/periods-utils"
 import {
@@ -168,7 +168,8 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
 
     const createScheme = useCreateEvaluationScheme(classId)
     const bulkCreate = useBulkCreateEvaluationNodes(classId)
-    const saveTemplate = useSaveTemplateFromClass(classId)
+    // Guarda la estructura (categorías, actividades y pesos) como plantilla de estructura, no la escala de valoración.
+    const { saveAsTemplate: saveTemplate } = useEvaluationTemplateMutations()
     const isSubmitting = createScheme.isPending || bulkCreate.isPending || saveTemplate.isPending
 
     const validation = useMemo(() => validateStructure(axes), [axes])
@@ -203,14 +204,14 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
             return
         }
         if (saveAsTemplate && !templateName.trim()) {
-            sileo.error({ title: "Falta el nombre", description: "Escribe un nombre para la plantilla." })
+            sileo.error({ title: "Falta el nombre", description: "Escribe un nombre para la plantilla de estructura." })
             return
         }
+        let targetSchemeId = schemeId
         try {
-            let targetSchemeId = schemeId
             if (!targetSchemeId && setup) {
                 const scheme = await createScheme.mutateAsync({
-                    name: [className, periodName].filter(Boolean).join(" - ") || "Esquema de evaluación",
+                    name: [className, periodName].filter(Boolean).join(" - ") || "Estructura de evaluación",
                     scaleMin: setup.minGrade,
                     scaleMax: setup.maxGrade,
                     passingScore: setup.passingGrade,
@@ -238,11 +239,11 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
         // La estructura ya quedó creada; guardar la plantilla es un paso aparte que no la deshace si falla.
         if (saveAsTemplate) {
             try {
-                await saveTemplate.mutateAsync({ name: templateName.trim() })
-                sileo.success({ title: "Plantilla guardada", description: `«${templateName.trim()}» ya está disponible para otras clases.` })
+                await saveTemplate.mutateAsync({ schemeId: targetSchemeId, newName: templateName.trim() })
+                sileo.success({ title: "Guardamos la estructura como plantilla", description: `«${templateName.trim()}» ya está disponible para otras clases.` })
             } catch (err) {
                 sileo.error({
-                    title: "La estructura se creó, pero no se guardó la plantilla",
+                    title: "Creamos la estructura, pero no pudimos guardarla como plantilla",
                     description: getApiErrorMessage(err, "Puedes intentarlo de nuevo más tarde."),
                 })
             }
@@ -511,7 +512,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                         <div className="space-y-3 rounded-lg bg-muted/40 p-4">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <p className="text-sm font-medium text-foreground">Plantilla</p>
+                                    <p className="text-sm font-medium text-foreground">Plantilla de estructura</p>
                                     <p className="text-xs text-muted-foreground">Guarda esta estructura para usarla en otras clases.</p>
                                 </div>
                                 <Button
@@ -526,17 +527,17 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                             </div>
                             {saveAsTemplate && (
                                 <Input
-                                    aria-label="Nombre de la plantilla"
+                                    aria-label="Nombre de la plantilla de estructura"
                                     value={templateName}
                                     onChange={(e) => setTemplateName(e.target.value)}
-                                    placeholder="Nombre de la plantilla"
+                                    placeholder="Nombre de la plantilla de estructura"
                                     autoFocus
                                 />
                             )}
                         </div>
 
                         {!canCreateScheme && (
-                            <FieldError>No se pudo leer la configuración de la clase para crear el esquema. Recarga la página.</FieldError>
+                            <FieldError>No se pudo leer la configuración de la clase para crear la estructura. Recarga la página.</FieldError>
                         )}
                     </div>
                 )}
