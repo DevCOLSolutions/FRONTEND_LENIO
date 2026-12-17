@@ -1,15 +1,13 @@
 "use client"
 
 import { ClipboardList, Copy, MoreHorizontal, Pencil, Star, Trash2 } from "lucide-react"
-import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { EmptyState } from "@workspace/ui/components/empty-state"
 import { ErrorState } from "@workspace/ui/components/error-state"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Spinner } from "@workspace/ui/components/spinner"
-import { formatScore, levelWeights } from "@/lib/ai/grading-card"
-import { scaleKindLabel, usageLabel } from "@/lib/grading-template"
+import { ScaleSummary } from "./scale-summary"
 import type { GradingTemplateDto } from "@/types/gradebook"
 
 export interface GradingSystemsListProps {
@@ -65,31 +63,9 @@ export function GradingSystemsList({ templates, isLoading, isError, onRetry, onA
             {templates.map((template) => {
                 const id = templateKey(template)
                 const busy = busyId === id
-                const decimals = template.decimalPlaces
-                const levels = template.performanceLevels ?? []
-                const weights = levelWeights(
-                    levels.map((l) => ({ min: l.minScore, max: l.maxScore })),
-                    decimals
-                )
                 return (
                     <li key={id} className="flex items-center gap-4 px-4 py-3">
-                        <div className="min-w-0 flex-1 space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <p className="truncate text-sm font-medium text-foreground">{template.name}</p>
-                                {template.isDefault && <Badge variant="secondary">Predeterminada</Badge>}
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                                {scaleKindLabel(template.scaleType ?? template.gradingScaleType)} · {formatScore(template.minGrade, decimals)} a {formatScore(template.maxGrade, decimals)} · aprueba con {formatScore(template.passingGrade, decimals)}
-                                {template.usedByClassesCount !== undefined && ` · ${usageLabel(template.usedByClassesCount)}`}
-                            </p>
-                            {levels.length > 0 && (
-                                <div className="flex h-1.5 max-w-xs gap-0.5 overflow-hidden rounded-full" role="img" aria-label={levels.map((l) => l.name).join(", ")}>
-                                    {levels.map((level, i) => (
-                                        <span key={`${level.name}-${i}`} className="h-full" style={{ flexGrow: weights[i], flexBasis: 0, backgroundColor: level.colorHex }} />
-                                    ))}
-                                </div>
-                            )}
-                        </div>
+                        <ScaleSummary template={template} />
 
                         {busy ? (
                             <Spinner className="size-4 text-muted-foreground" />

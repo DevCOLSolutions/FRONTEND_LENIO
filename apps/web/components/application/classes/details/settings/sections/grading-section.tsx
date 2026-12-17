@@ -9,7 +9,12 @@ import { Label } from "@workspace/ui/components/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { useClassGradingSetup, useUpdateClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import type { ClassGradingSetup, PerformanceLevelDto } from "@/types/gradebook"
-import { getApiErrorMessage } from "@/lib/api/translator"
+import { ApiError, getApiErrorMessage } from "@/lib/api"
+import { useApplyGradingTemplate, useGradingTemplates, useSaveTemplateFromClass } from "@/hooks/evaluations/use-grading-templates"
+import { scaleOrigin } from "@/lib/class-scale"
+import { ClassScaleHeader } from "./class-scale-header"
+import { ChangeScaleDialog } from "../dialogs/change-scale-dialog"
+import { SaveScaleDialog } from "../dialogs/save-scale-dialog"
 import { buildGradingSetupRequest } from "../grading-setup-request"
 import { PeriodDescriptorsDialog } from "../../evaluations/dialogs/period-descriptors-dialog"
 
@@ -50,6 +55,12 @@ function GradingForm({ classId, setup }: { classId: string; setup: ClassGradingS
         }))
     )
     const [descriptorsPeriod, setDescriptorsPeriod] = useState<{ id: string; name: string } | null>(null)
+    const [changeOpen, setChangeOpen] = useState(false)
+    const [saveOpen, setSaveOpen] = useState(false)
+    const { data: templates = [], isLoading: templatesLoading } = useGradingTemplates()
+    const applyTemplate = useApplyGradingTemplate(classId)
+    const saveTemplate = useSaveTemplateFromClass(classId)
+    const origin = scaleOrigin(setup)
 
     const step = decimals === 0 ? "1" : decimals === 1 ? "0.1" : "0.01"
 
@@ -102,18 +113,39 @@ function GradingForm({ classId, setup }: { classId: string; setup: ClassGradingS
                     performanceLevels,
                 })
             )
-            sileo.success({ title: "Valoración guardada", description: "Se actualizaron la escala y los niveles de desempeño." })
+            sileo.success({ title: "Guardamos los cambios", description: "Actualizamos la escala y los niveles de desempeño de esta clase." })
         } catch (err) {
-            sileo.error({ title: "No se pudo guardar", description: getApiErrorMessage(err, "Intenta nuevamente.") })
+            sileo.error({ title: "No pudimos guardar", description: getApiErrorMessage(err, "Intenta nuevamente.") })
         }
     }
 
     const periods = setup.academicPeriods.filter((p) => !!p.id)
 
+    const handleChangeScale = async (templateId: string) => {
+        try {
+            await applyTemplate.mutateAsync({ templateId })
+            sileo.success({ title: "Cambiamos la escala de valoración", description: "La clase ya usa la escala y los niveles que elegiste." })
+            setChangeOpen(false)
+        } catch (err) {
+            sileo.error({ title: "No pudimos cambiar la escala", description: getApiErrorMessage(err, "Intenta de nuevo.") })
+        }
+    }
+
+    const handleSaveScale = async (values: { name: string; description: string | null }): Promise<string | void> => {
+        try {
+            await saveTemplate.mutateAsync({ name: values.name, description: values.description ?? undefined })
+            sileo.success({ title: "Guardamos la escala de valoración", description: `Ya puedes usar «${values.name}» en tus otras clases.` })
+            setSaveOpen(false)
+        } catch (err) {
+            if (err instanceof ApiError && err.code === "GradingTemplate.DuplicateName") return getApiErrorMessage(err)
+            sileo.error({ title: "No pudimos guardar la escala", description: getApiErrorMessage(err, "Intenta de nuevo.") })
+        }
+    }
+
     return (
         <div className="space-y-10">
             <section className="space-y-4">
-                <h3 className="text-sm font-medium text-foreground">Escala de valoración</h3>
+                <ClassScaleHeader origin={origin} onChange={() => setChangeOpen(true)} onSave={() => setSaveOpen(true)} />
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     {[
                         { id: "min-grade", label: "Nota mínima", value: minGrade, set: setMinGrade },
@@ -172,7 +204,7 @@ function GradingForm({ classId, setup }: { classId: string; setup: ClassGradingS
 
             <section className="space-y-4">
                 <div className="space-y-1">
-                    <h3 className="text-sm font-medium text-foreground">Niveles de desempeño</h3>
+                    <h3 className="text-sm font-medium text-foreground">Niveles de desempeño de esta clase</h3>
                     <p className="text-xs text-muted-foreground">Rango de notas que corresponde a cada nivel.</p>
                 </div>
                 {levels.length === 0 ? (
@@ -217,7 +249,7 @@ function GradingForm({ classId, setup }: { classId: string; setup: ClassGradingS
 
             <div className="flex justify-end">
                 <Button type="button" onClick={handleSave} disabled={updateSetup.isPending}>
-                    {updateSetup.isPending ? "Guardando…" : "Guardar valoración"}
+                    {updateSetup.isPending ? "Guardando…" : "Guardar cambios"}
                 </Button>
             </div>
 
@@ -244,6 +276,17 @@ function GradingForm({ classId, setup }: { classId: string; setup: ClassGradingS
                 )}
             </section>
 
+            <ChangeScaleDialog
+                open={changeOpen}
+                onOpenChange={setChangeOpen}
+                templates={templates}
+                isLoading={templatesLoading}
+                currentId={setup.sourceTemplate?.id ?? null}
+                pending={applyTemplate.isPending}
+                onConfirm={handleChangeScale}
+            />
+            <SaveScaleDialog open={saveOpen} onOpenChange={setSaveOpen} pending={saveTemplate.isPending} onSubmit={handleSaveScale} />
+
             <PeriodDescriptorsDialog
                 open={descriptorsPeriod !== null}
                 onOpenChange={(open) => !open && setDescriptorsPeriod(null)}
@@ -261,5 +304,8 @@ export function GradingSection({ classId }: { classId: string }) {
     if (isLoading || !setup) {
         return <LenioLoader inline label="Cargando la configuración…" minHeight="12rem" />
     }
-    return <GradingForm classId={classId} setup={setup} />
+    // Si la escala cambia en el servidor (por ejemplo al elegir otra), se vuelve a montar el formulario con los valores nuevos.
+    // La llave depende de los valores y no de la hora de la consulta, para no borrar lo que se está editando al refrescar.
+    const signature = JSON.stringify([setup.minGrade, setup.maxGrade, setup.passingGrade, setup.decimalPlaces, setup.roundingMethod, setup.performanceLevels, setup.sourceTemplate?.id])
+    return <GradingForm key={signature} classId={classId} setup={setup} />
 }

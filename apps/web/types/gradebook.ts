@@ -46,6 +46,10 @@ export interface EvaluationSchemeDto {
     decimalPlaces: number // 0 a 4
     isTemplate: boolean
     nodesCount?: number
+    /** Solo en plantillas: cuántas estructuras de clase parten de ella. */
+    usedByCount?: number
+    /** Plantilla de la que se creó esta estructura (null si no viene de una o se eliminó). */
+    sourceTemplate?: { id: string; name: string } | null
     rootNodes?: EvaluationNodeDto[]
     gradeEntries?: GradeEntryDto[]
     createdAtUtc?: string
@@ -220,6 +224,10 @@ export interface ClassGradingSetup {
     /** Rango del año escolar de la clase ("YYYY-MM-DD"); las fechas de los periodos deben caer dentro */
     academicYearStartDate?: string | null
     academicYearEndDate?: string | null
+    /** Escala guardada de la que parte la clase (null si no tiene o se eliminó). */
+    sourceTemplate?: { id: string; name: string; isDefault?: boolean } | null
+    /** true si la clase cambió la escala o los niveles respecto a su escala de origen. */
+    sourceTemplateModified?: boolean
 }
 
 export interface UpdateGradingSetupRequest {

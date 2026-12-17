@@ -1,0 +1,26 @@
+import { Badge } from "@workspace/ui/components/badge"
+import { Button } from "@workspace/ui/components/button"
+import { originDescription, type ScaleOrigin } from "@/lib/class-scale"
+
+/** Título de la escala de la clase, de dónde viene y las acciones para cambiarla o guardarla. */
+export function ClassScaleHeader({ origin, onChange, onSave }: { origin: ScaleOrigin; onChange: () => void; onSave: () => void }) {
+    return (
+        <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-medium text-foreground">Escala de valoración de esta clase</h3>
+                    {origin.kind === "from" && origin.modified && <Badge variant="secondary">Con cambios</Badge>}
+                </div>
+                <p className="text-xs text-muted-foreground">{originDescription(origin)}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={onChange}>
+                    Cambiar escala
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={onSave}>
+                    Guardar como escala
+                </Button>
+            </div>
+        </div>
+    )
+}
