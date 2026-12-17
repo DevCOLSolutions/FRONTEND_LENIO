@@ -82,7 +82,7 @@ export function ClassActionCard({ action, onResolve }: Props) {
         </div>
         {data.evaluation && (
           <div className="col-span-3 min-w-0">
-            <dt className="text-xs text-muted-foreground">Evaluación</dt>
+            <dt className="text-xs text-muted-foreground">Escala de valoración</dt>
             <dd className="wrap-break-word text-foreground">
               {data.evaluation.name}
               {data.evaluation.min !== undefined && data.evaluation.max !== undefined ? ` · ${data.evaluation.min} a ${data.evaluation.max}` : ""}

@@ -60,3 +60,17 @@ describe("grading-template", () => {
     expect(form.isDefault).toBe(true)
   })
 })
+
+import { deleteUsageMessage, usageLabel } from "./grading-template"
+describe("uso por clases", () => {
+  it("resume cuántas clases la usan", () => {
+    expect(usageLabel(0)).toBe("Sin clases todavía")
+    expect(usageLabel(1)).toBe("1 clase")
+    expect(usageLabel(3)).toBe("3 clases")
+  })
+  it("avisa al eliminar", () => {
+    expect(deleteUsageMessage(undefined)).toMatch(/no cambian/)
+    expect(deleteUsageMessage(1)).toBe("Una clase la usa y seguirá igual.")
+    expect(deleteUsageMessage(4)).toBe("4 clases la usan y seguirán igual.")
+  })
+})

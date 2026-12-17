@@ -529,6 +529,8 @@ export interface GradingTemplateDto {
     categories?: EvaluationCategoryDto[]
     performanceLevels?: PerformanceLevelDto[]
     attendanceStatusOptions?: unknown
+    /** Cuántas clases tienen esta escala como origen. */
+    usedByClassesCount?: number
 }
 
 export interface CreateGradingTemplateRequest {

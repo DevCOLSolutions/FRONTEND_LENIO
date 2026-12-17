@@ -75,6 +75,15 @@ export function newLevel(index: number): LevelForm {
   return { key: newLevelKey(), name: "", shortCode: "", min: "", max: "", colorHex: lenioPalette[index % lenioPalette.length]!.hex }
 }
 
+/** "Sin clases todavía", "1 clase" o "3 clases". */
+export const usageLabel = (count: number) => (count === 0 ? "Sin clases todavía" : `${count} ${count === 1 ? "clase" : "clases"}`)
+
+/** Lo que se le dice a la persona al eliminar: cuántas clases usan la escala y que no cambian. */
+export function deleteUsageMessage(count: number | undefined): string {
+  if (!count) return "Las clases que ya la usan no cambian."
+  return count === 1 ? "Una clase la usa y seguirá igual." : `${count} clases la usan y seguirán igual.`
+}
+
 /** Convierte una plantilla del servidor al formulario de edición. */
 export function fromTemplate(template: GradingTemplateDto): TemplateForm {
   const decimals = template.decimalPlaces

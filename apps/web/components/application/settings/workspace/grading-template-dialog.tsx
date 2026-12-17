@@ -40,7 +40,7 @@ export interface GradingTemplateDialogProps {
     onSubmit: (body: ReturnType<typeof toRequest>) => Promise<string | void>
 }
 
-/** Crear o editar un sistema de valoración. Alto fijo: el contenido se desplaza dentro. */
+/** Crear o editar una escala de valoración. Alto fijo: el contenido se desplaza dentro. */
 export function GradingTemplateDialog({ open, onOpenChange, template, pending, onSubmit }: GradingTemplateDialogProps) {
     // El formulario se reinicia al abrir porque el contenido solo existe mientras el diálogo está abierto.
     return (
@@ -79,7 +79,7 @@ function TemplateForm({ template, pending, onSubmit, onCancel }: { template?: Gr
     return (
         <DialogContent className="flex h-[40rem] max-h-[90vh] flex-col gap-0 p-0 sm:max-w-2xl" showCloseButton={false}>
             <DialogHeader className="border-b border-border px-6 py-4">
-                <DialogTitle className="text-lg font-semibold">{editing ? "Editar sistema de valoración" : "Nuevo sistema de valoración"}</DialogTitle>
+                <DialogTitle className="text-lg font-semibold">{editing ? "Editar escala de valoración" : "Nueva escala de valoración"}</DialogTitle>
                 <DialogDescription>Define la escala, desde dónde se aprueba y los niveles de desempeño. Las clases que ya lo usan no cambian.</DialogDescription>
             </DialogHeader>
 
@@ -189,7 +189,7 @@ function TemplateForm({ template, pending, onSubmit, onCancel }: { template?: Gr
 
                 <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-3">
                     <div className="space-y-0.5">
-                        <Label htmlFor="tpl-default">Predeterminado</Label>
+                        <Label htmlFor="tpl-default">Predeterminada</Label>
                         <p className="text-xs text-muted-foreground">Se usa por defecto al crear una clase.</p>
                     </div>
                     <Switch id="tpl-default" checked={form.isDefault} onCheckedChange={(v) => patch({ isDefault: v })} />
@@ -202,7 +202,7 @@ function TemplateForm({ template, pending, onSubmit, onCancel }: { template?: Gr
                 </Button>
                 <Button type="button" disabled={pending} onClick={handleSave}>
                     {pending && <Spinner />}
-                    {editing ? "Guardar cambios" : "Crear sistema de valoración"}
+                    {editing ? "Guardar cambios" : "Crear escala de valoración"}
                 </Button>
             </DialogFooter>
         </DialogContent>

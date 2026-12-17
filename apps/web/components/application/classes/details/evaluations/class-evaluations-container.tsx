@@ -154,7 +154,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         try {
             await cloneScheme.mutateAsync({
                 schemeId: previousScheme.id,
-                newName: `Esquema de Evaluación - ${currentPeriod?.name || "Periodo"}`,
+                newName: `Estructura de evaluación - ${currentPeriod?.name || "Periodo"}`,
                 targetClassId: classId,
                 targetPeriodId: selectedPeriodId,
             })
@@ -207,7 +207,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     // Enviar todas las calificaciones pendientes a la base de datos
     const handleSaveGrades = async () => {
         if (!gridData?.schemeId) {
-            sileo.error({ title: "Error", description: "No se encontró el esquema de evaluación activo." })
+            sileo.error({ title: "Error", description: "No se encontró la estructura de evaluación activa." })
             return
         }
 
@@ -497,7 +497,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 setup={gradingSetup}
             />
 
-            {/* Diálogo para crear Esquema de Evaluación */}
+            {/* Diálogo para crear la estructura de evaluación */}
             <CreateEvaluationSchemeDialog
                 open={isCreateSchemeOpen}
                 onOpenChange={setIsCreateSchemeOpen}

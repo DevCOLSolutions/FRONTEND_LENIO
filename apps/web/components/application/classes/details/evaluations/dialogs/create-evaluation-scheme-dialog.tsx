@@ -77,7 +77,7 @@ export function CreateEvaluationSchemeDialog({
             setAcademicPeriodId(effectivePid)
             const targetPeriod = academicPeriods.find((p) => p.id === effectivePid)
             const periodSuffix = targetPeriod ? ` - ${targetPeriod.name}` : ""
-            setName(className ? `Esquema de Evaluación - ${className}${periodSuffix}` : `Esquema de Evaluación${periodSuffix}`)
+            setName(className ? `Estructura de evaluación - ${className}${periodSuffix}` : `Estructura de evaluación${periodSuffix}`)
             setDescription("Ponderación jerárquica y registro de actividades evaluativas.")
             setIncludeCategories(true)
             setServerError(null)
@@ -88,7 +88,7 @@ export function CreateEvaluationSchemeDialog({
         setAcademicPeriodId(newPid)
         const targetPeriod = academicPeriods.find((p) => p.id === newPid)
         const periodSuffix = targetPeriod ? ` - ${targetPeriod.name}` : ""
-        setName(className ? `Esquema de Evaluación - ${className}${periodSuffix}` : `Esquema de Evaluación${periodSuffix}`)
+        setName(className ? `Estructura de evaluación - ${className}${periodSuffix}` : `Estructura de evaluación${periodSuffix}`)
     }
 
     const handleCloneFromExisting = async (sourceSchemeId: string) => {
@@ -99,7 +99,7 @@ export function CreateEvaluationSchemeDialog({
         try {
             await cloneScheme.mutateAsync({
                 schemeId: sourceSchemeId,
-                newName: name.trim() || `Esquema - ${currentPeriod?.name || "Periodo"}`,
+                newName: name.trim() || `Estructura - ${currentPeriod?.name || "Periodo"}`,
                 targetClassId: classId,
                 targetPeriodId: academicPeriodId || null,
             })
@@ -110,8 +110,8 @@ export function CreateEvaluationSchemeDialog({
             })
             onOpenChange(false)
         } catch (err: any) {
-            setServerError(err?.message || "No se pudo clonar el esquema.")
-            sileo.error({ title: "Error al clonar", description: err?.message || "Error al duplicar el esquema." })
+            setServerError(err?.message || "No pudimos clonar la estructura.")
+            sileo.error({ title: "Error al clonar", description: err?.message || "No pudimos duplicar la estructura." })
         }
     }
 
@@ -121,7 +121,7 @@ export function CreateEvaluationSchemeDialog({
 
         const trimmed = name.trim()
         if (!trimmed) {
-            const msg = "Ingresa el nombre del esquema de evaluación."
+            const msg = "Escribe el nombre de la estructura de evaluación."
             setServerError(msg)
             sileo.error({ title: "Campo requerido", description: msg })
             return
@@ -161,7 +161,7 @@ export function CreateEvaluationSchemeDialog({
             })
 
             sileo.success({
-                title: "Esquema de evaluación creado",
+                title: "Estructura de evaluación creada",
                 description: `Se configuró exitosamente "${trimmed}" para ${currentPeriod?.name || "la clase"}.`,
             })
             onOpenChange(false)
@@ -214,7 +214,7 @@ export function CreateEvaluationSchemeDialog({
             setServerError(exactErrorMsg)
 
             sileo.error({
-                title: `Error al crear esquema ${err?.status ? `(${err.status})` : ""}`,
+                title: `No pudimos crear la estructura ${err?.status ? `(${err.status})` : ""}`,
                 description: exactErrorMsg,
             })
         }
@@ -307,7 +307,7 @@ export function CreateEvaluationSchemeDialog({
                             id="scheme-name"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            placeholder="ej. Esquema 2026 - P1"
+                            placeholder="ej. Estructura 2026 - P1"
                             className="rounded-xl"
                             required
                         />
@@ -428,7 +428,7 @@ export function CreateEvaluationSchemeDialog({
                             className="h-9 px-5 text-xs font-bold rounded-xl !bg-[#19303E] hover:!bg-[#19303E]/90 !text-white gap-2 cursor-pointer shadow-sm"
                         >
                             <Check className="size-3.5" />
-                            <span>{createScheme.isPending ? "Creando..." : "Crear Esquema"}</span>
+                            <span>{createScheme.isPending ? "Creando..." : "Crear estructura"}</span>
                         </Button>
                     </DialogFooter>
                 </form>

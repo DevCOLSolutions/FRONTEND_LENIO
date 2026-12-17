@@ -23,7 +23,7 @@ interface Props {
   onResolve: (action: AiPendingActionView, decision: Decision, overrides?: AiActionOverrides) => void
 }
 
-/** Propuesta de crear un sistema de evaluación: la escala dibujada por niveles, con nombre y nota para aprobar ajustables antes de aprobar. */
+/** Propuesta de crear una escala de valoración: la escala dibujada por niveles, con nombre y nota para aprobar ajustables antes de aprobar. */
 export function GradingTemplateActionCard({ action, onResolve }: Props) {
   const card = action.card as AiGradingTemplateCard
   const data = card.template
@@ -56,7 +56,7 @@ export function GradingTemplateActionCard({ action, onResolve }: Props) {
         <div className="flex items-center justify-between gap-3 text-xs font-medium text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             <ClipboardCheck className="size-4" aria-hidden />
-            Nuevo sistema de evaluación
+            Nueva escala de valoración
           </span>
           {data.presetLabel && (
             <Badge variant="secondary" className="px-2 py-0.5 text-[11px]">
@@ -98,7 +98,7 @@ export function GradingTemplateActionCard({ action, onResolve }: Props) {
 
       {data.willBeDefault && (
         <div className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-          <p>Será el sistema de evaluación por defecto de tu espacio.</p>
+          <p>Será la escala de valoración por defecto de tu espacio.</p>
         </div>
       )}
 
@@ -140,7 +140,7 @@ export function GradingTemplateActionCard({ action, onResolve }: Props) {
       <AiActionFooter
         action={action}
         approvedText="Aprobada"
-        confirmLabel="Crear sistema de evaluación"
+        confirmLabel="Crear escala de valoración"
         rejectLabel="Descartar"
         onConfirm={() => {
           if (nameInvalid || passingInvalid) {

@@ -13,11 +13,11 @@ const CLASS_CREATED = [
 ]
 
 const TEMPLATE_CREATED = [
-  "Listo, creamos tu sistema de evaluación: {name}.",
+  "Listo, creamos tu escala de valoración: {name}.",
   "{name} ya es parte de tus preferencias académicas.",
-  "Hecho. Tu espacio ya tiene su sistema de evaluación: {name}.",
+  "Hecho. Tu espacio ya tiene su escala de valoración: {name}.",
   "Creamos {name}. Ya puedes usarlo al crear tus clases.",
-  "Tu sistema de evaluación {name} quedó guardado.",
+  "Tu escala de valoración {name} quedó guardada.",
   "Todo listo: {name} ya está disponible para tus clases.",
   "Guardamos {name}. Lo encuentras en Preferencias académicas.",
 ]

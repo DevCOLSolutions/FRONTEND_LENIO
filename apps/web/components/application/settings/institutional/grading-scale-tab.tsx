@@ -50,7 +50,7 @@ export function GradingScaleTab() {
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div>
                     <h3 className="text-sm font-semibold text-foreground">
-                        Escala de Valoración Nacional y Sistema de Evaluación
+                        Escala de valoración nacional
                     </h3>
                     <p className="text-xs text-muted-foreground mt-0.5">
                         Equivalencias de calificación con los estándares del sistema educativo oficial.

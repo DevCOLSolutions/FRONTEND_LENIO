@@ -112,7 +112,7 @@ export function EditEvaluationGroupDialog({
 
             if (!effectiveSchemeId) {
                 console.error("[EditEvaluationGroupDialog] schemeId no encontrado.", { group, schemeId })
-                throw new Error("No se identificó el esquema de evaluación activo para guardar los cambios en el servidor.")
+                throw new Error("No identificamos la estructura de evaluación activa para guardar los cambios.")
             }
 
             if (isSyntheticId(realNodeId)) {

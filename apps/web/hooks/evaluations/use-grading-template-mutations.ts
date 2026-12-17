@@ -19,7 +19,7 @@ type Body = Record<string, unknown>
 
 const unwrap = <T,>(response: unknown): T => ((response as { data?: T })?.data ?? response) as T
 
-/** Crear, editar, duplicar, marcar como predeterminada y eliminar sistemas de valoración del espacio. */
+/** Crear, editar, duplicar, marcar como predeterminada y eliminar escalas de valoración del espacio. */
 export function useGradingTemplateMutations() {
   const queryClient = useQueryClient()
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["grading-templates"] })

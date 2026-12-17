@@ -9,7 +9,7 @@ import { ErrorState } from "@workspace/ui/components/error-state"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Spinner } from "@workspace/ui/components/spinner"
 import { formatScore, levelWeights } from "@/lib/ai/grading-card"
-import { scaleKindLabel } from "@/lib/grading-template"
+import { scaleKindLabel, usageLabel } from "@/lib/grading-template"
 import type { GradingTemplateDto } from "@/types/gradebook"
 
 export interface GradingSystemsListProps {
@@ -28,11 +28,11 @@ export interface GradingSystemsListProps {
 
 export const templateKey = (t: GradingTemplateDto) => t.publicId ?? t.id
 
-/** Lista de sistemas de valoración del espacio con sus estados: cargando, con error, vacía y con datos. */
+/** Lista de escalas de valoración del espacio con sus estados: cargando, con error, vacía y con datos. */
 export function GradingSystemsList({ templates, isLoading, isError, onRetry, onAdd, onEdit, onDuplicate, onSetDefault, onDelete, busyId }: GradingSystemsListProps) {
     if (isLoading) {
         return (
-            <div className="space-y-3" aria-busy="true" aria-label="Cargando sistemas de valoración">
+            <div className="space-y-3" aria-busy="true" aria-label="Cargando escalas de valoración">
                 <Skeleton className="h-16 rounded-lg" />
                 <Skeleton className="h-16 rounded-lg" />
             </div>
@@ -40,7 +40,7 @@ export function GradingSystemsList({ templates, isLoading, isError, onRetry, onA
     }
 
     if (isError) {
-        return <ErrorState className="border-0 bg-transparent p-4 shadow-none" title="No pudimos cargar tus sistemas de valoración" onRetry={onRetry} />
+        return <ErrorState className="border-0 bg-transparent p-4 shadow-none" title="No pudimos cargar tus escalas de valoración" onRetry={onRetry} />
     }
 
     if (templates.length === 0) {
@@ -49,11 +49,11 @@ export function GradingSystemsList({ templates, isLoading, isError, onRetry, onA
                 compact
                 className="border-0 bg-transparent"
                 icon={<ClipboardList />}
-                title="Aún no tienes un sistema de valoración"
-                description="Define cómo evalúas: la escala, desde dónde se aprueba y los niveles de desempeño. Cada clase que crees parte de uno."
+                title="Aún no tienes una escala de valoración"
+                description="Define cómo calificas: la escala, desde dónde se aprueba y los niveles de desempeño. Cada clase que crees parte de una."
                 action={
                     <Button size="sm" onClick={onAdd}>
-                        Agregar sistema de valoración
+                        Agregar escala de valoración
                     </Button>
                 }
             />
@@ -80,6 +80,7 @@ export function GradingSystemsList({ templates, isLoading, isError, onRetry, onA
                             </div>
                             <p className="text-xs text-muted-foreground">
                                 {scaleKindLabel(template.scaleType ?? template.gradingScaleType)} · {formatScore(template.minGrade, decimals)} a {formatScore(template.maxGrade, decimals)} · aprueba con {formatScore(template.passingGrade, decimals)}
+                                {template.usedByClassesCount !== undefined && ` · ${usageLabel(template.usedByClassesCount)}`}
                             </p>
                             {levels.length > 0 && (
                                 <div className="flex h-1.5 max-w-xs gap-0.5 overflow-hidden rounded-full" role="img" aria-label={levels.map((l) => l.name).join(", ")}>

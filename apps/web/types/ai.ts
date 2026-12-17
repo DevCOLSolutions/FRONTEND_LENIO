@@ -63,7 +63,7 @@ export interface AiClassCard {
     colorId: string
     iconId?: string | null
     periods?: { mode: string; count?: number; label?: string } | null
-    /** Sistema de evaluación con el que se crea la clase (por ejemplo la escala del MEN de 1,0 a 5,0). */
+    /** Escala de valoración con la que se crea la clase (por ejemplo la escala del MEN de 1,0 a 5,0). */
     evaluation?: { name: string; type?: string; min?: number; max?: number; passing?: number } | null
     /** Lo que se crea con valores por defecto del espacio. */
     defaults?: string[]
@@ -73,7 +73,7 @@ export interface AiClassCard {
   conflict?: { name: string; academicYear?: number } | null
 }
 
-/** Tarjeta de propuesta para crear un sistema de evaluación (plantilla de valoración). */
+/** Tarjeta de propuesta para crear una escala de valoración. */
 export interface AiGradingTemplateCard {
   kind: "gradingTemplate"
   operation: "create"
@@ -103,7 +103,7 @@ export interface AiClassOverrides {
   iconId?: string
 }
 
-/** Lo que la persona ajusta en la tarjeta del sistema de evaluación antes de aprobar. */
+/** Lo que la persona ajusta en la tarjeta de la escala de valoración antes de aprobar. */
 export interface AiTemplateOverrides {
   name?: string
   passing?: number

@@ -38,21 +38,21 @@ export function ApplyTemplateDialog({ open, onOpenChange, classId }: ApplyTempla
 
     const handleApply = async () => {
         if (!selectedTemplateId) {
-            sileo.error({ title: "Selección requerida", description: "Selecciona una plantilla de la lista." })
+            sileo.error({ title: "Selección requerida", description: "Elige una escala de valoración de la lista." })
             return
         }
 
         try {
             await applyTemplate.mutateAsync({ templateId: selectedTemplateId })
             sileo.success({
-                title: "Plantilla aplicada",
-                description: "La estructura de evaluación fue actualizada según la plantilla institucional.",
+                title: "Escala aplicada",
+                description: "Aplicamos la escala de valoración a esta clase.",
             })
             onOpenChange(false)
         } catch (err: any) {
             sileo.error({
-                title: "Error al aplicar plantilla",
-                description: err?.message || "No se pudo aplicar la plantilla.",
+                title: "No pudimos aplicar la escala",
+                description: err?.message || "Intenta de nuevo.",
             })
         }
     }
@@ -61,21 +61,21 @@ export function ApplyTemplateDialog({ open, onOpenChange, classId }: ApplyTempla
         e.preventDefault()
         const trimmed = templateName.trim()
         if (!trimmed) {
-            sileo.error({ title: "Campo requerido", description: "Ingresa el nombre de la plantilla." })
+            sileo.error({ title: "Campo requerido", description: "Escribe el nombre de la escala de valoración." })
             return
         }
 
         try {
             await saveFromClass.mutateAsync({ name: trimmed, description: templateDesc.trim() || undefined })
             sileo.success({
-                title: "Plantilla guardada",
-                description: `Se guardó "${trimmed}" en el repositorio de plantillas institucionales.`,
+                title: "Guardamos la escala de valoración",
+                description: `Ya puedes usar "${trimmed}" en tus otras clases.`,
             })
             onOpenChange(false)
         } catch (err: any) {
             sileo.error({
-                title: "Error al guardar plantilla",
-                description: err?.message || "No se pudo guardar la plantilla.",
+                title: "No pudimos guardar la escala",
+                description: err?.message || "Intenta de nuevo.",
             })
         }
     }
@@ -86,10 +86,10 @@ export function ApplyTemplateDialog({ open, onOpenChange, classId }: ApplyTempla
                 <DialogHeader className="space-y-1">
                     <DialogTitle className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <BookTemplate className="size-5 text-[#19303E] dark:text-emerald-400" />
-                        Plantillas de Evaluación Institucionales
+                        Escalas de valoración guardadas
                     </DialogTitle>
                     <DialogDescription className="text-xs text-slate-500">
-                        Aplica esquemas de evaluación preconfigurados o comparte la configuración de esta clase.
+                        Aplica una escala de valoración guardada o guarda la de esta clase para usarla en otras.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -104,7 +104,7 @@ export function ApplyTemplateDialog({ open, onOpenChange, classId }: ApplyTempla
                                 : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
                         }`}
                     >
-                        Aplicar Plantilla Existente
+                        Aplicar una escala guardada
                     </button>
                     <button
                         type="button"
@@ -115,17 +115,17 @@ export function ApplyTemplateDialog({ open, onOpenChange, classId }: ApplyTempla
                                 : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
                         }`}
                     >
-                        Guardar como Plantilla
+                        Guardar esta escala
                     </button>
                 </div>
 
                 {activeTab === "apply" ? (
                     <div className="space-y-3 pt-1">
                         {isLoading ? (
-                            <div className="p-6 text-center text-xs text-slate-500">Cargando plantillas...</div>
+                            <div className="p-6 text-center text-xs text-slate-500">Cargando escalas de valoración...</div>
                         ) : templates.length === 0 ? (
                             <div className="p-6 text-center text-xs text-slate-500 border border-dashed rounded-xl">
-                                No hay plantillas guardadas en este colegio o workspace.
+                                Aún no tienes escalas de valoración guardadas.
                             </div>
                         ) : (
                             <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
@@ -175,7 +175,7 @@ export function ApplyTemplateDialog({ open, onOpenChange, classId }: ApplyTempla
                     <form onSubmit={handleSave} className="space-y-3 pt-1">
                         <div className="space-y-1.5">
                             <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                                Nombre de la plantilla <span className="text-red-500">*</span>
+                                Nombre de la escala <span className="text-red-500">*</span>
                             </Label>
                             <Input
                                 value={templateName}
@@ -206,7 +206,7 @@ export function ApplyTemplateDialog({ open, onOpenChange, classId }: ApplyTempla
                                 disabled={saveFromClass.isPending}
                                 className="h-9 text-xs rounded-xl !bg-[#19303E] !text-white"
                             >
-                                {saveFromClass.isPending ? "Guardando..." : "Guardar Plantilla"}
+                                {saveFromClass.isPending ? "Guardando..." : "Guardar escala"}
                             </Button>
                         </DialogFooter>
                     </form>
