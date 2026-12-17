@@ -1,0 +1,39 @@
+# Pendientes para la siguiente versión
+
+Cosas que se dejaron a propósito para después, porque lo actual funciona y no bloquea. Cada una dice por qué se aplazó y cómo retomarla.
+
+## 1. Migrar las herramientas de la IA al molde común (backend)
+
+**Estado.** El molde existe (`Features/AI/Tools/Common/`: `AiToolResultMapper`, `AiWorkspaceResolver`, `AiJsonArgs`, `AiProposalMetadata`, `ConfirmedWriteToolBase`, `AiCalendarToolHelpers`) y está documentado en `AGENTS.md` del backend («Cómo agregar una herramienta de IA»). Solo `delete_calendar_event` lo usa. Las **herramientas nuevas** ya deben nacer sobre el molde.
+
+**Por qué se aplazó.** Las demás funcionan y tienen pruebas. Migrarlas es refactor puro, sin ganancia visible para la persona. Las grandes se achican poco (11 a 19 %) porque casi todo su código es lógica propia.
+
+**Qué migrar, de menor a mayor riesgo, una por una** (con el prompt `prompt-backend-molde-herramientas-ia.md` como base; reglas: comportamiento idéntico, ninguna prueba existente se modifica, un commit por herramienta):
+1. `update_calendar_event`
+2. `create_calendar_event` (y retirar el envoltorio temporal `CreateCalendarEventTool.GetOptionalString` cuando nadie lo llame)
+3. `create_grading_template`
+4. `create_class` (antes, partir `ClassCreationAndQuestionnaireTools.cs`, de ~1.200 líneas, en un archivo por herramienta)
+5. Herramientas de solo lectura viejas (`BuiltInReadOnlyTools`, `EnrichedReadOnlyTools`): pasarlas a primera persona del plural y voz activa, y darles `BuildTraceLabel` donde falte.
+
+**Criterio para hacerlo.** Cuando se vaya a tocar de todos modos una de esas herramientas (nueva regla, bug), migrarla en ese momento en vez de hacer una pasada general.
+
+## 2. Vínculo permanente entre la estructura de la clase y su plantilla (backend + frontend)
+
+**Hoy.** El botón «Guardar como plantilla» de la planilla se oculta comparando contenido (ejes, pesos y número de actividades). Sirve, pero dos estructuras que solo difieran en subejes o pesos de actividades se ven iguales.
+
+**Qué falta.** Que el servidor guarde a qué plantilla se guardó una estructura de clase (un campo en la estructura, por ejemplo `savedAsTemplateId`) y lo devuelva en el listado. Después el frontend deja de comparar y lee ese dato.
+
+## 3. Exponer la ventana de 24 h de los eventos (backend + frontend)
+
+**Hoy.** La regla «un evento terminado hace más de 24 h no se edita ni se elimina» (`Agenda.EventEnded`, `CalendarEventPolicy`) está en el servidor, y el frontend repite el número en `PAST_EVENT_LOCK_HOURS`.
+
+**Qué falta.** Que el servidor mande en cada evento si está bloqueado (por ejemplo `isLocked`) y el frontend lo lea, para no mantener el 24 en dos sitios.
+
+## 4. Decisiones abiertas
+
+- **Texto legal de la IA** (consentimiento y redacción): al final, cuando terminen de revisar los abogados.
+- **Revisar código muerto** de lo reemplazado en valoraciones (por ejemplo `grading-settings-sheet.tsx`): solo mirar y confirmar antes de borrar.
+
+## 5. Volver a la IA (objetivo del producto)
+
+Más herramientas (editar y eliminar clases, escalas y estructuras; crear tareas desde el chat), documentos en el lienzo, memoria y proactividad. Las herramientas nuevas se escriben sobre el molde.
