@@ -1,0 +1,16 @@
+# Archivos que solo existen en esta computadora y NO deben subirse con "vercel --prod".
+# (Vercel respeta .gitignore y este archivo, pero no .git/info/exclude, donde están las páginas de preview.)
+
+# Páginas de preview de diseño: son para revisar tarjetas y pantallas en local
+apps/web/app/zz-*
+
+# Archivos de apoyo locales
+apps/web/public/sample.pdf
+apps/web/scratch
+apps/web/eslint-summary.cjs
+WorkspaceFrontend.code-workspace
+.claude
+
+# Para el plan B en servidor propio; Vercel no los necesita
+Dockerfile
+.dockerignore
