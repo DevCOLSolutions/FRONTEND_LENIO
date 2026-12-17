@@ -1,7 +1,7 @@
 "use client"
 
 import { Fragment, useState } from "react"
-import { AlertCircle, Check, CheckCircle2, Copy, RotateCcw, Square, XCircle } from "lucide-react"
+import { AlertCircle, Check, Copy, RotateCcw, Square } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Bubble, BubbleContent } from "@workspace/ui/components/bubble"
 import { Marker, MarkerContent, MarkerIcon } from "@workspace/ui/components/marker"
@@ -16,15 +16,21 @@ import {
 } from "@workspace/ui/components/message-scroller"
 import { Spinner } from "@workspace/ui/components/spinner"
 import { AiMarkdown } from "@/components/application/assistant/ai-markdown"
+import { AiQuestionnaireCard } from "@/components/application/assistant/ai-questionnaire-card"
+import { AiTrace } from "@/components/application/assistant/ai-trace"
+import { AiActionConfirmation } from "@/components/application/assistant/ai-action-confirmation"
 import { AiActionCardView } from "@/components/application/assistant/ai-action-card"
 import { LenioIaLogo } from "@/components/application/assistant/lenio-ia-logo"
 import { useToday } from "@/hooks/use-today"
-import type { AiPendingActionView, AiThreadMessage, AiToolStep } from "@/types/ai"
+import type { AiActionOverrides, AiPendingActionView, AiQuestionnaire, AiQuestionnaireAnswer, AiThreadMessage } from "@/types/ai"
 
 interface Props {
   messages: AiThreadMessage[]
   onRetry: () => void
-  onResolveAction: (action: AiPendingActionView, decision: "confirm" | "reject") => void
+  onResolveAction: (action: AiPendingActionView, decision: "confirm" | "reject", overrides?: AiActionOverrides) => void
+  onAnswerQuestionnaire: (questionnaire: AiQuestionnaire, answer: AiQuestionnaireAnswer) => void
+  /** Envía un mensaje de la persona, por ejemplo desde un botón de seguimiento. */
+  onSend: (text: string) => void
 }
 
 /** Día local ("YYYY-MM-DD") de una fecha ISO. */
@@ -44,7 +50,7 @@ function dayLabel(key: string, today: string): string {
 }
 
 /** Hilo de la conversación con IA de Lenio: mensajes, pasos de herramientas como Marker y acciones por aprobar. */
-export function AiChatThread({ messages, onRetry, onResolveAction }: Props) {
+export function AiChatThread({ messages, onRetry, onResolveAction, onAnswerQuestionnaire, onSend }: Props) {
   const today = useToday()
   // defaultScrollPosition="end": al abrir una conversación guardada se muestra lo último, no lo primero.
   return (
@@ -69,7 +75,7 @@ export function AiChatThread({ messages, onRetry, onResolveAction }: Props) {
                     {message.role === "user" ? (
                       <UserMessage message={message} />
                     ) : (
-                      <AssistantMessage message={message} isLast={index === messages.length - 1} onRetry={onRetry} onResolveAction={onResolveAction} />
+                      <AssistantMessage message={message} isLast={index === messages.length - 1} onRetry={onRetry} onResolveAction={onResolveAction} onAnswerQuestionnaire={onAnswerQuestionnaire} onSend={onSend} />
                     )}
                   </MessageScrollerItem>
                 </Fragment>
@@ -95,32 +101,13 @@ function UserMessage({ message }: { message: AiThreadMessage }) {
   )
 }
 
-function StepMarker({ step }: { step: AiToolStep }) {
-  if (step.status === "running") {
-    return (
-      <Marker role="status">
-        <MarkerIcon>
-          <Spinner />
-        </MarkerIcon>
-        <MarkerContent className="shimmer">{step.summary}</MarkerContent>
-      </Marker>
-    )
-  }
-  return (
-    <Marker>
-      <MarkerIcon>{step.status === "done" ? <CheckCircle2 /> : <XCircle className="text-destructive" />}</MarkerIcon>
-      <MarkerContent>{step.summary}</MarkerContent>
-    </Marker>
-  )
-}
-
 /** Propuesta del asistente que cambia algo en Lenio: nada se hace hasta que la persona la aprueba. */
 interface AssistantProps extends Omit<Props, "messages"> {
   message: AiThreadMessage
   isLast: boolean
 }
 
-function AssistantMessage({ message, isLast, onRetry, onResolveAction }: AssistantProps) {
+function AssistantMessage({ message, isLast, onRetry, onResolveAction, onAnswerQuestionnaire, onSend }: AssistantProps) {
   const [copied, setCopied] = useState(false)
   const waiting = message.status === "streaming" && !message.content && !message.steps.some((s) => s.status === "running")
 
@@ -136,9 +123,7 @@ function AssistantMessage({ message, isLast, onRetry, onResolveAction }: Assista
         <LenioIaLogo className="size-7 shrink-0" />
       </MessageAvatar>
       <MessageContent className="gap-2">
-        {message.steps.map((step, i) => (
-          <StepMarker key={`${step.name}-${i}`} step={step} />
-        ))}
+        <AiTrace steps={message.steps} />
 
         {waiting && (
           <Marker role="status">
@@ -158,7 +143,10 @@ function AssistantMessage({ message, isLast, onRetry, onResolveAction }: Assista
         )}
 
         {message.actions.filter((action) => !action.hidden).map((action) => (
-          <AiActionCardView key={action.actionId} action={action} onResolve={onResolveAction} />
+          <Fragment key={action.actionId}>
+            <AiActionCardView action={action} onResolve={onResolveAction} />
+            <AiActionConfirmation action={action} onFollowUp={onSend} />
+          </Fragment>
         ))}
 
         {message.status === "stopped" && (
@@ -168,6 +156,10 @@ function AssistantMessage({ message, isLast, onRetry, onResolveAction }: Assista
             </MarkerIcon>
             <MarkerContent>Respuesta detenida</MarkerContent>
           </Marker>
+        )}
+
+        {message.questionnaire && message.status !== "streaming" && (
+          <AiQuestionnaireCard questionnaire={message.questionnaire} onSubmit={(answer) => onAnswerQuestionnaire(message.questionnaire!, answer)} />
         )}
 
         {message.status === "error" && message.error && (

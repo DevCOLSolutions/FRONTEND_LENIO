@@ -9,13 +9,17 @@ import { cn } from "@workspace/ui/lib/utils"
 import { splitMarkdownBlocks } from "@/lib/ai/markdown-blocks"
 
 const PRIVACY_LINK = "lenio:privacidad-ia"
+const ACADEMIC_LINK = "lenio:preferencias-academicas"
 
-/** Enlaces del asistente. `lenio:privacidad-ia` lleva a los ajustes de privacidad del espacio actual; el resto se abre en otra pestaña. */
+/** Enlaces del asistente. `lenio:privacidad-ia` lleva a los ajustes de privacidad y `lenio:preferencias-academicas` a las preferencias académicas del espacio actual; el resto se abre en otra pestaña. */
 function AssistantLink({ className, href, ...props }: React.ComponentProps<"a">) {
   const { nanoId } = useParams<{ nanoId?: string }>()
   const linkClass = cn("text-primary underline underline-offset-3 hover:text-primary/80", className)
   if (href === PRIVACY_LINK) {
     return nanoId ? <Link href={`/w/${nanoId}/settings/privacy`} className={linkClass} {...props} /> : <span {...props} />
+  }
+  if (href === ACADEMIC_LINK) {
+    return nanoId ? <Link href={`/w/${nanoId}/settings`} className={linkClass} {...props} /> : <span {...props} />
   }
   return <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass} {...props} />
 }
@@ -48,7 +52,7 @@ const components: Components = {
 
 const Block = memo(function Block({ children }: { children: string }) {
   return (
-    <ReactMarkdown remarkPlugins={[remarkGfm]} components={components} urlTransform={(url) => (url === PRIVACY_LINK ? url : defaultUrlTransform(url))}>
+    <ReactMarkdown remarkPlugins={[remarkGfm]} components={components} urlTransform={(url) => (url === PRIVACY_LINK || url === ACADEMIC_LINK ? url : defaultUrlTransform(url))}>
       {children}
     </ReactMarkdown>
   )

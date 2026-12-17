@@ -5,7 +5,8 @@ import { readSseEvents } from "@/lib/ai/sse"
 import { aiErrorMessage, toAiError } from "@/lib/ai/errors"
 import { fetchAiConversation } from "@/hooks/ai/use-ai-queries"
 import { useWorkspaceGuideStore } from "@/store/workspace-guide-store"
-import type { AiChatContext, AiChatRequest, AiPendingActionView, AiStoredAction, AiStreamEvent, AiThreadMessage } from "@/types/ai"
+import { answerMessage, storedQuestionnaireView, summarizeAnswers } from "@/lib/ai/questionnaire"
+import type { AiChatContext, AiChatRequest, AiPendingActionView, AiQuestionnaire, AiQuestionnaireAnswer, AiStoredAction, AiStreamEvent, AiThreadMessage } from "@/types/ai"
 
 interface ChatState {
   conversationId: string | null
@@ -24,6 +25,7 @@ type Action =
   | { type: "fail"; assistantId: string; code: string; message: string }
   | { type: "stop"; assistantId: string }
   | { type: "action_patch"; actionId: string; patch: Partial<AiPendingActionView> }
+  | { type: "questionnaire_patch"; questionnaireId: string; patch: Partial<AiQuestionnaire> }
 
 const initialState: ChatState = { conversationId: null, messages: [], isStreaming: false, epoch: 0 }
 
@@ -52,6 +54,8 @@ function reducer(state: ChatState, action: Action): ChatState {
         ...mapAssistant(state, action.assistantId, (m) => ({ ...revealActions(m), status: "error", error: { code: action.code, message: action.message }, steps: m.steps.map((s) => (s.status === "running" ? { ...s, status: "error" } : s)) })),
         isStreaming: false,
       }
+    case "questionnaire_patch":
+      return { ...state, messages: state.messages.map((m) => (m.questionnaire?.questionnaireId === action.questionnaireId ? { ...m, questionnaire: { ...m.questionnaire, ...action.patch } } : m)) }
     case "action_patch":
       return { ...state, messages: state.messages.map((m) => ({ ...m, actions: m.actions.map((a) => (a.actionId === action.actionId ? { ...a, ...action.patch } : a)) })) }
     case "event": {
@@ -60,7 +64,7 @@ function reducer(state: ChatState, action: Action): ChatState {
         case "start":
           return { ...state, conversationId: event.data.conversationId }
         case "tool_call":
-          return mapAssistant(state, action.assistantId, (m) => ({ ...m, steps: [...m.steps, { name: event.data.name, summary: event.data.summary, status: "running" }] }))
+          return mapAssistant(state, action.assistantId, (m) => ({ ...m, steps: [...m.steps, { name: event.data.name, summary: event.data.label || event.data.summary, status: "running" }] }))
         case "tool_result":
           return mapAssistant(state, action.assistantId, (m) => {
             // Cierra el último paso en curso de esa herramienta.
@@ -68,7 +72,7 @@ function reducer(state: ChatState, action: Action): ChatState {
             const steps = [...m.steps].reverse().map((s) => {
               if (!closed && s.name === event.data.name && s.status === "running") {
                 closed = true
-                return { ...s, summary: event.data.summary || s.summary, status: event.data.success ? ("done" as const) : ("error" as const) }
+                return { ...s, summary: event.data.label || s.summary, durationMs: event.data.durationMs ?? null, resultSummary: event.data.resultSummary || (event.data.summary !== s.summary ? event.data.summary : null) || null, status: event.data.success ? ("done" as const) : ("error" as const) }
               }
               return s
             })
@@ -76,6 +80,8 @@ function reducer(state: ChatState, action: Action): ChatState {
           })
         case "action_proposed":
           return mapAssistant(state, action.assistantId, (m) => ({ ...m, actions: [...m.actions, { actionId: event.data.actionId, toolName: event.data.toolName ?? event.data.tool ?? "", summary: event.data.summary, expiresAtUtc: event.data.expiresAtUtc, fields: event.data.fields, card: event.data.card ?? null, status: "pending", hidden: true }] }))
+        case "questionnaire":
+          return mapAssistant(state, action.assistantId, (m) => ({ ...m, questionnaire: { questionnaireId: event.data.questionnaireId, title: event.data.title, items: event.data.items, status: "pending" } }))
         case "usage":
           return mapAssistant(state, action.assistantId, revealActions)
         case "done":
@@ -151,20 +157,10 @@ export function useAiChat({ workspaceId }: Options) {
   // Si se cierra la pantalla en medio de una respuesta, se cancela.
   useEffect(() => () => abortRef.current?.abort(), [])
 
-  const send = useCallback(
-    async (text: string, options: SendOptions = {}) => {
-      const message = text.trim()
-      if (!message || !workspaceId || abortRef.current) return
-      lastRef.current = { text: message, options }
-      const isNewConversation = conversationRef.current === null
-
-      const assistantId = localId("assistant")
-      dispatch({
-        type: "begin",
-        user: { id: localId("user"), role: "user", content: message, createdAt: new Date().toISOString(), status: "done", steps: [], actions: [] },
-        assistant: { id: assistantId, role: "assistant", content: "", createdAt: new Date().toISOString(), status: "streaming", steps: [], actions: [] },
-      })
-
+  /** Lee la respuesta por SSE y la va pintando en el mensaje del asistente. Sirve para mensajes nuevos y para las respuestas a un cuestionario. */
+  const runStream = useCallback(
+    async (assistantId: string, open: (signal: AbortSignal) => Promise<Response>, isNewConversation: boolean) => {
+      if (!workspaceId) return
       const controller = new AbortController()
       abortRef.current = controller
       let pending = ""
@@ -177,17 +173,8 @@ export function useAiChat({ workspaceId }: Options) {
         dispatch({ type: "append", assistantId, text: chunk })
       }
 
-      const body: AiChatRequest = {
-        conversationId: conversationRef.current,
-        modelId: options.modelId ?? null,
-        message,
-        skills: options.skills,
-        kind: options.kind ?? null,
-        context: options.context,
-      }
-
       try {
-        const response = await apiClient.stream(`/workspaces/${workspaceId}/ai/chat`, body, { signal: controller.signal, workspaceId })
+        const response = await open(controller.signal)
         if (!response.body) throw new Error("Sin cuerpo")
         let finished = false
         for await (const event of readSseEvents(response.body)) {
@@ -227,7 +214,60 @@ export function useAiChat({ workspaceId }: Options) {
         if (isNewConversation) void queryClient.invalidateQueries({ queryKey: ["ai", "conversations", workspaceId] })
       }
     },
-    [workspaceId, queryClient]
+    [workspaceId, queryClient] // eslint-disable-line react-hooks/exhaustive-deps
+  )
+
+  const send = useCallback(
+    async (text: string, options: SendOptions = {}) => {
+      const message = text.trim()
+      if (!message || !workspaceId || abortRef.current) return
+      lastRef.current = { text: message, options }
+      const isNewConversation = conversationRef.current === null
+
+      const assistantId = localId("assistant")
+      dispatch({
+        type: "begin",
+        user: { id: localId("user"), role: "user", content: message, createdAt: new Date().toISOString(), status: "done", steps: [], actions: [] },
+        assistant: { id: assistantId, role: "assistant", content: "", createdAt: new Date().toISOString(), status: "streaming", steps: [], actions: [] },
+      })
+
+      const body: AiChatRequest = {
+        conversationId: conversationRef.current,
+        modelId: options.modelId ?? null,
+        message,
+        skills: options.skills,
+        kind: options.kind ?? null,
+        context: options.context,
+      }
+      await runStream(assistantId, (signal) => apiClient.stream(`/workspaces/${workspaceId}/ai/chat`, body, { signal, workspaceId }), isNewConversation)
+    },
+    [workspaceId, runStream]
+  )
+
+  /** Responde un cuestionario: lo cierra, muestra la respuesta como mensaje de la persona y sigue la conversación. */
+  const answerQuestionnaire = useCallback(
+    async (questionnaire: AiQuestionnaire, answer: AiQuestionnaireAnswer) => {
+      const conversationId = conversationRef.current
+      if (!workspaceId || !conversationId || abortRef.current) return
+      lastRef.current = null
+      const assistantId = localId("assistant")
+      dispatch({
+        type: "questionnaire_patch",
+        questionnaireId: questionnaire.questionnaireId,
+        patch: { status: answer.skipped ? "skipped" : "answered", answerSummary: answer.skipped ? undefined : summarizeAnswers(questionnaire, answer) },
+      })
+      dispatch({
+        type: "begin",
+        user: { id: localId("user"), role: "user", content: answerMessage(questionnaire, answer), createdAt: new Date().toISOString(), status: "done", steps: [], actions: [] },
+        assistant: { id: assistantId, role: "assistant", content: "", createdAt: new Date().toISOString(), status: "streaming", steps: [], actions: [] },
+      })
+      await runStream(
+        assistantId,
+        (signal) => apiClient.stream(`/workspaces/${workspaceId}/ai/conversations/${conversationId}/questionnaires/${questionnaire.questionnaireId}/answer`, answer, { signal, workspaceId }),
+        false
+      )
+    },
+    [workspaceId, runStream]
   )
 
   const stop = useCallback(() => abortRef.current?.abort(), [])
@@ -259,6 +299,7 @@ export function useAiChat({ workspaceId }: Options) {
           status: m.isIncomplete ? "stopped" : "done",
           steps: [],
           actions: (m.actions ?? []).map(storedActionView),
+          questionnaire: m.questionnaire ? storedQuestionnaireView(m.questionnaire, Date.now()) : null,
         })),
       })
     },
@@ -267,5 +308,5 @@ export function useAiChat({ workspaceId }: Options) {
 
   const patchAction = useCallback((actionId: string, patch: Partial<AiPendingActionView>) => dispatch({ type: "action_patch", actionId, patch }), [])
 
-  return { ...state, send, stop, retry, reset, load, patchAction }
+  return { ...state, send, stop, retry, reset, load, patchAction, answerQuestionnaire }
 }

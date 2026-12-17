@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiClient } from "@/lib/api"
-import type { AiActionResult, AiConsent, AiConsentLevel, AiContextPreview, AiConversationDetail, AiModel, AiUsage, AiUserContext, AiUserContextFields, AiWorkspaceSettings, PagedAiConversations } from "@/types/ai"
+import type { AiActionResult, AiConsent, AiConsentLevel, AiContextPreview, AiActionOverrides, AiConversationDetail, AiModel, AiUsage, AiUserContext, AiUserContextFields, AiWorkspaceSettings, PagedAiConversations } from "@/types/ai"
 
 /** Modelos habilitados: salen del servidor, no están escritos en el frontend. */
 export function useAiModels() {
@@ -48,8 +48,8 @@ export function useDeleteAiConversation(workspaceId: string | undefined) {
 /** Aprobar o rechazar una acción que propuso el asistente. */
 export function useResolveAiAction(workspaceId: string | undefined) {
   return useMutation({
-    mutationFn: ({ actionId, decision }: { actionId: string; decision: "confirm" | "reject" }) =>
-      apiClient.post<AiActionResult>(`/workspaces/${workspaceId}/ai/actions/${actionId}/${decision}`),
+    mutationFn: ({ actionId, decision, overrides }: { actionId: string; decision: "confirm" | "reject"; overrides?: AiActionOverrides }) =>
+      apiClient.post<AiActionResult>(`/workspaces/${workspaceId}/ai/actions/${actionId}/${decision}`, decision === "confirm" && overrides ? { overrides } : undefined),
   })
 }
 

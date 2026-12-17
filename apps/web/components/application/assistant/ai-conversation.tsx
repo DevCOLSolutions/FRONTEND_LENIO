@@ -5,7 +5,7 @@ import { AiChatThread } from "@/components/application/assistant/ai-chat-thread"
 import { useResolveAiAction } from "@/hooks/ai/use-ai-queries"
 import type { useAiChat } from "@/hooks/ai/use-ai-chat"
 import { toAiError } from "@/lib/ai/errors"
-import type { AiPendingActionView } from "@/types/ai"
+import type { AiActionOverrides, AiPendingActionView } from "@/types/ai"
 
 type Chat = ReturnType<typeof useAiChat>
 
@@ -20,6 +20,7 @@ const FINAL_ERRORS: Record<string, AiPendingActionView["status"]> = {
   "Ai.ActionAlreadyResolved": "failed",
   "Ai.ActionNotFound": "failed",
   "Ai.ToolDisabled": "failed",
+  "Ai.ToolStaleProposal": "failed",
 }
 
 /** Conversación en curso con IA de Lenio: el hilo y la aprobación de las acciones que el asistente propone. */
@@ -27,10 +28,10 @@ export function AiConversation({ chat, workspaceId }: Props) {
   const resolve = useResolveAiAction(workspaceId)
   const queryClient = useQueryClient()
 
-  const onResolveAction = (action: AiPendingActionView, decision: "confirm" | "reject") => {
+  const onResolveAction = (action: AiPendingActionView, decision: "confirm" | "reject", overrides?: AiActionOverrides) => {
     chat.patchAction(action.actionId, { status: "approving", errorMessage: null })
     resolve.mutate(
-      { actionId: action.actionId, decision },
+      { actionId: action.actionId, decision, overrides },
       {
         onSuccess: (result) => {
           if (decision === "reject") {
@@ -45,6 +46,12 @@ export function AiConversation({ chat, workspaceId }: Props) {
           })
           // Lo que se creó ya existe: se refresca lo que lo muestra.
           if (result?.resultEntityType === "calendarEvent") void queryClient.invalidateQueries({ queryKey: ["agenda-events"] })
+          if (result?.resultEntityType === "gradingTemplate") void queryClient.invalidateQueries({ queryKey: ["grading-templates"] })
+          if (result?.resultEntityType === "class") {
+            void queryClient.invalidateQueries({ queryKey: ["classes"] })
+            void queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
+            void queryClient.invalidateQueries({ queryKey: ["repository-breadcrumbs"] })
+          }
         },
         onError: (error) => {
           const { code, message } = toAiError(error)
@@ -55,6 +62,6 @@ export function AiConversation({ chat, workspaceId }: Props) {
     )
   }
 
-  return <AiChatThread messages={chat.messages} onRetry={chat.retry} onResolveAction={onResolveAction} />
+  return <AiChatThread messages={chat.messages} onRetry={chat.retry} onResolveAction={onResolveAction} onAnswerQuestionnaire={chat.answerQuestionnaire} onSend={(text) => void chat.send(text)} />
 }
 

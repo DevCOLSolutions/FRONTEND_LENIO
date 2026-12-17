@@ -29,7 +29,7 @@ export interface AiConversationSummary {
 
 /** Dato ya formateado que el servidor muestra en la tarjeta de una acción (Título, Fecha, Hora…). */
 /** Tarjeta estructurada de una propuesta sobre un evento de la agenda. */
-export interface AiActionCard {
+export interface AiEventCard {
   kind: "calendarEvent"
   operation: "create" | "update" | "delete"
   event: {
@@ -46,6 +46,97 @@ export interface AiActionCard {
   }
   changes?: { field: string; label: string; before: string; after: string }[]
   conflict?: { title: string; startLocal: string; endLocal?: string } | null
+}
+
+/** Tarjeta de propuesta para crear una clase. */
+export interface AiClassCard {
+  kind: "class"
+  operation: "create"
+  class: {
+    name: string
+    area: { id?: string | null; name: string; isNew?: boolean }
+    subject: { id?: string | null; name: string; isNew?: boolean }
+    grade: { id?: string | null; name: string }
+    courseIdentifier?: string | null
+    academicYear: number
+    /** Id de la paleta de Lenio (por ejemplo "slate"). */
+    colorId: string
+    iconId?: string | null
+    periods?: { mode: string; count?: number; label?: string } | null
+    /** Sistema de evaluación con el que se crea la clase (por ejemplo la escala del MEN de 1,0 a 5,0). */
+    evaluation?: { name: string; type?: string; min?: number; max?: number; passing?: number } | null
+    /** Lo que se crea con valores por defecto del espacio. */
+    defaults?: string[]
+    /** Lo que queda para después (horario, estudiantes). */
+    pending?: string[]
+  }
+  conflict?: { name: string; academicYear?: number } | null
+}
+
+/** Tarjeta de propuesta para crear un sistema de evaluación (plantilla de valoración). */
+export interface AiGradingTemplateCard {
+  kind: "gradingTemplate"
+  operation: "create"
+  template: {
+    name: string
+    /** Solo si sale de una escala predefinida, por ejemplo "Escala nacional de desempeños". */
+    presetLabel?: string | null
+    scaleType: string
+    min: number
+    max: number
+    passing: number
+    decimalPlaces: number
+    willBeDefault?: boolean
+    levels: { name: string; shortCode?: string | null; min: number; max: number; isPassing: boolean; colorId: string }[]
+  }
+  /** Botón que, al aprobar, retoma lo que la persona pidió (por ejemplo crear la clase). */
+  followUp?: { label: string; message: string } | null
+  conflict?: { name: string } | null
+}
+
+export type AiActionCard = AiEventCard | AiClassCard | AiGradingTemplateCard
+
+/** Lo que la persona ajusta en la tarjeta de clase antes de aprobar. */
+export interface AiClassOverrides {
+  name?: string
+  colorId?: string
+  iconId?: string
+}
+
+/** Lo que la persona ajusta en la tarjeta del sistema de evaluación antes de aprobar. */
+export interface AiTemplateOverrides {
+  name?: string
+  passing?: number
+}
+
+/** Ajustes que se envían al aprobar una propuesta. */
+export type AiActionOverrides = AiClassOverrides | AiTemplateOverrides
+
+/** Cuestionario que IA de Lenio le muestra a la persona cuando le falta un dato. */
+export interface AiQuestionnaireItem {
+  name: string
+  required: boolean
+  multiple?: boolean
+  prompt: string
+  description?: string | null
+  choices: { value: string; label: string; description?: string | null }[]
+  input?: { label: string; placeholder?: string } | null
+}
+
+export interface AiQuestionnaire {
+  questionnaireId: string
+  title?: string | null
+  items: AiQuestionnaireItem[]
+  status?: "pending" | "answered" | "skipped" | "expired"
+  /** Resumen de lo que respondió la persona, para mostrarlo cuando el cuestionario ya se cerró. */
+  answerSummary?: string[]
+}
+
+/** Respuesta de la persona: el valor elegido (o lista), y el texto escrito si usó la otra respuesta. */
+export interface AiQuestionnaireAnswer {
+  answers: Record<string, string | string[]>
+  custom?: Record<string, string>
+  skipped?: boolean
 }
 
 export interface AiActionField {
@@ -82,6 +173,7 @@ export interface AiStoredMessage {
   isIncomplete: boolean
   createdAtUtc: string
   actions?: AiStoredAction[]
+  questionnaire?: { questionnaireId: string; title?: string | null; items: AiQuestionnaireItem[]; status: string; expiresAtUtc?: string | null; answers?: unknown; resolvedAtUtc?: string | null } | null
 }
 
 export interface AiConversationDetail extends AiConversationSummary {
@@ -114,8 +206,9 @@ export interface AiChatRequest {
 export type AiStreamEvent =
   | { event: "start"; data: { conversationId: string; messageId: string } }
   | { event: "delta"; data: { text: string } }
-  | { event: "tool_call"; data: { name: string; summary: string } }
-  | { event: "tool_result"; data: { name: string; success: boolean; summary: string } }
+  | { event: "questionnaire"; data: { questionnaireId: string; title?: string | null; items: AiQuestionnaireItem[]; expiresAtUtc?: string } }
+  | { event: "tool_call"; data: { name: string; summary: string; label?: string | null } }
+  | { event: "tool_result"; data: { name: string; success: boolean; summary: string; label?: string | null; durationMs?: number | null; resultSummary?: string | null } }
   | { event: "action_proposed"; data: { actionId: string; /** El servidor lo envía como `tool`. */ tool?: string; toolName?: string; summary: string; expiresAtUtc: string; fields?: AiActionField[]; card?: AiActionCard | null } }
   | { event: "title"; data: { conversationId: string; title: string } }
   | { event: "usage"; data: { inputTokens: number; outputTokens: number; creditsCharged: number } }
@@ -127,6 +220,10 @@ export interface AiToolStep {
   name: string
   summary: string
   status: "running" | "done" | "error"
+  /** Cuánto tardó el paso, cuando el servidor lo informa. */
+  durationMs?: number | null
+  /** Resumen corto de lo que encontramos o hicimos en este paso. */
+  resultSummary?: string | null
 }
 
 export interface AiPendingActionView {
@@ -157,6 +254,8 @@ export interface AiThreadMessage {
   status: "streaming" | "done" | "stopped" | "error"
   steps: AiToolStep[]
   actions: AiPendingActionView[]
+  /** Preguntas que IA de Lenio le hace a la persona cuando le falta un dato. */
+  questionnaire?: AiQuestionnaire | null
   error?: { code: string; message: string }
 }
 

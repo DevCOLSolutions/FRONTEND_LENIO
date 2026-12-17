@@ -1,31 +1,36 @@
 "use client"
 
 import { Fragment } from "react"
-import Link from "next/link"
-import { useParams } from "next/navigation"
-import { AlertCircle, ArrowRight, CalendarClock, CalendarPlus, CalendarX2, CheckCircle2, TriangleAlert, XCircle } from "lucide-react"
-import { Button } from "@workspace/ui/components/button"
-import { Marker, MarkerContent, MarkerIcon } from "@workspace/ui/components/marker"
-import { Spinner } from "@workspace/ui/components/spinner"
+import { ArrowRight, CalendarClock, CalendarPlus, CalendarX2, TriangleAlert } from "lucide-react"
 import { cn } from "@workspace/ui/lib/utils"
 import { eventBannerColor, formatEventDate, formatEventTime, formatEventWhen, parseLocal } from "@/lib/ai/event-card"
-import type { AiActionCard, AiPendingActionView } from "@/types/ai"
+import { AiActionFooter } from "./ai-action-footer"
+import { ClassActionCard } from "./ai-class-card"
+import { GradingTemplateActionCard } from "./ai-grading-template-card"
+import type { AiActionOverrides, AiEventCard, AiPendingActionView } from "@/types/ai"
 
 type Decision = "confirm" | "reject"
 
-const OPERATION: Record<AiActionCard["operation"], { label: string; icon: typeof CalendarPlus }> = {
+const OPERATION: Record<AiEventCard["operation"], { label: string; icon: typeof CalendarPlus }> = {
   create: { label: "Nuevo evento", icon: CalendarPlus },
   update: { label: "Cambiar evento", icon: CalendarClock },
   delete: { label: "Cancelar evento", icon: CalendarX2 },
 }
 
 /** Propuesta de IA de Lenio que espera aprobación: si trae tarjeta estructurada se ve como evento; si no, como lista de datos. */
-export function AiActionCardView({ action, onResolve }: { action: AiPendingActionView; onResolve: (action: AiPendingActionView, decision: Decision) => void }) {
-  const params = useParams()
-  const nanoId = params?.nanoId as string | undefined
-  const pending = action.status === "pending"
-  const approving = action.status === "approving"
-  const card = action.card ?? null
+export interface AiActionCardViewProps {
+  action: AiPendingActionView
+  onResolve: (action: AiPendingActionView, decision: Decision, overrides?: AiActionOverrides) => void
+}
+
+export function AiActionCardView(props: AiActionCardViewProps) {
+  if (props.action.card?.kind === "class") return <ClassActionCard {...props} />
+  if (props.action.card?.kind === "gradingTemplate") return <GradingTemplateActionCard {...props} />
+  return <EventActionCard {...props} />
+}
+
+function EventActionCard({ action, onResolve }: AiActionCardViewProps) {
+  const card = action.card?.kind === "calendarEvent" ? action.card : null
   const deleting = card?.operation === "delete"
 
   return (
@@ -73,76 +78,20 @@ export function AiActionCardView({ action, onResolve }: { action: AiPendingActio
         </div>
       )}
 
-      <div className="flex flex-col gap-3 border-t border-border p-3 empty:hidden">
-        {action.errorMessage && (
-          <Marker role="alert" className="text-destructive">
-            <MarkerIcon>
-              <AlertCircle />
-            </MarkerIcon>
-            <MarkerContent>{action.errorMessage}</MarkerContent>
-          </Marker>
-        )}
-
-        {(pending || approving) && (
-          <div className="flex gap-2">
-            <Button size="sm" variant={deleting ? "destructive" : "default"} disabled={approving} onClick={() => onResolve(action, "confirm")}>
-              {approving && <Spinner />}
-              {deleting ? "Cancelar evento" : card?.operation === "update" ? "Aplicar cambios" : card ? "Crear evento" : "Aprobar"}
-            </Button>
-            <Button size="sm" variant="outline" disabled={approving} onClick={() => onResolve(action, "reject")}>
-              {deleting ? "Conservarlo" : "Descartar"}
-            </Button>
-          </div>
-        )}
-
-        {action.status === "approved" && (
-          <Marker>
-            <MarkerIcon>
-              <CheckCircle2 className="text-primary" />
-            </MarkerIcon>
-            <MarkerContent>
-              {action.resultMessage ?? "Hecho."}
-              {action.resultEntityType === "calendarEvent" && nanoId && !deleting && (
-                <>
-                  {" "}
-                  <Link href={`/w/${nanoId}/calendar`} className="text-primary underline underline-offset-3 hover:text-primary/80">
-                    Ver en la agenda
-                  </Link>
-                </>
-              )}
-            </MarkerContent>
-          </Marker>
-        )}
-        {action.status === "rejected" && (
-          <Marker>
-            <MarkerIcon>
-              <XCircle />
-            </MarkerIcon>
-            <MarkerContent>Descartamos la propuesta. No hicimos ningún cambio.</MarkerContent>
-          </Marker>
-        )}
-        {action.status === "expired" && (
-          <Marker>
-            <MarkerIcon>
-              <XCircle />
-            </MarkerIcon>
-            <MarkerContent>Esta propuesta venció. Pídesela de nuevo a IA de Lenio.</MarkerContent>
-          </Marker>
-        )}
-        {action.status === "failed" && !action.errorMessage && (
-          <Marker>
-            <MarkerIcon>
-              <XCircle />
-            </MarkerIcon>
-            <MarkerContent>No pudimos completarla.</MarkerContent>
-          </Marker>
-        )}
-      </div>
+      <AiActionFooter
+        action={action}
+        approvedText={card ? "Aprobada" : undefined}
+        confirmLabel={deleting ? "Cancelar evento" : card?.operation === "update" ? "Aplicar cambios" : card ? "Crear evento" : "Aprobar"}
+        rejectLabel={deleting ? "Conservarlo" : "Descartar"}
+        destructive={deleting}
+        onConfirm={() => onResolve(action, "confirm")}
+        onReject={() => onResolve(action, "reject")}
+      />
     </div>
   )
 }
 
-function EventBanner({ card, dimmed }: { card: AiActionCard; dimmed: boolean }) {
+function EventBanner({ card, dimmed }: { card: AiEventCard; dimmed: boolean }) {
   const { event, operation } = card
   const color = eventBannerColor(event.type)
   const start = parseLocal(event.startLocal)
