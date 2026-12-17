@@ -1,6 +1,6 @@
 import { HorarioClase, DiaSemana } from "@/types/classes"
 
-export type EvaluationType = "quantitative" | "qualitative" | "mixed" | "percentage"
+export type EvaluationType = "quantitative" | "qualitative" | "percentage"
 
 export type RoundingMethod = "standard" | "truncate" // "standard" = Aproximar, "truncate" = No aproximar
 

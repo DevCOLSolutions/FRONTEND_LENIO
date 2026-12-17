@@ -40,6 +40,15 @@ export function ClassActionCard({ action, onResolve }: Props) {
   const open = action.status === "pending" || action.status === "approving"
   const color = paletteById(colorId)
   const trimmed = name.trim()
+  const evaluationText = data.evaluation
+    ? [
+        data.evaluation.name,
+        data.evaluation.min !== undefined && data.evaluation.max !== undefined ? `${data.evaluation.min} a ${data.evaluation.max}` : null,
+        data.evaluation.passing !== undefined ? `aprueba con ${data.evaluation.passing}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : ""
   const nameInvalid = trimmed.length === 0 || trimmed.length > NAME_MAX
 
   /** Solo se envía lo que la persona cambió. */
@@ -78,15 +87,13 @@ export function ClassActionCard({ action, onResolve }: Props) {
         <Fact label="Año" value={String(data.academicYear)} />
         <div className="col-span-2 min-w-0">
           <dt className="text-xs text-muted-foreground">Periodos</dt>
-          <dd className="wrap-break-word text-foreground">{data.periods?.label ?? "Los del espacio"}</dd>
+          <dd className="truncate text-foreground" title={data.periods?.label ?? "Los del espacio"}>{data.periods?.label ?? "Los del espacio"}</dd>
         </div>
         {data.evaluation && (
           <div className="col-span-3 min-w-0">
             <dt className="text-xs text-muted-foreground">Escala de valoración</dt>
-            <dd className="wrap-break-word text-foreground">
-              {data.evaluation.name}
-              {data.evaluation.min !== undefined && data.evaluation.max !== undefined ? ` · ${data.evaluation.min} a ${data.evaluation.max}` : ""}
-              {data.evaluation.passing !== undefined ? ` · aprueba con ${data.evaluation.passing}` : ""}
+            <dd className="truncate text-foreground" title={evaluationText}>
+              {evaluationText}
             </dd>
           </div>
         )}
@@ -171,10 +178,12 @@ function Fact({ label, value, isNew }: { label: string; value: string; isNew?: b
   return (
     <div className="min-w-0">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="flex flex-wrap items-center gap-1 wrap-break-word text-foreground">
-        {value}
+      <dd className="flex items-center gap-1 text-foreground">
+        <span className="truncate" title={value}>
+          {value}
+        </span>
         {isNew && (
-          <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+          <Badge variant="secondary" className="shrink-0 px-1.5 py-0 text-[10px]">
             Nueva
           </Badge>
         )}

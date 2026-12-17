@@ -6,7 +6,6 @@ type Level = Template["levels"][number]
 const SCALE_LABELS: Record<string, string> = {
   quantitative: "Numérica",
   qualitative: "Cualitativa",
-  mixed: "Mixta",
   percentage: "Porcentual",
 }
 

@@ -79,7 +79,7 @@ export function GradingTemplateActionCard({ action, onResolve }: Props) {
         </div>
       </div>
 
-      <dl className="grid grid-cols-3 gap-3 border-t border-border px-4 py-3">
+      <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] gap-3 border-t border-border px-4 py-3">
         <Fact label="Tipo" value={scaleTypeLabel(data.scaleType)} />
         <Fact label="Escala" value={`${formatScore(data.min, decimals)} a ${formatScore(data.max, decimals)}`} />
         <Fact label="Aprueba con" value={formatScore(passingInvalid ? data.passing : passing, decimals)} />
@@ -159,7 +159,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="wrap-break-word text-foreground">{value}</dd>
+      <dd className="truncate text-foreground" title={value}>{value}</dd>
     </div>
   )
 }
