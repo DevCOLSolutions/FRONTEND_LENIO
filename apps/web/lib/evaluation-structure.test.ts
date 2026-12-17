@@ -3,9 +3,9 @@ import { copyName, flattenStructure, formatWeight, structureSummary } from "./ev
 import type { EvaluationNodeDto } from "@/types/gradebook"
 
 describe("evaluation-structure", () => {
-  it("resume categorías y actividades", () => {
-    expect(structureSummary({ rootNodes: [{ name: "A", weightPercentage: 100 }], activityCount: 1 })).toBe("1 categoría · 1 actividad")
-    expect(structureSummary({ rootNodes: [{ name: "A", weightPercentage: 50 }, { name: "B", weightPercentage: 50 }], activityCount: 12 })).toBe("2 categorías · 12 actividades")
+  it("resume ejes y actividades", () => {
+    expect(structureSummary({ rootNodes: [{ name: "A", weightPercentage: 100 }], activityCount: 1 })).toBe("1 eje · 1 actividad")
+    expect(structureSummary({ rootNodes: [{ name: "A", weightPercentage: 50 }, { name: "B", weightPercentage: 50 }], activityCount: 12 })).toBe("2 ejes · 12 actividades")
     expect(structureSummary({})).toBe("Sin actividades todavía")
   })
   it("formatea pesos con coma", () => {
@@ -42,6 +42,26 @@ describe("uso y origen de las estructuras", () => {
   it("dice de dónde viene la estructura de una clase", () => {
     expect(structureOrigin(null)).toBeNull()
     expect(structureOrigin({ name: "  " })).toBeNull()
-    expect(structureOrigin({ name: "Por categorías" })).toBe("Creada desde «Por categorías».")
+    expect(structureOrigin({ name: "Por ejes" })).toBe("Creada desde «Por ejes».")
+  })
+})
+
+import { matchesSavedStructure } from "./evaluation-structure"
+describe("estructura ya guardada como plantilla", () => {
+  const roots = [{ name: "Talleres", weightPercentage: 40 }, { name: "Parciales", weightPercentage: 60 }]
+  it("reconoce la misma estructura aunque cambie el orden o las mayúsculas", () => {
+    const saved = [{ rootNodes: [{ name: " parciales ", weightPercentage: 60 }, { name: "TALLERES", weightPercentage: 40 }], activityCount: 5 }]
+    expect(matchesSavedStructure({ rootNodes: roots, activityCount: 5 }, saved)).toBe(true)
+  })
+  it("no coincide si cambia un peso o el número de actividades", () => {
+    const saved = [{ rootNodes: roots, activityCount: 5 }]
+    expect(matchesSavedStructure({ rootNodes: [{ name: "Talleres", weightPercentage: 50 }, { name: "Parciales", weightPercentage: 50 }], activityCount: 5 }, saved)).toBe(false)
+    expect(matchesSavedStructure({ rootNodes: roots, activityCount: 6 }, saved)).toBe(false)
+  })
+  it("una estructura vacía nunca coincide", () => {
+    expect(matchesSavedStructure({ rootNodes: [], activityCount: 0 }, [{ rootNodes: [], activityCount: 0 }])).toBe(false)
+  })
+  it("sin plantillas no coincide", () => {
+    expect(matchesSavedStructure({ rootNodes: roots, activityCount: 5 }, [])).toBe(false)
   })
 })

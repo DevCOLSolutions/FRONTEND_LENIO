@@ -168,7 +168,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
 
     const createScheme = useCreateEvaluationScheme(classId)
     const bulkCreate = useBulkCreateEvaluationNodes(classId)
-    // Guarda la estructura (categorías, actividades y pesos) como plantilla de estructura, no la escala de valoración.
+    // Guarda la estructura (ejes, instrumentos, actividades y pesos) como plantilla de estructura, no la escala de valoración.
     const { saveAsTemplate: saveTemplate } = useEvaluationTemplateMutations()
     const isSubmitting = createScheme.isPending || bulkCreate.isPending || saveTemplate.isPending
 

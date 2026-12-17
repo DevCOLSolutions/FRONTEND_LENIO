@@ -24,12 +24,12 @@ export const structureId = (t: { id: string; publicId?: string }) => t.publicId 
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-/** "4 categorías · 12 actividades", o "Sin actividades todavía" si la estructura está vacía. */
+/** "4 ejes · 12 actividades", o "Sin actividades todavía" si la estructura está vacía. */
 export function structureSummary(t: Pick<EvaluationStructureTemplate, "rootNodes" | "activityCount">): string {
-  const categories = t.rootNodes?.length ?? 0
+  const axes = t.rootNodes?.length ?? 0
   const activities = t.activityCount ?? 0
-  if (categories === 0 && activities === 0) return "Sin actividades todavía"
-  return `${plural(categories, "categoría", "categorías")} · ${plural(activities, "actividad", "actividades")}`
+  if (axes === 0 && activities === 0) return "Sin actividades todavía"
+  return `${plural(axes, "eje", "ejes")} · ${plural(activities, "actividad", "actividades")}`
 }
 
 /** "Sin clases todavía", "1 clase" o "3 clases". */
@@ -45,6 +45,24 @@ export function structureDeleteMessage(count: number | undefined): string {
 export function structureOrigin(sourceTemplate: { name: string } | null | undefined): string | null {
   const name = sourceTemplate?.name?.trim()
   return name ? `Creada desde «${name}».` : null
+}
+
+/** Huella de una estructura: sus ejes (primer nivel) con su peso y cuántas actividades tiene. */
+function fingerprint(s: { rootNodes?: { name?: string; weightPercentage?: number }[]; activityCount?: number }): string | null {
+  const roots = (s.rootNodes ?? []).filter((n) => typeof n.name === "string")
+  if (roots.length === 0) return null
+  const parts = roots.map((n) => `${(n.name ?? "").trim().toLowerCase()}:${Math.round((n.weightPercentage ?? 0) * 100)}`).sort()
+  return `${parts.join("|")}#${s.activityCount ?? 0}`
+}
+
+/** true si ya hay una plantilla con los mismos ejes, pesos y número de actividades (el servidor no enlaza la estructura de la clase con la plantilla que se guardó a partir de ella). */
+export function matchesSavedStructure(
+  scheme: { rootNodes?: { name?: string; weightPercentage?: number }[]; activityCount?: number },
+  templates: Pick<EvaluationStructureTemplate, "rootNodes" | "activityCount">[]
+): boolean {
+  const own = fingerprint(scheme)
+  if (!own) return false
+  return templates.some((t) => fingerprint(t) === own)
 }
 
 /** Peso en porcentaje con coma decimal y sin ceros sobrantes: 30 %, 12,5 %. */

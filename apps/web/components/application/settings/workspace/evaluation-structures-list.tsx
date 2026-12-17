@@ -48,7 +48,7 @@ export function EvaluationStructuresList({ templates, isLoading, isError, onRetr
                 className="border-0 bg-transparent"
                 icon={<ListTree />}
                 title="Aún no tienes estructuras guardadas"
-                description="Una estructura organiza tus notas: categorías, actividades y sus pesos. Guarda la de una clase y reutilízala en las demás sin armarla otra vez."
+                description="Una estructura organiza tus notas: ejes, instrumentos, actividades y sus pesos. Guarda la de una clase y reutilízala en las demás sin armarla otra vez."
                 action={
                     <Button size="sm" onClick={onAdd}>
                         Guardar la estructura de una clase

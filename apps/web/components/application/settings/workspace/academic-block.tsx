@@ -180,7 +180,7 @@ function EvaluationStructuresPreference() {
     return (
         <PreferenceCard
             title="Estructuras de evaluación"
-            description="Cómo organizas las notas: categorías, actividades y pesos. Guárdalas para no armarlas otra vez en cada clase."
+            description="Cómo organizas las notas: ejes, instrumentos, actividades y sus pesos. Guárdalas para no armarlas otra vez en cada clase."
             action={
                 templates.length > 0 && !isLoading && !isError ? (
                     <Button size="sm" onClick={() => setFromClassOpen(true)}>

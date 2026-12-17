@@ -20,7 +20,7 @@ function FieldError({ children }: { children: React.ReactNode }) {
     )
 }
 
-/** Ver la estructura: el árbol de categorías y actividades con sus pesos, solo lectura. */
+/** Ver la estructura: el árbol de ejes, instrumentos y actividades con sus pesos, solo lectura. */
 export function EvaluationStructureViewDialog({ open, onOpenChange, template, rows, isLoading, isError }: { open: boolean; onOpenChange: (open: boolean) => void; template: EvaluationStructureTemplate | null; rows: TreeRow[]; isLoading?: boolean; isError?: boolean }) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -41,7 +41,7 @@ export function EvaluationStructureViewDialog({ open, onOpenChange, template, ro
                             No pudimos cargar la estructura. Intenta de nuevo.
                         </p>
                     ) : rows.length === 0 ? (
-                        <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">Esta estructura todavía no tiene categorías ni actividades.</p>
+                        <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">Esta estructura todavía no tiene ejes ni actividades.</p>
                     ) : (
                         <ul className="space-y-1">
                             {rows.map((row) => (
@@ -172,7 +172,7 @@ function FromClassForm({ classes, classesLoading, classId, onClassChange, scheme
         <DialogContent className="gap-0 p-0 sm:max-w-md" showCloseButton={false}>
             <DialogHeader className="border-b border-border px-6 py-4">
                 <DialogTitle className="text-lg font-semibold">Guardar la estructura de una clase</DialogTitle>
-                <DialogDescription>Copiamos las categorías, actividades y pesos, sin calificaciones ni datos de estudiantes.</DialogDescription>
+                <DialogDescription>Copiamos los ejes, instrumentos, actividades y pesos, sin calificaciones ni datos de estudiantes.</DialogDescription>
             </DialogHeader>
             <div className="space-y-4 px-6 py-5">
                 <div className="space-y-2">

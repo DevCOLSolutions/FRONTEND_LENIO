@@ -53,7 +53,7 @@ function UseStructureBody({ templates, isLoading, defaultName, periodName, pendi
             <DialogHeader className="border-b border-border px-6 py-4">
                 <DialogTitle className="text-lg font-semibold">Usar una estructura guardada</DialogTitle>
                 <DialogDescription>
-                    Copiamos las categorías, actividades y pesos a {periodName ? `«${periodName}»` : "este periodo"}. La escala de valoración es la de la clase y la estructura guardada no cambia.
+                    Copiamos los ejes, instrumentos, actividades y pesos a {periodName ? `«${periodName}»` : "este periodo"}. La escala de valoración es la de la clase y la estructura guardada no cambia.
                 </DialogDescription>
             </DialogHeader>
 

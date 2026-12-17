@@ -14,7 +14,7 @@ import { useClassEvaluationSchemes, useCloneEvaluationScheme } from "@/hooks/eva
 import { useQueryClient } from "@tanstack/react-query"
 import { ApiError, getApiErrorMessage } from "@/lib/api"
 import { useEvaluationTemplateMutations, useEvaluationTemplates } from "@/hooks/evaluations/use-evaluation-templates"
-import { structureOrigin } from "@/lib/evaluation-structure"
+import { matchesSavedStructure, structureOrigin } from "@/lib/evaluation-structure"
 import { GradebookToolbar } from "./gradebook-toolbar"
 import { GradebookSpreadsheet } from "./gradebook-spreadsheet"
 import { GradebookEmptyState } from "./gradebook-empty-state"
@@ -108,6 +108,8 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const [isWizardOpen, setIsWizardOpen] = useState(false)
     const [isUseStructureOpen, setIsUseStructureOpen] = useState(false)
     const [isSaveStructureOpen, setIsSaveStructureOpen] = useState(false)
+    // Estructuras que se guardaron como plantilla en esta sesión (el servidor no enlaza la estructura de la clase con la plantilla creada).
+    const [savedAsTemplateIds, setSavedAsTemplateIds] = useState<ReadonlySet<string>>(new Set())
     const queryClient = useQueryClient()
     const { data: savedStructures = [], isLoading: savedStructuresLoading } = useEvaluationTemplates()
     const { saveAsTemplate } = useEvaluationTemplateMutations()
@@ -202,6 +204,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         try {
             await saveAsTemplate.mutateAsync({ schemeId: gridData.schemeId, newName: name })
             sileo.success({ title: "Guardamos la plantilla de estructura", description: `Ya puedes usar «${name}» en tus otras clases.` })
+            setSavedAsTemplateIds((prev) => new Set(prev).add(gridData.schemeId as string))
             setIsSaveStructureOpen(false)
         } catch (err) {
             if (err instanceof ApiError && err.code === "EvaluationScheme.DuplicateName") return getApiErrorMessage(err)
@@ -465,6 +468,11 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const hasColumns = (gridData?.columns || []).length > 0
     const currentScheme = allSchemes.find((s) => s.id === gridData?.schemeId)
     const originLine = hasScheme ? structureOrigin(currentScheme?.sourceTemplate) : null
+    // Ya hay una plantilla igual (se guardó antes o en esta sesión) o la estructura viene de una: no se ofrece guardarla otra vez.
+    const savedAsTemplate =
+        (gridData?.schemeId ? savedAsTemplateIds.has(gridData.schemeId) : false) ||
+        (currentScheme ? matchesSavedStructure(currentScheme as Parameters<typeof matchesSavedStructure>[0], savedStructures) : false)
+    const alreadySavedAsTemplate = savedAsTemplate || Boolean(currentScheme?.sourceTemplate)
 
     return (
         <div className="w-full space-y-3">
@@ -490,7 +498,8 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     pendingChangesCount={pendingGrades.size}
                     hasScheme={hasScheme}
                     hasColumns={hasColumns}
-                    onSaveAsTemplate={() => setIsSaveStructureOpen(true)}
+                    onSaveAsTemplate={alreadySavedAsTemplate ? undefined : () => setIsSaveStructureOpen(true)}
+                    savedAsTemplate={savedAsTemplate}
                 />
             </div>
 

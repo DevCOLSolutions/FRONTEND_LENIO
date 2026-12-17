@@ -18,6 +18,7 @@ import {
     Sparkles,
     CloudOff,
     Award,
+    Check,
 } from "lucide-react"
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 import { findCurrentAcademicPeriod } from "@/lib/academic-periods"
@@ -46,6 +47,8 @@ interface GradebookToolbarProps {
     hasColumns?: boolean
     /** Guarda la estructura de este periodo como plantilla del espacio. */
     onSaveAsTemplate?: () => void
+    /** La estructura de este periodo ya se guardó como plantilla: se muestra un aviso en lugar del botón. */
+    savedAsTemplate?: boolean
 }
 
 export function GradebookToolbar({
@@ -69,6 +72,7 @@ export function GradebookToolbar({
     hasScheme = false,
     hasColumns = false,
     onSaveAsTemplate,
+    savedAsTemplate = false,
 }: GradebookToolbarProps) {
     const activePeriod = React.useMemo(() => findCurrentAcademicPeriod(periods), [periods])
     const effectiveSelectedId = selectedPeriodId || activePeriod?.id || periods[0]?.id || "all"
@@ -223,6 +227,13 @@ export function GradebookToolbar({
                             <BookTemplate className="size-4" />
                             <span className="hidden sm:inline">Guardar como plantilla</span>
                         </Button>
+                    )}
+
+                    {!isEditMode && selectedPeriodId !== "all" && savedAsTemplate && (
+                        <Badge variant="secondary" className="h-10 gap-1.5 px-3 text-sm font-normal">
+                            <Check className="size-4" />
+                            Guardada como plantilla
+                        </Badge>
                     )}
 
                     {/* Botón Exportar */}

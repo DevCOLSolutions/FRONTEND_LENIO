@@ -46,7 +46,7 @@ function SaveStructureForm({ defaultName, pending, onSubmit, onCancel }: { defau
         <DialogContent className="gap-0 p-0 sm:max-w-md" showCloseButton={false}>
             <DialogHeader className="border-b border-border px-6 py-4">
                 <DialogTitle className="text-lg font-semibold">Guardar como plantilla de estructura</DialogTitle>
-                <DialogDescription>Guardamos las categorías, actividades y pesos de este periodo en tu espacio para usarlos en otras clases. No copiamos calificaciones ni estudiantes.</DialogDescription>
+                <DialogDescription>Guardamos los ejes, instrumentos, actividades y pesos de este periodo en tu espacio para usarlos en otras clases. No copiamos calificaciones ni estudiantes.</DialogDescription>
             </DialogHeader>
             <div className="space-y-2 px-6 py-5">
                 <Label htmlFor="save-structure-name">Nombre</Label>
