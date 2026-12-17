@@ -19,7 +19,7 @@ export function SpaceSection() {
             <SettingsBlock title="Inicio" description="Qué espacio se abre cuando entras a Lenio.">
                 <StartupWorkspaceBlock />
             </SettingsBlock>
-            <SettingsBlock title="Preferencias académicas" description="Plantillas de valoración para reutilizar al crear clases.">
+            <SettingsBlock title="Preferencias académicas" description="Cómo se evalúa en este espacio: lo que guardas aquí se reutiliza en tus clases.">
                 <AcademicBlock />
             </SettingsBlock>
             <SettingsBlock title="Repositorio" description="Dónde se guardan y qué pasa con tus recursos.">

@@ -4,6 +4,11 @@ import { ApiError } from "./errors"
  * Diccionario de códigos de error estándar del backend traducidos al español.
  */
 const ERROR_CODE_TRANSLATIONS: Record<string, string> = {
+    // Sistemas de valoración
+    "GradingTemplate.DuplicateName": "Ya tienes un sistema de valoración con ese nombre.",
+    "GradingTemplate.Forbidden": "Solo el propietario o un administrador puede gestionar los sistemas de valoración.",
+    "GradingTemplate.LimitReached": "Llegaste al máximo de sistemas de valoración de este espacio.",
+    "GradingTemplate.NotFound": "Ese sistema de valoración ya no existe.",
     // Autenticación & OTP
     "Auth.InvalidOtp": "El código de verificación es inválido o ha expirado.",
     "Auth.OtpExpired": "El código de verificación ha expirado. Solicita uno nuevo.",

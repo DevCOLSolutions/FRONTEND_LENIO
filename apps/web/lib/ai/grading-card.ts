@@ -21,7 +21,7 @@ export function formatScore(value: number, decimals: number): string {
 export const levelRange = (level: Level, decimals: number) => `${formatScore(level.min, decimals)} a ${formatScore(level.max, decimals)}`
 
 /** Ancho relativo de cada nivel en la barra de la escala (más ancho cuanto más puntos cubre). */
-export function levelWeights(levels: Level[], decimals: number): number[] {
+export function levelWeights(levels: { min: number; max: number }[], decimals: number): number[] {
   const step = 10 ** -decimals
   return levels.map((l) => Math.max(l.max - l.min + step, step))
 }

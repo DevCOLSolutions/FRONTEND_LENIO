@@ -517,8 +517,8 @@ export interface GradingTemplateDto {
     name: string
     description?: string | null
     isDefault?: boolean
-    scaleType?: number
-    gradingScaleType?: number
+    scaleType?: number | string
+    gradingScaleType?: number | string
     minGrade: number
     maxGrade: number
     passingGrade: number
