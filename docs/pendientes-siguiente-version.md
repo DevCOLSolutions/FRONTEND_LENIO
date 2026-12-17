@@ -29,6 +29,13 @@ Cosas que se dejaron a propósito para después, porque lo actual funciona y no 
 
 **Qué falta.** Que el servidor mande en cada evento si está bloqueado (por ejemplo `isLocked`) y el frontend lo lea, para no mantener el 24 en dos sitios.
 
+## 3b. Periodos de la clase: ajustes cortos (backend)
+
+- **Ciclo rotativo:** si la clase tiene un ciclo con fecha de inicio propia, cambiar la fecha de inicio del periodo no mueve la agenda (sigue arrancando en la fecha del ciclo). Avisar en pantalla o hacer que el ciclo siga al periodo.
+- **Huella de auditoría al quitar un periodo con datos:** hoy va como JSON dentro de `UserAgent` de `UserAuditLogs`. Pasarla a columnas propias si se quiere consultar o filtrar.
+- **Aviso de «actividades fuera de rango»:** es aproximado (cuenta las ligadas a una tarea con fecha fuera del rango, porque la actividad no tiene fecha propia). Las tareas y la asistencia sí son exactas.
+- **Herramienta de IA para modificar periodos** (nombre, peso, fechas; nunca borrar datos: quitar con datos lo confirma la persona en pantalla).
+
 ## 4. Decisiones abiertas
 
 - **Texto legal de la IA** (consentimiento y redacción): al final, cuando terminen de revisar los abogados.
