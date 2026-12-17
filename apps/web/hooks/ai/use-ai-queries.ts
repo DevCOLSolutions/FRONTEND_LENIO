@@ -49,7 +49,7 @@ export function useDeleteAiConversation(workspaceId: string | undefined) {
 export function useResolveAiAction(workspaceId: string | undefined) {
   return useMutation({
     mutationFn: ({ actionId, decision, overrides }: { actionId: string; decision: "confirm" | "reject"; overrides?: AiActionOverrides }) =>
-      apiClient.post<AiActionResult>(`/workspaces/${workspaceId}/ai/actions/${actionId}/${decision}`, decision === "confirm" && overrides ? { overrides } : undefined),
+      apiClient.post<AiActionResult>(`/workspaces/${workspaceId}/ai/actions/${actionId}/${decision}`, decision === "confirm" && overrides ? { overrides } : {}),
   })
 }
 
