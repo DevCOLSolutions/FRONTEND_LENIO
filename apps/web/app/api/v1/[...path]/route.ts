@@ -5,9 +5,24 @@ import http from "node:http"
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
 
-const BACKEND_URL = process.env.BACKEND_URL || "https://localhost:7140"
+const IS_PRODUCTION = process.env.NODE_ENV === "production"
+
+// En producción BACKEND_URL es obligatoria. El valor local solo existe para desarrollo.
+const BACKEND_URL = (process.env.BACKEND_URL || (IS_PRODUCTION ? "" : "https://localhost:7140")).replace(/\/+$/, "")
+
+function isLocalHost(url: string): boolean {
+    try {
+        const { hostname } = new URL(url)
+        return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]"
+    } catch {
+        return false
+    }
+}
+
+// El certificado de desarrollo de .NET es autofirmado: solo se acepta sin verificar si el
+// backend es local y no estamos en producción. Con cualquier otro servidor el certificado se valida.
 const agent = new https.Agent({
-    rejectUnauthorized: false,
+    rejectUnauthorized: IS_PRODUCTION || !isLocalHost(BACKEND_URL),
     keepAlive: true,
     maxSockets: 64,
 })
@@ -145,6 +160,19 @@ function forwardOnce(
 }
 
 async function handleProxy(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+    if (!BACKEND_URL) {
+        console.error("[Proxy Error] Falta la variable de entorno BACKEND_URL")
+        return NextResponse.json(
+            {
+                type: "ProxyError",
+                title: "Backend Not Configured",
+                status: 500,
+                detail: "BACKEND_URL no está configurada.",
+            },
+            { status: 500 }
+        )
+    }
+
     const { path } = await params
     const subpath = path ? path.join("/") : ""
     const search = req.nextUrl.search || ""
