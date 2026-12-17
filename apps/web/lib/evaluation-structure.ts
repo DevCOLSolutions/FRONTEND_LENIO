@@ -12,6 +12,8 @@ export interface EvaluationStructureTemplate {
   decimalPlaces: number
   nodeCount?: number
   activityCount?: number
+  /** Cuántas estructuras de clase parten de esta plantilla. */
+  usedByCount?: number
   /** Nodos de primer nivel con su peso en porcentaje. */
   rootNodes?: { name: string; weightPercentage: number }[]
 }
@@ -28,6 +30,21 @@ export function structureSummary(t: Pick<EvaluationStructureTemplate, "rootNodes
   const activities = t.activityCount ?? 0
   if (categories === 0 && activities === 0) return "Sin actividades todavía"
   return `${plural(categories, "categoría", "categorías")} · ${plural(activities, "actividad", "actividades")}`
+}
+
+/** "Sin clases todavía", "1 clase" o "3 clases". */
+export const structureUsage = (count: number) => (count === 0 ? "Sin clases todavía" : plural(count, "clase", "clases"))
+
+/** Lo que se le dice a la persona al eliminar: cuántas clases usan la estructura y que no cambian. */
+export function structureDeleteMessage(count: number | undefined): string {
+  if (!count) return "Las clases que ya la usan no cambian."
+  return count === 1 ? "Una clase la usa y seguirá igual." : `${count} clases la usan y seguirán igual.`
+}
+
+/** "Creada desde «X»" para la estructura de una clase, o null si no viene de una plantilla. */
+export function structureOrigin(sourceTemplate: { name: string } | null | undefined): string | null {
+  const name = sourceTemplate?.name?.trim()
+  return name ? `Creada desde «${name}».` : null
 }
 
 /** Peso en porcentaje con coma decimal y sin ceros sobrantes: 30 %, 12,5 %. */

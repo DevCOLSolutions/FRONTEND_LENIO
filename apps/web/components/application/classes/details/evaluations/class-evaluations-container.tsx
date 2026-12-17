@@ -11,6 +11,10 @@ import { useRecordGrade, useBulkRecordGrades } from "@/hooks/evaluations/use-rec
 import { useCreateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { useClassEvaluationSchemes, useCloneEvaluationScheme } from "@/hooks/evaluations/use-evaluation-schemes"
+import { useQueryClient } from "@tanstack/react-query"
+import { ApiError, getApiErrorMessage } from "@/lib/api"
+import { useEvaluationTemplateMutations, useEvaluationTemplates } from "@/hooks/evaluations/use-evaluation-templates"
+import { structureOrigin } from "@/lib/evaluation-structure"
 import { GradebookToolbar } from "./gradebook-toolbar"
 import { GradebookSpreadsheet } from "./gradebook-spreadsheet"
 import { GradebookEmptyState } from "./gradebook-empty-state"
@@ -39,8 +43,12 @@ const ConsolidatedPeriodDialog = dynamic(
     () => import("./dialogs/consolidated-period-dialog").then((m) => m.ConsolidatedPeriodDialog),
     { ssr: false }
 )
-const ApplyTemplateDialog = dynamic(
-    () => import("./dialogs/apply-template-dialog").then((m) => m.ApplyTemplateDialog),
+const UseStructureDialog = dynamic(
+    () => import("./dialogs/use-structure-dialog").then((m) => m.UseStructureDialog),
+    { ssr: false }
+)
+const SaveStructureDialog = dynamic(
+    () => import("./dialogs/save-structure-dialog").then((m) => m.SaveStructureDialog),
     { ssr: false }
 )
 const GradingStructureWizard = dynamic(
@@ -97,8 +105,12 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const [isClosePeriodOpen, setIsClosePeriodOpen] = useState(false)
     const [isConsolidatedOpen, setIsConsolidatedOpen] = useState(false)
     const [isDescriptorsOpen, setIsDescriptorsOpen] = useState(false)
-    const [isTemplateOpen, setIsTemplateOpen] = useState(false)
     const [isWizardOpen, setIsWizardOpen] = useState(false)
+    const [isUseStructureOpen, setIsUseStructureOpen] = useState(false)
+    const [isSaveStructureOpen, setIsSaveStructureOpen] = useState(false)
+    const queryClient = useQueryClient()
+    const { data: savedStructures = [], isLoading: savedStructuresLoading } = useEvaluationTemplates()
+    const { saveAsTemplate } = useEvaluationTemplateMutations()
     const router = useRouter()
     const workspaceId = useWorkspaceStore((s) => s.active?.nanoId || s.active?.publicId)
 
@@ -167,6 +179,33 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 title: "Error al clonar",
                 description: err?.message || "No se pudo duplicar la estructura del periodo anterior.",
             })
+        }
+    }
+
+    const defaultStructureName = `Estructura de evaluación - ${currentPeriod?.name || "Periodo"}`
+
+    const handleUseStructure = async ({ templateId, name }: { templateId: string; name: string }): Promise<string | void> => {
+        if (!selectedPeriodId || selectedPeriodId === "all") return
+        try {
+            await cloneScheme.mutateAsync({ schemeId: templateId, newName: name, targetClassId: classId, targetPeriodId: selectedPeriodId })
+            void queryClient.invalidateQueries({ queryKey: ["evaluation-templates"] })
+            sileo.success({ title: "Usamos la estructura guardada", description: `Copiamos «${name}» a ${currentPeriod?.name || "este periodo"}.` })
+            setIsUseStructureOpen(false)
+        } catch (err) {
+            if (err instanceof ApiError && err.code === "EvaluationScheme.DuplicateName") return getApiErrorMessage(err)
+            sileo.error({ title: "No pudimos usar la estructura", description: getApiErrorMessage(err, "Intenta de nuevo.") })
+        }
+    }
+
+    const handleSaveStructure = async (name: string): Promise<string | void> => {
+        if (!gridData?.schemeId) return
+        try {
+            await saveAsTemplate.mutateAsync({ schemeId: gridData.schemeId, newName: name })
+            sileo.success({ title: "Guardamos la plantilla de estructura", description: `Ya puedes usar «${name}» en tus otras clases.` })
+            setIsSaveStructureOpen(false)
+        } catch (err) {
+            if (err instanceof ApiError && err.code === "EvaluationScheme.DuplicateName") return getApiErrorMessage(err)
+            sileo.error({ title: "No pudimos guardar la plantilla", description: getApiErrorMessage(err, "Intenta de nuevo.") })
         }
     }
 
@@ -424,6 +463,8 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
 
     const hasScheme = Boolean(gridData?.hasScheme && gridData?.schemeId)
     const hasColumns = (gridData?.columns || []).length > 0
+    const currentScheme = allSchemes.find((s) => s.id === gridData?.schemeId)
+    const originLine = hasScheme ? structureOrigin(currentScheme?.sourceTemplate) : null
 
     return (
         <div className="w-full space-y-3">
@@ -440,7 +481,6 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     onAddComponent={() => handleOpenAddComponent()}
                     onOpenConsolidatedDialog={() => setIsConsolidatedOpen(true)}
                     onOpenDescriptorsDialog={() => setIsDescriptorsOpen(true)}
-                    onOpenTemplateDialog={() => setIsTemplateOpen(true)}
                     onExportCsv={handleExportCsv}
                     isEditMode={isEditMode}
                     onStartEditMode={handleStartEditMode}
@@ -450,14 +490,18 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     pendingChangesCount={pendingGrades.size}
                     hasScheme={hasScheme}
                     hasColumns={hasColumns}
+                    onSaveAsTemplate={() => setIsSaveStructureOpen(true)}
                 />
             </div>
+
+            {originLine && selectedPeriodId !== "all" && hasColumns && <p className="px-3 text-xs text-muted-foreground">{originLine}</p>}
 
             {/* Vista Sábana Anual (Todos los periodos) o Vista de Periodo Individual */}
             {selectedPeriodId !== "all" && !hasColumns ? (
                 <GradebookEmptyState
                     onStartWizard={() => setIsWizardOpen(true)}
                     onCloneFromPreviousPeriod={previousScheme ? handleCloneFromPreviousPeriod : undefined}
+                    onUseSavedStructure={savedStructures.length > 0 ? () => setIsUseStructureOpen(true) : undefined}
                     previousPeriodName={previousPeriodName}
                 />
             ) : selectedPeriodId === "all" ? (
@@ -485,6 +529,18 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     }}
                 />
             )}
+
+            <UseStructureDialog
+                open={isUseStructureOpen}
+                onOpenChange={setIsUseStructureOpen}
+                templates={savedStructures}
+                isLoading={savedStructuresLoading}
+                defaultName={defaultStructureName}
+                periodName={currentPeriod?.name}
+                pending={cloneScheme.isPending}
+                onConfirm={handleUseStructure}
+            />
+            <SaveStructureDialog open={isSaveStructureOpen} onOpenChange={setIsSaveStructureOpen} defaultName={`${currentScheme?.name ?? defaultStructureName} (plantilla)`} pending={saveAsTemplate.isPending} onSubmit={handleSaveStructure} />
 
             <GradingStructureWizard
                 open={isWizardOpen}
@@ -561,12 +617,6 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     setIsConsolidatedOpen(false)
                     setIsClosePeriodOpen(true)
                 }}
-            />
-
-            <ApplyTemplateDialog
-                open={isTemplateOpen}
-                onOpenChange={setIsTemplateOpen}
-                classId={classId}
             />
 
             <PeriodDescriptorsDialog

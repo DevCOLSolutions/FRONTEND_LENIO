@@ -1,0 +1,67 @@
+"use client"
+
+import { useState } from "react"
+import { Button } from "@workspace/ui/components/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
+import { FieldError } from "@workspace/ui/components/field"
+import { Input } from "@workspace/ui/components/input"
+import { Label } from "@workspace/ui/components/label"
+import { Spinner } from "@workspace/ui/components/spinner"
+import { NAME_MAX } from "@/lib/evaluation-structure"
+
+export interface SaveStructureDialogProps {
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    defaultName: string
+    pending?: boolean
+    /** Devuelve un texto si el servidor rechaza el nombre (por ejemplo, ya existe). */
+    onSubmit: (name: string) => Promise<string | void>
+}
+
+/** Guardar la estructura de este periodo como plantilla del espacio, sin calificaciones. */
+export function SaveStructureDialog({ open, onOpenChange, defaultName, pending, onSubmit }: SaveStructureDialogProps) {
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            {open && <SaveStructureForm defaultName={defaultName} pending={pending} onSubmit={onSubmit} onCancel={() => onOpenChange(false)} />}
+        </Dialog>
+    )
+}
+
+function SaveStructureForm({ defaultName, pending, onSubmit, onCancel }: { defaultName: string; pending?: boolean; onSubmit: SaveStructureDialogProps["onSubmit"]; onCancel: () => void }) {
+    const [name, setName] = useState(defaultName)
+    const [touched, setTouched] = useState(false)
+    const [serverError, setServerError] = useState<string | null>(null)
+    const trimmed = name.trim()
+    const localError = trimmed.length === 0 ? "Escribe un nombre." : trimmed.length > NAME_MAX ? `Máximo ${NAME_MAX} caracteres.` : null
+    const error = serverError ?? (touched ? localError : null)
+
+    async function save() {
+        setTouched(true)
+        if (localError) return
+        const message = await onSubmit(trimmed)
+        if (message) setServerError(message)
+    }
+
+    return (
+        <DialogContent className="gap-0 p-0 sm:max-w-md" showCloseButton={false}>
+            <DialogHeader className="border-b border-border px-6 py-4">
+                <DialogTitle className="text-lg font-semibold">Guardar como plantilla de estructura</DialogTitle>
+                <DialogDescription>Guardamos las categorías, actividades y pesos de este periodo en tu espacio para usarlos en otras clases. No copiamos calificaciones ni estudiantes.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2 px-6 py-5">
+                <Label htmlFor="save-structure-name">Nombre</Label>
+                <Input id="save-structure-name" value={name} aria-invalid={Boolean(error)} onChange={(e) => { setServerError(null); setName(e.target.value) }} />
+                {error && <FieldError>{error}</FieldError>}
+            </div>
+            <DialogFooter className="border-t border-border px-6 py-4">
+                <Button variant="outline" disabled={pending} onClick={onCancel}>
+                    Cancelar
+                </Button>
+                <Button disabled={pending} onClick={save}>
+                    {pending && <Spinner />}
+                    Guardar plantilla
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    )
+}

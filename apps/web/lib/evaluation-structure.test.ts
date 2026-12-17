@@ -26,3 +26,22 @@ describe("evaluation-structure", () => {
     expect(copyName("Mi estructura", ["mi estructura (copia)"])).toBe("Mi estructura (copia 2)")
   })
 })
+
+import { structureDeleteMessage, structureOrigin, structureUsage } from "./evaluation-structure"
+describe("uso y origen de las estructuras", () => {
+  it("resume cuántas clases la usan", () => {
+    expect(structureUsage(0)).toBe("Sin clases todavía")
+    expect(structureUsage(1)).toBe("1 clase")
+    expect(structureUsage(5)).toBe("5 clases")
+  })
+  it("avisa al eliminar", () => {
+    expect(structureDeleteMessage(undefined)).toMatch(/no cambian/)
+    expect(structureDeleteMessage(1)).toBe("Una clase la usa y seguirá igual.")
+    expect(structureDeleteMessage(3)).toBe("3 clases la usan y seguirán igual.")
+  })
+  it("dice de dónde viene la estructura de una clase", () => {
+    expect(structureOrigin(null)).toBeNull()
+    expect(structureOrigin({ name: "  " })).toBeNull()
+    expect(structureOrigin({ name: "Por categorías" })).toBe("Creada desde «Por categorías».")
+  })
+})

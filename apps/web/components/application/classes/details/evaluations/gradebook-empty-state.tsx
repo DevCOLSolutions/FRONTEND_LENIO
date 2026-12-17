@@ -11,10 +11,12 @@ interface GradebookEmptyStateProps {
     onStartWizard?: () => void
     /** Solo si otro periodo ya tiene estructura que se pueda copiar. */
     onCloneFromPreviousPeriod?: () => void
+    /** Solo si el espacio ya tiene estructuras guardadas. */
+    onUseSavedStructure?: () => void
     previousPeriodName?: string
 }
 
-export function GradebookEmptyState({ onStartWizard, onCloneFromPreviousPeriod, previousPeriodName }: GradebookEmptyStateProps) {
+export function GradebookEmptyState({ onStartWizard, onCloneFromPreviousPeriod, onUseSavedStructure, previousPeriodName }: GradebookEmptyStateProps) {
     return (
         <ListEmptyState
             illustration={<TypewriterIcon />}
@@ -25,6 +27,11 @@ export function GradebookEmptyState({ onStartWizard, onCloneFromPreviousPeriod, 
                     {onStartWizard && (
                         <Button className="h-10 px-5 text-sm" onClick={onStartWizard}>
                             Crear estructura
+                        </Button>
+                    )}
+                    {onUseSavedStructure && (
+                        <Button variant="outline" className="h-10 px-5 text-sm" onClick={onUseSavedStructure}>
+                            Usar una estructura guardada
                         </Button>
                     )}
                     {onCloneFromPreviousPeriod && (

@@ -8,7 +8,7 @@ import { EmptyState } from "@workspace/ui/components/empty-state"
 import { ErrorState } from "@workspace/ui/components/error-state"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Spinner } from "@workspace/ui/components/spinner"
-import { formatWeight, structureId, structureSummary, type EvaluationStructureTemplate } from "@/lib/evaluation-structure"
+import { formatWeight, structureId, structureSummary, structureUsage, type EvaluationStructureTemplate } from "@/lib/evaluation-structure"
 
 const MAX_CHIPS = 4
 
@@ -68,7 +68,10 @@ export function EvaluationStructuresList({ templates, isLoading, isError, onRetr
                     <li key={id} className="flex items-center gap-4 px-4 py-3">
                         <div className="min-w-0 flex-1 space-y-1.5">
                             <p className="truncate text-sm font-medium text-foreground">{template.name}</p>
-                            <p className="text-xs text-muted-foreground">{structureSummary(template)}</p>
+                            <p className="text-xs text-muted-foreground">
+                                {structureSummary(template)}
+                                {template.usedByCount !== undefined && ` · ${structureUsage(template.usedByCount)}`}
+                            </p>
                             {roots.length > 0 && (
                                 <div className="flex flex-wrap gap-1.5">
                                     {roots.slice(0, MAX_CHIPS).map((node, i) => (

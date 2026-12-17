@@ -35,7 +35,6 @@ interface GradebookToolbarProps {
     onAddComponent: () => void
     onOpenConsolidatedDialog: () => void
     onOpenDescriptorsDialog?: () => void
-    onOpenTemplateDialog: () => void
     onExportCsv?: () => void
     isEditMode?: boolean
     onStartEditMode?: () => void
@@ -45,6 +44,8 @@ interface GradebookToolbarProps {
     pendingChangesCount?: number
     hasScheme?: boolean
     hasColumns?: boolean
+    /** Guarda la estructura de este periodo como plantilla del espacio. */
+    onSaveAsTemplate?: () => void
 }
 
 export function GradebookToolbar({
@@ -58,7 +59,6 @@ export function GradebookToolbar({
     onAddComponent,
     onOpenConsolidatedDialog,
     onOpenDescriptorsDialog,
-    onOpenTemplateDialog,
     onExportCsv,
     isEditMode = false,
     onStartEditMode,
@@ -68,6 +68,7 @@ export function GradebookToolbar({
     pendingChangesCount = 0,
     hasScheme = false,
     hasColumns = false,
+    onSaveAsTemplate,
 }: GradebookToolbarProps) {
     const activePeriod = React.useMemo(() => findCurrentAcademicPeriod(periods), [periods])
     const effectiveSelectedId = selectedPeriodId || activePeriod?.id || periods[0]?.id || "all"
@@ -216,6 +217,13 @@ export function GradebookToolbar({
                         </>
                     )}
 
+
+                    {!isEditMode && selectedPeriodId !== "all" && hasScheme && hasColumns && onSaveAsTemplate && (
+                        <Button type="button" variant="outline" onClick={onSaveAsTemplate} className="h-10 px-4 text-sm" title="Guardar esta estructura para usarla en otras clases">
+                            <BookTemplate className="size-4" />
+                            <span className="hidden sm:inline">Guardar como plantilla</span>
+                        </Button>
+                    )}
 
                     {/* Botón Exportar */}
 

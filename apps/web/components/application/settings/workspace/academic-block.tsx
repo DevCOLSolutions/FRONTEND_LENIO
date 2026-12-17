@@ -10,7 +10,7 @@ import { useGradingTemplateMutations } from "@/hooks/evaluations/use-grading-tem
 import { useEvaluationTemplateMutations, useEvaluationTemplates } from "@/hooks/evaluations/use-evaluation-templates"
 import { useClassEvaluationSchemes, useEvaluationScheme } from "@/hooks/evaluations/use-evaluation-schemes"
 import { useClases } from "@/hooks/classes/use-clases"
-import { copyName, flattenStructure, structureId, type EvaluationStructureTemplate } from "@/lib/evaluation-structure"
+import { copyName, flattenStructure, structureDeleteMessage, structureId, type EvaluationStructureTemplate } from "@/lib/evaluation-structure"
 import { ApiError, getApiErrorMessage } from "@/lib/api"
 import { deleteUsageMessage } from "@/lib/grading-template"
 import type { GradingTemplateDto } from "@/types/gradebook"
@@ -233,7 +233,7 @@ function EvaluationStructuresPreference() {
                 open={toDelete !== null}
                 onOpenChange={(open) => !open && setToDelete(null)}
                 title="¿Eliminar esta estructura?"
-                description="Las clases que ya la usan no cambian. Esta acción no se puede deshacer."
+                description={`${structureDeleteMessage(toDelete?.usedByCount)} Esta acción no se puede deshacer.`}
                 confirmLabel="Eliminar"
                 variant="destructive"
                 isPending={remove.isPending}
