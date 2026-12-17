@@ -1,3 +1,11 @@
+<!-- BEGIN:workflow-rules -->
+# Flujo de trabajo (obligatorio)
+
+- **Antes de iniciar cualquier tarea de desarrollo** (feature, arreglo, refactor o documento), el agente **DEBE consultar y seguir la skill [`lenio-flujo-de-trabajo`](.agents/skills/lenio-flujo-de-trabajo/SKILL.md)**.
+- Una rama por feature desde `dev`; `main` es producción. **Se termina la feature abierta antes de empezar otra**: si el usuario propone algo distinto a mitad de camino, el agente lo anota en `docs/pendientes-siguiente-version.md` y propone terminar primero.
+- Al terminar una feature se actualiza `docs/catalogo-de-funcionalidades.md`.
+<!-- END:workflow-rules -->
+
 <!-- BEGIN:no-hardcoding-rules -->
 # Reglas Críticas del Proyecto: Cero Hardcoding
 
