@@ -4,6 +4,12 @@ import http from "node:http"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
+// Tiempo máximo de la función en Vercel. Las respuestas de la IA llegan en tramos y pueden durar más de 10 s.
+export const maxDuration = 60
+
+// Tiempo máximo sin recibir datos del backend. La IA puede "pensar" antes del primer tramo.
+const IDLE_TIMEOUT_MS = 15_000
+const AI_IDLE_TIMEOUT_MS = 55_000
 
 const IS_PRODUCTION = process.env.NODE_ENV === "production"
 
@@ -59,7 +65,8 @@ function forwardOnce(
     targetUrl: string,
     method: string,
     headers: Record<string, string>,
-    bodyBuffer: Buffer | undefined
+    bodyBuffer: Buffer | undefined,
+    idleTimeoutMs: number
 ): Promise<NextResponse> {
     return new Promise<NextResponse>((resolve, reject) => {
         const isHttps = targetUrl.startsWith("https")
@@ -144,8 +151,8 @@ function forwardOnce(
             }
         )
 
-        proxyReq.setTimeout(15000, () => {
-            proxyReq.destroy(new Error(`Backend request timed out after 15000ms (${targetUrl})`))
+        proxyReq.setTimeout(idleTimeoutMs, () => {
+            proxyReq.destroy(new Error(`Backend request timed out after ${idleTimeoutMs}ms (${targetUrl})`))
         })
 
         proxyReq.on("error", (err) => {
@@ -192,11 +199,14 @@ async function handleProxy(req: NextRequest, { params }: { params: Promise<{ pat
             ? Buffer.from(await req.arrayBuffer())
             : undefined
 
+    const isAiRoute = /(^|\/)ai(\/|$)/.test(subpath)
+    const idleTimeoutMs = isAiRoute ? AI_IDLE_TIMEOUT_MS : IDLE_TIMEOUT_MS
+
     const maxAttempts = IDEMPOTENT_METHODS.has(method.toUpperCase()) ? 3 : 1
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         try {
-            return await forwardOnce(targetUrl, method, headers, bodyBuffer)
+            return await forwardOnce(targetUrl, method, headers, bodyBuffer, idleTimeoutMs)
         } catch (err) {
             const error = err as NodeJS.ErrnoException
             const isTransient = Boolean(error?.code && TRANSIENT_NETWORK_CODES.has(error.code))
