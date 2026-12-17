@@ -1,0 +1,165 @@
+# Catálogo de funcionalidades de Lenio
+
+Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. Se actualiza al terminar cada feature (regla de la skill `lenio-flujo-de-trabajo`) y sirve para planear versiones y para saber qué puede hacer la IA.
+
+> **Primera versión (2026-12-17).** Estados deducidos leyendo rutas, componentes y controladores, sin probar cada pantalla. Las filas marcadas **Por confirmar** necesitan que el dueño del producto las valide. Corregir una fila es más barato que dejarla mal.
+
+## Leyenda
+
+| Estado | Significado |
+| --- | --- |
+| **Hecho** | Funciona de punta a punta (pantalla y API) |
+| **Parcial** | Existe, pero falta una parte (pantalla, API o un caso) |
+| **Pendiente** | Planeado, sin construir |
+| **Por confirmar** | Hay rastros en el código, pero no se ha verificado su estado |
+
+**IA**: `Sí` = hay herramienta de la IA que lo hace; `Lee` = la IA solo consulta; `No` = la IA todavía no interviene.
+
+---
+
+## 1. Cuenta y acceso
+
+| Capacidad | Estado | Dónde | IA |
+| --- | --- | --- | --- |
+| Entrar con correo y código de un solo uso (sin contraseñas) | Hecho | `/auth` | No |
+| Entrar con Google | Hecho | `/auth` | No |
+| Entrar con Microsoft, ChatGPT o Claude | Pendiente (botones marcados "Próximamente") | `/auth` | No |
+| Crear la cuenta al primer ingreso | Hecho | `/auth` | No |
+| Asistente de bienvenida (onboarding) | Hecho | `/onboarding` | No |
+| Preferencias académicas de la persona | Por confirmar | Ajustes del espacio | No |
+| Panel de cuenta y facturación | Parcial (facturación "Próximamente"; API con 3 operaciones) | Cuenta | No |
+
+## 2. Espacio de trabajo
+
+| Capacidad | Estado | Dónde | IA |
+| --- | --- | --- | --- |
+| Varios espacios por persona y cambio entre ellos | Hecho | Barra lateral | Lee |
+| Datos del espacio, miembros e inicio | Hecho | `/settings` → Espacio | No |
+| Documentos del espacio (formatos institucionales) | Por confirmar | Ajustes → Espacio | No |
+| Ajustes de IA y agentes | Parcial | `/settings/ai` | No |
+| Privacidad y consentimiento de IA | Parcial (textos legales al final, con abogados) | `/settings/privacy` | No |
+| Exportar, ver actividad, archivar o eliminar el espacio | Por confirmar | `/settings/irreversible` | No |
+| Notificaciones e integraciones | Pendiente ("Próximamente") | `/settings/soon` | No |
+| Equipos | Parcial (API con 9 operaciones; la pantalla `/teams` es mínima) | `/teams`, `/academic/teams` | No |
+
+## 3. Estructura académica de la institución
+
+| Capacidad | Estado | Dónde | IA |
+| --- | --- | --- | --- |
+| Datos de la institución | Hecho | `/academic/institution` | Lee |
+| Años académicos y su temporalidad | Hecho | `/academic/academic-years`, `/academic/temporality` | Lee |
+| Áreas, asignaturas y cursos | Hecho | `/academic/areas`, `/subjects`, `/courses` | Lee |
+| Grupos de curso | Hecho | `/academic/courses/[id]` | Lee |
+| Estudiantes (alta, edición, foto) | Hecho | `/academic/students` | No |
+| Matrículas | Por confirmar (pantalla mínima) | `/academic/enrollments` | No |
+| Escala de valoración institucional | Hecho | `/academic/grading-scale` | Sí (`create_grading_template`) |
+| Plantillas de evaluación (nacional y propias) | Hecho | Ajustes de clase y escala | Sí |
+| Calificaciones por curso | Por confirmar (pantalla mínima) | `/academic/grades` | No |
+| Horario y carga académica | Parcial (pantallas mínimas; horario de clase sí existe) | `/academic/schedule`, `/workload` | No |
+| Cupos | Por confirmar | `/academic/seats` | No |
+| Miembros de la institución | Por confirmar | `/academic/members` | No |
+| Calendario académico por plantilla | Hecho | API `AcademicCalendarTemplates` | Lee |
+| Currículo y búsqueda de coincidencias | Hecho | API `Curriculum` | Sí (`get_curriculum`, `find_curriculum_match`) |
+
+## 4. Clases (lo que el docente usa a diario)
+
+| Capacidad | Estado | Dónde | IA |
+| --- | --- | --- | --- |
+| Lista de clases, crear, editar, archivar, restaurar y eliminar | Hecho | `/classes` | Sí (`create_class`, `list_my_classes`, `get_class_details`) |
+| Tablero de la clase | Parcial (algunos widgets "Próximamente") | `/classes/[id]` | No |
+| Estudiantes de la clase: agregar, importar en lote, quitar, foto | Hecho | Pestaña Estudiantes | No |
+| Asistencia: registro por semana, resumen y configuración | Hecho | Pestaña Asistencia | No |
+| Evaluaciones: planilla de notas, estructura por ejes, instrumentos y actividades | Hecho | Pestaña Evaluaciones | No |
+| Guardar una estructura como plantilla | Hecho | Pestaña Evaluaciones | No |
+| Borrar notas | Hecho | Pestaña Evaluaciones | No |
+| Tareas: crear, programar, publicar, cerrar, reabrir, archivar, papelera | Hecho | Pestaña Tareas | No |
+| Tareas: entregas, calificar, prórrogas, adjuntos | Hecho | Pestaña Tareas | No |
+| Anuncios de la clase | Hecho | Pestaña Anuncios | No |
+| Planeación de clase (formatos, estado y llenado) | Parcial | Pestaña Planeación | No |
+| Archivos de la clase | Hecho | Pestaña Archivos | Lee (`search_repository`) |
+| Grupos al azar, elegir estudiante, ruleta | Hecho | Pestaña Herramientas | No |
+| Ajustes: datos generales | Hecho | Ajustes de clase | No |
+| Ajustes: escala de valoración y evaluación | Hecho | Ajustes de clase | Sí (plantillas) |
+| Ajustes: periodos (nombre, peso, fechas, agregar y quitar con confirmación) | Hecho | Ajustes de clase | No |
+| Ajustes: asistencia | Hecho | Ajustes de clase | No |
+| Ajustes: eliminar la clase | Hecho | Ajustes de clase | No |
+| Horario de clase con ciclo rotativo y excepciones | Hecho (el ciclo no sigue la fecha de inicio del periodo; ver pendientes) | API `ClassesController` | No |
+
+## 5. Agenda y calendario
+
+| Capacidad | Estado | Dónde | IA |
+| --- | --- | --- | --- |
+| Ver la agenda y el calendario del espacio | Hecho | `/agenda`, `/calendar` | Sí (`get_agenda`, `find_calendar_events`) |
+| Crear eventos con categorías | Hecho | Agenda | Sí (`create_calendar_event`) |
+| Editar eventos | Hecho | Detalle del evento | Sí (`update_calendar_event`) |
+| Eliminar eventos | Hecho | Detalle del evento | Sí (`delete_calendar_event`) |
+| Bloqueo de eventos terminados hace más de 24 h | Hecho | Agenda y API | Sí |
+| Festivos automáticos por país | Hecho | Calendario | Lee |
+
+## 6. Repositorio de archivos
+
+| Capacidad | Estado | Dónde | IA |
+| --- | --- | --- | --- |
+| Carpetas y archivos: subir, mover, renombrar | Hecho | `/repository` | Lee (`search_repository`) |
+| Compartir con un enlace | Hecho | `/repository/shared/[token]` | No |
+| Papelera con purga automática | Hecho | `/repository/trash` | No |
+| Galería como carpeta fija | Hecho | `/repository` | No |
+
+## 7. Lenio Lab (documentos y plantillas)
+
+| Capacidad | Estado | Dónde | IA |
+| --- | --- | --- | --- |
+| Plantillas de documentos del espacio | Hecho | `/lab` | No |
+| Constructor de plantillas | Hecho | `/lab/[id]/builder` | No |
+| Secciones de biblioteca | Por confirmar | API `LibrarySections` | No |
+
+## 8. Comunicación y organización
+
+| Capacidad | Estado | Dónde | IA |
+| --- | --- | --- | --- |
+| Favoritos | Hecho | Barra lateral | No |
+| Bandeja de entrada y mensajes | Pendiente (pantalla mínima) | `/inbox`, `/mensajes` | No |
+| Anuncios a la comunidad | Pendiente | — | No |
+
+## 9. IA de Lenio
+
+Herramientas que la IA puede usar hoy (backend, `Features/AI/Tools`):
+
+| Herramienta | Qué hace | Escribe datos |
+| --- | --- | --- |
+| `get_workspace_info` | Datos del espacio | No |
+| `list_my_classes`, `get_class_details` | Consulta clases | No |
+| `get_agenda`, `find_calendar_events` | Consulta la agenda | No |
+| `get_curriculum`, `find_curriculum_match` | Consulta currículo | No |
+| `search_repository` | Busca archivos | No |
+| `ask_user` | Hace una pregunta o cuestionario al docente | No |
+| `create_class` | Crea una clase (con confirmación) | Sí |
+| `create_grading_template` | Crea una plantilla de evaluación (con confirmación) | Sí |
+| `create_calendar_event`, `update_calendar_event`, `delete_calendar_event` | Gestiona eventos (con confirmación) | Sí |
+
+| Capacidad | Estado | Dónde |
+| --- | --- | --- |
+| Chat con respuesta en vivo y conversaciones guardadas | Hecho | Panel de IA |
+| Acciones propuestas que el docente confirma | Hecho | Panel de IA |
+| Contexto de usuario, conocimiento y guía de ajustes | Parcial | Ajustes de IA |
+| IA sobre notas, tareas, asistencia, periodos y planeación | Pendiente | — |
+| IA proactiva y con memoria (objetivo rector) | Pendiente | — |
+
+## 10. Plataforma y operación
+
+| Capacidad | Estado | Notas |
+| --- | --- | --- |
+| Web en Vercel (`app.uselenio.com`) y API en servidor propio (`api.uselenio.com`) | Hecho | Desde 2026-12-17 |
+| Copias diarias de la base de datos a R2, probadas | Hecho | 08:00 UTC |
+| Correo transaccional (Resend) | Hecho | |
+| Aislamiento entre espacios y revisión de seguridad | Pendiente | Plan de fases, Fase 1 |
+| Cobro real y planes | Pendiente | `docs/planes-lenio.md` |
+| Boletines | Pendiente | Plan de fases |
+
+---
+
+## Cómo se mantiene
+
+1. Al cerrar una feature, se edita la fila correspondiente (o se agrega una) en la misma rama.
+2. Si cambia lo que la IA puede hacer, se actualiza la sección 9.
+3. Los estados **Por confirmar** se resuelven cuando alguien prueba la pantalla; no se promueven a **Hecho** por suposición.
