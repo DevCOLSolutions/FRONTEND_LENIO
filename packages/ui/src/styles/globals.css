@@ -216,6 +216,12 @@
     @apply border-border outline-ring/50;
   }
 
+  /* Escala base del producto: el diseño se aprobó viéndolo al 90 % de zoom del navegador.
+     Todo está en rem, así que esto lo reproduce a 100 % sin depender del zoom de cada docente. */
+  html {
+    font-size: 90%;
+  }
+
   body {
     @apply bg-background text-foreground;
   }
