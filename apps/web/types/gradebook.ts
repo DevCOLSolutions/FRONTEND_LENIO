@@ -228,6 +228,34 @@ export interface ClassGradingSetup {
     sourceTemplate?: { id: string; name: string; isDefault?: boolean } | null
     /** true si la clase cambió la escala o los niveles respecto a su escala de origen. */
     sourceTemplateModified?: boolean
+    /** Solo en la respuesta de guardar: lo que quedó fuera del rango al cambiar fechas de periodos con datos. */
+    dateChangeWarnings?: PeriodDateChangeWarning[]
+}
+
+/** Lo que quedó fuera del rango de fechas nuevo de un periodo (solo se informa, no se toca). */
+export interface PeriodDateChangeWarning {
+    periodId: string
+    periodName: string
+    activitiesOutsideRangeCount: number
+    assignmentsOutsideRangeCount: number
+    attendanceRecordsOutsideRangeCount: number
+}
+
+/** Qué tiene registrado un periodo: de ahí sale lo que se pierde si se quita. */
+export interface ClassPeriodUsage {
+    periodId: string
+    periodName: string
+    gradesCount: number
+    activitiesCount: number
+    attendanceRecordsCount: number
+    assignmentsCount: number
+    scheduleSlotsCount: number
+    consolidatedRecordsCount: number
+    classPlansCount: number
+    cycleExceptionsCount: number
+    hasDescriptors: boolean
+    hasData: boolean
+    isClosed: boolean
 }
 
 export interface UpdateGradingSetupRequest {
@@ -240,6 +268,8 @@ export interface UpdateGradingSetupRequest {
     academicPeriods: AcademicPeriodDto[]
     evaluationCategories: EvaluationCategoryDto[]
     performanceLevels?: PerformanceLevelDto[]
+    /** Periodos con datos que la persona confirmó quitar; sin esto el servidor no borra nada. */
+    confirmDataLossPeriodIds?: string[]
 }
 
 // ==========================================

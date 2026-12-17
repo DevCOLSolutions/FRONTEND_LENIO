@@ -49,6 +49,7 @@ export const ENDPOINTS = {
         periods: {
             close: (classId: string, periodId: string) => `/classes/${classId}/periods/${periodId}/close`,
             reopen: (classId: string, periodId: string) => `/classes/${classId}/periods/${periodId}/reopen`,
+            usage: (classId: string, periodId: string) => `/classes/${classId}/periods/${periodId}/usage`,
             consolidated: (classId: string, periodId: string) => `/classes/${classId}/periods/${periodId}/consolidated`,
             descriptors: (classId: string, periodId: string) => `/classes/${classId}/periods/${periodId}/descriptors`,
             observations: (classId: string, periodId: string) => `/classes/${classId}/periods/${periodId}/observations`,
