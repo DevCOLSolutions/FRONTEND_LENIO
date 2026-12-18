@@ -22,6 +22,20 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Con internet muy lenta, la pantalla se abre sola como máximo a los 15 segundos, sin quedarse pegada.
 
 
+### Frases de Lenio en todos los cargadores
+
+*Estado: en la rama `feat/frases-en-todos-los-cargadores`, sin publicar. Solo frontend.*
+
+**Qué cambió:** los cargadores de dentro de la app ya no dicen «Cargando…». Cada pantalla muestra frases de Lenio de su área (clases, estudiantes, asistencia, evaluaciones, planeaciones, tareas, anuncios, ajustes de la clase, agenda, año escolar, Lenio Lab, repositorio, equipos, bandeja y ajustes del espacio). El fondo es el del contenedor principal, sin velo encima. Al hacer clic en un enlace, el cargador usa las frases de la pantalla a la que vas.
+
+- [ ] Entrar a Clases, Agenda, Repositorio, Equipos, Bandeja y Ajustes: mientras carga se ve el logo y una frase de esa área («Estoy abriendo tus clases…», «Estoy cargando tu repositorio de archivos…», etc.), no «Cargando…».
+- [ ] Dentro de una clase, cada pestaña muestra la frase suya: Estudiantes, Asistencia, Evaluaciones, Planeaciones, Tareas, Anuncios y Configuración.
+- [ ] Lenio Lab muestra sus frases con el logo de Lab, y alternan si tarda.
+- [ ] Al hacer clic en un enlace del menú, el contenido anterior se tapa con el fondo del contenedor (sin quedar semitransparente) y sale la frase del área de destino.
+- [ ] Los cargadores pequeños dentro de una sección (por ejemplo, los ajustes de una clase) muestran una frase sin cambiarla.
+- [ ] En agenda, año escolar o Lenio Lab, si la carga tarda, las frases van alternando.
+- [ ] La pantalla de entrada al espacio sigue igual (con las 20 frases y el saludo con tu nombre).
+
 ## Ya probado en producción
 
 - Invitaciones por correo (crear cuenta con código dentro del modal, sin pasar por el login) y pantalla de espacio suspendido o archivado. Probadas el 2026-12-18.
