@@ -26,6 +26,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Entrar con Microsoft, ChatGPT o Claude | Pendiente (botones marcados "Próximamente") | `/auth` | No |
 | Crear la cuenta al primer ingreso | Hecho | `/auth` | No |
 | Asistente de bienvenida (onboarding) | Hecho | `/onboarding` | No |
+| Elegir el año escolar en el onboarding (año de inicio, calendario A o B y fechas; se puede omitir) | Hecho | Desde 2026-12-18. Un espacio nuevo ya no crea solo un año escolar: queda sin año hasta que la persona lo crea. El nombre sale del calendario: A `2026`, B `2026-2027`. | No |
 | Preferencias académicas de la persona | Por confirmar | Ajustes del espacio | No |
 | Panel de cuenta y facturación | Parcial (facturación "Próximamente"; API con 3 operaciones) | Cuenta | No |
 
