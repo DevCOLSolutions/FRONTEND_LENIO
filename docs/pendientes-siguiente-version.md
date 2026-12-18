@@ -41,6 +41,11 @@ Cosas que se dejaron a propósito para después, porque lo actual funciona y no 
 - **Texto legal de la IA** (consentimiento y redacción): al final, cuando terminen de revisar los abogados.
 - **Revisar código muerto** de lo reemplazado en valoraciones (por ejemplo `grading-settings-sheet.tsx`): solo mirar y confirmar antes de borrar.
 
+## 4b. Miembros e invitaciones: faltantes (no son parte de la feature de invitación)
+
+- **No hay panel para administrar miembros** (frontend + revisar backend): falta ver la lista, **cambiar el rol** y **eliminar a un miembro** de un espacio. Hoy solo se puede invitar.
+- **Error al guardar la personalización del espacio (a investigar, backend + frontend):** `PUT` del espacio falla con `Icon.Invalid` («El ícono seleccionado no es válido») desde `UpdateWorkspaceCommand`. El ícono por defecto del frontend (`lucide-briefcase`) sí está en el catálogo del backend, así que probablemente el espacio guardó un `iconId` que ya no está en ninguna de las dos listas (nuevo o heredado) y el formulario de identidad lo reenvía en cada guardado automático. Falta reproducir con el `iconId` exacto que envió la web y decidir si se corrige el dato guardado, el validador o el formulario.
+
 ## 5. Volver a la IA (objetivo del producto)
 
 Más herramientas (editar y eliminar clases, escalas y estructuras; crear tareas desde el chat), documentos en el lienzo, memoria y proactividad. Las herramientas nuevas se escriben sobre el molde.

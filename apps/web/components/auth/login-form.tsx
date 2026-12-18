@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, CircleHelp, Eye, EyeOff, RefreshCwIcon } from "lucide-react"
+import { ArrowLeft, CircleHelp, Eye, EyeOff } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { cn } from "@workspace/ui/lib/utils"
 import { Spinner } from "@workspace/ui/components/spinner"
@@ -11,17 +11,18 @@ import { Field, FieldDescription, FieldGroup, FieldLabel, FieldSeparator } from 
 import { Input } from "@workspace/ui/components/input"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { useRequestOtp } from "@/hooks/auth/use-request-otp"
-import { useVerifyOtp } from "@/hooks/auth/use-verify-otp"
+import { useEmailCode } from "@/hooks/auth/use-email-code"
 import { useCompleteLogin, useLoginPassword } from "@/hooks/auth/use-login-password"
 import { externalLinks } from "@/lib/links"
 import { PASSWORD_LOGIN_ENABLED } from "@/lib/auth-features"
 import { GOOGLE_CLIENT_ID } from "@/lib/google-identity"
 import { useGoogleLogin } from "@/hooks/auth/use-google-login"
 import { getApiErrorMessage } from "@/lib/api/translator"
+import { getPendingInvitation, invitationPath } from "@/lib/invitations/pending-invitation"
 import type { AuthResponse, TwoFactorChallenge } from "@/types/auth"
 import { TwoFactorStep } from "./two-factor-step"
 import { ForgotPasswordStep } from "./forgot-password-step"
-import { OtpCodeInput } from "./otp-code-input"
+import { EmailCodeField } from "./email-code-field"
 import { ChatGptIcon, ClaudeIcon, GoogleIcon, MicrosoftIcon } from "./provider-icons"
 
 type AuthMode = "otp" | "password"
@@ -36,20 +37,25 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
-  const [code, setCode] = useState("")
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null)
   const [forgot, setForgot] = useState(false)
 
   const requestOtp = useRequestOtp()
-  const verifyOtp = useVerifyOtp()
   const loginPassword = useLoginPassword()
   const completeLogin = useCompleteLogin()
   const googleLogin = useGoogleLogin()
+  const emailCode = useEmailCode({ email, onVerified: goAfterLogin })
 
   /** Lleva al usuario a onboarding o a su espacio de inicio (el servidor ya respeta el que eligió). */
   function goAfterLogin(res: AuthResponse) {
     completeLogin(res)
+    // Si llegó desde una invitación, vuelve al modal para aceptarla antes del onboarding.
+    const pendingInvitation = getPendingInvitation()
+    if (pendingInvitation) {
+      router.replace(invitationPath(pendingInvitation))
+      return
+    }
     if (!res.isOnboarded) {
       router.replace("/onboarding")
       return
@@ -60,7 +66,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
   function switchMode(next: AuthMode) {
     setMode(next)
     setStep(1)
-    setCode("")
+    emailCode.reset()
     setErrorMessage(null)
   }
 
@@ -77,12 +83,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
 
   async function handleVerifyOtp(e: React.FormEvent) {
     e.preventDefault()
-    setErrorMessage(null)
-    try {
-      goAfterLogin(await verifyOtp.mutateAsync({ email, code }))
-    } catch (err) {
-      setErrorMessage(getApiErrorMessage(err, t("errors.invalidOtp")))
-    }
+    await emailCode.submit()
   }
 
   async function handleGoogle() {
@@ -140,21 +141,11 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
   ) : inCodeStep ? (
     <form onSubmit={handleVerifyOtp}>
       <FieldGroup>
-        <p className="text-sm text-muted-foreground">{t.rich("otp.sentTo", { email, primary: (chunks) => <span className="text-primary">{chunks}</span> })}</p>
+        <EmailCodeField email={email} code={emailCode.code} onCodeChange={emailCode.setCode} onResend={emailCode.resend} resending={emailCode.isResending} />
+        {emailCode.errorMessage && <p className="text-sm text-destructive">{emailCode.errorMessage}</p>}
         <Field>
-          <div className="mb-1 flex items-center justify-between">
-            <FieldLabel htmlFor="otp-verification">{t("otp.label")}</FieldLabel>
-            <Button variant="outline" size="xs" type="button" disabled={requestOtp.isPending} onClick={() => requestOtp.mutate(email)}>
-              <RefreshCwIcon className="h-3.5 w-3.5" />
-              {requestOtp.isPending ? t("otp.resending") : t("otp.resend")}
-            </Button>
-          </div>
-          <OtpCodeInput id="otp-verification" value={code} onChange={setCode} autoFocus />
-        </Field>
-        {errorMessage && <p className="text-sm text-destructive">{errorMessage}</p>}
-        <Field>
-          <Button type="submit" disabled={code.length < 6 || verifyOtp.isPending}>
-            {verifyOtp.isPending ? <Spinner /> : t("otp.submit")}
+          <Button type="submit" disabled={!emailCode.canSubmit}>
+            {emailCode.isVerifying ? <Spinner /> : t("otp.submit")}
           </Button>
         </Field>
         <button
