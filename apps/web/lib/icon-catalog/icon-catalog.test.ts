@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { EMOJI_BY_ID, EMOJI_CATEGORIES, emojiIconId } from "./emoji-catalog"
-import { WORKSPACE_ICON_BY_ID, WORKSPACE_ICON_CATEGORIES } from "./workspace-icon-catalog"
+import { DEFAULT_WORKSPACE_ICON_ID, resolveWorkspaceIconId, WORKSPACE_ICON_BY_ID, WORKSPACE_ICON_CATEGORIES } from "./workspace-icon-catalog"
 import { suggestClassEmojiId, SUGGESTION_EMOJIS } from "./emoji-suggest"
 
 describe("catálogo de íconos", () => {
@@ -30,5 +30,19 @@ describe("catálogo de íconos", () => {
         expect(suggestClassEmojiId("Ciencias sociales")).toBe(emojiIconId("🏛️"))
         expect(suggestClassEmojiId("Ciencias naturales")).toBe(emojiIconId("🔬"))
         expect(suggestClassEmojiId("Algo desconocido")).toBeNull()
+    })
+})
+
+describe("ícono del espacio al guardar", () => {
+    it("un espacio sin ícono (\"default\", vacío o nulo) usa el ícono por defecto, que el servidor sí acepta", () => {
+        expect(resolveWorkspaceIconId("default")).toBe(DEFAULT_WORKSPACE_ICON_ID)
+        expect(resolveWorkspaceIconId("")).toBe(DEFAULT_WORKSPACE_ICON_ID)
+        expect(resolveWorkspaceIconId(null)).toBe(DEFAULT_WORKSPACE_ICON_ID)
+        expect(resolveWorkspaceIconId(undefined)).toBe(DEFAULT_WORKSPACE_ICON_ID)
+        expect(WORKSPACE_ICON_BY_ID.has(DEFAULT_WORKSPACE_ICON_ID)).toBe(true)
+    })
+
+    it("un ícono elegido se conserva tal cual", () => {
+        expect(resolveWorkspaceIconId("lucide-school")).toBe("lucide-school")
     })
 })
