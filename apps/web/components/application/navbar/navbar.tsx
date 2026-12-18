@@ -154,8 +154,9 @@ function Navbar() {
                 </Link>
             }
             start={
-                <>
-                <WorkspaceSelect workspaces={workspaces} side="bottom" />
+                // Ancho fijo (calculado según la pantalla): así el breadcrumb no mueve la barra de búsqueda al cambiar de sección.
+                <div className="flex w-[clamp(14rem,22vw,22rem)] min-w-0 items-center gap-2">
+                <WorkspaceSelect workspaces={workspaces} variant="icon" side="bottom" />
                 <span aria-hidden="true" className="text-muted-foreground/50">/</span>
                 <Breadcrumb className="min-w-0">
                     <BreadcrumbList className="flex-nowrap">
@@ -179,7 +180,7 @@ function Navbar() {
                         })}
                     </BreadcrumbList>
                 </Breadcrumb>
-                </>
+                </div>
             }
             center={<GlobalSearch />}
             end={
