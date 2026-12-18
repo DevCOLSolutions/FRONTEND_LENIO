@@ -23,7 +23,7 @@ export function ClassDetailSkeleton() {
                 </div>
             </div>
             <div className="flex flex-1 items-center justify-center p-4 pt-20 sm:p-6 sm:pt-20">
-                <LenioLoader inline label="Abriendo la clase…" minHeight="0px" />
+                <LenioLoader inline area="classes" minHeight="0px" />
             </div>
         </div>
     )

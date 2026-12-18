@@ -277,7 +277,7 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
   }, [isDirty, root, soloLectura, saveDraft.isPending])
 
   if (showLoader || isLoadingTemplate || (!template && !root)) {
-    return <LenioLabLoader className="flex-1" minHeight="100%" label="Abriendo el lienzo" />
+    return <LenioLabLoader className="flex-1" minHeight="100%" area="lab" />
   }
 
   if (!template) {

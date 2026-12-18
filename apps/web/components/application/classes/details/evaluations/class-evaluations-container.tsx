@@ -448,7 +448,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     }
 
     if (isLoading) {
-        return <LenioLoader label="Cargando las evaluaciones…" />
+        return <LenioLoader area="evaluations" />
     }
 
     if (isError) {

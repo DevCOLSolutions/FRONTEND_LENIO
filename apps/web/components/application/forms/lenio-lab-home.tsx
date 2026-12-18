@@ -111,7 +111,7 @@ export function LenioLabHome() {
   }
 
   if (showLoader) {
-    return <LenioLabLoader label="Abriendo Lenio Lab" />
+    return <LenioLabLoader area="lab" />
   }
 
   return (

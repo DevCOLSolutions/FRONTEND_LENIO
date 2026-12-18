@@ -32,7 +32,7 @@ export function AttendanceSection({ clase }: { clase: Clase }) {
     )
 
     if (isLoading || !setup) {
-        return <LenioLoader inline label="Cargando la configuración…" minHeight="10rem" />
+        return <LenioLoader inline area="classSettings" minHeight="10rem" />
     }
 
     if (periods.length === 0) {

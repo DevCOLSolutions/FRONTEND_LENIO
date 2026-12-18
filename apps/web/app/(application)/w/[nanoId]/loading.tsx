@@ -3,5 +3,5 @@
 import { LenioLoader } from "@/components/application/icons/lenio-loader"
 
 export default function Loading() {
-    return <LenioLoader />
+    return <LenioLoader area="general" />
 }
