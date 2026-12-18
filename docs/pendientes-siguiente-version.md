@@ -40,7 +40,6 @@ Cosas que se dejaron a propósito para después, porque lo actual funciona y no 
 
 La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 
-- **11 pruebas viejas en rojo (backend).** Ya fallaban en `dev` antes de la feature, porque esperan contratos anteriores. Hay que arreglarlas o borrarlas para que el rojo vuelva a significar algo: `ClassesScheduleControllerTests` (3), `ClassesStudentsBulkControllerTests` (3), `CurriculumControllerTests` (4) y `WorkspacesControllerTests.GetByPublicId_NonExistentWorkspace_ShouldReturn403Forbidden`.
 - **Filtros globales de base de datos por espacio (backend).** Aplazados a propósito: solo para entidades de un único espacio, nunca para agenda unificada, repositorio compartido, planes de estudio de plantilla ni membresías. Los trabajos en segundo plano y las pruebas necesitarían `IgnoreQueryFilters()` explícito.
 - **Pruebas de caché con Redis real.** La suite usa una caché en memoria; la invalidación por `Slug` solo está probada en su lógica, no contra Redis.
 - **Menores deducidos del código:** el trabajo de purga de tareas en papelera no revisa referencias antes de borrar en R2 (igual que el del repositorio, ya corregido); el trabajo de auditoría de tokens escribe el token en un mensaje de error.
@@ -61,7 +60,6 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 ## 4b. Miembros e invitaciones: faltantes (no son parte de la feature de invitación)
 
 - **No hay panel para administrar miembros** (frontend + revisar backend): falta ver la lista, **cambiar el rol** y **eliminar a un miembro** de un espacio. Hoy solo se puede invitar.
-- **Error al guardar la personalización del espacio (a investigar, backend + frontend):** `PUT` del espacio falla con `Icon.Invalid` («El ícono seleccionado no es válido») desde `UpdateWorkspaceCommand`. El ícono por defecto del frontend (`lucide-briefcase`) sí está en el catálogo del backend, así que probablemente el espacio guardó un `iconId` que ya no está en ninguna de las dos listas (nuevo o heredado) y el formulario de identidad lo reenvía en cada guardado automático. Falta reproducir con el `iconId` exacto que envió la web y decidir si se corrige el dato guardado, el validador o el formulario.
 
 ## 5. Volver a la IA (objetivo del producto)
 
