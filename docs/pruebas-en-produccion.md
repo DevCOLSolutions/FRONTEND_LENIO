@@ -18,7 +18,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Un espacio sin año escolar (omitido en el onboarding) abre igual, sin quedarse cargando.
 - [ ] Navegar entre clases, agenda, configuración y volver al inicio: la pantalla **no** vuelve a salir.
 - [ ] Con carga rápida, igual se alcanzan a ver al menos dos frases y la de cierre «Ya casi…» antes de abrir.
-- [ ] Con carga lenta, las frases avanzan y se quedan en «Estoy afinando los últimos detalles…» hasta que todo llega.
+- [ ] Con carga lenta, las frases avanzan y se quedan en «Estoy revisando que todo esté en orden…» hasta que todo llega.
 - [ ] Con internet muy lenta, la pantalla se abre sola como máximo a los 15 segundos, sin quedarse pegada.
 
 
