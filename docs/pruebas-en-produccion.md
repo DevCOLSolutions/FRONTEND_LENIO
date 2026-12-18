@@ -6,6 +6,24 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
+### Selector de espacios de trabajo rediseñado
+
+*Estado: en la rama `feat/selector-de-espacios`, sin publicar. Solo frontend.*
+
+**Qué cambió:** el selector de la barra superior es ahora solo la caja de color del espacio con su icono (el nombre sale al pasar el mouse). El del panel lateral conserva el nombre. Los dos abren el mismo menú: cada espacio con su caja de color, su nombre y su tipo; el actual marcado con su color y una palomita; y el **espacio principal** (el personal de la cuenta) primero y con la etiqueta «Principal». Abajo hay dos botones: **Nuevo espacio** y **Ajustes**. «Nuevo espacio» abre dos tarjetas (personal e institucional) que dicen si puedes crearlo según tu plan.
+
+- [ ] En la barra superior se ve solo la caja de color con el icono del espacio actual, sin nombre ni flecha. Al pasar el mouse aparece el nombre.
+- [ ] Al pulsarla se abre el menú: primero «Principal» (tu espacio personal), luego los colaborativos y los institucionales, cada uno con su color. El actual se ve resaltado con su color y una palomita.
+- [ ] Al pasar el mouse por una fila o por los botones de abajo, el texto y los iconos se siguen leyendo bien.
+- [ ] Cambiar de espacio desde la barra superior lleva al otro espacio y mantiene la sección en la que estabas.
+- [ ] En el panel lateral del inicio, el selector muestra la caja de color, el nombre y la flecha, y abre el mismo menú.
+- [ ] «Ajustes» abre los ajustes del espacio actual.
+- [ ] «Nuevo espacio» abre al lado las tarjetas de espacio personal y espacio institucional (la institucional con el degradado de Lenio arriba).
+- [ ] Con un plan que ya llegó a su tope de espacios personales, la tarjeta personal sale atenuada con «Límite del plan» y no deja crearlo. Con una prueba institucional propia activa, la institucional sale atenuada con «En prueba».
+- [ ] Elegir una tarjeta disponible abre el asistente de creación de ese tipo.
+- [ ] Con una cuenta que solo tiene espacios institucionales, el menú no muestra «Principal».
+- [ ] Al cargar, el selector muestra un cuadro gris de su tamaño, sin saltos.
+
 ### Pantalla de carga al entrar a Lenio
 
 *Estado: en la rama `feat/pantalla-de-carga-al-entrar`, sin publicar. Solo frontend.*
