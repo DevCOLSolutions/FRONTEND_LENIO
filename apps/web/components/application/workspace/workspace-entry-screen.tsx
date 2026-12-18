@@ -28,13 +28,13 @@ function Message({ text }: { text: string }) {
 }
 
 /**
- * Pantalla blanca con el logo animado que cubre todo mientras el espacio termina de cargar.
+ * Pantalla con el color del rail lateral y el logo animado que cubre todo mientras el espacio termina de cargar.
  * `message` es lo que Lenio dice en ese momento; sin frase solo se ve el logo (todavía no se sabe el nombre).
  */
 export function WorkspaceEntryScreen({ message }: { message?: string }) {
     return (
-        <div className="flex min-h-svh w-full items-center justify-center bg-background">
-            <LenioLoader inline size={112} minHeight="auto" speed={LOGO_SPEED} label={<div className="min-h-6">{message ? <Message text={message} /> : null}</div>} />
+        <div className="flex min-h-svh w-full items-center justify-center bg-shell">
+            <LenioLoader inline size={112} minHeight="auto" speed={LOGO_SPEED} label={<span className="mt-6 block min-h-6">{message ? <Message text={message} /> : null}</span>} />
         </div>
     )
 }
