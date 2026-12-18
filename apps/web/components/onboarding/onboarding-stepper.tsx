@@ -9,13 +9,14 @@ import { cn } from "@workspace/ui/lib/utils"
 const STEPS = [
   { step: 2, title: "Perfil", description: "Tus datos" },
   { step: 3, title: "Tus áreas", description: "Lo que enseñas" },
-  { step: 4, title: "Tu espacio", description: "Dónde trabajas" },
+  { step: 4, title: "Año escolar", description: "Tu calendario" },
+  { step: 5, title: "Tu espacio", description: "Dónde trabajas" },
 ]
 
 export const OnboardingStepper: React.FC = () => {
   const { currentStep } = useOnboardingStore()
 
-  if (currentStep < 2 || currentStep > 4) return null
+  if (currentStep < 2 || currentStep > 5) return null
 
   return (
     <ol className="flex w-full items-center gap-3" aria-label="Pasos de configuración">
