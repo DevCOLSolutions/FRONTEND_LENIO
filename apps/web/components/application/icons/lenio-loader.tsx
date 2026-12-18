@@ -76,6 +76,8 @@ interface LenioLoaderProps {
     inline?: boolean
     /** Con \`cover\` tapa el contenido actual con el fondo del área (sin velo transparente), para avisar de inmediato que se está cambiando de pantalla. */
     cover?: boolean
+    /** Con `cover`, tapa solo el área de contenido más interna (por ejemplo, lo de debajo de las pestañas de una clase) y no toda la pantalla. */
+    contained?: boolean
 }
 
 const findRootHost = () => document.querySelector<HTMLElement>('[data-slot="app-shell-content"]')
@@ -88,8 +90,8 @@ const findHost = () => Array.from(document.querySelectorAll<HTMLElement>("[data-
  * Se dibuja centrado sobre el área de contenido de la clase (la marcada con `data-loader-host`), así queda en el mismo punto en todas las pestañas
  * sin importar cuántos contenedores tenga por encima.
  */
-export function LenioLoader({ area = "general", label, className, size = 64, minHeight = "12rem", inline = false, cover = false, speed = 1 }: LenioLoaderProps) {
-    const host = useSyncExternalStore(noopSubscribe, cover ? findRootHost : findHost, () => null)
+export function LenioLoader({ area = "general", label, className, size = 64, minHeight = "12rem", inline = false, cover = false, contained = false, speed = 1 }: LenioLoaderProps) {
+    const host = useSyncExternalStore(noopSubscribe, cover && !contained ? findRootHost : findHost, () => null)
     const floating = !inline && host !== null
     // En Lenio Lab el cargador es el mismo, pero con el logo de Lab desde el primer momento.
     const isLab = area === "lab"

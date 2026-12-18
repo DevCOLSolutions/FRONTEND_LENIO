@@ -106,6 +106,13 @@ export function messagesForArea(area: LoaderArea): LoaderMessage[] {
     return own.length > 0 ? own : messagesForArea("general")
 }
 
+/** La clase a la que pertenece una dirección (`/w/{espacio}/classes/{clase}`), o null si no es de una clase. */
+export function classScopeOfPath(pathname: string): string | null {
+    const segments = pathname.split("/").filter(Boolean)
+    if (segments[0] !== "w" || segments[2] !== "classes" || !segments[3]) return null
+    return `/${segments.slice(0, 4).join("/")}`
+}
+
 /** El área de la app a la que lleva una dirección, para mostrar las frases correctas antes de que llegue la pantalla. */
 export function loaderAreaForPath(pathname: string): LoaderArea {
     const segments = pathname.split("/").filter(Boolean)

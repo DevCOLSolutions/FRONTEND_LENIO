@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { entryMessages, loaderAreaForPath, messagesForArea, pickEntryOpening, type LoaderArea } from "./loader-messages"
+import { classScopeOfPath, entryMessages, loaderAreaForPath, messagesForArea, pickEntryOpening, type LoaderArea } from "./loader-messages"
 
 const AREAS: LoaderArea[] = ["general", "classes", "students", "attendance", "evaluations", "planning", "homeworks", "announcements", "classSettings", "agenda", "academic", "lab", "repository", "teams", "inbox", "ai", "workspaceSettings"]
 
@@ -92,5 +92,22 @@ describe("loaderAreaForPath", () => {
         ["/auth", "general"],
     ])("%s → %s", (path, area) => {
         expect(loaderAreaForPath(path)).toBe(area)
+    })
+})
+
+describe("classScopeOfPath", () => {
+    it("devuelve la clase para sus pestañas y su página", () => {
+        expect(classScopeOfPath("/w/abc/classes/xyz")).toBe("/w/abc/classes/xyz")
+        expect(classScopeOfPath("/w/abc/classes/xyz/evaluations")).toBe("/w/abc/classes/xyz")
+    })
+
+    it("no es de una clase si es otra sección o la lista de clases", () => {
+        expect(classScopeOfPath("/w/abc/classes")).toBeNull()
+        expect(classScopeOfPath("/w/abc/agenda")).toBeNull()
+        expect(classScopeOfPath("/auth")).toBeNull()
+    })
+
+    it("dos clases distintas no comparten alcance", () => {
+        expect(classScopeOfPath("/w/abc/classes/xyz/students")).not.toBe(classScopeOfPath("/w/abc/classes/otra/students"))
     })
 })
