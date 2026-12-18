@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react"
 import { cn } from "@workspace/ui/lib/utils"
+import type { LoaderArea } from "@/lib/loader-messages"
 import { AssemblingLogo, type AssemblingPiece } from "./assembling-logo"
+import { LoaderMessage } from "./loader-message"
 import { LENIO_LAB_PIECES, LENIO_LAB_VIEWBOX } from "./lenio-lab-icon"
 
 /** De dónde llega cada pieza del logo de Lenio Lab, para que se armen desde las esquinas. */
@@ -20,7 +22,9 @@ const PIECES: AssemblingPiece[] = LENIO_LAB_PIECES.map((piece) => ({
 }))
 
 interface LenioLabLoaderProps {
-    /** Texto bajo el logo; sin él solo se ve la animación. */
+    /** Área de la app que carga: de ahí salen las frases de Lenio bajo el logo. */
+    area?: LoaderArea
+    /** Texto propio bajo el logo, en lugar de las frases del área. */
     label?: string
     className?: string
     /** Tamaño del logo en píxeles. */
@@ -30,11 +34,11 @@ interface LenioLabLoaderProps {
 }
 
 /** Cargador de Lenio Lab: las cuatro piezas del logo llegan girando y encajan hasta formarlo completo. */
-export function LenioLabLoader({ label, className, size = 96, minHeight = "60dvh" }: LenioLabLoaderProps) {
+export function LenioLabLoader({ area = "lab", label, className, size = 96, minHeight = "60dvh" }: LenioLabLoaderProps) {
     return (
         <div role="status" aria-live="polite" style={{ minHeight }} className={cn("flex flex-col items-center justify-center gap-4", className)}>
             <AssemblingLogo viewBox={LENIO_LAB_VIEWBOX} width={size} height={size * (645 / 620)} pieces={PIECES} />
-            {label ? <p className="text-sm text-muted-foreground">{label}</p> : <span className="sr-only">Cargando</span>}
+            <p className="text-sm text-muted-foreground">{label ?? <LoaderMessage area={area} />}</p>
         </div>
     )
 }

@@ -3,7 +3,9 @@
 import { useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import { cn } from "@workspace/ui/lib/utils"
+import type { LoaderArea } from "@/lib/loader-messages"
 import { AssemblingLogo, type AssemblingPiece } from "./assembling-logo"
+import { LoaderMessage } from "./loader-message"
 
 /** Las piezas del logo de Lenio (naranja, amarillo, azul oscuro y turquesa), con sus mismas formas y posiciones. */
 const PIECES: AssemblingPiece[] = [
@@ -55,7 +57,9 @@ const PIECES: AssemblingPiece[] = [
 ]
 
 interface LenioLoaderProps {
-    /** Texto bajo el logo; por defecto "Cargando…". */
+    /** Área de la app que carga: de ahí salen las frases de Lenio bajo el logo. Por defecto, las generales. */
+    area?: LoaderArea
+    /** Texto propio bajo el logo, en lugar de las frases del área. */
     label?: React.ReactNode
     /** Velocidad del logo: 1 es la normal, menos de 1 la hace más lenta. */
     speed?: number
@@ -69,7 +73,7 @@ interface LenioLoaderProps {
      * Con `inline` se queda dentro de su bloque, para cargas parciales como las secciones de Configuración.
      */
     inline?: boolean
-    /** Con \`cover\` se dibuja sobre el contenido actual con un velo, para avisar de inmediato que se está cambiando de pantalla. */
+    /** Con \`cover\` tapa el contenido actual con el fondo del área (sin velo transparente), para avisar de inmediato que se está cambiando de pantalla. */
     cover?: boolean
 }
 
@@ -83,7 +87,7 @@ const findHost = () => Array.from(document.querySelectorAll<HTMLElement>("[data-
  * Se dibuja centrado sobre el área de contenido de la clase (la marcada con `data-loader-host`), así queda en el mismo punto en todas las pestañas
  * sin importar cuántos contenedores tenga por encima.
  */
-export function LenioLoader({ label = "Cargando…", className, size = 64, minHeight = "12rem", inline = false, cover = false, speed = 1 }: LenioLoaderProps) {
+export function LenioLoader({ area = "general", label, className, size = 64, minHeight = "12rem", inline = false, cover = false, speed = 1 }: LenioLoaderProps) {
     const host = useSyncExternalStore(noopSubscribe, cover ? findRootHost : findHost, () => null)
     const floating = !inline && host !== null
 
@@ -92,10 +96,10 @@ export function LenioLoader({ label = "Cargando…", className, size = 64, minHe
             role="status"
             aria-live="polite"
             style={floating ? undefined : { minHeight }}
-            className={cn("flex w-full flex-col items-center justify-center gap-3", floating && "pointer-events-none absolute inset-0 z-10", cover && "z-20 bg-background/80 animate-in fade-in duration-150", className)}
+            className={cn("flex w-full flex-col items-center justify-center gap-3", floating && "pointer-events-none absolute inset-0 z-10", cover && "z-20 bg-background animate-in fade-in duration-150", className)}
         >
             <AssemblingLogo viewBox="0 0 2000 2000" width={size} height={size} pieces={PIECES} speed={speed} />
-            <p className="text-sm text-muted-foreground">{label}</p>
+            <p className="text-sm text-muted-foreground">{label ?? <LoaderMessage area={area} rotate={!inline} />}</p>
         </div>
     )
 
