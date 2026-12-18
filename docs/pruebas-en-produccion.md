@@ -33,6 +33,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Lenio Lab: desde el clic en el menú hasta que abre se ve un solo cargador, con el logo de Lab y sus frases (ya no primero el de Lenio y luego el de Lab). Las frases alternan si tarda.
 - [ ] En el inicio, el botón y el panel de «Conversaciones» no se ven por encima del cargador, y no se puede hacer clic en ellos mientras carga.
 - [ ] Al hacer clic en un enlace del menú, el contenido anterior se tapa con el fondo del contenedor (sin quedar semitransparente) y sale la frase del área de destino.
+- [ ] Dentro de una clase, al cambiar de pestaña (Estudiantes, Asistencia, Evaluaciones…), el cargador tapa solo el contenido de debajo de las pestañas: el encabezado y las pestañas se quedan a la vista. Al salir de la clase a otra sección, sí tapa toda el área.
 - [ ] Los cargadores pequeños dentro de una sección (por ejemplo, los ajustes de una clase) muestran una frase sin cambiarla.
 - [ ] En agenda, año escolar o Lenio Lab, si la carga tarda, las frases van alternando.
 - [ ] La pantalla de entrada al espacio sigue con sus 20 frases, pero abre cada vez con una apertura distinta (según sea mañana, tarde o noche), nunca la misma dos veces seguidas, y sin usar tu nombre. Recarga 6 o 7 veces y comprueba que cambia.
