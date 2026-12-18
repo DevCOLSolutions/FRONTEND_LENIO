@@ -8,6 +8,7 @@ import { OnboardingStepper } from "./onboarding-stepper"
 import { StepWelcome } from "./step-welcome"
 import { StepProfile } from "./step-profile"
 import { StepCurriculum } from "./step-curriculum"
+import { StepSchoolYear } from "./step-school-year"
 import { StepWorkspace } from "./step-workspace"
 import { StepFirstExperience } from "./step-first-experience"
 
@@ -31,8 +32,9 @@ export const OnboardingWizard: React.FC<{ footer?: React.ReactNode }> = ({ foote
           {currentStep === 1 && <StepWelcome />}
           {currentStep === 2 && <StepProfile />}
           {currentStep === 3 && <StepCurriculum />}
-          {currentStep === 4 && <StepWorkspace />}
-          {currentStep === 5 && <StepFirstExperience />}
+          {currentStep === 4 && <StepSchoolYear />}
+          {currentStep === 5 && <StepWorkspace />}
+          {currentStep === 6 && <StepFirstExperience />}
         </div>
       </main>
 

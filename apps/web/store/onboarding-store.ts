@@ -2,7 +2,7 @@ import { create } from "zustand"
 import { DEFAULT_CLASS_ICON_ID } from "@/lib/icon-catalog/emoji-catalog"
 import { OnboardingFormData } from "@/types/onboarding"
 
-/** Pasos: 1 bienvenida, 2 perfil, 3 áreas, 4 espacio, 5 primera experiencia. */
+/** Pasos: 1 bienvenida, 2 perfil, 3 áreas, 4 año escolar, 5 espacio, 6 primera experiencia. */
 interface OnboardingStore {
   currentStep: number
   /** Solo revisión en desarrollo: los pasos no llaman al servidor. */
@@ -14,6 +14,8 @@ interface OnboardingStore {
   prevStep: () => void
   reset: () => void
 }
+
+const LAST_STEP = 6
 
 const DEFAULT_TIMEZONE =
   typeof Intl !== "undefined"
@@ -32,6 +34,9 @@ const INITIAL_FORM_DATA: OnboardingFormData = {
   country: "CO",
   timezone: DEFAULT_TIMEZONE,
   currency: "COP",
+
+  // Año escolar
+  academicYearSkipped: false,
 
   // Paso 2: Currículo
   selectedAreaCodes: [],
@@ -59,7 +64,7 @@ export const useOnboardingStore = create<OnboardingStore>((set) => ({
       },
     })),
   setStep: (currentStep) => set({ currentStep }),
-  nextStep: () => set((state) => ({ currentStep: Math.min(5, state.currentStep + 1) })),
+  nextStep: () => set((state) => ({ currentStep: Math.min(LAST_STEP, state.currentStep + 1) })),
   prevStep: () => set((state) => ({ currentStep: Math.max(1, state.currentStep - 1) })),
   reset: () =>
     set({

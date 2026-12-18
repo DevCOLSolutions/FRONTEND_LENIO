@@ -4,7 +4,7 @@ import React, { useEffect } from "react"
 import { useOnboardingStore } from "@/store/onboarding-store"
 import { OnboardingWizard } from "./onboarding-wizard"
 
-const STEPS = ["Bienvenida", "Perfil", "Áreas", "Espacio", "Primera experiencia"]
+const STEPS = ["Bienvenida", "Perfil", "Áreas", "Año escolar", "Espacio", "Primera experiencia"]
 
 /** Vista de revisión: modo sin guardado y saltos directos entre pasos. */
 export const OnboardingPreview: React.FC = () => {
