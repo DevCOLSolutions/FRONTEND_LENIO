@@ -14,6 +14,7 @@ import { WorkspacePanel } from "@/components/application/sidebar/workspace-panel
 import Navbar from "@/components/application/navbar/navbar"
 import { NavigationLoader } from "@/components/application/navigation-loader"
 import { FloatingAssistant } from "@/components/application/assistant/floating-assistant"
+import { WorkspaceEntryGate } from "@/components/application/workspace/workspace-entry-gate"
 import { InactiveWorkspaceScreen } from "@/components/application/workspace/inactive-workspace-screen"
 import { inactiveStatusOf } from "@/lib/workspace-status"
 
@@ -65,6 +66,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
                 >
                     {children}
                     <NavigationLoader />
+                    <WorkspaceEntryGate />
                 </AppShell>
             </SidebarProvider>
         </TooltipProvider>
