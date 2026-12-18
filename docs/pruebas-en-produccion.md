@@ -35,7 +35,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Al hacer clic en un enlace del menú, el contenido anterior se tapa con el fondo del contenedor (sin quedar semitransparente) y sale la frase del área de destino.
 - [ ] Los cargadores pequeños dentro de una sección (por ejemplo, los ajustes de una clase) muestran una frase sin cambiarla.
 - [ ] En agenda, año escolar o Lenio Lab, si la carga tarda, las frases van alternando.
-- [ ] La pantalla de entrada al espacio sigue igual (con las 20 frases y el saludo con tu nombre).
+- [ ] La pantalla de entrada al espacio sigue con sus 20 frases, pero abre cada vez con una apertura distinta (según sea mañana, tarde o noche), nunca la misma dos veces seguidas, y sin usar tu nombre. Recarga 6 o 7 veces y comprueba que cambia.
 
 ## Ya probado en producción
 
