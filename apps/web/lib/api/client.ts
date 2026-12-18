@@ -136,7 +136,9 @@ async function performSilentRefresh(): Promise<AuthResponse | null> {
             if (!response.ok) {
                 // Refresh token expirado o revocado
                 useAuthStore.getState().clearAuth()
-                if (typeof window !== "undefined" && !window.location.pathname.startsWith("/auth")) {
+                // La página de invitación es pública: ahí la sesión vencida no manda a entrar, lo decide el modal.
+                const isPublicPath = typeof window !== "undefined" && (window.location.pathname.startsWith("/auth") || window.location.pathname.startsWith("/invitations"))
+                if (typeof window !== "undefined" && !isPublicPath) {
                     window.location.href = "/auth"
                 }
                 return null

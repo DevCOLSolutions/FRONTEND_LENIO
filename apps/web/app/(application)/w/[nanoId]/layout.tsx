@@ -14,6 +14,8 @@ import { WorkspacePanel } from "@/components/application/sidebar/workspace-panel
 import Navbar from "@/components/application/navbar/navbar"
 import { NavigationLoader } from "@/components/application/navigation-loader"
 import { FloatingAssistant } from "@/components/application/assistant/floating-assistant"
+import { InactiveWorkspaceScreen } from "@/components/application/workspace/inactive-workspace-screen"
+import { inactiveStatusOf } from "@/lib/workspace-status"
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
     const { nanoId } = useParams<{ nanoId: string }>()
@@ -39,6 +41,13 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
             document.title = `${wsName} | Lenio`
         }
     }, [data, active])
+
+    // Un espacio suspendido o archivado no deja trabajar (el servidor responde 403): solo se ofrece reactivarlo.
+    const currentWorkspace = data ?? (active?.nanoId === nanoId ? active : undefined)
+    const inactiveStatus = inactiveStatusOf(currentWorkspace)
+    if (currentWorkspace && inactiveStatus) {
+        return <InactiveWorkspaceScreen workspace={currentWorkspace} status={inactiveStatus} />
+    }
 
     return (
         <TooltipProvider>

@@ -13,6 +13,7 @@ export const StepFirstExperience: React.FC = () => {
   const user = useAuthStore((s) => s.user)
 
   const nanoId =
+    formData.joinedWorkspaceNanoId ||
     user?.primaryWorkspaceId ||
     activeWorkspace?.nanoId ||
     activeWorkspace?.publicId ||

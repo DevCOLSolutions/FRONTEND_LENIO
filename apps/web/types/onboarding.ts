@@ -64,6 +64,9 @@ export interface OnboardingFormData {
   createdWorkspacePublicId?: string
   createdWorkspaceNanoId?: string
 
+  /** Espacio al que se unió por invitación antes del onboarding: el recorrido termina ahí. */
+  joinedWorkspaceNanoId?: string
+
   // Paso 2: Currículo
   selectedAreaCodes: string[]
   selectedAreaNames: string[]
