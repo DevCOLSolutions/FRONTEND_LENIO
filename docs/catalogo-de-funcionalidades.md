@@ -152,8 +152,11 @@ Herramientas que la IA puede usar hoy (backend, `Features/AI/Tools`):
 | Web en Vercel (`app.uselenio.com`) y API en servidor propio (`api.uselenio.com`) | Hecho | Desde 2026-12-17 |
 | Copias diarias de la base de datos a R2, probadas | Hecho | 08:00 UTC |
 | Correo transaccional (Resend) | Hecho | |
-| Aislamiento entre espacios probado (un id de otro espacio = id inexistente) | Pendiente (prompt listo: `docs/prompt-backend-aislamiento-espacios.md`) | Plan de fases, Fase 1, ítem 2 |
-| Revisión de seguridad de credenciales y límite de intentos de acceso | Pendiente | Plan de fases, Fase 1, ítems 1 y 3 |
+| Aislamiento entre espacios probado (un id de otro espacio = id inexistente) | Hecho | Desde 2026-12-17: 277 pruebas, 17 fallos corregidos, en producción. Todo endpoint nuevo con id se registra en `RouteIsolationCatalog` (backend) o las pruebas fallan |
+| Aceptar invitaciones por correo (con o sin cuenta previa) | Parcial | Backend corregido (antes daba error 500). Falta que la web muestre un mensaje claro cuando la invitación es para otro correo (`Workspace.InvitationEmailMismatch`) |
+| Espacio suspendido o archivado: solo lectura del espacio y reactivación por el dueño | Parcial | Backend hecho (`403 Workspace.Inactive` en lo demás). **Falta la pantalla de reactivar** en la web |
+| Filtros globales de base de datos por espacio (segunda barrera) | Pendiente | Evaluado y aplazado; informe en `backend/docs/RESUMEN_SISTEMA_Y_ENDPOINTS.md` |
+| Rotación de credenciales y límite de intentos de acceso | Pendiente | Plan de fases, Fase 1, ítems 1 y 3 |
 | Cobro real y planes | Pendiente | `docs/planes-lenio.md` |
 | Boletines | Pendiente | Plan de fases |
 

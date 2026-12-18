@@ -36,6 +36,25 @@ Cosas que se dejaron a propósito para después, porque lo actual funciona y no 
 - **Aviso de «actividades fuera de rango»:** es aproximado (cuenta las ligadas a una tarea con fecha fuera del rango, porque la actividad no tiene fecha propia). Las tareas y la asistencia sí son exactas.
 - **Herramienta de IA para modificar periodos** (nombre, peso, fechas; nunca borrar datos: quitar con datos lo confirma la persona en pantalla).
 
+## 3c. Cierre de la feature de aislamiento entre espacios (frontend + backend)
+
+La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
+
+- **Pantalla de espacio suspendido o archivado (frontend).** Cuando llega `403 Workspace.Inactive`, mostrar «este espacio está suspendido» y, solo al dueño, el botón de reactivar (`PATCH /workspaces/{id}/status`). Sin esto, un espacio inactivo queda sin salida visible.
+- **Invitación para otro correo (frontend).** Mostrar un mensaje claro cuando llegue `403 Workspace.InvitationEmailMismatch`, y ofrecer vincular el correo.
+- **11 pruebas viejas en rojo (backend).** Ya fallaban en `dev` antes de la feature, porque esperan contratos anteriores. Hay que arreglarlas o borrarlas para que el rojo vuelva a significar algo: `ClassesScheduleControllerTests` (3), `ClassesStudentsBulkControllerTests` (3), `CurriculumControllerTests` (4) y `WorkspacesControllerTests.GetByPublicId_NonExistentWorkspace_ShouldReturn403Forbidden`.
+- **Filtros globales de base de datos por espacio (backend).** Aplazados a propósito: solo para entidades de un único espacio, nunca para agenda unificada, repositorio compartido, planes de estudio de plantilla ni membresías. Los trabajos en segundo plano y las pruebas necesitarían `IgnoreQueryFilters()` explícito.
+- **Pruebas de caché con Redis real.** La suite usa una caché en memoria; la invalidación por `Slug` solo está probada en su lógica, no contra Redis.
+- **Menores deducidos del código:** el trabajo de purga de tareas en papelera no revisa referencias antes de borrar en R2 (igual que el del repositorio, ya corregido); el trabajo de auditoría de tokens escribe el token en un mensaje de error.
+
+## 3d. Seguridad y operación del servidor
+
+- **Rotar credenciales.** Ninguna clave aparece en el historial de git de los dos repositorios (se buscó por patrón, sin imprimirlas). Se rotan por precaución las que se copiaron entre el computador y el servidor o pasaron por pantalla: llaves de Gemini, Google (secreto del cliente), Resend, R2 (token principal y el de copias), secreto de los tokens de sesión y contraseña de la base. Se cambian en el panel de cada proveedor y se actualiza el `.env` del servidor.
+- **Límite de intentos de acceso** (inicio de sesión, recuperación, invitaciones).
+- **Registro y alertas** (qué se guarda, quién lo mira, aviso si la API cae).
+- **Despliegue automático de la web** (la integración de Vercel con GitHub no despliega al hacer push; hoy se hace con `npx vercel --prod`).
+- **Verificar la escala del 90 %** de la interfaz en producción.
+
 ## 4. Decisiones abiertas
 
 - **Texto legal de la IA** (consentimiento y redacción): al final, cuando terminen de revisar los abogados.
