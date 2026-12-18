@@ -12,7 +12,7 @@ import { useWorkspaceStore } from "@/store/workspace-store"
 import { useUpdateWorkspace, type UpdateWorkspacePayload } from "@/hooks/workspace/use-update-workspace"
 import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import { lenioPalette } from "@/lib/palette"
-import { DEFAULT_WORKSPACE_ICON_ID } from "@/lib/icon-catalog/workspace-icon-catalog"
+import { resolveWorkspaceIconId } from "@/lib/icon-catalog/workspace-icon-catalog"
 import { IconPicker } from "../../icons/icon-picker"
 import { WorkspaceIcon } from "../../workspace/workspace-icons"
 import { SettingsCard } from "./settings-block"
@@ -46,7 +46,7 @@ export function IdentityBlock() {
     const [name, setName] = useState(workspace?.name ?? "")
     const [description, setDescription] = useState(workspace?.description ?? "")
     const [paletteId, setPaletteId] = useState(workspace?.paletteId ?? "sage")
-    const [iconId, setIconId] = useState(workspace?.iconId ?? DEFAULT_WORKSPACE_ICON_ID)
+    const [iconId, setIconId] = useState(resolveWorkspaceIconId(workspace?.iconId))
     const [logoUrl, setLogoUrl] = useState<string | null>(workspace?.logoUrl ?? null)
     const [status, setStatus] = useState<Record<CardId, SaveState>>({ info: { state: "idle" }, look: { state: "idle" } })
     const [nameError, setNameError] = useState(false)
@@ -59,7 +59,7 @@ export function IdentityBlock() {
         setName(workspace.name ?? "")
         setDescription(workspace.description ?? "")
         setPaletteId(workspace.paletteId ?? "sage")
-        setIconId(workspace.iconId ?? DEFAULT_WORKSPACE_ICON_ID)
+        setIconId(resolveWorkspaceIconId(workspace.iconId))
         setLogoUrl(workspace.logoUrl ?? null)
     }, [workspace])
 

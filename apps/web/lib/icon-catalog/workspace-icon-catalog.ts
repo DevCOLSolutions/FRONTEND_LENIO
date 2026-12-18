@@ -38,3 +38,14 @@ export const WORKSPACE_ICON_BY_ID: ReadonlyMap<string, WorkspaceIconItem> = new 
 
 export const DEFAULT_WORKSPACE_ICON_ID = "lucide-briefcase"
 export const DEFAULT_INSTITUTIONAL_ICON_ID = "lucide-school"
+
+/** Valor que el servidor guarda cuando un espacio se creó sin elegir ícono; no es un ícono del catálogo. */
+export const WORKSPACE_ICON_UNSET_ID = "default"
+
+/**
+ * Ícono que se muestra y se reenvía al guardar. Un espacio sin ícono llega con `"default"` y el servidor
+ * rechaza ese valor al guardar (`Icon.Invalid`), así que se sustituye por el ícono por defecto.
+ */
+export function resolveWorkspaceIconId(iconId: string | null | undefined): string {
+    return !iconId || iconId === WORKSPACE_ICON_UNSET_ID ? DEFAULT_WORKSPACE_ICON_ID : iconId
+}
