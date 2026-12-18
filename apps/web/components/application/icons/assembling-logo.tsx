@@ -15,13 +15,15 @@ interface AssemblingLogoProps {
     width: number
     height: number
     pieces: AssemblingPiece[]
+    /** Velocidad de la animación: 1 es la normal, menos de 1 la hace más lenta y calmada. */
+    speed?: number
 }
 
 /**
  * Logo hecho de piezas que llegan girando, encajan y se mantienen un instante; mientras siga cargando se separan y se arman otra vez.
  * Si la persona prefiere menos movimiento, se ve el logo quieto.
  */
-export function AssemblingLogo({ viewBox, width, height, pieces }: AssemblingLogoProps) {
+export function AssemblingLogo({ viewBox, width, height, pieces, speed = 1 }: AssemblingLogoProps) {
     const svgRef = useRef<SVGSVGElement>(null)
 
     useEffect(() => {
@@ -38,6 +40,7 @@ export function AssemblingLogo({ viewBox, width, height, pieces }: AssemblingLog
             })
 
             const tl = gsap.timeline({ repeat: -1 })
+            tl.timeScale(speed)
             tl.to(nodes, { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.75, ease: "back.out(1.5)", stagger: 0.12 })
             tl.to(svg, { scale: 1.06, duration: 0.25, ease: "power1.out", transformOrigin: "50% 50%" }, ">0.05")
             tl.to(svg, { scale: 1, duration: 0.3, ease: "power1.inOut" })
