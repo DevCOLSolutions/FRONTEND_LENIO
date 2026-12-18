@@ -153,8 +153,8 @@ Herramientas que la IA puede usar hoy (backend, `Features/AI/Tools`):
 | Copias diarias de la base de datos a R2, probadas | Hecho | 08:00 UTC |
 | Correo transaccional (Resend) | Hecho | |
 | Aislamiento entre espacios probado (un id de otro espacio = id inexistente) | Hecho | Desde 2026-12-17: 277 pruebas, 17 fallos corregidos, en producción. Todo endpoint nuevo con id se registra en `RouteIsolationCatalog` (backend) o las pruebas fallan |
-| Aceptar invitaciones por correo (con o sin cuenta previa) | Parcial | Backend corregido (antes daba error 500). Falta que la web muestre un mensaje claro cuando la invitación es para otro correo (`Workspace.InvitationEmailMismatch`) |
-| Espacio suspendido o archivado: solo lectura del espacio y reactivación por el dueño | Parcial | Backend hecho (`403 Workspace.Inactive` en lo demás). **Falta la pantalla de reactivar** en la web |
+| Aceptar invitaciones por correo (con o sin cuenta previa) | Hecho | Desde 2026-12-18. El enlace del correo abre un modal; sin cuenta, el código que llega al correo de la invitación crea la cuenta y sigue al onboarding sin pasar por el login; con otro correo en sesión, ofrece asociarlo. El enlace usa `Frontend__BaseUrl` del backend. Probado de punta a punta en producción |
+| Espacio suspendido o archivado: solo lectura del espacio y reactivación por el dueño | Hecho | Desde 2026-12-18. Pantalla de espacio inactivo: el dueño puede reactivarlo y los demás miembros van a otro espacio |
 | Filtros globales de base de datos por espacio (segunda barrera) | Pendiente | Evaluado y aplazado; informe en `backend/docs/RESUMEN_SISTEMA_Y_ENDPOINTS.md` |
 | Rotación de credenciales y límite de intentos de acceso | Pendiente | Plan de fases, Fase 1, ítems 1 y 3 |
 | Cobro real y planes | Pendiente | `docs/planes-lenio.md` |

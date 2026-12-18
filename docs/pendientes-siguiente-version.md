@@ -40,8 +40,6 @@ Cosas que se dejaron a propósito para después, porque lo actual funciona y no 
 
 La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 
-- **Pantalla de espacio suspendido o archivado (frontend).** Cuando llega `403 Workspace.Inactive`, mostrar «este espacio está suspendido» y, solo al dueño, el botón de reactivar (`PATCH /workspaces/{id}/status`). Sin esto, un espacio inactivo queda sin salida visible.
-- **Invitación para otro correo (frontend).** Mostrar un mensaje claro cuando llegue `403 Workspace.InvitationEmailMismatch`, y ofrecer vincular el correo.
 - **11 pruebas viejas en rojo (backend).** Ya fallaban en `dev` antes de la feature, porque esperan contratos anteriores. Hay que arreglarlas o borrarlas para que el rojo vuelva a significar algo: `ClassesScheduleControllerTests` (3), `ClassesStudentsBulkControllerTests` (3), `CurriculumControllerTests` (4) y `WorkspacesControllerTests.GetByPublicId_NonExistentWorkspace_ShouldReturn403Forbidden`.
 - **Filtros globales de base de datos por espacio (backend).** Aplazados a propósito: solo para entidades de un único espacio, nunca para agenda unificada, repositorio compartido, planes de estudio de plantilla ni membresías. Los trabajos en segundo plano y las pruebas necesitarían `IgnoreQueryFilters()` explícito.
 - **Pruebas de caché con Redis real.** La suite usa una caché en memoria; la invalidación por `Slug` solo está probada en su lógica, no contra Redis.
