@@ -10,7 +10,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 *Estado: en la rama `feat/pantalla-de-carga-al-entrar`, sin publicar. Solo frontend.*
 
-**Qué cambió:** al entrar a un espacio (después del onboarding, al iniciar sesión o al recargar) aparece una pantalla del color del rail lateral con el logo animado (pausado) y Lenio va diciendo qué está haciendo, una frase tras otra y cada una con su duración («Hola, {nombre}. Estoy preparando tu espacio de trabajo…», «Estoy abriendo tus clases…», y así hasta «Ya casi: estoy abriendo tu espacio…»). Se abre cuando ya cargaron las clases, los años, los documentos y el saludo, así que no se ven esqueletos ni saltos.
+**Qué cambió:** al entrar a un espacio (después del onboarding, al iniciar sesión o al recargar) aparece una pantalla del color del rail lateral con el logo animado (pausado) y Lenio va diciendo qué está haciendo, una frase tras otra y cada una con su duración («Hola, {nombre}. Estoy preparando tu espacio de trabajo…», «Estoy abriendo tus clases…», y así hasta «Ya casi: solo falta un último detalle…»). Se abre cuando ya cargaron las clases, los años, los documentos y el saludo, así que no se ven esqueletos ni saltos.
 
 - [ ] Recargar el inicio de un espacio con clases: sale la pantalla (con el color del rail lateral) con el logo armándose y las frases cambiando con fundido, la primera ya con tu nombre (sin que el nombre aparezca de golpe después), y luego abre el inicio ya completo (saludo, accesos, barra lateral con clases y año), sin esqueletos ni saltos.
 - [ ] Terminar el onboarding con un correo nuevo: sale la pantalla y abre el espacio sin esqueletos.

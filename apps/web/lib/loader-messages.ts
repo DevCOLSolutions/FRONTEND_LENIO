@@ -53,7 +53,7 @@ const CATALOG: CatalogEntry[] = [
     { text: "Estoy encontrando los días no lectivos de tu calendario…", ms: 1450, areas: ["agenda", "academic"], entry: true },
     { text: "Estoy poniendo cada cosa en su lugar…", ms: 1850, areas: ["general"], entry: true },
     { text: "Estoy afinando los últimos detalles…", ms: 2000, areas: ["general"], entry: true },
-    { text: "Ya casi: estoy abriendo tu espacio…", ms: 1100, areas: [], entry: true },
+    { text: "Ya casi: solo falta un último detalle…", ms: 1100, areas: [], entry: true },
     { text: "Estoy repasando la lista de asistencia de tu clase…", ms: 1500, areas: ["attendance"] },
     { text: "Estoy revisando tu bandeja de entrada…", ms: 1500, areas: ["inbox"] },
     { text: "Estoy abriendo los ajustes de tu espacio…", ms: 1500, areas: ["workspaceSettings"] },
