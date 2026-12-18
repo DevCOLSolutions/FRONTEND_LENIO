@@ -31,6 +31,10 @@ const ERROR_CODE_TRANSLATIONS: Record<string, string> = {
     "Workspace.NotFound": "El espacio de trabajo no fue encontrado.",
     "Workspace.AccessDenied": "No tienes permisos para acceder a este espacio de trabajo.",
     "Workspace.LimitReached": "Has alcanzado el límite máximo de espacios de trabajo.",
+    "Workspace.Inactive": "Este espacio está suspendido o archivado y no permite operar por ahora.",
+    "Workspace.AlreadyMember": "Ya eres parte de este espacio.",
+    "Workspace.InvitationEmailMismatch": "Esta invitación está dirigida a otro correo. Asocia ese correo a tu cuenta para unirte.",
+    "Auth.EmailBelongsToAnotherAccount": "Ese correo ya pertenece a otra cuenta de Lenio. Inicia sesión con esa cuenta para unirte.",
 
     // Clases & Currículo
     "Class.DuplicateCourseIdentifier": "Ya existe una clase con este curso/grupo para este grado en el año seleccionado.",
