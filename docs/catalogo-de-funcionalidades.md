@@ -152,7 +152,8 @@ Herramientas que la IA puede usar hoy (backend, `Features/AI/Tools`):
 | Web en Vercel (`app.uselenio.com`) y API en servidor propio (`api.uselenio.com`) | Hecho | Desde 2026-12-17 |
 | Copias diarias de la base de datos a R2, probadas | Hecho | 08:00 UTC |
 | Correo transaccional (Resend) | Hecho | |
-| Aislamiento entre espacios y revisión de seguridad | Pendiente | Plan de fases, Fase 1 |
+| Aislamiento entre espacios probado (un id de otro espacio = id inexistente) | Pendiente (prompt listo: `docs/prompt-backend-aislamiento-espacios.md`) | Plan de fases, Fase 1, ítem 2 |
+| Revisión de seguridad de credenciales y límite de intentos de acceso | Pendiente | Plan de fases, Fase 1, ítems 1 y 3 |
 | Cobro real y planes | Pendiente | `docs/planes-lenio.md` |
 | Boletines | Pendiente | Plan de fases |
 
