@@ -9,7 +9,7 @@ import { useClases } from "@/hooks/classes/use-clases"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
 import { useAcademicYearNavigation } from "@/hooks/academic/use-academic-year-navigation"
 import { isWorkspaceEntryReady } from "@/lib/workspace-entry-ready"
-import { entryMessages } from "@/lib/workspace-entry-messages"
+import { entryMessages } from "@/lib/loader-messages"
 import { WorkspaceEntryScreen } from "./workspace-entry-screen"
 
 /** Tiempo mínimo con las frases a la vista, para que se alcance a leer y no parpadee cuando todo llega rápido. */
