@@ -16,7 +16,8 @@ import { useDownloadDocument } from "@/hooks/builderTemplate/use-download-docume
 import { useDuplicateTemplate } from "@/hooks/builderTemplate/use-duplicate-template"
 import { useRemoveOrArchiveTemplate, useUnarchiveTemplate } from "@/hooks/builderTemplate/use-delete-template"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
-import { LenioLabLoader, useMinimumLoader } from "@/components/application/icons/lenio-lab-loader"
+import { LenioLoader } from "@/components/application/icons/lenio-loader"
+import { useMinimumLoader } from "@/components/application/icons/lenio-lab-loader"
 import { useCanManageDocument } from "@/hooks/builderTemplate/use-document-permissions"
 import { useLabCreate } from "@/hooks/builderTemplate/use-lab-create"
 import type { DocumentSummary } from "@/lib/builderTemplate/document-api"
@@ -111,7 +112,7 @@ export function LenioLabHome() {
   }
 
   if (showLoader) {
-    return <LenioLabLoader area="lab" />
+    return <LenioLoader area="lab" />
   }
 
   return (

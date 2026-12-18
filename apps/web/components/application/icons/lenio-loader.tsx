@@ -6,6 +6,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import type { LoaderArea } from "@/lib/loader-messages"
 import { AssemblingLogo, type AssemblingPiece } from "./assembling-logo"
 import { LoaderMessage } from "./loader-message"
+import { LENIO_LAB_LOADER_PIECES, LENIO_LAB_VIEWBOX } from "./lenio-lab-loader"
 
 /** Las piezas del logo de Lenio (naranja, amarillo, azul oscuro y turquesa), con sus mismas formas y posiciones. */
 const PIECES: AssemblingPiece[] = [
@@ -90,15 +91,21 @@ const findHost = () => Array.from(document.querySelectorAll<HTMLElement>("[data-
 export function LenioLoader({ area = "general", label, className, size = 64, minHeight = "12rem", inline = false, cover = false, speed = 1 }: LenioLoaderProps) {
     const host = useSyncExternalStore(noopSubscribe, cover ? findRootHost : findHost, () => null)
     const floating = !inline && host !== null
+    // En Lenio Lab el cargador es el mismo, pero con el logo de Lab desde el primer momento.
+    const isLab = area === "lab"
 
     const content = (
         <div
             role="status"
             aria-live="polite"
             style={floating ? undefined : { minHeight }}
-            className={cn("flex w-full flex-col items-center justify-center gap-3", floating && "pointer-events-none absolute inset-0 z-10", cover && "z-20 bg-background animate-in fade-in duration-150", className)}
+            className={cn("flex w-full flex-col items-center justify-center gap-3", floating && "absolute inset-0 z-40 bg-background", cover && "animate-in fade-in duration-150", className)}
         >
-            <AssemblingLogo viewBox="0 0 2000 2000" width={size} height={size} pieces={PIECES} speed={speed} />
+            {isLab ? (
+                <AssemblingLogo key="lab" viewBox={LENIO_LAB_VIEWBOX} width={size} height={size * (645 / 620)} pieces={LENIO_LAB_LOADER_PIECES} speed={speed} />
+            ) : (
+                <AssemblingLogo key="lenio" viewBox="0 0 2000 2000" width={size} height={size} pieces={PIECES} speed={speed} />
+            )}
             <p className="text-sm text-muted-foreground">{label ?? <LoaderMessage area={area} rotate={!inline} />}</p>
         </div>
     )
