@@ -219,7 +219,7 @@ function PeriodsForm({ classId, setup }: { classId: string; setup: ClassGradingS
 export function PeriodsSection({ classId }: { classId: string }) {
     const { data: setup, isLoading } = useClassGradingSetup(classId)
     if (isLoading || !setup) {
-        return <LenioLoader inline label="Cargando los periodos…" minHeight="12rem" />
+        return <LenioLoader inline area="academic" minHeight="12rem" />
     }
     return <PeriodsForm classId={classId} setup={setup} />
 }

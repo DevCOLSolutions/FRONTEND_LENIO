@@ -1,9 +1,10 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { cn } from "@workspace/ui/lib/utils"
-import { AssemblingLogo, type AssemblingPiece } from "./assembling-logo"
-import { LENIO_LAB_PIECES, LENIO_LAB_VIEWBOX } from "./lenio-lab-icon"
+import type { AssemblingPiece } from "./assembling-logo"
+import { LENIO_LAB_PIECES } from "./lenio-lab-icon"
+
+export { LENIO_LAB_VIEWBOX } from "./lenio-lab-icon"
 
 /** De dónde llega cada pieza del logo de Lenio Lab, para que se armen desde las esquinas. */
 const START: Record<string, AssemblingPiece["from"]> = {
@@ -13,31 +14,12 @@ const START: Record<string, AssemblingPiece["from"]> = {
     yellow: { x: 300, y: 300, rotation: -32 },
 }
 
-const PIECES: AssemblingPiece[] = LENIO_LAB_PIECES.map((piece) => ({
+/** Piezas del logo de Lenio Lab para el cargador: lo usa `LenioLoader` cuando el área es `lab`. */
+export const LENIO_LAB_LOADER_PIECES: AssemblingPiece[] = LENIO_LAB_PIECES.map((piece) => ({
     id: piece.id,
     from: START[piece.id] ?? { x: 0, y: 0, rotation: 0 },
     children: "rect" in piece ? <rect {...piece.rect} fill={piece.fill} /> : <path d={piece.d} fill={piece.fill} />,
 }))
-
-interface LenioLabLoaderProps {
-    /** Texto bajo el logo; sin él solo se ve la animación. */
-    label?: string
-    className?: string
-    /** Tamaño del logo en píxeles. */
-    size?: number
-    /** Alto mínimo del área; por defecto ocupa buena parte de la pantalla para que el logo quede centrado. */
-    minHeight?: string
-}
-
-/** Cargador de Lenio Lab: las cuatro piezas del logo llegan girando y encajan hasta formarlo completo. */
-export function LenioLabLoader({ label, className, size = 96, minHeight = "60dvh" }: LenioLabLoaderProps) {
-    return (
-        <div role="status" aria-live="polite" style={{ minHeight }} className={cn("flex flex-col items-center justify-center gap-4", className)}>
-            <AssemblingLogo viewBox={LENIO_LAB_VIEWBOX} width={size} height={size * (645 / 620)} pieces={PIECES} />
-            {label ? <p className="text-sm text-muted-foreground">{label}</p> : <span className="sr-only">Cargando</span>}
-        </div>
-    )
-}
 
 /**
  * Mantiene el cargador a la vista un tiempo mínimo aunque los datos lleguen al instante,

@@ -158,7 +158,7 @@ export function AnnualGradebookSpreadsheet({ classId, periods = [], searchTerm =
     }
 
     if (isLoading || !data) {
-        return <LenioLoader label="Cargando la sábana…" />
+        return <LenioLoader area="evaluations" />
     }
 
     if (data.students.length === 0) {

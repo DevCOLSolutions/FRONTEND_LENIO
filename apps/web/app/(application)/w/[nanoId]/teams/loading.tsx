@@ -3,5 +3,5 @@
 import { LenioLoader } from "@/components/application/icons/lenio-loader"
 
 export default function Loading() {
-    return <LenioLoader label="Cargando los equipos…" />
+    return <LenioLoader area="teams" />
 }

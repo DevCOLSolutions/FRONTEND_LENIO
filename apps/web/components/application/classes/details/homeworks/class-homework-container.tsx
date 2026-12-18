@@ -211,7 +211,7 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
             {/* Contenido: al pulsar "+" la lista (o el estado vacío) se convierte en el formulario */}
             <NewHomeworkWizard key={String(showNew)} open={showNew} claseId={clase.id} clase={clase} onClose={() => setShowNew(false)} />
             {isLoading ? (
-                <LenioLoader label="Cargando las tareas…" />
+                <LenioLoader area="homeworks" />
             ) : enPapelera && all.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-border p-8 text-center">
                     <p className="text-sm font-medium">La papelera está vacía</p>

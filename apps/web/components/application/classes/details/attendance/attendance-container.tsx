@@ -92,7 +92,7 @@ export default function AttendanceContainer({ clase }: AttendanceContainerProps)
     return (
         <div className="flex flex-col h-full overflow-y-auto px-6 py-5 gap-6">
             {isLoadingSetup || isLoadingSchedule ? (
-                <LenioLoader label="Cargando la asistencia…" />
+                <LenioLoader area="attendance" />
             ) : !hasConfiguredSchedule ? (
                 <ListEmptyState
                     illustration={<NotesNotepadIcon />}

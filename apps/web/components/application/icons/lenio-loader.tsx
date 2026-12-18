@@ -3,7 +3,10 @@
 import { useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import { cn } from "@workspace/ui/lib/utils"
+import type { LoaderArea } from "@/lib/loader-messages"
 import { AssemblingLogo, type AssemblingPiece } from "./assembling-logo"
+import { LoaderMessage } from "./loader-message"
+import { LENIO_LAB_LOADER_PIECES, LENIO_LAB_VIEWBOX } from "./lenio-lab-loader"
 
 /** Las piezas del logo de Lenio (naranja, amarillo, azul oscuro y turquesa), con sus mismas formas y posiciones. */
 const PIECES: AssemblingPiece[] = [
@@ -55,8 +58,12 @@ const PIECES: AssemblingPiece[] = [
 ]
 
 interface LenioLoaderProps {
-    /** Texto bajo el logo; por defecto "Cargando…". */
-    label?: string
+    /** Área de la app que carga: de ahí salen las frases de Lenio bajo el logo. Por defecto, las generales. */
+    area?: LoaderArea
+    /** Texto propio bajo el logo, en lugar de las frases del área. */
+    label?: React.ReactNode
+    /** Velocidad del logo: 1 es la normal, menos de 1 la hace más lenta. */
+    speed?: number
     className?: string
     /** Tamaño del logo en píxeles. */
     size?: number
@@ -67,8 +74,10 @@ interface LenioLoaderProps {
      * Con `inline` se queda dentro de su bloque, para cargas parciales como las secciones de Configuración.
      */
     inline?: boolean
-    /** Con \`cover\` se dibuja sobre el contenido actual con un velo, para avisar de inmediato que se está cambiando de pantalla. */
+    /** Con \`cover\` tapa el contenido actual con el fondo del área (sin velo transparente), para avisar de inmediato que se está cambiando de pantalla. */
     cover?: boolean
+    /** Con `cover`, tapa solo el área de contenido más interna (por ejemplo, lo de debajo de las pestañas de una clase) y no toda la pantalla. */
+    contained?: boolean
 }
 
 const findRootHost = () => document.querySelector<HTMLElement>('[data-slot="app-shell-content"]')
@@ -81,19 +90,25 @@ const findHost = () => Array.from(document.querySelectorAll<HTMLElement>("[data-
  * Se dibuja centrado sobre el área de contenido de la clase (la marcada con `data-loader-host`), así queda en el mismo punto en todas las pestañas
  * sin importar cuántos contenedores tenga por encima.
  */
-export function LenioLoader({ label = "Cargando…", className, size = 64, minHeight = "12rem", inline = false, cover = false }: LenioLoaderProps) {
-    const host = useSyncExternalStore(noopSubscribe, cover ? findRootHost : findHost, () => null)
+export function LenioLoader({ area = "general", label, className, size = 64, minHeight = "12rem", inline = false, cover = false, contained = false, speed = 1 }: LenioLoaderProps) {
+    const host = useSyncExternalStore(noopSubscribe, cover && !contained ? findRootHost : findHost, () => null)
     const floating = !inline && host !== null
+    // En Lenio Lab el cargador es el mismo, pero con el logo de Lab desde el primer momento.
+    const isLab = area === "lab"
 
     const content = (
         <div
             role="status"
             aria-live="polite"
             style={floating ? undefined : { minHeight }}
-            className={cn("flex w-full flex-col items-center justify-center gap-3", floating && "pointer-events-none absolute inset-0 z-10", cover && "z-20 bg-background/80 animate-in fade-in duration-150", className)}
+            className={cn("flex w-full flex-col items-center justify-center gap-3", floating && "absolute inset-0 z-40 bg-background", cover && "animate-in fade-in duration-150", className)}
         >
-            <AssemblingLogo viewBox="0 0 2000 2000" width={size} height={size} pieces={PIECES} />
-            <p className="text-sm text-muted-foreground">{label}</p>
+            {isLab ? (
+                <AssemblingLogo key="lab" viewBox={LENIO_LAB_VIEWBOX} width={size} height={size * (645 / 620)} pieces={LENIO_LAB_LOADER_PIECES} speed={speed} />
+            ) : (
+                <AssemblingLogo key="lenio" viewBox="0 0 2000 2000" width={size} height={size} pieces={PIECES} speed={speed} />
+            )}
+            <p className="text-sm text-muted-foreground">{label ?? <LoaderMessage area={area} rotate={!inline} />}</p>
         </div>
     )
 
