@@ -5,6 +5,7 @@ import { useParams } from "next/navigation"
 import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/react-query"
 import { apiClient } from "@/lib/api"
 import { ENDPOINTS } from "@/lib/api/endpoints"
+import { buildCreateYearBody } from "@/lib/academic/create-year-body"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { useAcademicYearStore } from "@/store/academic-year-store"
 import type {
@@ -495,17 +496,9 @@ export function useAcademicYears() {
 
     const createMutation = useMutation({
         mutationFn: async (payload: CreateAcademicYearPayload) => {
-            const body = {
-                name: payload.name.trim(),
-                startDate: payload.startDate,
-                endDate: payload.endDate ?? null,
-                code: payload.calendarType ?? null,
-                description: `Año lectivo ${payload.name}`,
-                setAsActive: payload.isCurrentActive ?? (payload.status === "active"),
-            }
             const res = await apiClient.post<AcademicYearApiResponse>(
                 ENDPOINTS.academicYears.create,
-                body
+                buildCreateYearBody(payload)
             )
             const created = extractData<AcademicYearApiResponse>(res)
 

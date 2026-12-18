@@ -41,6 +41,8 @@ const ERROR_CODE_TRANSLATIONS: Record<string, string> = {
     "Class.Archived": "La clase está archivada y es de solo lectura. Restáurala para hacer cambios.",
     "Class.NotArchived": "La clase no está archivada.",
     "Class.NotFound": "La clase solicitada no existe o fue eliminada.",
+    "AcademicYear.NoActive": "Primero crea el año escolar de este espacio.",
+    "AcademicYear.AlreadyExists": "Ya existe un año escolar con ese nombre en este espacio.",
     "Class.InvalidAcademicYear": "El año lectivo seleccionado no es válido.",
     "Class.GradeLevelRequired": "Debes seleccionar un grado escolar válido.",
     "Class.SubjectRequired": "Debes seleccionar una asignatura válida.",

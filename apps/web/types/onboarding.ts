@@ -64,6 +64,10 @@ export interface OnboardingFormData {
   createdWorkspacePublicId?: string
   createdWorkspaceNanoId?: string
 
+  /** Año escolar creado en el onboarding (nombre), o `academicYearSkipped` si decidió omitirlo. */
+  academicYearName?: string
+  academicYearSkipped: boolean
+
   /** Espacio al que se unió por invitación antes del onboarding: el recorrido termina ahí. */
   joinedWorkspaceNanoId?: string
 
