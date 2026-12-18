@@ -1,30 +1,61 @@
 import { describe, expect, it } from "vitest"
-import { entryMessages, loaderAreaForPath, messagesForArea, type LoaderArea } from "./loader-messages"
+import { entryMessages, loaderAreaForPath, messagesForArea, pickEntryOpening, type LoaderArea } from "./loader-messages"
 
 const AREAS: LoaderArea[] = ["general", "classes", "students", "attendance", "evaluations", "planning", "homeworks", "announcements", "classSettings", "agenda", "academic", "lab", "repository", "teams", "inbox", "ai", "workspaceSettings"]
 
 describe("entryMessages", () => {
     it("son 20 frases y la última es el cierre", () => {
-        const messages = entryMessages("Andrés")
+        const messages = entryMessages()
         expect(messages).toHaveLength(20)
         expect(messages.at(-1)?.text).toMatch(/^Ya casi/)
     })
 
-    it("la primera saluda por el nombre y las demás no", () => {
-        const messages = entryMessages("Andrés")
-        expect(messages[0]?.text).toBe("Hola, Andrés. Estoy preparando tu espacio de trabajo…")
-        expect(messages.slice(1).some((m) => m.text.includes("Andrés"))).toBe(false)
+    it("la primera es la apertura elegida y no se cambia nada más", () => {
+        const messages = entryMessages("Ya voy. Estoy abriendo tu espacio…")
+        expect(messages[0]?.text).toBe("Ya voy. Estoy abriendo tu espacio…")
+        expect(messages[1]?.text).toBe("Estoy abriendo tus clases…")
     })
 
-    it("sin nombre, la primera va sin saludo", () => {
+    it("sin apertura usa la primera del catálogo", () => {
         expect(entryMessages()[0]?.text).toBe("Estoy preparando tu espacio de trabajo…")
-        expect(entryMessages("  ")[0]?.text).toBe("Estoy preparando tu espacio de trabajo…")
+    })
+
+    it("ninguna frase de la entrada usa el nombre", () => {
+        expect(entryMessages().some((m) => /Hola|\{nombre\}/.test(m.text))).toBe(false)
     })
 
     it("cada frase dura un tiempo distinto", () => {
-        const durations = entryMessages("Andrés").map((m) => m.ms)
+        const durations = entryMessages().map((m) => m.ms)
         expect(durations.every((ms) => ms > 0)).toBe(true)
         expect(new Set(durations).size).toBe(durations.length)
+    })
+})
+
+describe("pickEntryOpening", () => {
+    const samples = Array.from({ length: 20 }, (_, i) => i / 20)
+
+    it("solo ofrece saludos del momento del día o de cualquier hora", () => {
+        const morning = new Set(samples.map((random) => pickEntryOpening({ hour: 9, random })))
+        expect([...morning].some((t) => t.startsWith("Buenas noches") || t.startsWith("Buenas tardes"))).toBe(false)
+        const night = new Set(samples.map((random) => pickEntryOpening({ hour: 22, random })))
+        expect([...night].some((t) => t.startsWith("Buenos días") || t.startsWith("Buenas tardes") || t.startsWith("Empezamos"))).toBe(false)
+    })
+
+    it("nunca repite la apertura anterior", () => {
+        for (const hour of [9, 15, 22]) {
+            for (const random of samples) {
+                const first = pickEntryOpening({ hour, random })
+                expect(pickEntryOpening({ hour, previous: first, random })).not.toBe(first)
+            }
+        }
+    })
+
+    it("no usa el nombre en ninguna apertura", () => {
+        for (const hour of [9, 15, 22]) for (const random of samples) expect(pickEntryOpening({ hour, random })).not.toMatch(/Hola|\{nombre\}/)
+    })
+
+    it("con distintos números sale más de una apertura", () => {
+        expect(new Set(samples.map((random) => pickEntryOpening({ hour: 15, random }))).size).toBeGreaterThan(1)
     })
 })
 

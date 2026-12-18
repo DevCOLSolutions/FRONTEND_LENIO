@@ -60,13 +60,44 @@ const CATALOG: CatalogEntry[] = [
     { text: "Estoy abriendo la configuración de tu clase…", ms: 1500, areas: ["classSettings"] },
 ]
 
+/** Momento del día, para elegir cómo abre Lenio la pantalla de entrada. */
+export type DayPeriod = "morning" | "afternoon" | "night"
+
+export function dayPeriodOf(hour: number): DayPeriod {
+    if (hour >= 5 && hour < 12) return "morning"
+    if (hour >= 12 && hour < 19) return "afternoon"
+    return "night"
+}
+
+/** Cómo abre Lenio la pantalla de entrada. Ninguna lleva el nombre de la persona: el nombre llega después y haría saltar el texto. */
+const ENTRY_OPENINGS: { text: string; period?: DayPeriod }[] = [
+    { text: "Buenos días. Estoy preparando tu espacio…", period: "morning" },
+    { text: "Empezamos temprano. Estoy abriendo tu espacio…", period: "morning" },
+    { text: "Buenas tardes. Estoy preparando tu espacio…", period: "afternoon" },
+    { text: "Buenas noches. Estoy abriendo tu espacio…", period: "night" },
+    { text: "Un momento. Estoy preparando tu espacio de trabajo…" },
+    { text: "Ya voy. Estoy abriendo tu espacio…" },
+    { text: "Aquí estoy. Estoy preparando todo para ti…" },
+    { text: "Qué bueno verte de nuevo. Estoy abriendo tu espacio…" },
+]
+
 /**
- * Las frases de la pantalla de entrada, en orden: la primera saluda por el nombre y la última siempre es el cierre.
- * Si no hay nombre, la primera va sin saludo.
+ * Elige con qué frase abre Lenio: una de las del momento del día o de cualquier hora, al azar y distinta de la anterior.
+ * `random` es un número entre 0 y 1 (se inyecta para poder probarla).
  */
-export function entryMessages(firstName?: string): LoaderMessage[] {
-    const name = firstName?.trim()
-    return CATALOG.filter((entry) => entry.entry).map(({ text, ms }, index) => (index === 0 && name ? { text: `Hola, ${name}. ${text}`, ms } : { text, ms }))
+export function pickEntryOpening({ hour, previous, random }: { hour: number; previous?: string | null; random: number }): string {
+    const period = dayPeriodOf(hour)
+    const pool = ENTRY_OPENINGS.filter((o) => !o.period || o.period === period).map((o) => o.text)
+    const options = pool.length > 1 ? pool.filter((text) => text !== previous) : pool
+    return options[Math.min(options.length - 1, Math.floor(random * options.length))]!
+}
+
+/**
+ * Las frases de la pantalla de entrada, en orden: la primera es la apertura elegida y la última siempre es el cierre.
+ * Sin apertura se usa la primera frase del catálogo.
+ */
+export function entryMessages(opening?: string): LoaderMessage[] {
+    return CATALOG.filter((entry) => entry.entry).map(({ text, ms }, index) => (index === 0 && opening ? { text: opening, ms } : { text, ms }))
 }
 
 /** Las frases de un área. Un área siempre tiene al menos una; si no, se usan las generales. */
