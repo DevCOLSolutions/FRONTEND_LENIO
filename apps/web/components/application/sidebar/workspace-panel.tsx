@@ -82,7 +82,7 @@ export function WorkspacePanel() {
                 <div>
                     <div className="flex items-center gap-2">
                         <div className="min-w-0 flex-1">
-                            <WorkspaceSelect workspaces={workspaces} fullWidth side="bottom" />
+                            <WorkspaceSelect workspaces={workspaces} variant="full" side="bottom" />
                         </div>
                         <Button
                             asChild
