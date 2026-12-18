@@ -56,7 +56,9 @@ const PIECES: AssemblingPiece[] = [
 
 interface LenioLoaderProps {
     /** Texto bajo el logo; por defecto "Cargando…". */
-    label?: string
+    label?: React.ReactNode
+    /** Velocidad del logo: 1 es la normal, menos de 1 la hace más lenta. */
+    speed?: number
     className?: string
     /** Tamaño del logo en píxeles. */
     size?: number
@@ -81,7 +83,7 @@ const findHost = () => Array.from(document.querySelectorAll<HTMLElement>("[data-
  * Se dibuja centrado sobre el área de contenido de la clase (la marcada con `data-loader-host`), así queda en el mismo punto en todas las pestañas
  * sin importar cuántos contenedores tenga por encima.
  */
-export function LenioLoader({ label = "Cargando…", className, size = 64, minHeight = "12rem", inline = false, cover = false }: LenioLoaderProps) {
+export function LenioLoader({ label = "Cargando…", className, size = 64, minHeight = "12rem", inline = false, cover = false, speed = 1 }: LenioLoaderProps) {
     const host = useSyncExternalStore(noopSubscribe, cover ? findRootHost : findHost, () => null)
     const floating = !inline && host !== null
 
@@ -92,7 +94,7 @@ export function LenioLoader({ label = "Cargando…", className, size = 64, minHe
             style={floating ? undefined : { minHeight }}
             className={cn("flex w-full flex-col items-center justify-center gap-3", floating && "pointer-events-none absolute inset-0 z-10", cover && "z-20 bg-background/80 animate-in fade-in duration-150", className)}
         >
-            <AssemblingLogo viewBox="0 0 2000 2000" width={size} height={size} pieces={PIECES} />
+            <AssemblingLogo viewBox="0 0 2000 2000" width={size} height={size} pieces={PIECES} speed={speed} />
             <p className="text-sm text-muted-foreground">{label}</p>
         </div>
     )

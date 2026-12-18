@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { isWorkspaceEntryReady, type WorkspaceEntryState } from "./workspace-entry-ready"
 
 const settled: WorkspaceEntryState = {
+    userPending: false,
     workspacePending: false,
     yearsLoading: false,
     periodsLoading: false,
@@ -17,6 +18,7 @@ describe("isWorkspaceEntryReady", () => {
     })
 
     it.each([
+        ["el perfil", { userPending: true }],
         ["el espacio", { workspacePending: true }],
         ["los años", { yearsLoading: true }],
         ["los periodos", { periodsLoading: true }],
