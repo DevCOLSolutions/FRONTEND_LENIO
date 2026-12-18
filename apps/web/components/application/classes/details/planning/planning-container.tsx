@@ -51,7 +51,7 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
         .map((p) => ({ id: p.id, name: p.name }))
 
     if (loadingFormats || loadingTemplate || loadingPlans) {
-        return <LenioLoader label="Cargando las planeaciones…" />
+        return <LenioLoader area="planning" />
     }
 
     // Las planeaciones ya hechas se muestran siempre; los estados vacíos solo aplican si aún no hay ninguna.

@@ -68,7 +68,7 @@ export function PlanFillContainer({ planId }: { planId: string }) {
     const today = useToday()
 
     if (isLoading) {
-        return <LenioLoader label="Cargando la planeación…" />
+        return <LenioLoader area="planning" />
     }
 
     if (!plan) {

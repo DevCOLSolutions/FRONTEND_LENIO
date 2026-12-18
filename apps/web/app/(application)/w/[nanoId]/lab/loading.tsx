@@ -1,5 +1,5 @@
-import { LenioLabLoader } from "@/components/application/icons/lenio-lab-loader"
+import { LenioLoader } from "@/components/application/icons/lenio-loader"
 
 export default function FormsLoading() {
-    return <LenioLabLoader label="Abriendo Lenio Lab" />
+    return <LenioLoader area="lab" />
 }

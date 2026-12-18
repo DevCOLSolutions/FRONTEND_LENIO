@@ -29,7 +29,8 @@ import { TemplateVersion } from "@/types/builderTemplate/template-version"
 
 import UnsavedChangesDialog from "./unsaved-changes-dialog"
 import SaveSectionModal from "./save-section-modal"
-import { LenioLabLoader, useMinimumLoader } from "@/components/application/icons/lenio-lab-loader"
+import { LenioLoader } from "@/components/application/icons/lenio-loader"
+import { useMinimumLoader } from "@/components/application/icons/lenio-lab-loader"
 
 interface BuilderContainerProps {
   templateNanoId: string
@@ -277,7 +278,7 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
   }, [isDirty, root, soloLectura, saveDraft.isPending])
 
   if (showLoader || isLoadingTemplate || (!template && !root)) {
-    return <LenioLabLoader className="flex-1" minHeight="100%" label="Abriendo el lienzo" />
+    return <LenioLoader className="flex-1" minHeight="100%" area="lab" />
   }
 
   if (!template) {

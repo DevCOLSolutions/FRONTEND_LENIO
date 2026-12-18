@@ -302,7 +302,7 @@ function GradingForm({ classId, setup }: { classId: string; setup: ClassGradingS
 export function GradingSection({ classId }: { classId: string }) {
     const { data: setup, isLoading } = useClassGradingSetup(classId)
     if (isLoading || !setup) {
-        return <LenioLoader inline label="Cargando la configuración…" minHeight="12rem" />
+        return <LenioLoader inline area="classSettings" minHeight="12rem" />
     }
     // Si la escala cambia en el servidor (por ejemplo al elegir otra), se vuelve a montar el formulario con los valores nuevos.
     // La llave depende de los valores y no de la hora de la consulta, para no borrar lo que se está editando al refrescar.

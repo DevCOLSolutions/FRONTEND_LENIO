@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { useParams } from "next/navigation"
 import gsap from "gsap"
 import { useAuthStore } from "@/store/auth-store"
@@ -9,7 +9,7 @@ import { useClases } from "@/hooks/classes/use-clases"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
 import { useAcademicYearNavigation } from "@/hooks/academic/use-academic-year-navigation"
 import { isWorkspaceEntryReady } from "@/lib/workspace-entry-ready"
-import { entryMessages } from "@/lib/workspace-entry-messages"
+import { entryMessages, pickEntryOpening } from "@/lib/loader-messages"
 import { WorkspaceEntryScreen } from "./workspace-entry-screen"
 
 /** Tiempo mínimo con las frases a la vista, para que se alcance a leer y no parpadee cuando todo llega rápido. */
@@ -19,15 +19,40 @@ const MAX_WAIT_MS = 15000
 
 type Phase = "waiting" | "finishing" | "leaving" | "gone"
 
+const LAST_OPENING_KEY = "lenio:entry-opening"
+const noopSubscribe = () => () => {}
+let chosenOpening: string | null = null
+
+/** Elige con qué frase abre Lenio, una sola vez por carga de la página y distinta de la última que se vio. */
+function chooseOpening(): string {
+    if (chosenOpening === null) {
+        let previous: string | null = null
+        try {
+            previous = window.localStorage.getItem(LAST_OPENING_KEY)
+        } catch {
+            // Sin almacenamiento disponible (navegación privada): se elige igual, solo que sin recordar la anterior.
+        }
+        chosenOpening = pickEntryOpening({ hour: new Date().getHours(), previous, random: Math.random() })
+        try {
+            window.localStorage.setItem(LAST_OPENING_KEY, chosenOpening)
+        } catch {
+            // Sin almacenamiento disponible (navegación privada): se elige igual, solo que sin recordar la anterior.
+        }
+    }
+    return chosenOpening
+}
+
 /**
  * Tapa el espacio al entrar hasta que lo que se ve de inicio ya cargó (perfil, clases, años y documentos),
- * para que no se vean esqueletos ni saltos. Mientras tanto Lenio va diciendo qué está haciendo, una frase tras otra.
+ * para que no se vean esqueletos ni saltos. Mientras tanto Lenio va diciendo qué está haciendo, una frase tras otra, abriendo cada vez con una distinta.
  * Pide los mismos datos que las demás partes, así que no duplica peticiones.
  * Solo aparece al entrar al espacio: al navegar dentro de la app no vuelve a salir.
  */
 export function WorkspaceEntryGate() {
     const { nanoId } = useParams<{ nanoId: string }>()
     const user = useAuthStore((s) => s.user)
+    // En el servidor no hay apertura (null); el navegador la elige al hidratar, así el texto no cambia entre uno y otro.
+    const opening = useSyncExternalStore(noopSubscribe, chooseOpening, () => null)
     const workspace = useWorkspace(nanoId)
     const { viewingYear, isLoading: yearsLoading, isPeriodsLoading } = useAcademicYearNavigation()
     const yearId = viewingYear?.id
@@ -52,10 +77,10 @@ export function WorkspaceEntryGate() {
     const startedAt = useRef(0)
     const screenRef = useRef<HTMLDivElement>(null)
 
-    // Las frases solo empiezan cuando se sabe el nombre, para que la primera salga ya con el saludo y sin saltos.
-    const messages = useMemo(() => entryMessages(user?.firstName), [user?.firstName])
+    // Las frases empiezan en cuanto se elige la apertura; ninguna usa el nombre, así que no hay nada que esperar.
+    const messages = useMemo(() => entryMessages(opening ?? undefined), [opening])
     const lastIndex = messages.length - 1
-    const speaking = user !== null
+    const speaking = opening !== null
 
     useEffect(() => {
         const giveUp = setTimeout(() => setPhase((p) => (p === "waiting" || p === "finishing" ? "leaving" : p)), MAX_WAIT_MS)

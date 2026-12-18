@@ -14,7 +14,7 @@ export default function ClassEvaluationsPage() {
     const clase = storeClase || queryClase
 
     if (isLoading && !clase) {
-        return <LenioLoader label="Cargando las evaluaciones…" />
+        return <LenioLoader area="evaluations" />
     }
 
     if (!clase) return null

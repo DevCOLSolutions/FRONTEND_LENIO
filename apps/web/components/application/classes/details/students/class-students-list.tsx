@@ -147,7 +147,7 @@ export function ClassStudentsList({
     }
 
     if (isLoading) {
-        return <LenioLoader label="Cargando los estudiantes…" />
+        return <LenioLoader area="students" />
     }
 
     if (items.length === 0) {
