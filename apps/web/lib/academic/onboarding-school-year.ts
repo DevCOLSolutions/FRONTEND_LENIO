@@ -15,6 +15,17 @@ export function schoolYearName(startYear: number, calendar: CalendarType): strin
     return calendar === "B" ? `${startYear}-${startYear + 1}` : String(startYear)
 }
 
+/**
+ * Etiqueta corta del año escolar para espacios angostos (por ejemplo el menú lateral): `26` en calendario A y `26-27` en B.
+ * Devuelve `null` si el año no tiene calendario; en ese caso se muestra su nombre completo.
+ */
+export function schoolYearShortLabel(startYear: number, calendar: CalendarType | null | undefined): string | null {
+    const twoDigits = (year: number) => String(year % 100).padStart(2, "0")
+    if (calendar === "B") return `${twoDigits(startYear)}-${twoDigits(startYear + 1)}`
+    if (calendar === "A") return twoDigits(startYear)
+    return null
+}
+
 /** Las fechas son válidas si están las dos y el cierre no es anterior al inicio (formato AAAA-MM-DD). */
 export function isValidSchoolYearRange(startDate: string, endDate: string): boolean {
     return Boolean(startDate) && Boolean(endDate) && endDate >= startDate

@@ -19,6 +19,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { lenioPalette } from "@/lib/palette"
 import { WorkspaceIcon } from "@/components/application/workspace/workspace-icons"
 import { useClases } from "@/hooks/classes/use-clases"
+import { schoolYearShortLabel } from "@/lib/academic/onboarding-school-year"
 import { useAcademicYearNavigation } from "@/hooks/academic/use-academic-year-navigation"
 import { NewClassTrigger } from "@/components/application/classes/new-class-trigger"
 import { useWorkspaceNav, type NavLink } from "./workspace-nav"
@@ -28,12 +29,14 @@ interface ClassesSectionProps {
     /** Año con el que se trabaja; `null` si el espacio institucional no tiene año activo. */
     yearId: string | null
     yearLabel: string
+    /** Nombre completo del año, para frases (la etiqueta corta es solo para el encabezado). */
+    yearName: string
     /** `true` si ese año es el activo del espacio. */
     isCurrentYear?: boolean
     isYearLoading?: boolean
 }
 
-function ClassesSection({ link, yearId, yearLabel, isCurrentYear, isYearLoading }: ClassesSectionProps) {
+function ClassesSection({ link, yearId, yearLabel, yearName, isCurrentYear, isYearLoading }: ClassesSectionProps) {
     const [open, setOpen] = useState(true)
     const pathname = usePathname()
     const { nanoId } = useWorkspaceNav()
@@ -120,7 +123,7 @@ function ClassesSection({ link, yearId, yearLabel, isCurrentYear, isYearLoading 
                                     <PencilCaseIcon className="size-14 shrink-0" />
                                     <span className="min-w-0">
                                         <span className="block text-sm font-medium text-foreground">Agrega tu primera clase</span>
-                                        <span className="nav-label block text-xs">Crea una clase para {yearLabel}</span>
+                                        <span className="nav-label block text-xs">Crea una clase para {yearName}</span>
                                     </span>
                                 </button>
                                 </NewClassTrigger>
@@ -173,7 +176,8 @@ export function WorkspaceClasses({ link }: { link: NavLink }) {
         <ClassesSection
             link={link}
             yearId={viewingYear?.id ?? null}
-            yearLabel={viewingYear?.name ?? "Sin año"}
+            yearLabel={(viewingYear && schoolYearShortLabel(viewingYear.yearNumber, viewingYear.calendarType)) ?? viewingYear?.name ?? "Sin año"}
+            yearName={viewingYear?.name ?? "Sin año"}
             isCurrentYear={Boolean(viewingYear?.isCurrentActive)}
             isYearLoading={isLoading}
         />

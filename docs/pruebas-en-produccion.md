@@ -16,6 +16,14 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] El saludo del hero no deja un hueco cuando ocupa un solo renglón, y no salta al aparecer.
 - [ ] Al pulsar «Nueva conversación» en el hero, la portada vuelve deslizándose suave, sin cambiar de golpe.
 
+### Crear año escolar con el formulario del onboarding
+
+*Estado: en la rama `feat/crear-anio-escolar`, sin publicar. Solo frontend, sin migración.*
+
+- En un espacio sin año, abre «Crear año escolar» (desde Clases o desde Años escolares): pide año en que empieza, calendario A o B y las dos fechas, sin ícono de calendario en el título.
+- Al elegir el calendario dice cómo se llamará el año: `2026` en A y `2026-2027` en B. Crea el año y queda activo.
+- En el menú lateral, junto a «Clases», el año sale corto: `26` en calendario A y `26-27` en B. Un año antiguo sin calendario muestra su nombre completo.
+
 ## Ya probado en producción
 
 - Nuevo diseño de los correos (código de verificación, invitación a un espacio personal e institucional con tipo y rol en español, y archivo compartido), con logo, franja de marca e ilustraciones. Probado el 2026-12-19 en producción.

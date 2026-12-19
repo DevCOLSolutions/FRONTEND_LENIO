@@ -2,54 +2,50 @@
 
 import React, { useState } from "react"
 import { Loader2 } from "lucide-react"
-import { CalendarYearIcon } from "@/components/application/icons/calendar-year-icon"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
-import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@workspace/ui/components/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
 import { DatePicker, parseLocalDate } from "@/components/ui/date-picker"
+import { isValidSchoolYearRange, schoolYearName, startYearOptions } from "@/lib/academic/onboarding-school-year"
+import { getApiErrorMessage } from "@/lib/api/translator"
 import type { CalendarType } from "@/types/academic-year"
-
-const NO_CALENDAR = "none"
-type CalendarChoice = CalendarType | typeof NO_CALENDAR
 
 interface CreateYearFormProps {
     onDone: () => void
     onCancel: () => void
 }
 
-/** Formulario del año escolar. Se monta solo mientras el menú está abierto, así siempre arranca limpio. */
+/**
+ * Formulario del año escolar, igual al paso «Año escolar» del onboarding: año en que empieza, calendario (A o B) y fechas.
+ * El nombre sale de esos datos (`2026` en calendario A, `2026-2027` en B). Se monta solo mientras el menú está abierto, así siempre arranca limpio.
+ */
 function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
     const { createYear } = useActiveAcademicYear()
-    const currentYear = new Date().getFullYear()
 
+    // El año actual se lee una sola vez, al abrir el formulario.
+    const [currentYear] = useState(() => new Date().getFullYear())
     const [isCreating, setIsCreating] = useState(false)
-    const [yearNumber, setYearNumber] = useState<number>(currentYear)
-    const [name, setName] = useState<string>(String(currentYear))
-    const [isNameEdited, setIsNameEdited] = useState(false)
-    const [calendar, setCalendar] = useState<CalendarChoice>(NO_CALENDAR)
+    const [startYear, setStartYear] = useState(String(currentYear))
+    const [calendar, setCalendar] = useState<CalendarType | "">("")
     const [startDate, setStartDate] = useState("")
     const [endDate, setEndDate] = useState("")
 
+    const name = calendar ? schoolYearName(Number(startYear), calendar) : ""
+    const canSubmit = Boolean(calendar) && isValidSchoolYearRange(startDate, endDate) && !isCreating
+
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault()
-        if (!name.trim() || !startDate || !endDate) return
+        if (!canSubmit || !calendar) return
 
         setIsCreating(true)
         try {
             const created = await createYear({
-                name: name.trim(),
-                yearNumber: Number(yearNumber) || currentYear,
-                calendarType: calendar === NO_CALENDAR ? null : calendar,
+                name,
+                yearNumber: Number(startYear),
+                calendarType: calendar,
                 status: "active",
                 isCurrentActive: true,
                 startDate,
@@ -62,10 +58,9 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
             })
             onDone()
         } catch (err) {
-            console.error("Error al crear año escolar:", err)
             sileo.error({
                 title: "No se pudo crear el año escolar",
-                description: err instanceof Error ? err.message : "Verifica las fechas e intenta nuevamente.",
+                description: getApiErrorMessage(err, "Revisa las fechas e inténtalo de nuevo."),
                 duration: 5000,
             })
         } finally {
@@ -76,63 +71,38 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
     return (
         <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-1.5">
-                <h3 className="flex items-center gap-2 text-base font-medium">
-                    <CalendarYearIcon className="size-6" />
-                    Crear año escolar
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                    Es el primer paso para crear clases. Los periodos los agregas después.
-                </p>
+                <h3 className="text-base font-medium">Crear año escolar</h3>
+                <p className="text-sm text-muted-foreground">Es el primer paso para crear clases. Depende del calendario de tu colegio.</p>
             </div>
 
             <div className="space-y-4">
-                <div className="space-y-1.5">
-                    <Label htmlFor="new-year-name" className="text-sm font-medium">
-                        Nombre del año escolar <span className="text-destructive">*</span>
-                    </Label>
-                    <Input
-                        id="new-year-name"
-                        value={name}
-                        onChange={(e) => {
-                            setName(e.target.value)
-                            setIsNameEdited(true)
-                        }}
-                        placeholder={`Ej: ${currentYear}`}
-                        className=""
-                        required
-                    />
-                </div>
-
                 <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                        <Label htmlFor="new-year-number" className="text-sm font-medium">
-                            Año base <span className="text-destructive">*</span>
+                        <Label htmlFor="new-year-start-year">
+                            Año en que empieza <span className="text-destructive">*</span>
                         </Label>
-                        <Input
-                            id="new-year-number"
-                            type="number"
-                            min={2020}
-                            max={2100}
-                            value={yearNumber}
-                            onChange={(e) => {
-                                const yr = Number(e.target.value)
-                                setYearNumber(yr)
-                                if (!isNameEdited && yr >= 2020 && yr <= 2100) setName(String(yr))
-                            }}
-                            className=""
-                            required
-                        />
-                    </div>
-                    <div className="space-y-1.5">
-                        <Label className="text-sm font-medium">
-                            Calendario <span className="font-normal text-muted-foreground">(opcional)</span>
-                        </Label>
-                        <Select value={calendar} onValueChange={(val: CalendarChoice) => setCalendar(val)}>
-                            <SelectTrigger className="w-full">
+                        <Select value={startYear} onValueChange={setStartYear}>
+                            <SelectTrigger id="new-year-start-year" className="w-full">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value={NO_CALENDAR}>Sin calendario</SelectItem>
+                                {startYearOptions(currentYear).map((year) => (
+                                    <SelectItem key={year} value={String(year)}>
+                                        {year}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                        <Label htmlFor="new-year-calendar">
+                            Calendario <span className="text-destructive">*</span>
+                        </Label>
+                        <Select value={calendar} onValueChange={(value: CalendarType) => setCalendar(value)}>
+                            <SelectTrigger id="new-year-calendar" className="w-full">
+                                <SelectValue placeholder="Elige uno" />
+                            </SelectTrigger>
+                            <SelectContent>
                                 <SelectItem value="A">Calendario A</SelectItem>
                                 <SelectItem value="B">Calendario B</SelectItem>
                             </SelectContent>
@@ -140,15 +110,24 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
                     </div>
                 </div>
 
+                <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground">
+                    {name ? (
+                        <>
+                            Tu año escolar se llamará <span className="font-medium text-foreground">{name}</span>.{" "}
+                        </>
+                    ) : null}
+                    El calendario A corre dentro de un mismo año (2026); el B abarca dos (2026-2027).
+                </p>
+
                 <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                        <Label htmlFor="new-year-start" className="text-sm font-medium">
+                        <Label htmlFor="new-year-start">
                             Fecha de inicio <span className="text-destructive">*</span>
                         </Label>
                         <DatePicker id="new-year-start" value={startDate} onChange={setStartDate} placeholder="Elegir fecha" className="w-full" />
                     </div>
                     <div className="space-y-1.5">
-                        <Label htmlFor="new-year-end" className="text-sm font-medium">
+                        <Label htmlFor="new-year-end">
                             Fecha de finalización <span className="text-destructive">*</span>
                         </Label>
                         <DatePicker id="new-year-end" value={endDate} onChange={setEndDate} minDate={parseLocalDate(startDate)} placeholder="Elegir fecha" className="w-full" />
@@ -157,10 +136,10 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
             </div>
 
             <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" className="h-10 px-4 text-sm" disabled={isCreating} onClick={onCancel}>
+                <Button type="button" variant="outline" disabled={isCreating} onClick={onCancel}>
                     Cancelar
                 </Button>
-                <Button type="submit" className="h-10 px-4 text-sm" disabled={isCreating || !name.trim() || !startDate || !endDate}>
+                <Button type="submit" disabled={!canSubmit}>
                     {isCreating && <Loader2 className="size-4 animate-spin" />}
                     Crear año escolar
                 </Button>

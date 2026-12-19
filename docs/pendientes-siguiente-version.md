@@ -61,10 +61,6 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 
 - **No hay panel para administrar miembros** (frontend + revisar backend): falta ver la lista, **cambiar el rol** y **eliminar a un miembro** de un espacio. Hoy solo se puede invitar.
 
-## 4c. Año escolar: faltantes (no son parte de la feature del año escolar en el onboarding)
-
-- **Cambiar el menú desplegable de «Crear año escolar» (frontend).** Es el formulario que se abre como menú flotante (`create-academic-year-popover.tsx`). Hay que rediseñarlo; se hará después, como tarea propia.
-
 ## 5. Volver a la IA (objetivo del producto)
 
 Más herramientas (editar y eliminar clases, escalas y estructuras; crear tareas desde el chat), documentos en el lienzo, memoria y proactividad. Las herramientas nuevas se escriben sobre el molde.
