@@ -2,7 +2,7 @@
 
 import React from "react"
 import { Button } from "@workspace/ui/components/button"
-import { ArrowLeft, ArrowRight, GraduationCap, Loader2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, GraduationCap, Loader2, type LucideIcon } from "lucide-react"
 import { cn } from "@workspace/ui/lib/utils"
 
 interface WizardFooterProps {
@@ -14,6 +14,10 @@ interface WizardFooterProps {
     isSubmitting?: boolean
     canContinue?: boolean
     className?: string
+    /** Textos e ícono del botón final; por defecto, los de «Nueva clase». */
+    submitLabel?: string
+    submittingLabel?: string
+    submitIcon?: LucideIcon
 }
 
 export function WizardFooter({
@@ -25,6 +29,9 @@ export function WizardFooter({
     isSubmitting = false,
     canContinue = true,
     className,
+    submitLabel = "Crear clase",
+    submittingLabel = "Creando clase...",
+    submitIcon: SubmitIcon = GraduationCap,
 }: WizardFooterProps) {
     const isLastStep = currentStep === totalSteps
 
@@ -45,12 +52,12 @@ export function WizardFooter({
                     {isSubmitting ? (
                         <>
                             <Loader2 className="size-4 animate-spin" />
-                            Creando clase...
+                            {submittingLabel}
                         </>
                     ) : (
                         <>
-                            <GraduationCap className="size-4" />
-                            Crear clase
+                            <SubmitIcon className="size-4" />
+                            {submitLabel}
                         </>
                     )}
                 </Button>
