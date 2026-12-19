@@ -1,12 +1,22 @@
 "use client"
 
 import Image from "next/image"
-import { Award, BookOpen, CalendarRange, Check, CheckCircle2 } from "lucide-react"
+import { Award, BookOpen, CalendarRange, Check, CheckCircle2, type LucideIcon } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 
+export interface WizardStepInfo {
+    number: number
+    title: string
+    icon: LucideIcon
+}
+
 interface WizardSidebarProps {
     currentStep: number
+    /** Pasos del asistente; por defecto, los de «Nueva clase». */
+    steps?: WizardStepInfo[]
+    title?: string
+    description?: string
     maxAllowedStep?: number
     onStepClick?: (step: number) => void
 }
@@ -19,7 +29,14 @@ const STEPS = [
 ]
 
 /** Barra lateral del asistente: marca, título y lista vertical de pasos. */
-export function WizardSidebar({ currentStep, maxAllowedStep = STEPS.length, onStepClick }: WizardSidebarProps) {
+export function WizardSidebar({
+    currentStep,
+    steps = STEPS,
+    title = "Creemos tu clase nueva",
+    description = "Completa estos pasos para preparar tu clase.",
+    maxAllowedStep = steps.length,
+    onStepClick,
+}: WizardSidebarProps) {
     return (
         <aside className="hidden w-72 shrink-0 flex-col gap-8 border-r border-border bg-muted/30 p-6 md:flex">
             <div className="flex items-center gap-2">
@@ -28,13 +45,13 @@ export function WizardSidebar({ currentStep, maxAllowedStep = STEPS.length, onSt
             </div>
 
             <div className="space-y-1">
-                <h2 className="text-lg font-semibold text-foreground">Creemos tu clase nueva</h2>
-                <p className="text-sm text-muted-foreground">Completa estos pasos para preparar tu clase.</p>
+                <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+                <p className="text-sm text-muted-foreground">{description}</p>
             </div>
 
             <nav aria-label="Progreso del asistente">
                 <ol className="flex flex-col gap-1">
-                    {STEPS.map((step) => {
+                    {steps.map((step) => {
                         const isCompleted = currentStep > step.number
                         const isCurrent = currentStep === step.number
                         const isClickable = Boolean(onStepClick) && step.number <= maxAllowedStep
@@ -76,12 +93,12 @@ export function WizardSidebar({ currentStep, maxAllowedStep = STEPS.length, onSt
 }
 
 /** Resumen compacto del paso actual para pantallas pequeñas, donde no cabe la barra lateral. */
-export function WizardMobileProgress({ currentStep }: { currentStep: number }) {
-    const step = STEPS.find((s) => s.number === Math.min(currentStep, STEPS.length))
+export function WizardMobileProgress({ currentStep, steps = STEPS }: { currentStep: number; steps?: WizardStepInfo[] }) {
+    const step = steps.find((s) => s.number === Math.min(currentStep, steps.length))
     return (
         <div className="flex items-center gap-2 border-b border-border px-4 py-3 pr-14 text-sm md:hidden">
             <span className="text-muted-foreground">
-                Paso {Math.min(currentStep, STEPS.length)} de {STEPS.length}
+                Paso {Math.min(currentStep, steps.length)} de {steps.length}
             </span>
             <span className="font-medium">{step?.title}</span>
         </div>

@@ -1,5 +1,5 @@
 import { cn } from "@workspace/ui/lib/utils"
-import { lenioPalette } from "@/lib/palette"
+import { resolveWorkspacePalette } from "@/lib/palette"
 import type { Workspace } from "@/types/workspace"
 import { WorkspaceIcon } from "./workspace-icons"
 
@@ -17,12 +17,12 @@ interface WorkspaceAvatarProps {
 /** La caja de un espacio de trabajo: su color de la paleta y su icono. */
 export function WorkspaceAvatar({ workspace, size = "md", className }: WorkspaceAvatarProps) {
     const s = SIZES[size]
-    const color = lenioPalette.find((c) => c.id === workspace.paletteId)
+    const color = resolveWorkspacePalette(workspace.paletteId)
 
     return (
         <span
-            className={cn("flex shrink-0 items-center justify-center rounded-lg bg-muted text-foreground", s.box, className)}
-            style={color ? { backgroundColor: color.hex, color: color.text } : undefined}
+            className={cn("flex shrink-0 items-center justify-center rounded-lg", s.box, className)}
+            style={{ backgroundColor: color.hex, color: color.text }}
         >
             <WorkspaceIcon iconId={workspace.iconId} size={s.icon} />
         </span>

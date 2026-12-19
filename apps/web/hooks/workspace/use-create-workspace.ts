@@ -22,6 +22,9 @@ export interface CreateWorkspacePayload {
     description?: string
     currency?: string
     language?: string
+    /** Color y ícono del espacio; si no se mandan, el servidor deja el color por defecto. */
+    paletteId?: string
+    iconId?: string
 }
 
 export function parseWorkspaceError(err: unknown): { title: string; message: string } {
@@ -94,12 +97,50 @@ export function parseWorkspaceError(err: unknown): { title: string; message: str
     }
 }
 
-export function useCreateWorkspace() {
+/**
+ * Deja un espacio recién creado como el activo: lo guarda en el estado global, lo recuerda en el servidor,
+ * avisa a quien lo creó y lo abre. Se usa solo al crear con `redirect: false`, cuando es la persona quien decide cuándo entrar.
+ */
+export function useEnterWorkspace() {
     const router = useRouter()
     const queryClient = useQueryClient()
     const setActive = useWorkspaceStore((s) => s.setActive)
     const setAll = useWorkspaceStore((s) => s.setAll)
     const all = useWorkspaceStore((s) => s.all)
+
+    return async (newWs: Workspace) => {
+        // 1. Actualizar el estado global de workspaces
+        setActive(newWs)
+        const exists = all.some((w) => (w.nanoId && w.nanoId === newWs.nanoId) || (w.publicId && w.publicId === newWs.publicId))
+        if (!exists) {
+            setAll([...all, newWs])
+        }
+
+        // 2. Persistir lastActiveWorkspace en backend si aplica
+        const identifier = newWs.nanoId || newWs.publicId
+        if (identifier) {
+            apiClient.post("/auth/active-workspace", { nanoId: identifier }).catch(() => {})
+        }
+
+        // 3. Invalidar queries de workspaces para sincronizar
+        queryClient.invalidateQueries({ queryKey: ["workspaces"] })
+        queryClient.invalidateQueries({ queryKey: ["workspace", identifier] })
+
+        // 4. Notificar al usuario
+        sileo.success({
+            title: newWs.type?.toLowerCase() === "institutional" ? "Espacio institucional creado" : "Espacio creado",
+            description: `Tu espacio "${newWs.name}" ha sido creado con éxito.`,
+        })
+
+        // 5. Redireccionar al nuevo workspace
+        router.push(`/w/${identifier}`)
+    }
+}
+
+/** Crea un espacio de trabajo. Por defecto, al terminar entra a él; con `redirect: false` solo lo crea y quien llama decide cuándo entrar. */
+export function useCreateWorkspace({ redirect = true }: { redirect?: boolean } = {}) {
+    const queryClient = useQueryClient()
+    const enterWorkspace = useEnterWorkspace()
 
     return useMutation({
         mutationFn: async (payload: CreateWorkspacePayload) => {
@@ -116,33 +157,12 @@ export function useCreateWorkspace() {
             return createdWs
         },
         onSuccess: async (newWs) => {
-            // 1. Actualizar el estado global de workspaces
-            setActive(newWs)
-            const exists = all.some((w) => (w.nanoId && w.nanoId === newWs.nanoId) || (w.publicId && w.publicId === newWs.publicId))
-            if (!exists) {
-                setAll([...all, newWs])
-            }
-
-            // 2. Persistir lastActiveWorkspace en backend si aplica
-            const identifier = newWs.nanoId || newWs.publicId
-            if (identifier) {
-                apiClient.post("/auth/active-workspace", { nanoId: identifier }).catch(() => {})
-            }
-
-            // 3. Invalidar queries de workspaces para sincronizar
-            queryClient.invalidateQueries({ queryKey: ["workspaces"] })
-            queryClient.invalidateQueries({ queryKey: ["workspace", identifier] })
-
-            // 4. Notificar al usuario
-            sileo.success({
-                title: newWs.type?.toLowerCase() === "institutional" ? "Espacio institucional creado" : "Espacio creado",
-                description: `Tu espacio "${newWs.name}" ha sido creado con éxito.`,
-            })
-
-            // 5. Redireccionar al nuevo workspace
-            router.push(`/w/${identifier}`)
+            if (redirect) await enterWorkspace(newWs)
+            else queryClient.invalidateQueries({ queryKey: ["workspaces"] })
         },
         onError: (err) => {
+            // Con `redirect: false` el asistente muestra el error dentro, así que no se repite en un aviso.
+            if (!redirect) return
             const { title, message } = parseWorkspaceError(err)
             sileo.error({
                 title,
