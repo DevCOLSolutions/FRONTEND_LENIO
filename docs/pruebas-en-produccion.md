@@ -16,13 +16,15 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] El saludo del hero no deja un hueco cuando ocupa un solo renglón, y no salta al aparecer.
 - [ ] Al pulsar «Nueva conversación» en el hero, la portada vuelve deslizándose suave, sin cambiar de golpe.
 
-### Crear año escolar con el formulario del onboarding
+### Años escolares: formulario, vistas y creación en planeación
 
-*Estado: en la rama `feat/crear-anio-escolar`, sin publicar. Solo frontend, sin migración.*
+*Estado: en la rama `feat/crear-anio-escolar`, sin publicar. Solo frontend, sin migración (el backend ya soportaba crear en planeación).*
 
-- En un espacio sin año, abre «Crear año escolar» (desde Clases o desde Años escolares): pide año en que empieza, calendario A o B y las dos fechas, sin ícono de calendario en el título.
-- Al elegir el calendario dice cómo se llamará el año: `2026` en A y `2026-2027` en B. Crea el año y queda activo.
-- En el menú lateral, junto a «Clases», el año sale corto según su nombre: «2026» se ve `26` y «2026-2027» se ve `26-27`. El mismo cuadrito sale en «Años escolares».
+- «Crear año escolar» pide año en que empieza, calendario A o B y las dos fechas. La nota de abajo cambia según el calendario: «Tu año escolar se llamará 2026-2027 porque el calendario B abarca dos años» (y el equivalente para A).
+- Con un año activo, crear otro lo deja **en planeación** y no cierra el activo; el formulario lo avisa. Sin año activo, el nuevo nace activo. Se inicia después desde sus acciones («Iniciar año escolar»).
+- En el menú lateral, el cuadrito del año sale corto según su nombre: «2026» se ve `26` y «2026-2027» se ve `26-27` (en «Años escolares» y en «Clases»).
+- La pantalla «Años escolares» tiene el selector **Lista / Tarjetas**. La vista elegida se recuerda en el navegador. Cada tarjeta abre el año; el menú de acciones funciona sin abrirlo.
+- La descripción de la pantalla es «Los años escolares de tu espacio de trabajo. Entra a uno para ver su detalle.».
 
 ## Ya probado en producción
 

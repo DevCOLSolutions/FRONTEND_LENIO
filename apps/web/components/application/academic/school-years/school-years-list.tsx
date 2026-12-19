@@ -2,17 +2,20 @@
 
 import { useParams } from "next/navigation"
 import { useRouter } from "next/navigation"
-import { Plus } from "lucide-react"
+import { LayoutGrid, List, Plus } from "lucide-react"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
+import { SegmentedControl } from "@workspace/ui/components/segmented-control"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { ListEmptyState, ListPageTemplate } from "@/components/application/layouts"
 import { CalendarYearIcon } from "@/components/application/icons/calendar-year-icon"
 import { CreateAcademicYearPopover } from "@/components/application/academic/create-academic-year-popover"
 import { useAcademicYears } from "@/hooks/academic/use-academic-years"
 import { formatDateRange } from "@/lib/dateFormat"
+import { useSchoolYearsViewStore, type SchoolYearsView } from "@/store/school-years-view-store"
 import type { AcademicYear } from "@/types/academic-year"
+import { SchoolYearCard } from "./school-year-card"
 import { YearActionsMenu } from "./year-actions-menu"
 
 type BadgeVariant = "success" | "secondary" | "outline"
@@ -33,6 +36,8 @@ export function SchoolYearsList() {
     const { nanoId } = useParams<{ nanoId: string }>()
     const router = useRouter()
     const { years, isLoading } = useAcademicYears()
+    const view = useSchoolYearsViewStore((state) => state.view)
+    const setView = useSchoolYearsViewStore((state) => state.setView)
 
     const sorted = [...years].sort((a, b) => {
         const aCurrent = a.isCurrentActive || a.status === "active"
@@ -53,8 +58,21 @@ export function SchoolYearsList() {
     return (
         <ListPageTemplate
             title="Años escolares"
-            description="Cada año reúne sus periodos y sus clases. Entra a uno para ver su calendario."
-            actions={createButton}
+            description="Los años escolares de tu espacio de trabajo. Entra a uno para ver su detalle."
+            actions={
+                <div className="flex items-center gap-3">
+                    <SegmentedControl<SchoolYearsView>
+                        value={view}
+                        onValueChange={setView}
+                        ariaLabel="Vista de los años escolares"
+                        options={[
+                            { value: "list", label: <span className="flex items-center gap-1.5"><List className="size-3.5" aria-hidden="true" />Lista</span> },
+                            { value: "grid", label: <span className="flex items-center gap-1.5"><LayoutGrid className="size-3.5" aria-hidden="true" />Tarjetas</span> },
+                        ]}
+                    />
+                    {createButton}
+                </div>
+            }
         >
             {isLoading ? (
                 <div className="space-y-3">
@@ -69,6 +87,12 @@ export function SchoolYearsList() {
                     description="Crea el primero para organizar tus periodos y tus clases."
                     action={createButton}
                 />
+            ) : view === "grid" ? (
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    {sorted.map((year) => (
+                        <SchoolYearCard key={year.id} year={year} href={`/w/${nanoId}/school-years/${year.id}`} status={yearStatus(year)} />
+                    ))}
+                </div>
             ) : (
                 <div className="overflow-hidden rounded-lg border border-border bg-card">
                     <Table>

@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/component
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
 import { DatePicker, parseLocalDate } from "@/components/ui/date-picker"
+import { newSchoolYearStart, schoolYearNameReason } from "@/lib/academic/new-school-year"
 import { isValidSchoolYearRange, schoolYearName, startYearOptions } from "@/lib/academic/onboarding-school-year"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import type { CalendarType } from "@/types/academic-year"
@@ -23,7 +24,7 @@ interface CreateYearFormProps {
  * El nombre sale de esos datos (`2026` en calendario A, `2026-2027` en B). Se monta solo mientras el menú está abierto, así siempre arranca limpio.
  */
 function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
-    const { createYear } = useActiveAcademicYear()
+    const { createYear, activeYear } = useActiveAcademicYear()
 
     // El año actual se lee una sola vez, al abrir el formulario.
     const [currentYear] = useState(() => new Date().getFullYear())
@@ -35,6 +36,7 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
     const name = calendar ? schoolYearName(Number(startYear), calendar) : ""
+    const start = newSchoolYearStart(Boolean(activeYear))
     const canSubmit = Boolean(calendar) && isValidSchoolYearRange(startDate, endDate) && !isCreating
 
     async function handleSubmit(e: React.FormEvent) {
@@ -48,14 +50,15 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
                 name,
                 yearNumber: Number(startYear),
                 calendarType: calendar,
-                status: "active",
-                isCurrentActive: true,
+                ...start,
                 startDate,
                 endDate,
             })
             sileo.success({
                 title: "Año escolar creado",
-                description: `"${created.name}" ya está listo para crear tus clases.`,
+                description: start.isCurrentActive
+                    ? `"${created.name}" ya está listo para crear tus clases.`
+                    : `"${created.name}" quedó en planeación. El año activo sigue siendo ${activeYear?.name}.`,
                 duration: 4000,
             })
             onDone()
@@ -108,14 +111,7 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
                     </div>
                 </div>
 
-                <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground">
-                    {name ? (
-                        <>
-                            Tu año escolar se llamará <span className="font-medium text-foreground">{name}</span>.{" "}
-                        </>
-                    ) : null}
-                    El calendario A corre dentro de un mismo año (2026); el B abarca dos (2026-2027).
-                </p>
+                <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground">{schoolYearNameReason(Number(startYear), calendar)}</p>
 
                 <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
@@ -132,9 +128,11 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
                     </div>
                 </div>
 
-                <p className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-                    Es el primer paso para crear clases. Los periodos los agregas después.
-                </p>
+                {activeYear && (
+                    <p className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+                        Ya tienes un año activo (<span className="font-medium text-foreground">{activeYear.name}</span>). Este se creará en planeación y lo inicias cuando quieras, sin cerrar el actual.
+                    </p>
+                )}
 
                 {errorMessage && (
                     <p role="alert" className="text-sm text-destructive">
