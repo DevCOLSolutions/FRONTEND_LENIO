@@ -44,9 +44,9 @@ export function DeleteSection({ clase }: { clase: Clase }) {
         },
         delete: {
             title: "¿Eliminar la clase?",
-            description: `Vas a eliminar «${clase.nombre}» con sus actividades, notas y asistencia. Esta acción no se puede deshacer.`,
+            description: `«${clase.nombre}» pasará a la papelera del espacio con sus actividades, notas y asistencia. Durante unos días el propietario o un administrador puede recuperarla; después se borra para siempre.`,
             confirm: "Sí, eliminar",
-            done: "Clase eliminada",
+            done: "Clase enviada a la papelera",
             error: "No se pudo eliminar la clase",
         },
     }
@@ -110,7 +110,7 @@ export function DeleteSection({ clase }: { clase: Clase }) {
                     <div className="max-w-md space-y-1">
                         <p className="text-sm font-medium text-foreground">Eliminar clase</p>
                         <p className="text-xs text-muted-foreground">
-                            Se borran de forma permanente las actividades, las notas, la asistencia y los datos de esta clase.
+                            Pasa a la papelera del espacio con sus actividades, notas y asistencia. El propietario o un administrador puede recuperarla durante unos días; después se borra para siempre.
                         </p>
                     </div>
                     <Button type="button" variant="destructive" onClick={() => setPending("delete")}>

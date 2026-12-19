@@ -22,7 +22,7 @@ export function SchoolYearDetail({ yearId }: { yearId: string }) {
     const router = useRouter()
     const { years, isLoading } = useAcademicYears()
     const year = years.find((y) => y.id === yearId)
-    const { data: classesData, isLoading: isLoadingClasses } = useClases({ academicYearPublicId: year?.id, enabled: Boolean(year) })
+    const { data: classesData, isLoading: isLoadingClasses } = useClases({ academicYearPublicId: year?.id, includeArchived: true, enabled: Boolean(year) })
 
     const back = (
         <Link

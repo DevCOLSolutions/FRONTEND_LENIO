@@ -19,6 +19,9 @@ import { useCurriculum } from "@/hooks/curriculum/use-curriculum"
 export type ClassSort = "name-asc" | "name-desc" | "students-desc"
 export const ALL_GRADES = "all"
 
+/** Qué clases se ven según su estado: todas, solo las que están en uso o solo las archivadas. */
+export type ClassStatusFilter = "all" | "active" | "archived"
+
 interface ListClassFiltersProps {
     year: string
     onYearChange: (value: string) => void
@@ -28,6 +31,10 @@ interface ListClassFiltersProps {
     onGradeChange: (value: string) => void
     sort: ClassSort
     onSortChange: (value: ClassSort) => void
+    status: ClassStatusFilter
+    onStatusChange: (value: ClassStatusFilter) => void
+    /** Cuántas clases archivadas hay en el año elegido, para mostrarlo en el menú. */
+    archivedCount: number
     /** Resumen (por ejemplo, cuántas clases hay); va al final de la barra, a la derecha. */
     summary?: React.ReactNode
 }
@@ -42,6 +49,9 @@ export default function ListClassFilters({
     onGradeChange,
     sort,
     onSortChange,
+    status,
+    onStatusChange,
+    archivedCount,
     summary,
 }: ListClassFiltersProps) {
     const { years, hasAcademicYear } = useActiveAcademicYear()
@@ -99,6 +109,20 @@ export default function ListClassFilters({
                         </SelectContent>
                     </Select>
                 )}
+
+                <Select value={status} onValueChange={(v) => onStatusChange(v as ClassStatusFilter)}>
+                    <SelectTrigger className="shrink-0" aria-label="Filtrar por estado">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectGroup>
+                            <SelectLabel className="text-xs text-muted-foreground">Estado</SelectLabel>
+                            <SelectItem value="all" className="text-sm">Todas las clases</SelectItem>
+                            <SelectItem value="active" className="text-sm">Activas</SelectItem>
+                            <SelectItem value="archived" className="text-sm">Archivadas ({archivedCount})</SelectItem>
+                        </SelectGroup>
+                    </SelectContent>
+                </Select>
 
                 <Select value={grade} onValueChange={onGradeChange}>
                     <SelectTrigger className="shrink-0" aria-label="Filtrar por grado">
