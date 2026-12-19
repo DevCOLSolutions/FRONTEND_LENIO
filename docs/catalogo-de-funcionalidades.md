@@ -34,7 +34,10 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 
 | Capacidad | Estado | Dónde | IA |
 | --- | --- | --- | --- |
-| Varios espacios por persona y cambio entre ellos | Hecho | Barra superior (solo la caja de color) y panel lateral. Un menú con el espacio principal primero y «Nuevo espacio» con disponibilidad por plan | Lee |
+| Varios espacios por persona y cambio entre ellos | Hecho | Barra superior (solo la caja de color) y panel lateral. Un menú con grupos «Espacios personales», «colaborativos» e «institucionales», y «Nuevo espacio» con disponibilidad por plan | Lee |
+| Tope de espacios personales según el plan (Lite 1, Go 3, Pro 7), aplicado en el servidor | Hecho | Crear espacio. Desde 2026-12-19 | No |
+| Asistente para crear un espacio de trabajo: pasos por tipo, color e ícono, miembros con invitación por correo y pantalla final para entrar | Hecho | «Nuevo espacio». Desde 2026-12-19 | No |
+| Color por defecto de los espacios: Salvia (ninguno queda en gris) | Hecho | Selector, barra superior y Ajustes. Desde 2026-12-19 | No |
 | Datos del espacio, miembros e inicio | Hecho | `/settings` → Espacio | No |
 | Documentos del espacio (formatos institucionales) | Por confirmar | Ajustes → Espacio | No |
 | Ajustes de IA y agentes | Parcial | `/settings/ai` | No |
