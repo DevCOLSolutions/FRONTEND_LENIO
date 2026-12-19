@@ -2,7 +2,7 @@ import { create } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
 
 interface AssistantStore {
-    /** La barra del agente de Lenio está abierta. */
+    /** La barra del agente de Lenio está abierta. Empieza abierta y, si la persona la cierra, se queda cerrada en todas las páginas hasta que la abra. */
     open: boolean
     /** Altura (px desde arriba) a la que la persona dejó el botón; null = posición inicial. */
     buttonTop: number | null
@@ -11,11 +11,11 @@ interface AssistantStore {
     setButtonTop: (top: number) => void
 }
 
-/** Estado del agente: la barra abierta o cerrada (solo en esta visita) y dónde dejó la persona el botón (se recuerda). */
+/** Estado del agente: la barra abierta o cerrada y dónde dejó la persona el botón; las dos cosas se recuerdan. */
 export const useAssistantStore = create<AssistantStore>()(
     persist(
         (set) => ({
-            open: false,
+            open: true,
             buttonTop: null,
             setOpen: (open) => set({ open }),
             toggle: () => set((s) => ({ open: !s.open })),
@@ -24,7 +24,7 @@ export const useAssistantStore = create<AssistantStore>()(
         {
             name: "lenio-assistant",
             storage: createJSONStorage(() => localStorage),
-            partialize: (s) => ({ buttonTop: s.buttonTop }),
+            partialize: (s) => ({ open: s.open, buttonTop: s.buttonTop }),
             skipHydration: true,
         }
     )
