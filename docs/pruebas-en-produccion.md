@@ -16,6 +16,15 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] El saludo del hero no deja un hueco cuando ocupa un solo renglón, y no salta al aparecer.
 - [ ] Al pulsar «Nueva conversación» en el hero, la portada vuelve deslizándose suave, sin cambiar de golpe.
 
+### Nuevo diseño de los correos
+
+*Estado: plantillas y prompt listos en la rama `feat/diseno-correos`; falta que el backend las use. Publicar primero el frontend (imágenes) y luego el backend. Sin migración.*
+
+- Pedir un código de verificación (iniciar sesión o recuperar contraseña): el correo llega con el logo, la franja de colores de Lenio y el código grande.
+- Invitar a un correo tuyo a un espacio personal y a uno institucional: cada uno muestra su ilustración, los datos del espacio, tu rol y el botón «Aceptar invitación».
+- Compartir un archivo y una carpeta del repositorio con un correo tuyo: llega con «Abrir en Lenio».
+- Revisar en Gmail y en el celular que se vea el logo y las imágenes.
+
 ## Ya probado en producción
 
 - Tope de espacios personales según el plan (el servidor usa el tope del plan —Lite 1, Go 3, Pro 7— en lugar de un solo espacio para todos, con el aviso «Has alcanzado el límite de espacios personales de tu plan»). Probado el 2026-12-19 en producción.
