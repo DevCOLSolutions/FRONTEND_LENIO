@@ -16,6 +16,17 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] El saludo del hero no deja un hueco cuando ocupa un solo renglón, y no salta al aparecer.
 - [ ] Al pulsar «Nueva conversación» en el hero, la portada vuelve deslizándose suave, sin cambiar de golpe.
 
+### Tope de espacios personales según el plan
+
+*Estado: en las ramas `feat/tope-espacios-personales` (backend y frontend), sin publicar. Sin migración de base de datos.*
+
+**Qué cambió:** el servidor dejó de limitar a un solo espacio personal para todos y usa el tope del plan (Lite 1, Go 3, Pro 7), el mismo que ya muestra el selector «Nuevo espacio».
+
+- [ ] Con un plan que permita más de un espacio personal, el selector «Nuevo espacio» dice que se puede crear y el servidor lo permite (se crea).
+- [ ] Al llegar al tope del plan, el selector lo marca como no disponible. Si se fuerza por otra vía, el aviso dice «Has alcanzado el límite de espacios personales de tu plan».
+- [ ] Crear un espacio institucional no se ve afectado por el tope personal.
+- [ ] Quien tiene más espacios de los que permite su plan no pierde ninguno.
+
 ## Ya probado en producción
 
 - Papelera general del espacio (Ajustes → Papelera: años escolares, clases, tareas y archivos, con ícono y color propios, días restantes, restaurar y eliminar para siempre), eliminar un año sin clases —también el activo—, clases archivadas visibles con selector de estado, la papelera que se actualiza al abrirse y el botón «Papelera» del avatar que lleva a la papelera general. Probados el 2026-12-19 en producción.
