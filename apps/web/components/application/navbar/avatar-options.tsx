@@ -12,6 +12,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/component
 import { cn } from "@workspace/ui/lib/utils"
 import { MORE_APPS } from "@/components/application/sidebar/more-apps-menu"
 import { useAuthStore } from "@/store/auth-store"
+import { useWorkspaceStore } from "@/store/workspace-store"
+import { canManageAcademicYears } from "@/lib/academic/year-actions"
 import { useLogout } from "@/hooks/auth/use-logout"
 import { useMe } from "@/hooks/auth/use-me"
 import { AccountModal } from "@/components/application/account/account-modal"
@@ -48,11 +50,14 @@ const AvatarOptions = () => {
     }
 
     const base = `/w/${nanoId}`
+    // Quien administra el espacio va a la papelera general (años, clases, tareas y archivos); los demás, a la de sus archivos.
+    const role = useWorkspaceStore((s) => s.active?.myRole)
+    const trashHref = canManageAcademicYears(role) ? `${base}/settings/trash` : `${base}/repository/trash`
     // Perfil y Cuenta abren el mismo modal, en su opción
     const account: { label: string; icon: typeof CircleUser; href?: string; onSelect?: () => void }[] = [
         { label: "Mi perfil", icon: CircleUser, onSelect: () => openAccount("profile") },
         { label: "Cuenta", icon: UserCog, onSelect: () => openAccount("security") },
-        { label: "Papelera", href: `${base}/repository/trash`, icon: Trash2 },
+        { label: "Papelera", href: trashHref, icon: Trash2 },
         { label: "Equipos", href: `${base}/teams`, icon: UsersRound },
     ]
     const initial = user?.name?.charAt(0).toUpperCase()
