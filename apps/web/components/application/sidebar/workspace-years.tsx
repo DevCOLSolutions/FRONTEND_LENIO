@@ -15,9 +15,9 @@ import { cn } from "@workspace/ui/lib/utils"
 import { useAcademicYears } from "@/hooks/academic/use-academic-years"
 import { useWorkspaceNav, type NavLink } from "./workspace-nav"
 
-/** "Años escolares" del panel: arranca cerrado y, al abrirlo, lista los años y lleva a la página completa. */
+/** "Años escolares" del panel: arranca abierto y lista lista los años y lleva a la página completa. */
 export function WorkspaceYears({ link }: { link: NavLink }) {
-    const [open, setOpen] = useState(false)
+    const [open, setOpen] = useState(true)
     const pathname = usePathname()
     const { nanoId } = useWorkspaceNav()
     const { years, isLoading } = useAcademicYears()
