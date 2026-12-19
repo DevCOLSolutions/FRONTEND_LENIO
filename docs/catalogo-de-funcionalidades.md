@@ -34,7 +34,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 
 | Capacidad | Estado | Dónde | IA |
 | --- | --- | --- | --- |
-| Varios espacios por persona y cambio entre ellos | Hecho | Barra lateral | Lee |
+| Varios espacios por persona y cambio entre ellos | Hecho | Barra superior (solo la caja de color) y panel lateral. Un menú con el espacio principal primero y «Nuevo espacio» con disponibilidad por plan | Lee |
 | Datos del espacio, miembros e inicio | Hecho | `/settings` → Espacio | No |
 | Documentos del espacio (formatos institucionales) | Por confirmar | Ajustes → Espacio | No |
 | Ajustes de IA y agentes | Parcial | `/settings/ai` | No |
@@ -155,6 +155,7 @@ Herramientas que la IA puede usar hoy (backend, `Features/AI/Tools`):
 | Correo transaccional (Resend) | Hecho | |
 | Aislamiento entre espacios probado (un id de otro espacio = id inexistente) | Hecho | Desde 2026-12-17: 277 pruebas, 17 fallos corregidos, en producción. Todo endpoint nuevo con id se registra en `RouteIsolationCatalog` (backend) o las pruebas fallan |
 | Aceptar invitaciones por correo (con o sin cuenta previa) | Hecho | Desde 2026-12-18. El enlace del correo abre un modal; sin cuenta, el código que llega al correo de la invitación crea la cuenta y sigue al onboarding sin pasar por el login; con otro correo en sesión, ofrece asociarlo. El enlace usa `Frontend__BaseUrl` del backend. Probado de punta a punta en producción |
+| Pantalla de carga al entrar a un espacio y frases de Lenio en todos los cargadores (por área, con la apertura según la hora del día) | Hecho | Desde 2026-12-18. Solo frontend |
 | Espacio suspendido o archivado: solo lectura del espacio y reactivación por el dueño | Hecho | Desde 2026-12-18. Pantalla de espacio inactivo: el dueño puede reactivarlo y los demás miembros van a otro espacio |
 | Filtros globales de base de datos por espacio (segunda barrera) | Pendiente | Evaluado y aplazado; informe en `backend/docs/RESUMEN_SISTEMA_Y_ENDPOINTS.md` |
 | Rotación de credenciales y límite de intentos de acceso | Pendiente | Plan de fases, Fase 1, ítems 1 y 3 |
