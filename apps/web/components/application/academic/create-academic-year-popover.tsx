@@ -32,6 +32,7 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
     const [calendar, setCalendar] = useState<CalendarType | "">("")
     const [startDate, setStartDate] = useState("")
     const [endDate, setEndDate] = useState("")
+    const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
     const name = calendar ? schoolYearName(Number(startYear), calendar) : ""
     const canSubmit = Boolean(calendar) && isValidSchoolYearRange(startDate, endDate) && !isCreating
@@ -39,6 +40,7 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault()
         if (!canSubmit || !calendar) return
+        setErrorMessage(null)
 
         setIsCreating(true)
         try {
@@ -58,11 +60,7 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
             })
             onDone()
         } catch (err) {
-            sileo.error({
-                title: "No se pudo crear el año escolar",
-                description: getApiErrorMessage(err, "Revisa las fechas e inténtalo de nuevo."),
-                duration: 5000,
-            })
+            setErrorMessage(getApiErrorMessage(err, "No pudimos crear el año escolar. Revisa las fechas e inténtalo de nuevo."))
         } finally {
             setIsCreating(false)
         }
@@ -71,8 +69,8 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
     return (
         <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-1.5">
-                <h3 className="text-base font-medium">Crear año escolar</h3>
-                <p className="text-sm text-muted-foreground">Es el primer paso para crear clases. Depende del calendario de tu colegio.</p>
+                <h3 className="text-base font-medium">Tu año escolar</h3>
+                <p className="text-sm text-muted-foreground">Cuéntanos con qué año escolar vas a empezar. Depende del calendario de tu colegio.</p>
             </div>
 
             <div className="space-y-4">
@@ -133,6 +131,16 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
                         <DatePicker id="new-year-end" value={endDate} onChange={setEndDate} minDate={parseLocalDate(startDate)} placeholder="Elegir fecha" className="w-full" />
                     </div>
                 </div>
+
+                <p className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+                    Es el primer paso para crear clases. Los periodos los agregas después.
+                </p>
+
+                {errorMessage && (
+                    <p role="alert" className="text-sm text-destructive">
+                        {errorMessage}
+                    </p>
+                )}
             </div>
 
             <div className="flex justify-end gap-2">
@@ -141,7 +149,7 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
                 </Button>
                 <Button type="submit" disabled={!canSubmit}>
                     {isCreating && <Loader2 className="size-4 animate-spin" />}
-                    Crear año escolar
+                    Crear mi año escolar
                 </Button>
             </div>
         </form>
@@ -169,7 +177,7 @@ export function CreateAcademicYearPopover({
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>{children}</PopoverTrigger>
-            <PopoverContent align={align} side={side} className="w-[28rem] p-5">
+            <PopoverContent align={align} side={side} className="w-[30rem] p-5">
                 <CreateYearForm
                     onCancel={() => setOpen(false)}
                     onDone={() => {
