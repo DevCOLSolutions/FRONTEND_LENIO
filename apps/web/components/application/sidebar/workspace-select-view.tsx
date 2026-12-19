@@ -15,7 +15,7 @@ import {
     DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip"
-import { lenioPalette } from "@/lib/palette"
+import { resolveWorkspacePalette } from "@/lib/palette"
 import { WORKSPACE_KIND_LABEL, workspaceKindOf, type WorkspaceKind } from "@/lib/workspace-kind"
 import { INSTITUTIONAL_TRIAL_DAYS, INSTITUTIONAL_TRIAL_SEATS, type WorkspaceCreationOptions } from "@/lib/workspace-creation"
 import type { Workspace } from "@/types/workspace"
@@ -100,13 +100,13 @@ export function WorkspaceSelectView({ workspaces, active, creation, variant = "f
                             <DropdownMenuLabel className="px-2 py-1.5 text-xs font-medium text-muted-foreground">{label}</DropdownMenuLabel>
                             {items.map((workspace) => {
                                 const isActive = idOf(workspace) === activeId
-                                const color = lenioPalette.find((c) => c.id === workspace.paletteId)
+                                const color = resolveWorkspacePalette(workspace.paletteId)
                                 return (
                                     <DropdownMenuItem
                                         key={idOf(workspace)}
                                         onClick={() => onSelect(workspace)}
                                         className={cn("cursor-pointer gap-3 rounded-lg p-2", ROW_HOVER)}
-                                        style={isActive && color ? { backgroundColor: `${color.hex}24`, boxShadow: `inset 0 0 0 1px ${color.hex}66` } : undefined}
+                                        style={isActive ? { backgroundColor: `${color.hex}24`, boxShadow: `inset 0 0 0 1px ${color.hex}66` } : undefined}
                                     >
                                         <WorkspaceAvatar workspace={workspace} size="md" />
                                         <span className="min-w-0 flex-1">

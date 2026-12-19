@@ -19,3 +19,13 @@ export const lenioPalette = [
     { id: "lavender", hex: "#8A74E6", text: "#FFFFFF", name: "Lavanda" },
     { id: "rose", hex: "#E06C84", text: "#FFFFFF", name: "Rosa" },
 ]
+/** Color de un espacio de trabajo cuando no eligió ninguno: Salvia, el verde de la identidad de Lenio. */
+export const DEFAULT_WORKSPACE_PALETTE_ID = "sage"
+
+/**
+ * Color con el que se pinta un espacio de trabajo. Los espacios sin color (guardados como "default" o vacíos) se ven en Salvia,
+ * así ninguno queda en un gris sin identidad.
+ */
+export function resolveWorkspacePalette(paletteId: string | null | undefined) {
+    return lenioPalette.find((c) => c.id === paletteId) ?? lenioPalette.find((c) => c.id === DEFAULT_WORKSPACE_PALETTE_ID)!
+}
