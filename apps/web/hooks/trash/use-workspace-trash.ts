@@ -13,6 +13,10 @@ export function useWorkspaceTrash(enabled = true) {
     return useQuery({
         queryKey: ["workspace-trash", workspaceId],
         enabled: enabled && Boolean(workspaceId),
+        // Se elimina desde muchas pantallas (años, clases, tareas, archivos), así que lo guardado casi nunca está al día:
+        // cada vez que se abre la papelera se pide de nuevo, aunque la consulta global la dé por fresca por unos minutos.
+        staleTime: 0,
+        refetchOnMount: "always",
         queryFn: async () => {
             const res = await apiClient.get<TrashItem[] | ApiList<TrashItem>>("/trash")
             return Array.isArray(res) ? res : (res?.data ?? [])
