@@ -16,37 +16,19 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] El saludo del hero no deja un hueco cuando ocupa un solo renglón, y no salta al aparecer.
 - [ ] Al pulsar «Nueva conversación» en el hero, la portada vuelve deslizándose suave, sin cambiar de golpe.
 
-### Tope de espacios personales según el plan
+### Nuevo diseño de los correos
 
-*Estado: en las ramas `feat/tope-espacios-personales` (backend y frontend), sin publicar. Sin migración de base de datos.*
+*Estado: plantillas y prompt listos en la rama `feat/diseno-correos`; falta que el backend las use. Publicar primero el frontend (imágenes) y luego el backend. Sin migración.*
 
-**Qué cambió:** el servidor dejó de limitar a un solo espacio personal para todos y usa el tope del plan (Lite 1, Go 3, Pro 7), el mismo que ya muestra el selector «Nuevo espacio».
-
-- [ ] Con un plan que permita más de un espacio personal, el selector «Nuevo espacio» dice que se puede crear y el servidor lo permite (se crea).
-- [ ] Al llegar al tope del plan, el selector lo marca como no disponible. Si se fuerza por otra vía, el aviso dice «Has alcanzado el límite de espacios personales de tu plan».
-- [ ] Crear un espacio institucional no se ve afectado por el tope personal.
-- [ ] Quien tiene más espacios de los que permite su plan no pierde ninguno.
-
-### Asistente para crear un espacio de trabajo
-
-*Estado: en la rama `feat/asistente-crear-espacio` (solo frontend), sin publicar.*
-
-**Qué cambió:** «Nuevo espacio» abre un asistente con barra lateral de pasos, en lugar del formulario largo. El personal tiene 4 pasos (tu espacio, color e ícono, agregar miembros, revisar) y el institucional 5 (institución, ubicación y contacto, color e ícono, agregar miembros, revisar). El color e ícono elegidos se guardan al crear, las invitaciones del paso de miembros salen cuando el espacio ya existe, y al final hay una pantalla de éxito con el botón «Entrar a mi espacio de trabajo» (ya no entra solo). Además, los espacios sin color ya no se ven grises: usan Salvia.
-
-- [ ] Nuevo espacio → Personal abre el asistente de 4 pasos, sin campos de institución y con el paso de miembros.
-- [ ] Nuevo espacio → Institucional abre el asistente de 5 pasos con sus datos de institución.
-- [ ] En «Agregar miembros» se puede escribir un correo, elegir rol y agregarlo con el botón o con Enter; no deja repetir ni correos mal escritos, y se puede quitar. Es opcional: se puede continuar sin nadie.
-- [ ] Al crear con miembros, llegan las invitaciones por correo (usa correos tuyos) y la pantalla final dice cuántas se enviaron. Si alguna falla, la nombra y el espacio queda creado igual.
-- [ ] Al terminar sale «¡Tu espacio está listo!» y no se puede cerrar con Esc ni con clic afuera: solo con «Entrar a mi espacio de trabajo», que abre el espacio nuevo.
-- [ ] Sin nombre no deja continuar y marca el campo; con nombre sí.
-- [ ] En «Color e ícono» viene elegido Salvia, se ve una vista previa y los cambios se reflejan.
-- [ ] En «Revisar» se ven los datos y el lápiz de cada fila lleva a su paso.
-- [ ] Al crear, el espacio nuevo aparece con el color y el ícono elegidos en el selector y en la barra superior.
-- [ ] Al crear un personal estando en el tope del plan, el asistente muestra el aviso del límite.
-- [ ] Los espacios que antes se veían grises ahora se ven en Salvia.
+- Pedir un código de verificación (iniciar sesión o recuperar contraseña): el correo llega con el logo, la franja de colores de Lenio y el código grande.
+- Invitar a un correo tuyo a un espacio personal y a uno institucional: cada uno muestra su ilustración, los datos del espacio, tu rol y el botón «Aceptar invitación».
+- Compartir un archivo y una carpeta del repositorio con un correo tuyo: llega con «Abrir en Lenio».
+- Revisar en Gmail y en el celular que se vea el logo y las imágenes.
 
 ## Ya probado en producción
 
+- Tope de espacios personales según el plan (el servidor usa el tope del plan —Lite 1, Go 3, Pro 7— en lugar de un solo espacio para todos, con el aviso «Has alcanzado el límite de espacios personales de tu plan»). Probado el 2026-12-19 en producción.
+- Asistente para crear un espacio de trabajo (barra lateral de pasos: personal en 4 y institucional en 5; color e ícono que se guardan al crear, paso de agregar miembros con invitaciones por correo —llegaron en ambos tipos— y pantalla final con «Entrar a mi espacio de trabajo»), selector con el grupo «Espacios personales» y color Salvia para los espacios que antes se veían grises. Probado el 2026-12-19 en producción.
 - Papelera general del espacio (Ajustes → Papelera: años escolares, clases, tareas y archivos, con ícono y color propios, días restantes, restaurar y eliminar para siempre), eliminar un año sin clases —también el activo—, clases archivadas visibles con selector de estado, la papelera que se actualiza al abrirse y el botón «Papelera» del avatar que lleva a la papelera general. Probados el 2026-12-19 en producción.
 - Selector de espacios de trabajo rediseñado (caja de color en la barra superior, menú compartido con «Principal», «Nuevo espacio» con disponibilidad por plan y breadcrumb de ancho fijo). Probado el 2026-12-18 en producción.
 - Pantalla de carga al entrar a Lenio (20 frases, apertura variable según la hora del día, mínimo 2 s y máximo 15 s). Probada el 2026-12-18 en producción.
