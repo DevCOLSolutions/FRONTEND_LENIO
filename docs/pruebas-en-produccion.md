@@ -22,6 +22,8 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Una tarea y un archivo del repositorio eliminados aparecen también en esta Papelera, y restaurarlos funciona.
 - [ ] Un elemento al que le quedan 3 días o menos se ve en rojo.
 - [ ] Papelera vacía muestra «La papelera está vacía».
+- [ ] Al eliminar algo en otra pantalla y abrir la Papelera (aunque ya la hubieras abierto antes), el elemento aparece sin recargar la página.
+- [ ] En el menú del avatar (barra superior), «Papelera» lleva a la papelera general si eres propietario o administrador, y a la papelera de tus archivos si eres docente sin esos permisos.
 - [ ] Eliminar todas las clases de un año (a la papelera) y luego eliminar el año: se deja.
 - [ ] Restaurar una clase cuyo año está en la papelera avisa que primero hay que restaurar el año; al restaurar el año y luego la clase, funciona.
 - [ ] En la papelera, cada clase se ve con su color e ícono, las tareas con el color de su clase, los archivos según su extensión (PDF, Word, Excel, imagen) y las carpetas con su color y la etiqueta «Carpeta».
