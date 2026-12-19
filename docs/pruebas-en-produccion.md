@@ -27,6 +27,24 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Crear un espacio institucional no se ve afectado por el tope personal.
 - [ ] Quien tiene más espacios de los que permite su plan no pierde ninguno.
 
+### Asistente para crear un espacio de trabajo
+
+*Estado: en la rama `feat/asistente-crear-espacio` (solo frontend), sin publicar.*
+
+**Qué cambió:** «Nuevo espacio» abre un asistente con barra lateral de pasos, en lugar del formulario largo. El personal tiene 4 pasos (tu espacio, color e ícono, agregar miembros, revisar) y el institucional 5 (institución, ubicación y contacto, color e ícono, agregar miembros, revisar). El color e ícono elegidos se guardan al crear, las invitaciones del paso de miembros salen cuando el espacio ya existe, y al final hay una pantalla de éxito con el botón «Entrar a mi espacio de trabajo» (ya no entra solo). Además, los espacios sin color ya no se ven grises: usan Salvia.
+
+- [ ] Nuevo espacio → Personal abre el asistente de 4 pasos, sin campos de institución y con el paso de miembros.
+- [ ] Nuevo espacio → Institucional abre el asistente de 5 pasos con sus datos de institución.
+- [ ] En «Agregar miembros» se puede escribir un correo, elegir rol y agregarlo con el botón o con Enter; no deja repetir ni correos mal escritos, y se puede quitar. Es opcional: se puede continuar sin nadie.
+- [ ] Al crear con miembros, llegan las invitaciones por correo (usa correos tuyos) y la pantalla final dice cuántas se enviaron. Si alguna falla, la nombra y el espacio queda creado igual.
+- [ ] Al terminar sale «¡Tu espacio está listo!» y no se puede cerrar con Esc ni con clic afuera: solo con «Entrar a mi espacio de trabajo», que abre el espacio nuevo.
+- [ ] Sin nombre no deja continuar y marca el campo; con nombre sí.
+- [ ] En «Color e ícono» viene elegido Salvia, se ve una vista previa y los cambios se reflejan.
+- [ ] En «Revisar» se ven los datos y el lápiz de cada fila lleva a su paso.
+- [ ] Al crear, el espacio nuevo aparece con el color y el ícono elegidos en el selector y en la barra superior.
+- [ ] Al crear un personal estando en el tope del plan, el asistente muestra el aviso del límite.
+- [ ] Los espacios que antes se veían grises ahora se ven en Salvia.
+
 ## Ya probado en producción
 
 - Papelera general del espacio (Ajustes → Papelera: años escolares, clases, tareas y archivos, con ícono y color propios, días restantes, restaurar y eliminar para siempre), eliminar un año sin clases —también el activo—, clases archivadas visibles con selector de estado, la papelera que se actualiza al abrirse y el botón «Papelera» del avatar que lleva a la papelera general. Probados el 2026-12-19 en producción.

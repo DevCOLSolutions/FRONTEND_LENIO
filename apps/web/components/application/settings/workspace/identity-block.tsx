@@ -11,7 +11,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { useUpdateWorkspace, type UpdateWorkspacePayload } from "@/hooks/workspace/use-update-workspace"
 import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
-import { lenioPalette } from "@/lib/palette"
+import { lenioPalette, resolveWorkspacePalette } from "@/lib/palette"
 import { resolveWorkspaceIconId } from "@/lib/icon-catalog/workspace-icon-catalog"
 import { IconPicker } from "../../icons/icon-picker"
 import { WorkspaceIcon } from "../../workspace/workspace-icons"
@@ -45,7 +45,7 @@ export function IdentityBlock() {
 
     const [name, setName] = useState(workspace?.name ?? "")
     const [description, setDescription] = useState(workspace?.description ?? "")
-    const [paletteId, setPaletteId] = useState(workspace?.paletteId ?? "sage")
+    const [paletteId, setPaletteId] = useState(resolveWorkspacePalette(workspace?.paletteId).id)
     const [iconId, setIconId] = useState(resolveWorkspaceIconId(workspace?.iconId))
     const [logoUrl, setLogoUrl] = useState<string | null>(workspace?.logoUrl ?? null)
     const [status, setStatus] = useState<Record<CardId, SaveState>>({ info: { state: "idle" }, look: { state: "idle" } })
@@ -58,7 +58,7 @@ export function IdentityBlock() {
         loadedFor.current = workspace.publicId ?? workspace.nanoId
         setName(workspace.name ?? "")
         setDescription(workspace.description ?? "")
-        setPaletteId(workspace.paletteId ?? "sage")
+        setPaletteId(resolveWorkspacePalette(workspace.paletteId).id)
         setIconId(resolveWorkspaceIconId(workspace.iconId))
         setLogoUrl(workspace.logoUrl ?? null)
     }, [workspace])
