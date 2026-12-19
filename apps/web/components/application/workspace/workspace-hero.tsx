@@ -156,18 +156,20 @@ export function WorkspaceHero() {
       {/* La portada ocupa lo que deja el historial y se mantiene centrada en ese espacio. */}
       <div className="mx-auto flex min-w-0 max-w-4xl flex-1 flex-col justify-center gap-8 px-6 pt-20 pb-10">
         {hasConversation ? (
-          <div className="flex h-[60svh] min-h-80 flex-col overflow-hidden">
+          <div key="conversacion" className="flex h-[60svh] min-h-80 flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300 motion-reduce:animate-none">
             <AiConversation chat={chat} workspaceId={nanoId} />
           </div>
         ) : (
-          <>
+          // Al cerrar una conversación, la portada vuelve deslizándose desde abajo en lugar de aparecer de golpe.
+          <div key="portada" className="flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-300 motion-reduce:animate-none">
         <section className="flex flex-col items-center gap-3 text-center">
           {/* El logo es el del asistente, no el de la marca: se nombra para que no se confunda con Lenio. */}
           <div className="flex flex-col items-center gap-1.5">
             <LenioIaLogo className="size-16" />
             <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground">IA de Lenio</span>
           </div>
-          <h1 className="min-h-20 max-w-2xl text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{greeting}</h1>
+          {/* Sin alto reservado: el saludo ocupa un renglón o dos según su texto. Se mantiene invisible hasta que se elige, para que no se vea saltar. */}
+          <h1 className={cn("max-w-2xl text-balance text-3xl font-semibold tracking-tight text-foreground transition-opacity duration-300 sm:text-4xl", greeting ? "opacity-100" : "opacity-0")}>{greeting || "\u00A0"}</h1>
           <p className="text-sm text-muted-foreground">¿En qué te puedo ayudar hoy?</p>
         </section>
 
@@ -196,7 +198,7 @@ export function WorkspaceHero() {
         </FirstTimeHint>
 
         {loaded && <WorkspaceProgressCard nanoId={nanoId} hasClasses={(classes?.items.length ?? 0) > 0} />}
-          </>
+          </div>
         )}
 
         <AssistantComposer key={composerKey} onSubmit={submit} seed={seed} inConversation={hasConversation} isResponding={chat.isStreaming} onStop={chat.stop} />

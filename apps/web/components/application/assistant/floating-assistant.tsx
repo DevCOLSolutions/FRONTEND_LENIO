@@ -58,12 +58,16 @@ export function FloatingAssistant() {
   const [historyView, setHistoryView] = useState(false)
   const [composerKey, setComposerKey] = useState(0)
   const [dragging, setDragging] = useState(false)
+  // Lo guardado se aplica sin animación: si la barra estaba cerrada, no debe verse cerrándose al cargar la página.
+  const [restored, setRestored] = useState(false)
   const drag = useRef<{ startY: number; startTop: number; moved: boolean } | null>(null)
   const activeClass = useClaseStore((s) => s.active)
 
-  // Recuerda dónde dejó la persona el botón.
+  // Recuerda si la barra estaba abierta y dónde dejó la persona el botón.
   useEffect(() => {
     void useAssistantStore.persist.rehydrate()
+    const id = window.setTimeout(() => setRestored(true), 0)
+    return () => window.clearTimeout(id)
   }, [])
 
   const docs = useMemo(() => templates ?? [], [templates])
@@ -154,7 +158,8 @@ export function FloatingAssistant() {
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
         style={{ width: open ? `min(${DOCK_WIDTH}, 100vw)` : 0 }}
         className={cn(
-          "h-full shrink-0 overflow-hidden bg-card transition-[width] duration-300 ease-out",
+          "h-full shrink-0 overflow-hidden bg-card",
+          restored && "transition-[width] duration-300 ease-out",
           open && "border-l border-border max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-40 max-lg:shadow-2xl"
         )}
       >
@@ -232,7 +237,8 @@ export function FloatingAssistant() {
             style={{ top, right: open ? `min(${DOCK_WIDTH}, 100vw)` : 0, height: BUTTON_HEIGHT, touchAction: "none" }}
             className={cn(
               "group fixed z-50 flex w-12 items-center justify-center gap-0.5 rounded-l-xl border border-r-0 border-border bg-card shadow-md outline-none select-none",
-              "transition-[right,background-color] duration-300 ease-out hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
+              restored ? "transition-[right,background-color] duration-300 ease-out" : "transition-colors",
+              "hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
               dragging ? "cursor-grabbing" : "cursor-grab",
               open && "max-lg:hidden"
             )}

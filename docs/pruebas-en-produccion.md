@@ -6,7 +6,15 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
-No hay nada pendiente de probar por ahora.
+### Ajustes de interfaz: hero, barra de IA y sidebar
+
+*Estado: en la rama `feat/ajustes-ui-hero-y-sidebar` (solo frontend), sin publicar.*
+
+- [ ] En el panel lateral, «Años escolares» aparece abierto al entrar.
+- [ ] La barra de IA aparece abierta al entrar a una página que no sea el hero. Si la cierras, se queda cerrada al cambiar de página y al recargar, hasta que la abras.
+- [ ] Al cargar una página con la barra cerrada, no se ve cerrándose.
+- [ ] El saludo del hero no deja un hueco cuando ocupa un solo renglón, y no salta al aparecer.
+- [ ] Al pulsar «Nueva conversación» en el hero, la portada vuelve deslizándose suave, sin cambiar de golpe.
 
 ## Ya probado en producción
 
