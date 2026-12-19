@@ -22,7 +22,7 @@ Comunes a las tres:
 
 Código de verificación: `{{code}}`, `{{expiryMinutes}}` (el mismo número que ya valida el servidor; hoy 10, leerlo de la configuración y no quemarlo).
 
-Invitación: `{{inviterName}}`, `{{inviterRole}}`, `{{workspaceName}}`, `{{workspaceType}}`, `{{roleOffered}}`, `{{invitationUrl}}`, `{{expiryHours}}` (la vigencia real de la invitación, hoy 24, leerla de donde ya se define) y `{{illustrationFile}}`: `wpersonal.png` si el espacio es personal, `winstitucional.png` si es institucional.
+Invitación: `{{inviterName}}`, `{{workspaceName}}`, `{{workspaceType}}`, `{{roleOffered}}`, `{{invitationUrl}}`, `{{expiryHours}}` (la vigencia real de la invitación, hoy 24, leerla de donde ya se define) y `{{illustrationFile}}`: `wpersonal.png` si el espacio es personal, `winstitucional.png` si es institucional.
 
 Archivo compartido: `{{sharedByName}}`, `{{nodeName}}`, `{{shareUrl}}` y `{{itemKind}}` (`un archivo` o `una carpeta`, según `isFolder`).
 

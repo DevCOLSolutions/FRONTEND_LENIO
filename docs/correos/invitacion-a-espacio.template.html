@@ -37,7 +37,7 @@
                   <td valign="middle" style="padding-right:10px;">
                     <img src="{{assetsBaseUrl}}/email/logo.png" alt="" width="30" style="display:block;width:30px;height:auto;border:0;">
                   </td>
-                  <td valign="middle" style="font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:26px;font-weight:700;letter-spacing:-0.5px;color:#172c38;">Lenio</td>
+                  <td valign="middle" style="font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:26px;font-weight:500;letter-spacing:-0.5px;color:#172c38;">Lenio</td>
                 </tr>
               </table>
             </td>
@@ -45,58 +45,48 @@
 
 
           <tr>
-            <td align="center" style="padding:8px 32px 4px 32px;">
-              <img src="{{assetsBaseUrl}}/email/{{illustrationFile}}" alt="" width="150" style="display:block;width:150px;max-width:100%;height:auto;border:0;">
-            </td>
+            <td align="center" style="padding:8px 32px 0 32px;"><img src="{{assetsBaseUrl}}/email/{{illustrationFile}}" alt="" width="130" style="display:block;width:130px;height:auto;border:0;"></td>
           </tr>
-
           <tr>
-            <td align="center" style="padding:12px 32px 20px 32px;">
-              <h1 style="margin:0;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-0.3px;color:#172c38;">{{inviterName}} te invitó a unirte a «{{workspaceName}}»</h1>
-              <p style="margin:12px 0 0 0;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.6;color:#58666d;">{{inviterName}} ({{inviterRole}}) quiere que trabajes con su equipo en Lenio.</p>
+            <td align="center" style="padding:16px 32px 8px 32px;">
+              <h1 style="margin:0;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:26px;line-height:1.25;font-weight:500;letter-spacing:-0.5px;color:#172c38;">{{workspaceName}}</h1>
+              <p style="margin:14px 0 0 0;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.6;color:#58666d;">{{inviterName}} te invitó a trabajar con su equipo en Lenio.</p>
             </td>
           </tr>
           <tr>
-            <td style="padding:0 32px 24px 32px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8fafb;border:1px solid #dce2e5;border-radius:8px;">
+            <td style="padding:20px 32px 8px 32px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid #dce2e5;border-radius:12px;">
                 <tr>
-                  <td style="padding:14px 18px 6px 18px;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;color:#58666d;">Espacio</td>
-                  <td align="right" style="padding:14px 18px 6px 18px;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;font-weight:600;color:#172c38;">{{workspaceName}}</td>
+                  <td style="padding:13px 20px;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;color:#58666d;border-bottom:1px solid #dce2e5;">Espacio</td>
+                  <td align="right" style="padding:13px 20px;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;font-weight:500;color:#172c38;border-bottom:1px solid #dce2e5;">{{workspaceName}}</td>
                 </tr>
                 <tr>
-                  <td style="padding:6px 18px;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;color:#58666d;">Tipo</td>
-                  <td align="right" style="padding:6px 18px;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;font-weight:600;color:#172c38;">{{workspaceType}}</td>
+                  <td style="padding:13px 20px;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;color:#58666d;border-bottom:1px solid #dce2e5;">Tipo</td>
+                  <td align="right" style="padding:13px 20px;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;font-weight:500;color:#172c38;border-bottom:1px solid #dce2e5;">{{workspaceType}}</td>
                 </tr>
                 <tr>
-                  <td style="padding:6px 18px;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;color:#58666d;">Tu rol</td>
-                  <td align="right" style="padding:6px 18px;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;font-weight:600;color:#00819b;">{{roleOffered}}</td>
-                </tr>
-                <tr>
-                  <td style="padding:6px 18px 14px 18px;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;color:#58666d;">Vence en</td>
-                  <td align="right" style="padding:6px 18px 14px 18px;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;font-weight:600;color:#172c38;">{{expiryHours}} horas</td>
+                  <td style="padding:13px 20px;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;color:#58666d;">Tu rol</td>
+                  <td align="right" style="padding:13px 20px;"><span style="display:inline-block;background-color:#e6f4f7;color:#00819b;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:13px;font-weight:500;padding:5px 12px;border-radius:999px;">{{roleOffered}}</span></td>
                 </tr>
               </table>
             </td>
           </tr>
           <tr>
-            <td align="center" style="padding:8px 32px 8px 32px;">
-              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td align="center" bgcolor="#00819b" style="border-radius:8px;background-color:#00819b;">
-                    <a href="{{invitationUrl}}" target="_blank" style="display:inline-block;padding:14px 32px;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:600;line-height:1;color:#ffffff;text-decoration:none;border-radius:8px;">Aceptar invitación</a>
-                  </td>
-                </tr>
-              </table>
+            <td align="center" style="padding:24px 32px 8px 32px;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
+                <td align="center" bgcolor="#00819b" style="border-radius:10px;background-color:#00819b;">
+                  <a href="{{invitationUrl}}" target="_blank" style="display:inline-block;padding:16px 44px;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:16px;font-weight:500;line-height:1;color:#ffffff;text-decoration:none;border-radius:10px;">Unirme al espacio</a>
+                </td></tr></table>
             </td>
           </tr>
           <tr>
-            <td align="center" style="padding:16px 32px 28px 32px;">
-              <p style="margin:0;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:12px;line-height:1.6;color:#8a979d;">¿El botón no funciona? Copia y pega este enlace en tu navegador:<br><a href="{{invitationUrl}}" target="_blank" style="color:#00819b;word-break:break-all;">{{invitationUrl}}</a></p>
+            <td align="center" style="padding:14px 32px 20px 32px;">
+              <p style="margin:0;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:13px;line-height:1.6;color:#58666d;">Si aún no tienes una cuenta de Lenio, deberás crearla primero con este mismo correo.<br>Esta invitación vence en {{expiryHours}} horas.</p>
             </td>
           </tr>
           <tr>
-            <td align="center" style="padding:0 40px 28px 40px;">
-              <p style="margin:0;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:13px;line-height:1.6;color:#8a979d;">Si no esperabas esta invitación, puedes ignorar este correo.</p>
+            <td align="center" style="padding:0 32px 28px 32px;">
+              <p style="margin:0;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:12px;line-height:1.6;color:#8a979d;">¿El botón no funciona? Copia y pega este enlace en tu navegador:<br><a href="{{invitationUrl}}" target="_blank" style="color:#00819b;word-break:break-all;">{{invitationUrl}}</a><br><br>Si no esperabas esta invitación, puedes ignorar este correo.</p>
             </td>
           </tr>
 
