@@ -42,6 +42,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Exportar, ver actividad, archivar o eliminar el espacio | Por confirmar | `/settings/irreversible` | No |
 | Notificaciones e integraciones | Pendiente ("Próximamente") | `/settings/soon` | No |
 | Papelera general: años escolares vacíos, clases, tareas y archivos eliminados, con restaurar y purga a los 30 días | Hecho | Ajustes → Papelera (solo propietario y administradores) y `/trash`. Desde 2026-12-19 | No |
+| Clases archivadas visibles en la lista de Clases y en el detalle del año, con selector de estado (todas, activas, archivadas) | Hecho | Clases y Años escolares. Desde 2026-12-19 | No |
 | Equipos | Parcial (API con 9 operaciones; la pantalla `/teams` es mínima) | `/teams`, `/academic/teams` | No |
 
 ## 3. Estructura académica de la institución
