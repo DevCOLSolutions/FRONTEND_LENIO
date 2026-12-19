@@ -22,10 +22,10 @@ describe("año escolar del onboarding", () => {
         expect(isValidSchoolYearRange("2026-08-17", "2026-08-16")).toBe(false)
     })
 
-    it("abrevia el año para el menú lateral: 26 en A y 26-27 en B", () => {
-        expect(schoolYearShortLabel(2026, "A")).toBe("26")
-        expect(schoolYearShortLabel(2026, "B")).toBe("26-27")
-        expect(schoolYearShortLabel(2099, "B")).toBe("99-00")
-        expect(schoolYearShortLabel(2026, null)).toBeNull()
+    it("abrevia el año según su nombre: 2026 → 26 y 2026-2027 → 26-27", () => {
+        expect(schoolYearShortLabel("2026", 2026)).toBe("26")
+        expect(schoolYearShortLabel("2026-2027", 2026)).toBe("26-27")
+        expect(schoolYearShortLabel("2099-2100", 2099)).toBe("99-00")
+        expect(schoolYearShortLabel("Año de prueba", 2026)).toBe("26")
     })
 })

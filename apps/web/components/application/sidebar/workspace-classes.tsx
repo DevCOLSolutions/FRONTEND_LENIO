@@ -176,7 +176,7 @@ export function WorkspaceClasses({ link }: { link: NavLink }) {
         <ClassesSection
             link={link}
             yearId={viewingYear?.id ?? null}
-            yearLabel={(viewingYear && schoolYearShortLabel(viewingYear.yearNumber, viewingYear.calendarType)) ?? viewingYear?.name ?? "Sin año"}
+            yearLabel={viewingYear ? schoolYearShortLabel(viewingYear.name, viewingYear.yearNumber) : "Sin año"}
             yearName={viewingYear?.name ?? "Sin año"}
             isCurrentYear={Boolean(viewingYear?.isCurrentActive)}
             isYearLoading={isLoading}

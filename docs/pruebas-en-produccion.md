@@ -22,7 +22,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 - En un espacio sin año, abre «Crear año escolar» (desde Clases o desde Años escolares): pide año en que empieza, calendario A o B y las dos fechas, sin ícono de calendario en el título.
 - Al elegir el calendario dice cómo se llamará el año: `2026` en A y `2026-2027` en B. Crea el año y queda activo.
-- En el menú lateral, junto a «Clases», el año sale corto: `26` en calendario A y `26-27` en B. Un año antiguo sin calendario muestra su nombre completo.
+- En el menú lateral, junto a «Clases», el año sale corto según su nombre: «2026» se ve `26` y «2026-2027» se ve `26-27`. El mismo cuadrito sale en «Años escolares».
 
 ## Ya probado en producción
 

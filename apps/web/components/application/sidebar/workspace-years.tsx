@@ -53,7 +53,7 @@ export function WorkspaceYears({ link }: { link: NavLink }) {
                                         className="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[5px] px-1 border-[1.5px] border-foreground text-[9px] leading-none font-bold text-foreground"
                                         aria-hidden="true"
                                     >
-                                        {schoolYearShortLabel(year.yearNumber, year.calendarType) ?? String(year.yearNumber).slice(-2)}
+                                        {schoolYearShortLabel(year.name, year.yearNumber)}
                                     </span>
                                 }
                                 href={nanoId ? `/w/${nanoId}/school-years/${year.id}` : "#"}
