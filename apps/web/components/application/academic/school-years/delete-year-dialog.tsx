@@ -20,7 +20,7 @@ export function DeleteYearDialog({ open, onOpenChange, name, onConfirm, isPendin
                     <span className="w-fit rounded-full bg-destructive-subtle px-2.5 py-0.5 text-xs font-medium text-destructive">Eliminar año escolar</span>
                     <DialogTitle className="font-heading text-xl font-medium tracking-tight text-foreground">¿Eliminar «{name}»?</DialogTitle>
                     <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
-                        Se borrarán sus periodos y su carpeta en el repositorio, y no se podrá recuperar. Solo se puede eliminar un año que no tenga clases ni matrículas.
+                        Pasará a la papelera de Ajustes, donde puedes recuperarlo mientras no se borre definitivamente. Solo se puede eliminar un año que no tenga clases ni matrículas. Si es el año activo, el espacio quedará sin año hasta que crees o actives otro.
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter className="sm:justify-between">

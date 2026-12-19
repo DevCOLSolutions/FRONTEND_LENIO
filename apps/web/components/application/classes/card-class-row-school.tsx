@@ -56,7 +56,7 @@ export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
         try {
             await deleteClass.mutateAsync(clase.id || clase.nanoId)
             setConfirmOpen(false)
-            sileo.success({ title: "Listo, eliminamos la clase", duration: 5000 })
+            sileo.success({ title: "La clase pasó a la papelera", duration: 5000 })
         } catch (err) {
             setConfirmOpen(false)
             sileo.error({
@@ -182,8 +182,8 @@ export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
             title="¿Eliminar esta clase?"
             description={
                 <>
-                    Vas a eliminar <strong>{clase.nombre}</strong>. Se borrarán también sus actividades, notas y
-                    asistencia, y no se puede deshacer.
+                    <strong>{clase.nombre}</strong> pasará a la papelera del espacio con sus actividades, notas y asistencia.
+                    El propietario o un administrador puede recuperarla durante unos días; después se borra para siempre.
                 </>
             }
             confirmLabel="Sí, eliminar clase"

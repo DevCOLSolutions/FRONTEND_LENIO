@@ -43,14 +43,15 @@ export function yearActions(year: AcademicYear): YearAction[] {
 
     if (!year.isCurrentActive) {
         actions.push(year.status === "archived" ? { id: "unarchive", enabled: true } : { id: "archive", enabled: true })
-
-        const hasClasses = (year.classesCount ?? 0) > 0
-        actions.push({
-            id: "delete",
-            enabled: !hasClasses,
-            reason: hasClasses ? "Tiene clases. Elimínalas primero." : undefined,
-        })
     }
+
+    // Eliminar va a la papelera y se puede recuperar. Vale para cualquier año vacío, también el activo: sin clases no hay nada que cerrar.
+    const hasClasses = (year.classesCount ?? 0) > 0
+    actions.push({
+        id: "delete",
+        enabled: !hasClasses,
+        reason: hasClasses ? "Tiene clases, incluidas las archivadas. Elimínalas primero." : undefined,
+    })
 
     return actions
 }

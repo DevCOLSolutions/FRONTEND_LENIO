@@ -15,6 +15,8 @@ export interface UseClasesParams {
     /** Año escolar (id). Es lo que separa las clases de cada año; sin él, el servidor usa el año activo. */
     academicYearPublicId?: string
     workspaceId?: string
+    /** Incluye también las clases archivadas (por defecto el servidor solo manda las activas). */
+    includeArchived?: boolean
     /** Espera a tener todos los datos antes de pedir (por ejemplo, el año). */
     enabled?: boolean
 }
@@ -31,7 +33,13 @@ export function useClases(params: UseClasesParams = {}) {
                 "/classes",
                 {
                     workspaceId,
-                    params: params.academicYearPublicId ? { academicYearPublicId: params.academicYearPublicId } : undefined,
+                    params:
+                        params.academicYearPublicId || params.includeArchived
+                            ? {
+                                  ...(params.academicYearPublicId ? { academicYearPublicId: params.academicYearPublicId } : {}),
+                                  ...(params.includeArchived ? { includeArchived: true } : {}),
+                              }
+                            : undefined,
                 }
             )
 
