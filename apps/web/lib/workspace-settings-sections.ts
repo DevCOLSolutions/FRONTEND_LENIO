@@ -15,7 +15,7 @@ export const WORKSPACE_SETTINGS_GROUPS: WorkspaceSettingsGroup[] = [
     { id: "ai", label: "IA de Lenio y agentes", description: "Agentes, contexto y skills que la IA usa en este espacio.", icon: Sparkles },
     { id: "soon", label: "Próximamente", description: "Lo que viene en camino para este espacio.", icon: Clock },
     { id: "privacy", label: "Privacidad", description: "Cómo se usan los datos de este espacio.", icon: ShieldCheck },
-    { id: "trash", label: "Papelera", description: "Recupera lo que eliminaste antes de que se borre para siempre.", icon: Trash2 },
+    { id: "trash", label: "Papelera", description: "Lo que eliminas se conserva unos días antes de borrarse para siempre. Cada elemento muestra cuánto tiempo le queda.", icon: Trash2 },
     { id: "irreversible", label: "Decisiones irreversibles", description: "Exportar, revisar la actividad, archivar o eliminar el espacio.", icon: TriangleAlert },
 ]
 
