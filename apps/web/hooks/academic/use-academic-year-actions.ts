@@ -19,7 +19,7 @@ const DONE: Record<RunnableAction, (year: AcademicYear) => Outcome> = {
     revertToPlanning: (y) => ({ title: `«${y.name}» volvió a planeación` }),
     archive: (y) => ({ title: `«${y.name}» archivado` }),
     unarchive: (y) => ({ title: `«${y.name}» desarchivado`, description: "Quedó como un año cerrado." }),
-    delete: (y) => ({ title: `«${y.name}» eliminado`, description: "También se borraron sus carpetas del repositorio." }),
+    delete: (y) => ({ title: `«${y.name}» eliminado`, description: "Está en la papelera de Ajustes: puedes recuperarlo mientras no se borre definitivamente." }),
 }
 
 const FAILED: Record<RunnableAction, string> = {

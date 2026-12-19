@@ -34,10 +34,17 @@ describe("yearActions", () => {
         expect(find(year(), "activate")).toMatchObject({ enabled: false, reason: expect.stringContaining("periodos") })
     })
 
-    it("el año activo se puede cerrar o regresar a planeación, nunca archivar ni eliminar", () => {
+    it("el año activo se puede cerrar, regresar a planeación o eliminar si está vacío; nunca archivar", () => {
         const active = year({ status: "active", isCurrentActive: true }, ["closed", "open"])
-        expect(ids(active)).toEqual(["edit", "close", "revertToPlanning"])
+        expect(ids(active)).toEqual(["edit", "close", "revertToPlanning", "delete"])
         expect(find(active, "close")?.enabled).toBe(false)
+        expect(find(active, "delete")?.enabled).toBe(true)
+    })
+
+    it("un año activo sin clases se elimina aunque no tenga periodos que cerrar", () => {
+        const active = year({ status: "active", isCurrentActive: true })
+        expect(find(active, "delete")?.enabled).toBe(true)
+        expect(find(year({ status: "active", isCurrentActive: true, classesCount: 2 }), "delete")?.enabled).toBe(false)
     })
 
     it("se cierra cuando todos sus periodos están cerrados", () => {
