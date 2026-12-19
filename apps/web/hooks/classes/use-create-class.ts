@@ -57,6 +57,8 @@ export function useCreateClass() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["classes"] })
+            // El año escolar cuenta sus clases: sin esto, «Eliminar año» seguiría apagado con un número viejo.
+            queryClient.invalidateQueries({ queryKey: ["academic-years"] })
             // Crear una clase crea su carpeta en el repositorio.
             queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
             queryClient.invalidateQueries({ queryKey: ["repository-breadcrumbs"] })

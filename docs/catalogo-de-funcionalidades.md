@@ -41,6 +41,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Privacidad y consentimiento de IA | Parcial (textos legales al final, con abogados) | `/settings/privacy` | No |
 | Exportar, ver actividad, archivar o eliminar el espacio | Por confirmar | `/settings/irreversible` | No |
 | Notificaciones e integraciones | Pendiente ("Próximamente") | `/settings/soon` | No |
+| Papelera general: años escolares vacíos, clases, tareas y archivos eliminados, con restaurar y purga a los 30 días | Hecho | Ajustes → Papelera (solo propietario y administradores) y `/trash`. Desde 2026-12-19 | No |
 | Equipos | Parcial (API con 9 operaciones; la pantalla `/teams` es mínima) | `/teams`, `/academic/teams` | No |
 
 ## 3. Estructura académica de la institución

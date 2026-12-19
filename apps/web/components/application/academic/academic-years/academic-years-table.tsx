@@ -726,10 +726,9 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                                 </DropdownMenuSub>
                                                             )}
 
-                                                            {!year.isCurrentActive && (
-                                                                <>
+                                                            <>
                                                                     <DropdownMenuSeparator />
-                                                                    {year.status === "planning" && (
+                                                                    {(year.status === "planning" || year.status === "active" || year.isCurrentActive) && (
                                                                         <DropdownMenuItem
                                                                             onClick={() => handleDelete(year)}
                                                                             className="gap-2 text-destructive focus:text-destructive cursor-pointer"
@@ -739,7 +738,7 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                                         </DropdownMenuItem>
                                                                     )}
 
-                                                                    {year.status !== "archived" ? (
+                                                                    {!year.isCurrentActive && (year.status !== "archived" ? (
                                                                         <DropdownMenuItem
                                                                             onClick={() => handleArchiveYear(year)}
                                                                             className="gap-2 cursor-pointer text-muted-foreground hover:text-foreground"
@@ -755,9 +754,8 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                                             <ArchiveRestore className="size-3.5" />
                                                                             <span>Desarchivar año</span>
                                                                         </DropdownMenuItem>
-                                                                    )}
+                                                                    ))}
                                                                 </>
-                                                            )}
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
                                                 </div>
@@ -993,10 +991,9 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                     </DropdownMenuSub>
                                                 )}
 
-                                                {!year.isCurrentActive && (
-                                                    <>
+                                                <>
                                                         <DropdownMenuSeparator />
-                                                        {year.status === "planning" && (
+                                                        {(year.status === "planning" || year.status === "active" || year.isCurrentActive) && (
                                                             <DropdownMenuItem
                                                                 onClick={() => handleDelete(year)}
                                                                 className="gap-2 text-destructive focus:text-destructive cursor-pointer"
@@ -1006,7 +1003,7 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                             </DropdownMenuItem>
                                                         )}
 
-                                                        {year.status !== "archived" ? (
+                                                        {!year.isCurrentActive && (year.status !== "archived" ? (
                                                             <DropdownMenuItem
                                                                 onClick={() => handleArchiveYear(year)}
                                                                 className="gap-2 cursor-pointer text-muted-foreground hover:text-foreground"
@@ -1022,9 +1019,8 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                                 <ArchiveRestore className="size-3.5" />
                                                                 <span>Desarchivar año</span>
                                                             </DropdownMenuItem>
-                                                        )}
+                                                        ))}
                                                     </>
-                                                )}
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </div>

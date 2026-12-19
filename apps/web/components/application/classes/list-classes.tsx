@@ -10,7 +10,7 @@ import { ListEmptyState } from "@/components/application/layouts"
 import { CalendarYearIcon } from "@/components/application/icons/calendar-year-icon"
 import { PencilCaseIcon } from "@/components/application/icons/pencil-case-icon"
 import ClassRowDetails from "./card-class-row-school"
-import ListClassFilters, { ALL_GRADES, type ClassSort } from "./list-class-filters"
+import ListClassFilters, { ALL_GRADES, type ClassSort, type ClassStatusFilter } from "./list-class-filters"
 import { NewClassTrigger } from "./new-class-trigger"
 
 const PAGE_SIZE = 10
@@ -25,11 +25,12 @@ export default function ListClasses() {
     const [yearFilter, setYearFilter] = useState<string | null>(null)
     const year = yearFilter ?? selectedYear?.id ?? ""
     const yearNumber = years.find((y) => y.id === year)?.yearNumber ?? null
-    const { data, isLoading } = useClases({ academicYearPublicId: year || undefined, enabled: Boolean(year) || !hasAcademicYear })
+    const { data, isLoading } = useClases({ academicYearPublicId: year || undefined, includeArchived: true, enabled: Boolean(year) || !hasAcademicYear })
 
     const [search, setSearch] = useState("")
     const [grade, setGrade] = useState(ALL_GRADES)
     const [sort, setSort] = useState<ClassSort>("name-asc")
+    const [status, setStatus] = useState<ClassStatusFilter>("all")
     const [page, setPage] = useState(1)
 
     const allClases = useMemo(() => {
@@ -38,10 +39,14 @@ export default function ListClasses() {
         return [...items.filter((c) => c.estado === "activa"), ...items.filter((c) => c.estado === "archivada")]
     }, [data])
 
+    const archivedCount = useMemo(() => allClases.filter((c) => c.estado === "archivada").length, [allClases])
+
     const visibleClases = useMemo(() => {
         const query = normalize(search.trim())
         const filtered = allClases.filter((c) => {
             if (grade !== ALL_GRADES && c.grado !== grade) return false
+            if (status === "active" && c.estado !== "activa") return false
+            if (status === "archived" && c.estado !== "archivada") return false
             if (!query) return true
             return normalize(`${c.nombre} ${c.area ?? ""}`).includes(query)
         })
@@ -53,7 +58,7 @@ export default function ListClasses() {
         })
         // Se mantiene a las archivadas al final, sin importar el orden elegido.
         return [...sorted.filter((c) => c.estado === "activa"), ...sorted.filter((c) => c.estado !== "activa")]
-    }, [allClases, search, grade, sort])
+    }, [allClases, search, grade, sort, status])
 
     // Cada vez que cambia un filtro se vuelve a la primera página.
     const withReset = <T,>(setter: (value: T) => void) => (value: T) => {
@@ -111,7 +116,7 @@ export default function ListClasses() {
         )
     }
 
-    const isFiltering = search.trim() !== "" || grade !== ALL_GRADES
+    const isFiltering = search.trim() !== "" || grade !== ALL_GRADES || status !== "all"
     const totalPages = Math.max(1, Math.ceil(visibleClases.length / PAGE_SIZE))
     const currentPage = Math.min(page, totalPages)
     const firstIndex = (currentPage - 1) * PAGE_SIZE
@@ -133,14 +138,17 @@ export default function ListClasses() {
                 onGradeChange={withReset(setGrade)}
                 sort={sort}
                 onSortChange={withReset(setSort)}
+                status={status}
+                onStatusChange={withReset(setStatus)}
+                archivedCount={archivedCount}
                 summary={<span aria-live="polite">{summary}</span>}
             />
 
             {visibleClases.length === 0 ? (
                 <ListEmptyState
                     illustration={<Search className="size-10" />}
-                    title="No encontramos clases con eso"
-                    description="Prueba con otro nombre o cambia los filtros."
+                    title={status === "archived" && !search.trim() && grade === ALL_GRADES ? "No tienes clases archivadas" : "No encontramos clases con eso"}
+                    description={status === "archived" && !search.trim() && grade === ALL_GRADES ? "Las clases que archives aparecerán aquí y podrás restaurarlas." : "Prueba con otro nombre o cambia los filtros."}
                     action={
                         <Button
                             variant="outline"
@@ -148,6 +156,7 @@ export default function ListClasses() {
                             onClick={() => {
                                 setSearch("")
                                 setGrade(ALL_GRADES)
+                                setStatus("all")
                                 setPage(1)
                             }}
                         >
