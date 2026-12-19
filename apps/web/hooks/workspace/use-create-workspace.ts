@@ -67,6 +67,13 @@ export function parseWorkspaceError(err: unknown): { title: string; message: str
             }
         }
 
+        if (apiErr.status === 403 && (code.includes("PersonalWorkspaceLimitReached") || detail.includes("PersonalWorkspaceLimitReached"))) {
+            return {
+                title: "Límite de espacios personales",
+                message: "Has alcanzado el límite de espacios personales de tu plan. Mejora tu plan para crear más.",
+            }
+        }
+
         if (apiErr.status === 401) {
             return {
                 title: "Sesión no válida",

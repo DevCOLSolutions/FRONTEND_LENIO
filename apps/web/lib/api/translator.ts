@@ -31,6 +31,7 @@ const ERROR_CODE_TRANSLATIONS: Record<string, string> = {
     "Workspace.NotFound": "El espacio de trabajo no fue encontrado.",
     "Workspace.AccessDenied": "No tienes permisos para acceder a este espacio de trabajo.",
     "Workspace.LimitReached": "Has alcanzado el límite máximo de espacios de trabajo.",
+    "Plan.PersonalWorkspaceLimitReached": "Has alcanzado el límite de espacios personales de tu plan. Mejora tu plan para crear más.",
     "Workspace.Inactive": "Este espacio está suspendido o archivado y no permite operar por ahora.",
     "Workspace.AlreadyMember": "Ya eres parte de este espacio.",
     "Workspace.InvitationEmailMismatch": "Esta invitación está dirigida a otro correo. Asocia ese correo a tu cuenta para unirte.",

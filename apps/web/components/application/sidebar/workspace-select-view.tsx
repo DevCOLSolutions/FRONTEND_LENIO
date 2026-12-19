@@ -22,7 +22,7 @@ import type { Workspace } from "@/types/workspace"
 import { WorkspaceAvatar } from "../workspace/workspace-avatar"
 
 const GROUPS: { kind: WorkspaceKind; label: string }[] = [
-    { kind: "personal", label: "Principal" },
+    { kind: "personal", label: "Espacios personales" },
     { kind: "collaborative", label: "Espacios colaborativos" },
     { kind: "institutional", label: "Espacios institucionales" },
 ]
@@ -112,7 +112,6 @@ export function WorkspaceSelectView({ workspaces, active, creation, variant = "f
                                         <span className="min-w-0 flex-1">
                                             <span className="flex items-center gap-2">
                                                 <span className="truncate text-sm font-medium text-foreground">{workspace.name}</span>
-                                                {kind === "personal" && <Badge variant="secondary">Principal</Badge>}
                                             </span>
                                             <span className="block truncate text-xs text-muted-foreground">{WORKSPACE_KIND_LABEL[kind]}</span>
                                         </span>
