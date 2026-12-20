@@ -9,6 +9,7 @@ import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { Clase } from "@/types/classes"
+import { useCurriculum } from "@/hooks/curriculum/use-curriculum"
 import { useClassSetupProgress } from "@/hooks/classes/use-class-setup-progress"
 import { useClassPeriodCycleConfig } from "@/hooks/classes/use-class-cycle"
 import { useClassSchedule } from "@/hooks/classes/use-class-schedule"
@@ -118,6 +119,14 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
     const basePath = `/w/${workspaceId}/classes/${claseId}`
 
     const { steps } = useClassSetupProgress(clase)
+    // La clase guarda solo la asignatura; el nombre completo del área sale del catálogo del colegio
+    const { data: curriculum } = useCurriculum()
+    const areaName =
+        (curriculum?.areas ?? []).find(
+            (a) =>
+                (clase.curriculumAreaPublicId && a.id === clase.curriculumAreaPublicId) ||
+                (clase.subjectPublicId && (a.subjects ?? []).some((sb) => sb.id === clase.subjectPublicId))
+        )?.name ?? clase.area
     // Mientras falte algo por configurar, el tablero muestra solo el progreso; al terminar, la tarjeta de progreso desaparece
     const setupComplete = steps.every((s) => s.done)
     const { data: estudiantesData, isLoading: loadingStudents } = useEstudiantes(classId)
@@ -185,7 +194,7 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
                     >
                         <dl className="grid gap-x-8 sm:grid-cols-2">
                             <div className="divide-y divide-border">
-                                {clase.area && <DataRow label="Área" value={clase.area} />}
+                                {areaName && <DataRow label="Área" value={areaName} />}
                                 {clase.subject && <DataRow label="Asignatura" value={clase.subject} />}
                                 {clase.grado && <DataRow label="Grado" value={clase.grado} />}
                                 {currentPeriodLabel && <DataRow label="Periodo actual" value={currentPeriodLabel} />}
