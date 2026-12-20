@@ -3,10 +3,14 @@
  * Planilla, horario y descriptores cambian de un periodo a otro: basta con que UN periodo los tenga
  * para dar el paso por listo, así el resumen se ve desde el primer periodo y no hasta fin de año.
  */
+/** Clave de la consulta del progreso: cualquier cambio exitoso la invalida (ver QueryProvider). */
+export const CLASS_SETUP_PROGRESS_KEY = "class-setup-progress"
+
 export type SetupStepId = "periods" | "scale" | "students" | "planilla" | "schedule" | "descriptors" | "resources" | "tasks"
 
 export interface SetupInput {
-    periods: { id?: string; startDate?: string | null; endDate?: string | null }[]
+    periodsCount: number
+    periodsWithDatesCount: number
     levelsCount: number
     minGrade?: number
     maxGrade?: number
@@ -43,8 +47,8 @@ export const formatGrade = (n?: number, decimals = 1) => (n === undefined ? "" :
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export function buildSetupSteps(i: SetupInput): SetupStep[] {
-    const total = i.periods.length
-    const withDates = i.periods.filter((p) => p.startDate && p.endDate).length
+    const total = i.periodsCount
+    const withDates = i.periodsWithDatesCount
     const periodsDone = total > 0 && withDates === total
     const scaleDone = i.levelsCount > 0 && i.maxGrade !== undefined && i.maxGrade > (i.minGrade ?? 0)
     const planillaDone = total > 0 && (i.periodsWithPlanilla ?? 0) > 0

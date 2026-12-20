@@ -118,7 +118,7 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
     const classId = clase.id || claseId
     const basePath = `/w/${workspaceId}/classes/${claseId}`
 
-    const { steps } = useClassSetupProgress(clase)
+    const { steps, isLoading: loadingProgress } = useClassSetupProgress(clase)
     // La clase guarda solo la asignatura; el nombre completo del área sale del catálogo del colegio
     const { data: curriculum } = useCurriculum()
     const areaName =
@@ -182,9 +182,13 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
 
     return (
         <div className="space-y-4">
-            {!setupComplete && <ClassSetupProgress steps={steps} basePath={basePath} />}
+            {loadingProgress ? (
+                <div className="h-28 animate-pulse rounded-lg border border-border bg-card" aria-label="Revisando la configuración de la clase" />
+            ) : (
+                !setupComplete && <ClassSetupProgress steps={steps} basePath={basePath} />
+            )}
 
-            {setupComplete && (
+            {!loadingProgress && setupComplete && (
                 <div className="grid gap-4 lg:grid-cols-3">
                     <BoardCard
                         title="Datos de la clase"
