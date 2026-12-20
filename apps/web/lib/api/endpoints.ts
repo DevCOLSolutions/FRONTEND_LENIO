@@ -30,6 +30,7 @@ export const ENDPOINTS = {
     classes: {
         list: "/classes",
         byId: (id: string) => `/classes/${id}`,
+        setupProgress: (id: string) => `/classes/${id}/setup-progress`,
         gradebook: (classId: string, periodId?: string, schemeId?: string) => {
             const params = new URLSearchParams()
             if (periodId && periodId !== "all") params.append("periodId", periodId)

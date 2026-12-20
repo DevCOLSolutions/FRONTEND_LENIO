@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react"
 import { CalendarDays, ClipboardCheck, Info, Scale, Trash2, type LucideIcon } from "lucide-react"
+import { useSearchParams } from "next/navigation"
 import { cn } from "@workspace/ui/lib/utils"
 import { Clase } from "@/types/classes"
 import { GeneralSection } from "./sections/general-section"
@@ -51,6 +52,17 @@ export default function ClassSettingsContainer({ clase }: { clase: Clase }) {
             root.removeEventListener("scroll", onScroll)
         }
     }, [])
+
+    // Enlaces desde el tablero (?seccion=periods): se abre directo en esa sección
+    const wanted = useSearchParams().get("seccion") as SectionId | null
+    useEffect(() => {
+        if (!wanted || !SECTIONS.some((x) => x.id === wanted)) return
+        const t = setTimeout(() => {
+            setActive(wanted)
+            sectionRefs.current[wanted]?.scrollIntoView({ block: "start" })
+        }, 50)
+        return () => clearTimeout(t)
+    }, [wanted])
 
     const goTo = (id: SectionId) => {
         setActive(id)

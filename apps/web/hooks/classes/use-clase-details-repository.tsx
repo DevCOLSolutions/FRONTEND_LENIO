@@ -16,5 +16,6 @@ export function useClassFiles(folderNodePublicId?: string | null, parentId?: str
             const list: RepositoryNodeDto[] = Array.isArray(res) ? res : res?.data || []
             return list.map(mapRepositoryNodeDtoToRepoNode)
         },
+        enabled: Boolean(effectiveParentId),
     })
 }
