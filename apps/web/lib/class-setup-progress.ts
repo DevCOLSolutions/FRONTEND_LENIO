@@ -11,6 +11,7 @@ export interface SetupInput {
     minGrade?: number
     maxGrade?: number
     passingGrade?: number
+    decimalPlaces?: number
     studentsCount: number
     /** Periodos que ya tienen estructura de evaluación (planilla). Null mientras se consulta. */
     periodsWithPlanilla: number | null
@@ -37,7 +38,8 @@ export interface SetupStep {
     loading: boolean
 }
 
-const fmt = (n?: number) => (n === undefined ? "" : String(n).replace(".", ","))
+/** Nota con los decimales que eligió el usuario al crear la clase y coma decimal. */
+export const formatGrade = (n?: number, decimals = 1) => (n === undefined ? "" : n.toFixed(Math.max(0, Math.min(4, decimals))).replace(".", ","))
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export function buildSetupSteps(i: SetupInput): SetupStep[] {
@@ -51,38 +53,93 @@ export function buildSetupSteps(i: SetupInput): SetupStep[] {
 
     return [
         {
-            id: "periods", title: "Periodos", done: periodsDone, essential: true, cta: "Configurar", path: "/settings", section: "periods", loading: false,
-            text: periodsDone ? `${plural(total, "periodo con fechas", "periodos con fechas")}` : total > 0 ? "Faltan fechas en algunos periodos" : "Define los periodos del año",
+            id: "periods",
+            title: "Periodos",
+            done: periodsDone,
+            essential: true,
+            cta: "Configurar",
+            path: "/settings",
+            section: "periods",
+            loading: false,
+            text: periodsDone
+                ? `${plural(total, "periodo con fechas", "periodos con fechas")}`
+                : total > 0
+                  ? "Faltan fechas en algunos periodos"
+                  : "Define los periodos del año",
         },
         {
-            id: "scale", title: "Escala de valoración", done: scaleDone, essential: true, cta: "Configurar", path: "/settings", section: "grading", loading: false,
-            text: scaleDone ? `${fmt(i.minGrade)} a ${fmt(i.maxGrade)} · aprueba con ${fmt(i.passingGrade)}` : "Elige cómo se califica la clase",
+            id: "scale",
+            title: "Escala de valoración",
+            done: scaleDone,
+            essential: true,
+            cta: "Configurar",
+            path: "/settings",
+            section: "grading",
+            loading: false,
+            text: scaleDone
+                ? `${formatGrade(i.minGrade, i.decimalPlaces)} a ${formatGrade(i.maxGrade, i.decimalPlaces)} · aprueba con ${formatGrade(i.passingGrade, i.decimalPlaces)}`
+                : "Elige cómo se califica la clase",
         },
         {
-            id: "students", title: "Estudiantes", done: i.studentsCount > 0, essential: true, cta: "Agregar", path: "/students", loading: false,
+            id: "students",
+            title: "Estudiantes",
+            done: i.studentsCount > 0,
+            essential: true,
+            cta: "Agregar",
+            path: "/students",
+            loading: false,
             text: i.studentsCount > 0 ? plural(i.studentsCount, "matriculado", "matriculados") : "Aún no hay estudiantes",
         },
         {
-            id: "planilla", title: "Planilla de valoración", done: planillaDone, essential: false, cta: "Armar", path: "/evaluations", loading: i.periodsWithPlanilla === null,
+            id: "planilla",
+            title: "Planilla de valoración",
+            done: planillaDone,
+            essential: false,
+            cta: "Armar",
+            path: "/evaluations",
+            loading: i.periodsWithPlanilla === null,
             text: planillaDone ? "Planilla armada" : "Arma qué se evalúa y cuánto pesa",
         },
         {
-            id: "schedule", title: "Horario", done: scheduleDone, essential: false, cta: "Agregar", path: "/settings", section: "attendance",
+            id: "schedule",
+            title: "Horario",
+            done: scheduleDone,
+            essential: false,
+            cta: "Agregar",
+            path: "/settings",
+            section: "attendance",
             loading: i.periodsWithSchedule === null,
             text: scheduleDone ? "Horario definido" : "Agrega los días y horas de clase",
         },
         {
-            id: "descriptors", title: "Descriptores por periodo", done: descriptorsDone, essential: false, cta: "Escribir", path: "/settings", section: "grading",
+            id: "descriptors",
+            title: "Descriptores por periodo",
+            done: descriptorsDone,
+            essential: false,
+            cta: "Escribir",
+            path: "/settings",
+            section: "grading",
             loading: i.periodsWithDescriptors === null,
             text: descriptorsDone ? "Descriptores escritos" : "Aún no escribes descriptores",
         },
         {
-            id: "resources", title: "Recursos", done: (i.resourcesCount ?? 0) > 0, essential: false, cta: "Subir", path: "/repository",
+            id: "resources",
+            title: "Recursos",
+            done: (i.resourcesCount ?? 0) > 0,
+            essential: false,
+            cta: "Subir",
+            path: "/repository",
             loading: i.resourcesCount === null,
             text: (i.resourcesCount ?? 0) > 0 ? plural(i.resourcesCount ?? 0, "archivo", "archivos") : "Sube materiales de la clase",
         },
         {
-            id: "tasks", title: "Primera tarea", done: i.tasksCount > 0, essential: false, cta: "Crear", path: "/homeworks", loading: false,
+            id: "tasks",
+            title: "Primera tarea",
+            done: i.tasksCount > 0,
+            essential: false,
+            cta: "Crear",
+            path: "/homeworks",
+            loading: false,
             text: i.tasksCount > 0 ? plural(i.tasksCount, "tarea creada", "tareas creadas") : "Publica la primera tarea",
         },
     ]

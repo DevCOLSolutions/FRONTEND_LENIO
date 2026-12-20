@@ -16,6 +16,7 @@ import { useEstudiantes } from "@/hooks/classes/use-students"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { useTareas } from "@/hooks/homeworks/use-homeworks"
 import { formatPeriodDate, getPeriodStatus, suggestPeriod, todayLocal } from "@/lib/current-period"
+import { formatGrade } from "@/lib/class-setup-progress"
 import { dayLabel, dueLabel, findNextClass, timeLabel } from "@/lib/next-class"
 import { ClassSetupProgress } from "./class-setup-progress"
 
@@ -135,6 +136,16 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
     const { data: slots } = useClassSchedule(classId, periodForSchedule?.id)
     const rotating = cycle?.scheduleMode === "Rotating"
     const next = !rotating && slots ? findNextClass(slots, new Date()) : null
+    const currentPeriodLabel =
+        periods.length === 0
+            ? null
+            : status.kind === "current"
+              ? status.period.name
+              : status.kind === "after"
+                ? "Año terminado"
+                : status.kind === "unknown"
+                  ? null
+                  : "Entre periodos"
     const periodIndex = status.kind === "current" ? periods.findIndex((p) => p.id === status.period.id) + 1 : 0
 
     const now = new Date()
@@ -177,6 +188,7 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
                                 {clase.area && <DataRow label="Área" value={clase.area} />}
                                 {clase.subject && <DataRow label="Asignatura" value={clase.subject} />}
                                 {clase.grado && <DataRow label="Grado" value={clase.grado} />}
+                                {currentPeriodLabel && <DataRow label="Periodo actual" value={currentPeriodLabel} />}
                             </div>
                             <div className="divide-y divide-border border-t border-border sm:border-t-0">
                                 {clase.año && <DataRow label="Año escolar" value={clase.año} />}
@@ -288,7 +300,7 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
                                         const current = status.kind === "current" && i + 1 === periodIndex
                                         return (
                                             <div key={p.id ?? i} className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                                                <div className={cn("h-full bg-primary", current && "w-1/2 bg-primary/60", full && "w-full")} />
+                                                <div className={cn("h-full w-0 bg-primary", current && "w-1/2 bg-primary/60", full && "w-full")} />
                                             </div>
                                         )
                                     })}
@@ -297,9 +309,9 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
                                     <dl className="mt-2 divide-y divide-border">
                                         <DataRow
                                             label="Escala"
-                                            value={`${String(gradingSetup.minGrade).replace(".", ",")} a ${String(gradingSetup.maxGrade).replace(".", ",")}`}
+                                            value={`${formatGrade(gradingSetup.minGrade, gradingSetup.decimalPlaces)} a ${formatGrade(gradingSetup.maxGrade, gradingSetup.decimalPlaces)}`}
                                         />
-                                        <DataRow label="Aprueba con" value={String(gradingSetup.passingGrade).replace(".", ",")} />
+                                        <DataRow label="Aprueba con" value={formatGrade(gradingSetup.passingGrade, gradingSetup.decimalPlaces)} />
                                     </dl>
                                 )}
                             </>

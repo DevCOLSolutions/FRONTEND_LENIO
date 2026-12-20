@@ -30,9 +30,9 @@ describe("buildSetupSteps", () => {
         expect(nextSetupStep([get({ ...empty, periods, periodsWithSchedule: null }, "schedule")])).toBeUndefined()
     })
     it("la escala usa coma decimal", () => {
-        const s = get({ ...empty, levelsCount: 4, minGrade: 1, maxGrade: 5, passingGrade: 3.5 }, "scale")
+        const s = get({ ...empty, levelsCount: 4, minGrade: 1, maxGrade: 5, passingGrade: 3.5, decimalPlaces: 1 }, "scale")
         expect(s.done).toBe(true)
-        expect(s.text).toBe("1 a 5 · aprueba con 3,5")
+        expect(s.text).toBe("1,0 a 5,0 · aprueba con 3,5")
     })
 })
 

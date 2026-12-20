@@ -57,6 +57,7 @@ export function useClassSetupProgress(clase: Clase): { steps: SetupStep[]; isLoa
                 minGrade: setup?.minGrade,
                 maxGrade: setup?.maxGrade,
                 passingGrade: setup?.passingGrade,
+                decimalPlaces: setup?.decimalPlaces,
                 studentsCount: students?.items?.length ?? clase.estudiantesCount ?? 0,
                 periodsWithPlanilla: loadingSchemes ? null : planillaCount,
                 periodsWithSchedule: usagesReady ? scheduleCount : null,
