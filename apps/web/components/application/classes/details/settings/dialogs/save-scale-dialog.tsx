@@ -47,7 +47,7 @@ function SaveScaleForm({ pending, onSubmit, onCancel }: { pending?: boolean; onS
         <DialogContent className="gap-0 p-0 sm:max-w-md" showCloseButton={false}>
             <DialogHeader className="border-b border-border px-6 py-4">
                 <DialogTitle className="text-lg font-semibold">Guardar como escala de valoración</DialogTitle>
-                <DialogDescription>Guardamos la escala y los niveles de esta clase en tu espacio para usarlos en otras clases. Esta clase no cambia.</DialogDescription>
+                <DialogDescription>Guardamos el rango, la nota aprobatoria y los niveles en tu espacio. La encuentras después en los ajustes de una clase, en Valoración, al cambiar la escala, y al crear una clase nueva. Esta clase no cambia.</DialogDescription>
             </DialogHeader>
             <div className="space-y-4 px-6 py-5">
                 <div className="space-y-2">
@@ -60,7 +60,7 @@ function SaveScaleForm({ pending, onSubmit, onCancel }: { pending?: boolean; onS
                     <Textarea id="save-scale-desc" rows={3} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} />
                 </div>
             </div>
-            <DialogFooter className="border-t border-border px-6 py-4">
+            <DialogFooter className="mx-0 mb-0 border-t border-border px-6 py-4">
                 <Button variant="outline" disabled={pending} onClick={onCancel}>
                     Cancelar
                 </Button>

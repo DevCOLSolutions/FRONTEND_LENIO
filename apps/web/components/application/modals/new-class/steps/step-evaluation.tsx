@@ -696,9 +696,9 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                             />
                         )}
                     />
-                <div className="flex flex-col gap-3 border-t border-border pt-4">
+                <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
                     <p className="text-sm text-muted-foreground">Guarda el rango, la nota aprobatoria y los niveles para usarlos en otras clases.</p>
-                    <Button type="button" variant="outline" onClick={() => setSaveOpen(true)} className="self-start">
+                    <Button type="button" variant="outline" onClick={() => setSaveOpen(true)} className="shrink-0">
                         <Bookmark className="size-4" />
                         Guardar como plantilla
                     </Button>
