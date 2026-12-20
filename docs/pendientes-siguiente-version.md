@@ -67,8 +67,16 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 
 ## 4d. Asistente de nueva clase: faltantes
 
-- **Plantillas de escala con nombre curricular real (backend).** Hoy solo existe la nacional (Decreto 1290). Falta definir qué otras plantillas se ofrecen y de qué norma salen, y separar en el modelo los niveles del rango numérico (`docs/prompt-backend-plantillas-de-escala.md`).
+- **El aviso del límite de plan debería decir qué clases cuentan.** El límite de Lite (2 clases activas) suma las clases de todos los años escolares y de todos los espacios personales del usuario, y quien solo ve una clase no entiende por qué no puede crear otra (backend: `SubscriptionLimitChecker`, y el aviso en el asistente).
+
+- **Plantillas de escala con nombre curricular real.** Hoy solo existe la nacional (Decreto 1290), ya como solo niveles y con el campo de fuente listo en el backend. Falta definir qué otras plantillas se ofrecen y de qué norma salen; no se inventan datos académicos.
 - **Rango de notas inicial.** El asistente arranca con 1,0 a 5,0 y aprobatoria 3,0, que era el valor de siempre. Falta decidir si sale de la configuración académica del espacio y ofrecer los rangos habituales desde ahí.
+
+## 4e. Tablero de la clase: faltantes
+
+- **Archivos recientes** y **Asistencia** siguen como «Próximamente» en el tablero.
+- **Próxima clase** solo calcula horarios semanales; con horario rotativo hace falta el calendario del ciclo (ya existe en Asistencia).
+- Las tarjetas ya no se arrastran ni cambian de tamaño: el orden es fijo. Si se echa de menos, se retoma.
 
 ## 5. Volver a la IA (objetivo del producto)
 

@@ -1,389 +1,343 @@
 "use client"
 
-import React, { useEffect, useMemo, useRef, useState } from "react"
+import React from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import {
-    DndContext,
-    KeyboardSensor,
-    PointerSensor,
-    closestCenter,
-    useSensor,
-    useSensors,
-    type DragEndEvent,
-} from "@dnd-kit/core"
-import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates } from "@dnd-kit/sortable"
-import {
-    Bell,
-    CalendarClock,
-    CheckSquare,
-    ChevronLeft,
-    ClipboardList,
-    GraduationCap,
-    Info,
-    Layers,
-    PackageOpen,
-    PanelRightClose,
-    Plus,
-    RotateCcw,
-    Sparkles,
-    TriangleAlert,
-    Users,
-    type LucideIcon,
-} from "lucide-react"
+import { ChevronRight, Plus } from "lucide-react"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
+import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu"
 import { cn } from "@workspace/ui/lib/utils"
 import { Clase } from "@/types/classes"
+import { useCurriculum } from "@/hooks/curriculum/use-curriculum"
+import { useClassSetupProgress } from "@/hooks/classes/use-class-setup-progress"
+import { useClassPeriodCycleConfig } from "@/hooks/classes/use-class-cycle"
+import { useClassSchedule } from "@/hooks/classes/use-class-schedule"
 import { useEstudiantes } from "@/hooks/classes/use-students"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { useTareas } from "@/hooks/homeworks/use-homeworks"
-import { emptyClassBoardLayout, useClassBoardStore } from "@/store/class-board-store"
-import { BoardWidgetFrame } from "./board-widget-frame"
+import { formatPeriodDate, getPeriodStatus, suggestPeriod, todayLocal } from "@/lib/current-period"
+import { formatGrade } from "@/lib/class-setup-progress"
+import { dayLabel, dueLabel, findNextClass, timeLabel } from "@/lib/next-class"
+import { ClassSetupProgress } from "./class-setup-progress"
 
 interface ClassDetailBoardProps {
     clase: Clase
 }
 
-/* ───────────────────────── Piezas de contenido ───────────────────────── */
+/* ───────────────────────── Piezas ───────────────────────── */
 
-function SoonBody({ text }: { text: string }) {
-    return <p className="m-auto max-w-56 text-center text-sm text-muted-foreground">{text}</p>
+function BoardCard({
+    title,
+    image,
+    href,
+    soon,
+    className,
+    children,
+}: {
+    title: string
+    image: string
+    href?: string
+    soon?: boolean
+    className?: string
+    children: React.ReactNode
+}) {
+    return (
+        <section className={cn("flex flex-col rounded-lg border border-border bg-card", className)}>
+            <header className="flex items-center gap-3 px-4 pt-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/iconos-lenio/${image}.png`} alt="" className="size-10 shrink-0 object-contain" />
+                <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{title}</h3>
+                {soon && <Badge variant="secondary">Próximamente</Badge>}
+                {!soon && href && (
+                    <Link
+                        href={href}
+                        className="inline-flex items-center gap-0.5 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        Ver todo
+                        <ChevronRight className="size-4" />
+                    </Link>
+                )}
+            </header>
+            <div className="flex flex-1 flex-col px-4 pt-3 pb-4">{children}</div>
+        </section>
+    )
 }
 
-function Stat({ value, caption }: { value: React.ReactNode; caption: string }) {
+function DataRow({ label, value }: { label: string; value: React.ReactNode }) {
     return (
-        <div className="mt-auto space-y-1">
-            <p className="font-heading text-3xl font-semibold tracking-tight text-foreground">{value}</p>
-            <p className="text-sm text-muted-foreground">{caption}</p>
+        <div className="flex items-baseline justify-between gap-3 py-2 text-sm">
+            <dt className="shrink-0 text-muted-foreground">{label}</dt>
+            <dd
+                className="min-w-0 truncate text-right text-foreground"
+                title={typeof value === "string" || typeof value === "number" ? String(value) : undefined}
+            >
+                {value}
+            </dd>
         </div>
     )
 }
 
-function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
+function Empty({ text, action }: { text: string; action?: React.ReactNode }) {
     return (
-        <div className="space-y-0.5">
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="text-sm text-foreground">{children}</dd>
+        <div className="m-auto space-y-3 py-2 text-center">
+            <p className="max-w-56 text-sm text-muted-foreground">{text}</p>
+            {action}
         </div>
     )
 }
 
 const DAY_LABEL: Record<string, string> = {
-    lunes: "Lun", martes: "Mar", miercoles: "Mié", miércoles: "Mié", jueves: "Jue",
-    viernes: "Vie", sabado: "Sáb", sábado: "Sáb", domingo: "Dom",
+    lunes: "Lunes",
+    martes: "Martes",
+    miercoles: "Miércoles",
+    miércoles: "Miércoles",
+    jueves: "Jueves",
+    viernes: "Viernes",
+    sabado: "Sábado",
+    sábado: "Sábado",
+    domingo: "Domingo",
 }
 
-function ClassInfoList({ clase }: { clase: Clase }) {
-    const schedule = (clase.horario ?? []).filter((h) => h.horaInicio && h.horaFin)
-    const created = clase.createdAtUtc
-        ? new Date(clase.createdAtUtc).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" })
-        : null
-
-    return (
-        <dl className="space-y-4 px-4 pb-4">
-            {clase.descripcion && <InfoRow label="Descripción">{clase.descripcion}</InfoRow>}
-            {clase.area && <InfoRow label="Área">{clase.area}</InfoRow>}
-            {clase.subject && <InfoRow label="Asignatura">{clase.subject}</InfoRow>}
-            {clase.grado && <InfoRow label="Grado">{clase.grado}</InfoRow>}
-            {clase.año && <InfoRow label="Año lectivo">{clase.año}</InfoRow>}
-            {clase.lugar && <InfoRow label="Aula o salón">{clase.lugar}</InfoRow>}
-            {schedule.length > 0 && (
-                <InfoRow label="Horario semanal">
-                    <ul className="space-y-1">
-                        {schedule.map((h, i) => (
-                            <li key={`${h.dia}-${i}`} className="flex justify-between gap-3">
-                                <span>{DAY_LABEL[String(h.dia).toLowerCase()] ?? h.dia}</span>
-                                <span className="text-muted-foreground tabular-nums">{h.horaInicio} – {h.horaFin}</span>
-                            </li>
-                        ))}
-                    </ul>
-                </InfoRow>
-            )}
-            {created && <InfoRow label="Creada el">{created}</InfoRow>}
-        </dl>
-    )
+function scheduleSummary(clase: Clase) {
+    const days = [
+        ...new Set(
+            (clase.horario ?? []).filter((h) => h.horaInicio && h.horaFin).map((h) => DAY_LABEL[String(h.dia).toLowerCase()] ?? String(h.dia))
+        ),
+    ]
+    if (days.length === 0) return null
+    return days.length === 1 ? days[0] : `${days.slice(0, -1).join(", ")} y ${days[days.length - 1]}`
 }
 
-/* ───────────────────────── Registro de widgets ───────────────────────── */
-
-interface WidgetContext {
-    basePath: string
-    totalStudents: number
-    students: { id?: string; nombre?: string; apellido?: string; codigo?: string | null }[]
-    loadingStudents: boolean
-    publishedTasks: number
-    periodsCount: number
-    gradingSetup?: { minGrade: number; maxGrade: number; passingGrade: number; decimalPlaces: number } | null
-}
-
-interface WidgetDef {
-    id: string
-    title: string
-    icon: LucideIcon
-    soon?: boolean
-    defaultSpan: number
-    href?: (c: WidgetContext) => string
-    render: (c: WidgetContext) => React.ReactNode
-}
-
-const WIDGETS: WidgetDef[] = [
-    {
-        id: "students", title: "Estudiantes", icon: Users, defaultSpan: 1,
-        href: (c) => `${c.basePath}/students`,
-        render: (c) => <Stat value={c.totalStudents} caption={c.totalStudents === 1 ? "estudiante matriculado" : "estudiantes matriculados"} />,
-    },
-    {
-        id: "tasks", title: "Tareas publicadas", icon: ClipboardList, defaultSpan: 1,
-        href: (c) => `${c.basePath}/homeworks`,
-        render: (c) => <Stat value={c.publishedTasks} caption={c.publishedTasks === 1 ? "tarea en curso" : "tareas en curso"} />,
-    },
-    {
-        id: "periods", title: "Periodos", icon: Layers, defaultSpan: 1,
-        href: (c) => `${c.basePath}/evaluations`,
-        render: (c) => <Stat value={c.periodsCount} caption={c.periodsCount === 1 ? "periodo académico" : "periodos académicos"} />,
-    },
-    {
-        id: "attendance", title: "Asistencia", icon: CheckSquare, defaultSpan: 1, soon: true,
-        render: () => <SoonBody text="Aquí verás cómo viene la asistencia de tu grupo." />,
-    },
-    {
-        id: "recent-students", title: "Estudiantes recientes", icon: Users, defaultSpan: 2,
-        href: (c) => `${c.basePath}/students`,
-        render: (c) =>
-            c.loadingStudents ? (
-                <p className="m-auto text-sm text-muted-foreground">Cargando estudiantes…</p>
-            ) : c.students.length === 0 ? (
-                <div className="m-auto space-y-3 text-center">
-                    <p className="text-sm text-muted-foreground">Aún no tienes estudiantes en esta clase.</p>
-                    <Button asChild variant="outline" className="h-10 gap-2 text-sm">
-                        <Link href={`${c.basePath}/students`}>
-                            <Plus className="size-4" />
-                            Agregar estudiantes
-                        </Link>
-                    </Button>
-                </div>
-            ) : (
-                <ul className="grid gap-2 sm:grid-cols-2">
-                    {c.students.slice(0, 6).map((est, i) => (
-                        <li key={est.id || i} className="flex items-center gap-3 rounded-lg px-2 py-1.5">
-                            <Avatar className="size-8">
-                                <AvatarFallback className="bg-primary/10 text-sm text-primary">
-                                    {est.nombre?.charAt(0) || "E"}
-                                </AvatarFallback>
-                            </Avatar>
-                            <span className="min-w-0 flex-1">
-                                <span className="block truncate text-sm text-foreground">{est.nombre} {est.apellido}</span>
-                                {est.codigo && <span className="block truncate text-xs text-muted-foreground">{est.codigo}</span>}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-            ),
-    },
-    {
-        id: "grading", title: "Sistema evaluativo", icon: Sparkles, defaultSpan: 2,
-        href: (c) => `${c.basePath}/evaluations`,
-        render: (c) =>
-            c.gradingSetup ? (
-                <dl className="divide-y divide-border text-sm">
-                    <div className="flex justify-between py-2"><dt className="text-muted-foreground">Escala</dt><dd>{c.gradingSetup.minGrade} – {c.gradingSetup.maxGrade}</dd></div>
-                    <div className="flex justify-between py-2"><dt className="text-muted-foreground">Nota para aprobar</dt><dd>{c.gradingSetup.passingGrade}</dd></div>
-                    <div className="flex justify-between py-2"><dt className="text-muted-foreground">Decimales</dt><dd>{c.gradingSetup.decimalPlaces}</dd></div>
-                </dl>
-            ) : (
-                <SoonBody text="Cuando configures las valoraciones, verás aquí el resumen." />
-            ),
-    },
-    { id: "next-class", title: "Próxima clase", icon: CalendarClock, defaultSpan: 2, soon: true, render: () => <SoonBody text="Te avisaremos cuándo es tu siguiente encuentro con este grupo." /> },
-    { id: "due-tasks", title: "Tareas por vencer", icon: GraduationCap, defaultSpan: 2, soon: true, render: () => <SoonBody text="Las entregas que se acercan aparecerán aquí." /> },
-    { id: "alerts", title: "Estudiantes en alerta", icon: TriangleAlert, defaultSpan: 2, soon: true, render: () => <SoonBody text="Verás quiénes necesitan un poco más de apoyo." /> },
-    { id: "activity", title: "Actividad reciente", icon: Bell, defaultSpan: 2, soon: true, render: () => <SoonBody text="Anuncios, entregas y cambios de la clase, en un solo lugar." /> },
-    { id: "files", title: "Archivos recientes", icon: PackageOpen, defaultSpan: 4, soon: true, render: () => <SoonBody text="Los materiales que subas se mostrarán aquí." /> },
-]
-
-const DEFAULT_ORDER = WIDGETS.map((w) => w.id)
-
-/* ───────────────────────── Inicio de la clase ───────────────────────── */
+/* ───────────────────────── Tablero ───────────────────────── */
 
 export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
     const params = useParams<{ nanoId: string; claseId: string }>()
     const workspaceId = params?.nanoId ?? clase.workspaceId
     const claseId = params?.claseId ?? clase.nanoId ?? clase.id
+    const classId = clase.id || claseId
     const basePath = `/w/${workspaceId}/classes/${claseId}`
 
-    const [infoOpen, setInfoOpen] = useState(false)
+    const { steps, isLoading: loadingProgress } = useClassSetupProgress(clase)
+    // La clase guarda solo la asignatura; el nombre completo del área sale del catálogo del colegio
+    const { data: curriculum } = useCurriculum()
+    const areaName =
+        (curriculum?.areas ?? []).find(
+            (a) =>
+                (clase.curriculumAreaPublicId && a.id === clase.curriculumAreaPublicId) ||
+                (clase.subjectPublicId && (a.subjects ?? []).some((sb) => sb.id === clase.subjectPublicId))
+        )?.name ?? clase.area
+    // Mientras falte algo por configurar, el tablero muestra solo el progreso; al terminar, la tarjeta de progreso desaparece
+    const setupComplete = steps.every((s) => s.done)
+    const { data: estudiantesData, isLoading: loadingStudents } = useEstudiantes(classId)
+    const { data: gradingSetup } = useClassGradingSetup(classId)
+    const { data: tareasData } = useTareas(classId)
 
-    // Distribución guardada
-    const layout = useClassBoardStore((s) => s.byClass[claseId]) ?? emptyClassBoardLayout
-    const { setOrder, setSize, hide, show, reset } = useClassBoardStore.getState()
-
-    const order = useMemo(() => {
-        const known = layout.order.filter((id) => DEFAULT_ORDER.includes(id))
-        return [...known, ...DEFAULT_ORDER.filter((id) => !known.includes(id))]
-    }, [layout.order])
-    const visible = order.filter((id) => !layout.hidden.includes(id))
-    const hiddenDefs = WIDGETS.filter((w) => layout.hidden.includes(w.id))
-
-    // Columnas según el ancho real disponible
-    const gridRef = useRef<HTMLDivElement>(null)
-    const [gridWidth, setGridWidth] = useState(0)
-    useEffect(() => {
-        const el = gridRef.current
-        if (!el) return
-        const ro = new ResizeObserver(([entry]) => setGridWidth(entry?.contentRect.width ?? 0))
-        ro.observe(el)
-        return () => ro.disconnect()
-    }, [])
-    const cols = gridWidth >= 880 ? 4 : gridWidth >= 520 ? 2 : 1
-
-    // Datos
-    const { data: estudiantesData, isLoading: loadingStudents } = useEstudiantes(clase.id || claseId)
-    const { data: gradingSetup } = useClassGradingSetup(clase.id || claseId)
-    const { data: tareasData } = useTareas(clase.id || claseId)
     const students = estudiantesData?.items ?? []
-    const ctx: WidgetContext = {
-        basePath,
-        totalStudents: estudiantesData?.items ? students.length : (clase.estudiantesCount ?? 0),
-        students,
-        loadingStudents,
-        publishedTasks: (tareasData ?? []).filter((t) => t.estado === "published").length,
-        periodsCount: gradingSetup?.academicPeriods?.length ?? 0,
-        gradingSetup,
-    }
+    const totalStudents = estudiantesData?.items ? students.length : (clase.estudiantesCount ?? 0)
 
-    const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-    )
+    // Periodo vigente y horario semanal para la próxima clase
+    const today = todayLocal()
+    const periods = gradingSetup?.academicPeriods ?? []
+    const status = getPeriodStatus(periods, today)
+    const periodForSchedule = suggestPeriod(periods, today)
+    const { data: cycle } = useClassPeriodCycleConfig(classId, periodForSchedule?.id)
+    const { data: slots } = useClassSchedule(classId, periodForSchedule?.id)
+    const rotating = cycle?.scheduleMode === "Rotating"
+    const next = !rotating && slots ? findNextClass(slots, new Date()) : null
+    const currentPeriodLabel =
+        periods.length === 0
+            ? null
+            : status.kind === "current"
+              ? status.period.name
+              : status.kind === "after"
+                ? "Año terminado"
+                : status.kind === "unknown"
+                  ? null
+                  : "Entre periodos"
+    const periodIndex = status.kind === "current" ? periods.findIndex((p) => p.id === status.period.id) + 1 : 0
 
-    function onDragEnd({ active, over }: DragEndEvent) {
-        if (!over || active.id === over.id) return
-        const from = visible.indexOf(String(active.id))
-        const to = visible.indexOf(String(over.id))
-        if (from < 0 || to < 0) return
-        const movedVisible = arrayMove(visible, from, to)
-        // Los widgets ocultos conservan su lugar al final
-        setOrder(claseId, [...movedVisible, ...order.filter((id) => layout.hidden.includes(id))])
-    }
+    const now = new Date()
+    const upcoming = (tareasData ?? [])
+        .filter(
+            (t) =>
+                t.estado === "published" &&
+                t.fechaLimite &&
+                new Date(t.fechaLimite).getTime() >= new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+        )
+        .sort((a, b) => new Date(a.fechaLimite as string).getTime() - new Date(b.fechaLimite as string).getTime())
+        .slice(0, 3)
+
+    const created = clase.createdAtUtc
+        ? new Date(clase.createdAtUtc).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" })
+        : null
+    // El horario vive por periodo: se arma con las franjas del periodo vigente y, si no hay, con el de la clase
+    const WEEK = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+    const slotDays = [...new Set((slots ?? []).map((sl) => sl.dayNumber))]
+        .sort((a, b) => a - b)
+        .map((n) => WEEK[n - 1])
+        .filter(Boolean) as string[]
+    const joinDays = (d: string[]) => (d.length <= 1 ? (d[0] ?? null) : `${d.slice(0, -1).join(", ")} y ${d[d.length - 1]}`)
+    const schedule = rotating && (slots?.length ?? 0) > 0 ? "Rotativo" : (joinDays(slotDays) ?? scheduleSummary(clase))
 
     return (
-        <div className="flex min-h-full items-start gap-4">
-            <div className="min-w-0 flex-1 space-y-4">
-                {/* Barra de personalización */}
-                <div className="flex items-center justify-end gap-2">
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button type="button" variant="outline" className="h-10 gap-2 bg-card px-4 text-sm">
-                                <Plus className="size-4" />
-                                Agregar widget
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Widgets quitados</DropdownMenuLabel>
-                            {hiddenDefs.length === 0 ? (
-                                <p className="px-2 py-2 text-sm text-muted-foreground">Todos tus widgets están a la vista.</p>
-                            ) : (
-                                hiddenDefs.map((w) => (
-                                    <DropdownMenuItem key={w.id} onSelect={() => show(claseId, w.id)}>
-                                        <w.icon className="size-4" />
-                                        {w.title}
-                                    </DropdownMenuItem>
-                                ))
-                            )}
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onSelect={() => reset(claseId)}>
-                                <RotateCcw className="size-4" />
-                                Restablecer distribución
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-
-                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-                    <SortableContext items={visible} strategy={rectSortingStrategy}>
-                        <div
-                            ref={gridRef}
-                            className="grid gap-4"
-                            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
-                        >
-                            {visible.map((id) => {
-                                const def = WIDGETS.find((w) => w.id === id)
-                                if (!def) return null
-                                const size = layout.sizes[id]
-                                return (
-                                    <BoardWidgetFrame
-                                        key={id}
-                                        id={id}
-                                        title={def.title}
-                                        icon={def.icon}
-                                        href={def.href?.(ctx)}
-                                        soon={def.soon}
-                                        span={size?.span ?? def.defaultSpan}
-                                        height={size?.height}
-                                        cols={cols}
-                                        gridWidth={gridWidth}
-                                        onResize={(s) => setSize(claseId, id, s)}
-                                        onHide={() => hide(claseId, id)}
-                                    >
-                                        {def.render(ctx)}
-                                    </BoardWidgetFrame>
-                                )
-                            })}
-                        </div>
-                    </SortableContext>
-                </DndContext>
-
-                {visible.length === 0 && (
-                    <div className="rounded-lg border border-dashed border-border p-10 text-center">
-                        <p className="text-sm text-muted-foreground">
-                            Quitaste todos los widgets. Usa “Agregar widget” para traer de vuelta los que quieras.
-                        </p>
-                    </div>
-                )}
-            </div>
-
-            {/* Información de la clase: cerrada es una pestaña vertical en el borde derecho */}
-            {infoOpen ? (
-                <aside className="sticky top-0 w-72 shrink-0 rounded-lg border border-border bg-card">
-                    <div className="flex items-center gap-2 p-4">
-                        <Info className="size-4 text-muted-foreground" aria-hidden="true" />
-                        <h3 className="flex-1 text-sm font-medium text-foreground">Información de la clase</h3>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            className="size-8 p-0 text-muted-foreground"
-                            onClick={() => setInfoOpen(false)}
-                            aria-label="Cerrar información de la clase"
-                            aria-expanded
-                        >
-                            <PanelRightClose className="size-4" />
-                        </Button>
-                    </div>
-                    <ClassInfoList clase={clase} />
-                </aside>
+        <div className="space-y-4">
+            {loadingProgress ? (
+                <div className="h-28 animate-pulse rounded-lg border border-border bg-card" aria-label="Revisando la configuración de la clase" />
             ) : (
-                <button
-                    type="button"
-                    onClick={() => setInfoOpen(true)}
-                    aria-expanded={false}
-                    title="Abrir la información de la clase"
-                    className={cn(
-                        "sticky top-0 flex w-10 shrink-0 flex-col items-center gap-3 rounded-lg border border-border bg-card py-4 text-sm text-muted-foreground outline-none",
-                        "transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                    )}
-                >
-                    <ChevronLeft className="size-4" aria-hidden="true" />
-                    <span className="[writing-mode:vertical-rl]">Información de la clase</span>
-                </button>
+                !setupComplete && <ClassSetupProgress steps={steps} basePath={basePath} />
+            )}
+
+            {!loadingProgress && setupComplete && (
+                <div className="grid gap-4 lg:grid-cols-3">
+                    <BoardCard
+                        title="Datos de la clase"
+                        image="configsclase/configsclase"
+                        href={`${basePath}/settings?seccion=general`}
+                        className="lg:col-span-2"
+                    >
+                        <dl className="grid gap-x-8 sm:grid-cols-2">
+                            <div className="divide-y divide-border">
+                                {areaName && <DataRow label="Área" value={areaName} />}
+                                {clase.subject && <DataRow label="Asignatura" value={clase.subject} />}
+                                {clase.grado && <DataRow label="Grado" value={clase.grado} />}
+                                {currentPeriodLabel && <DataRow label="Periodo actual" value={currentPeriodLabel} />}
+                            </div>
+                            <div className="divide-y divide-border border-t border-border sm:border-t-0">
+                                {clase.año && <DataRow label="Año escolar" value={clase.año} />}
+                                {clase.lugar && <DataRow label="Aula" value={clase.lugar} />}
+                                <DataRow label="Horario" value={schedule ?? <span className="text-muted-foreground">Sin definir</span>} />
+                                {created && <DataRow label="Creada el" value={created} />}
+                            </div>
+                        </dl>
+                        {clase.descripcion && (
+                            <p className="mt-3 line-clamp-2 border-t border-border pt-3 text-sm text-muted-foreground">{clase.descripcion}</p>
+                        )}
+                    </BoardCard>
+
+                    <BoardCard title="Próxima clase" image="calendario" href={`${basePath}/attendance`}>
+                        {next ? (
+                            <>
+                                <p className="font-heading text-2xl font-semibold text-foreground">{dayLabel(next)}</p>
+                                <p className="text-sm text-muted-foreground">
+                                    {next.date.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" })}
+                                </p>
+                                <p className="mt-3 text-sm text-foreground">
+                                    {timeLabel(next.slot.startTime)} a {timeLabel(next.slot.endTime)}
+                                </p>
+                                {(next.slot.room || clase.lugar) && <p className="text-sm text-muted-foreground">{next.slot.room || clase.lugar}</p>}
+                            </>
+                        ) : rotating ? (
+                            <Empty text="Tu horario es rotativo. Míralo día a día en Asistencia." />
+                        ) : (
+                            <Empty text="Agrega el horario y aquí verás cuándo es tu siguiente clase." />
+                        )}
+                    </BoardCard>
+
+                    <BoardCard title="Estudiantes" image="configsclase/estudiantes" href={`${basePath}/students`}>
+                        {loadingStudents ? (
+                            <p className="m-auto text-sm text-muted-foreground">Cargando estudiantes…</p>
+                        ) : students.length === 0 ? (
+                            <Empty
+                                text="Aún no tienes estudiantes en esta clase."
+                                action={
+                                    <Button asChild variant="outline" className="h-10 gap-2 text-sm">
+                                        <Link href={`${basePath}/students`}>
+                                            <Plus className="size-4" />
+                                            Agregar estudiantes
+                                        </Link>
+                                    </Button>
+                                }
+                            />
+                        ) : (
+                            <>
+                                <p className="text-sm text-foreground">
+                                    <span className="font-heading text-2xl font-semibold">{totalStudents}</span>{" "}
+                                    {totalStudents === 1 ? "matriculado" : "matriculados"}
+                                </p>
+                                <ul className="mt-3 space-y-2">
+                                    {students.slice(0, 3).map((est, i) => (
+                                        <li key={est.id || i} className="flex items-center gap-3 text-sm">
+                                            <Avatar className="size-8">
+                                                <AvatarFallback className="bg-primary/10 text-sm text-primary">
+                                                    {est.nombre?.charAt(0) || "E"}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <span className="min-w-0 truncate text-foreground">
+                                                {est.nombre} {est.apellido}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
+                        )}
+                    </BoardCard>
+
+                    <BoardCard title="Tareas por vencer" image="tarea" href={`${basePath}/homeworks`}>
+                        {upcoming.length === 0 ? (
+                            <Empty text="No tienes entregas próximas." />
+                        ) : (
+                            <ul className="divide-y divide-border">
+                                {upcoming.map((t) => (
+                                    <li key={t.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                                        <span className="min-w-0 truncate text-foreground">{t.titulo}</span>
+                                        <span className="shrink-0 text-muted-foreground">{dueLabel(t.fechaLimite as string, now)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </BoardCard>
+
+                    <BoardCard title="Periodos y valoración" image="configsclase/escalaValoracion" href={`${basePath}/evaluations`}>
+                        {periods.length === 0 ? (
+                            <Empty text="Define los periodos y la escala para ver aquí tu avance." />
+                        ) : (
+                            <>
+                                <p className="text-sm text-foreground">
+                                    {status.kind === "current" ? (
+                                        <>
+                                            Periodo {periodIndex} de {periods.length}
+                                            {status.period.endDate && (
+                                                <span className="text-muted-foreground"> · hasta el {formatPeriodDate(status.period.endDate)}</span>
+                                            )}
+                                        </>
+                                    ) : status.kind === "between" || status.kind === "before" ? (
+                                        <>Empieza {status.next.name}</>
+                                    ) : (
+                                        <>Año escolar terminado</>
+                                    )}
+                                </p>
+                                <div className="mt-2 flex gap-1" aria-hidden="true">
+                                    {periods.map((p, i) => {
+                                        const full = p.isClosed || (status.kind === "current" ? i + 1 < periodIndex : status.kind === "after")
+                                        const current = status.kind === "current" && i + 1 === periodIndex
+                                        return (
+                                            <div key={p.id ?? i} className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                                                <div className={cn("h-full w-0 bg-primary", current && "w-1/2 bg-primary/60", full && "w-full")} />
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                                {gradingSetup && (
+                                    <dl className="mt-2 divide-y divide-border">
+                                        <DataRow
+                                            label="Escala"
+                                            value={`${formatGrade(gradingSetup.minGrade, gradingSetup.decimalPlaces)} a ${formatGrade(gradingSetup.maxGrade, gradingSetup.decimalPlaces)}`}
+                                        />
+                                        <DataRow label="Aprueba con" value={formatGrade(gradingSetup.passingGrade, gradingSetup.decimalPlaces)} />
+                                    </dl>
+                                )}
+                            </>
+                        )}
+                    </BoardCard>
+
+                    <BoardCard title="Archivos recientes" image="subirArchivo" soon className="lg:col-span-2">
+                        <Empty text="Los materiales que subas se mostrarán aquí." />
+                    </BoardCard>
+                    <BoardCard title="Asistencia" image="planeador" soon>
+                        <Empty text="Cómo viene la asistencia del grupo." />
+                    </BoardCard>
+                </div>
             )}
         </div>
     )

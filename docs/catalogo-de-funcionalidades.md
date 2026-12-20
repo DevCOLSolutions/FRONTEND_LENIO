@@ -62,7 +62,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Estudiantes (alta, edición, foto) | Hecho | `/academic/students` | No |
 | Matrículas | Por confirmar (pantalla mínima) | `/academic/enrollments` | No |
 | Escala de valoración institucional | Hecho | `/academic/grading-scale` | Sí (`create_grading_template`) |
-| Plantillas de evaluación (nacional y propias) | Hecho | Ajustes de clase y escala | Sí |
+| Plantillas de evaluación (nacional y propias; pueden definir solo niveles, sin rango fijo, y se guardan desde el asistente de nueva clase) | Hecho | Ajustes de clase y escala | Sí |
 | Calificaciones por curso | Por confirmar (pantalla mínima) | `/academic/grades` | No |
 | Horario y carga académica | Parcial (pantallas mínimas; horario de clase sí existe) | `/academic/schedule`, `/workload` | No |
 | Cupos | Por confirmar | `/academic/seats` | No |
@@ -76,7 +76,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | --- | --- | --- | --- |
 | Lista de clases, crear, editar, archivar, restaurar y eliminar | Hecho | `/classes` | Sí (`create_class`, `list_my_classes`, `get_class_details`) |
 | Asistente de nueva clase en seis pasos (datos curriculares, datos de la clase, periodos con plantillas y fechas calculadas, escala por niveles de desempeño con ajuste por nivel, estilo al azar con vista previa, y revisión en una tarjeta) | Hecho | `/classes` (modal) | Sí (`create_class`) |
-| Tablero de la clase | Parcial (algunos widgets "Próximamente") | `/classes/[id]` | No |
+| Tablero de la clase: tarjeta «Configura tu clase» con progreso en ocho pasos (desaparece al completarlos) (periodos, escala, estudiantes, planilla, horario, descriptores, recursos, primera tarea) que se calcula con los datos existentes y enlaza a cada pendiente; y, cuando todo está configurado, tarjetas de datos de la clase, próxima clase (horario semanal), estudiantes, tareas por vencer y periodos con valoración | Hecho (Archivos recientes y Asistencia siguen «Próximamente») | `/classes/[id]` | No |
 | Estudiantes de la clase: agregar, importar en lote, quitar, foto | Hecho | Pestaña Estudiantes | No |
 | Asistencia: registro por semana, resumen y configuración | Hecho | Pestaña Asistencia | No |
 | Evaluaciones: planilla de notas, estructura por ejes, instrumentos y actividades | Hecho | Pestaña Evaluaciones | No |
