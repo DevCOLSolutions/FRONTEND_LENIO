@@ -66,7 +66,12 @@ function DataRow({ label, value }: { label: string; value: React.ReactNode }) {
     return (
         <div className="flex items-baseline justify-between gap-3 py-2 text-sm">
             <dt className="shrink-0 text-muted-foreground">{label}</dt>
-            <dd className="min-w-0 truncate text-right text-foreground">{value}</dd>
+            <dd
+                className="min-w-0 truncate text-right text-foreground"
+                title={typeof value === "string" || typeof value === "number" ? String(value) : undefined}
+            >
+                {value}
+            </dd>
         </div>
     )
 }
@@ -146,7 +151,14 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
     const created = clase.createdAtUtc
         ? new Date(clase.createdAtUtc).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" })
         : null
-    const schedule = scheduleSummary(clase)
+    // El horario vive por periodo: se arma con las franjas del periodo vigente y, si no hay, con el de la clase
+    const WEEK = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+    const slotDays = [...new Set((slots ?? []).map((sl) => sl.dayNumber))]
+        .sort((a, b) => a - b)
+        .map((n) => WEEK[n - 1])
+        .filter(Boolean) as string[]
+    const joinDays = (d: string[]) => (d.length <= 1 ? (d[0] ?? null) : `${d.slice(0, -1).join(", ")} y ${d[d.length - 1]}`)
+    const schedule = rotating && (slots?.length ?? 0) > 0 ? "Rotativo" : (joinDays(slotDays) ?? scheduleSummary(clase))
 
     return (
         <div className="space-y-4">
