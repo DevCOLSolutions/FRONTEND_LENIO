@@ -25,7 +25,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - En el menú lateral, el cuadrito del año sale corto según su nombre: «2026» se ve `26` y «2026-2027» se ve `26-27` (en «Años escolares» y en la lista de años). El encabezado de «Clases» muestra el nombre completo del año, o «Sin año escolar activo» si no hay.
 - Con solo un año en planeación, la pantalla «Clases» y el menú lateral trabajan con él («Agrega tu primera clase»); al crear la clase el año pasa a activo.
 - Un año en planeación no se puede iniciar mientras haya otro activo: la acción sale apagada y dice cuál es («Ya tienes un año activo: 2027. Ciérralo o regrésalo a planeación para iniciar este.»). Sin otro activo, pide tener clases: «Agrega clases para iniciar el año escolar.»
-- Un año activo sin clases no ofrece «Cerrar año escolar» (no hubo nada que cerrar); con clases sí, y exige cerrar antes sus periodos.
+- Un año activo sin clases no ofrece «Cerrar año escolar» (no hubo nada que cerrar); con clases sí y se puede cerrar sin condiciones (los periodos viven en las clases, no en el año).
 - La pantalla «Años escolares» tiene el botón «+ Crear» y, al final, un grupo de dos íconos (lista y tarjetas), todo del mismo alto. La lista es la vista por defecto y la elegida se recuerda en el navegador. Los estados tienen cada uno su color de la paleta de Lenio: Actual (Salvia), En planeación (Ámbar), Cerrado (Pizarra) y Archivado (Lavanda), en la lista, las tarjetas y el detalle del año. Cada tarjeta abre el año; el menú de acciones funciona sin abrirlo.
 - La descripción de la pantalla es «Los años escolares de tu espacio de trabajo. Entra a uno para ver su detalle.».
 
