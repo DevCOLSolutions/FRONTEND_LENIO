@@ -6,6 +6,19 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
+### Tablero de la clase: progreso de configuración y tarjetas
+
+*Estado: en la rama `feat/progreso-clase` (solo frontend), sin publicar.*
+
+- [ ] Al entrar a una clase nueva aparece «Configura tu clase» con la barra y los ocho pasos; los listos van marcados y los que faltan tienen botón.
+- [ ] Cada pendiente lleva a donde se resuelve: Periodos, Escala de valoración, Horario y Descriptores abren Configuración directo en su sección; Estudiantes, Planilla, Recursos y Primera tarea abren su pestaña.
+- [ ] Al agregar estudiantes (o configurar lo que falta) y volver al tablero, el paso queda marcado y la barra avanza.
+- [ ] Horario y Descriptores cuentan por periodo (por ejemplo «Horario en 1 de 2 periodos»).
+- [ ] Cuando los ocho pasos están listos, la tarjeta arranca plegada con «Tu clase está lista».
+- [ ] Debajo hay siete tarjetas con imagen en rejilla, sin columna larga: datos de la clase, próxima clase, estudiantes, tareas por vencer, periodos y valoración, y dos «Próximamente».
+- [ ] «Próxima clase» muestra el siguiente día y hora de un horario semanal; con horario rotativo avisa que se mira en Asistencia.
+- [ ] «Tareas por vencer» muestra solo tareas publicadas con fecha límite, ordenadas, con «Vence mañana», «Vence en 3 días»…
+
 ### Ajustes de interfaz: hero, barra de IA y sidebar
 
 *Estado: en la rama `feat/ajustes-ui-hero-y-sidebar` (solo frontend), sin publicar.*

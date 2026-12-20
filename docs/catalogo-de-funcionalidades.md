@@ -76,7 +76,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | --- | --- | --- | --- |
 | Lista de clases, crear, editar, archivar, restaurar y eliminar | Hecho | `/classes` | Sí (`create_class`, `list_my_classes`, `get_class_details`) |
 | Asistente de nueva clase en seis pasos (datos curriculares, datos de la clase, periodos con plantillas y fechas calculadas, escala por niveles de desempeño con ajuste por nivel, estilo al azar con vista previa, y revisión en una tarjeta) | Hecho | `/classes` (modal) | Sí (`create_class`) |
-| Tablero de la clase | Parcial (algunos widgets "Próximamente") | `/classes/[id]` | No |
+| Tablero de la clase: tarjeta «Configura tu clase» con progreso en ocho pasos (periodos, escala, estudiantes, planilla, horario, descriptores, recursos, primera tarea) que se calcula con los datos existentes y enlaza a cada pendiente; tarjetas de datos de la clase, próxima clase (horario semanal), estudiantes, tareas por vencer y periodos con valoración | Hecho (Archivos recientes y Asistencia siguen «Próximamente») | `/classes/[id]` | No |
 | Estudiantes de la clase: agregar, importar en lote, quitar, foto | Hecho | Pestaña Estudiantes | No |
 | Asistencia: registro por semana, resumen y configuración | Hecho | Pestaña Asistencia | No |
 | Evaluaciones: planilla de notas, estructura por ejes, instrumentos y actividades | Hecho | Pestaña Evaluaciones | No |

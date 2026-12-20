@@ -72,6 +72,13 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 - **Plantillas de escala con nombre curricular real.** Hoy solo existe la nacional (Decreto 1290), ya como solo niveles y con el campo de fuente listo en el backend. Falta definir qué otras plantillas se ofrecen y de qué norma salen; no se inventan datos académicos.
 - **Rango de notas inicial.** El asistente arranca con 1,0 a 5,0 y aprobatoria 3,0, que era el valor de siempre. Falta decidir si sale de la configuración académica del espacio y ofrecer los rangos habituales desde ahí.
 
+## 4e. Tablero de la clase: faltantes
+
+- **Archivos recientes** y **Asistencia** siguen como «Próximamente» en el tablero.
+- **Próxima clase** solo calcula horarios semanales; con horario rotativo hace falta el calendario del ciclo (ya existe en Asistencia).
+- Las tarjetas ya no se arrastran ni cambian de tamaño: el orden es fijo. Si se echa de menos, se retoma.
+- Si algún día hay clases con muchos periodos, un resumen del progreso en un solo endpoint (backend) evitaría una consulta de uso por periodo.
+
 ## 5. Volver a la IA (objetivo del producto)
 
 Más herramientas (editar y eliminar clases, escalas y estructuras; crear tareas desde el chat), documentos en el lienzo, memoria y proactividad. Las herramientas nuevas se escriben sobre el molde.
