@@ -549,23 +549,33 @@ export interface UpdateEvaluationNodeRequest {
 // ==========================================
 // 7. Plantillas de Calificación (Grading Templates)
 // ==========================================
+/** Nivel de una escala guardada; sin rango fijo, el servidor manda el rango en null. */
+export type GradingTemplateLevelDto = Omit<PerformanceLevelDto, "minScore" | "maxScore"> & {
+    minScore?: number | null
+    maxScore?: number | null
+    order?: number
+}
+
 export interface GradingTemplateDto {
     id: string
     publicId?: string
     name: string
     description?: string | null
+    /** Norma o fuente de la escala, por ejemplo el decreto de donde salen los niveles. */
+    source?: string | null
     isDefault?: boolean
     scaleType?: number | string
     gradingScaleType?: number | string
-    minGrade: number
-    maxGrade: number
-    passingGrade: number
-    decimalPlaces: number
+    /** Null cuando la escala solo define niveles y el rango lo elige cada clase. */
+    minGrade?: number | null
+    maxGrade?: number | null
+    passingGrade?: number | null
+    decimalPlaces?: number | null
     academicPeriods?: AcademicPeriodDto[]
     periods?: AcademicPeriodDto[]
     evaluationCategories?: EvaluationCategoryDto[]
     categories?: EvaluationCategoryDto[]
-    performanceLevels?: PerformanceLevelDto[]
+    performanceLevels?: GradingTemplateLevelDto[]
     attendanceStatusOptions?: unknown
     /** Cuántas clases tienen esta escala como origen. */
     usedByClassesCount?: number
@@ -575,14 +585,15 @@ export interface CreateGradingTemplateRequest {
     name: string
     description?: string | null
     isDefault?: boolean
-    minGrade?: number
-    maxGrade?: number
-    passingGrade?: number
-    decimalPlaces?: number
+    minGrade?: number | null
+    maxGrade?: number | null
+    passingGrade?: number | null
+    decimalPlaces?: number | null
     scaleType?: number
+    source?: string | null
     periods?: AcademicPeriodDto[]
     categories?: EvaluationCategoryDto[]
-    performanceLevels?: PerformanceLevelDto[]
+    performanceLevels?: GradingTemplateLevelDto[]
     attendanceStatusOptions?: unknown
 }
 

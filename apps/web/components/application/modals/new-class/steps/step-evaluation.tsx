@@ -10,6 +10,7 @@ import { Field, FieldLabel } from "@workspace/ui/components/field"
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
 import { StepHeader } from "../step-header"
 import { WizardCard } from "../wizard-fields"
+import { hasFixedRange } from "@/lib/grading-template"
 import { useCreateGradingTemplate, useGradingTemplates } from "@/hooks/evaluations/use-grading-templates"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
@@ -483,9 +484,9 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                 name: t.name,
                 source: t.description?.trim() || "Plantilla del espacio de trabajo",
                 usedBy: t.usedByClassesCount,
-                range: { minGrade: t.minGrade, maxGrade: t.maxGrade, passingGrade: t.passingGrade, decimalPlaces: t.decimalPlaces },
+                range: hasFixedRange(t) ? { minGrade: t.minGrade!, maxGrade: t.maxGrade!, passingGrade: t.passingGrade ?? t.minGrade!, decimalPlaces: t.decimalPlaces ?? 1 } : undefined,
                 levels: [...(t.performanceLevels ?? [])]
-                    .sort((a, b) => a.minScore - b.minScore)
+                    .sort((a, b) => (a.minScore ?? a.order ?? 0) - (b.minScore ?? b.order ?? 0))
                     .map((l) => ({
                         name: l.name,
                         shortCode: l.shortCode ?? null,

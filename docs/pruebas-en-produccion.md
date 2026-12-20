@@ -28,6 +28,9 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Estilo: llega con un color y un ícono propuestos, hay una tarjeta de vista previa y «Sorprenderme otra vez» los cambia.
 - [ ] Revisar y crear: resumen en una tarjeta con lápiz para editar cada dato. Crear la clase la deja en el año elegido; si el año estaba en planeación y no había otro activo, pasa a «Actual».
 - [ ] La pantalla de éxito muestra solo el ícono, el nombre, el año y tres botones.
+- [ ] En Configuración, en Escalas de valoración, la escala nacional de desempeños se muestra como «Solo niveles: el rango lo define cada clase» y se puede abrir y editar sin errores.
+- [ ] Se puede crear una escala solo con niveles (sin números) y aparece en el asistente de nueva clase como opción; al elegirla, el rango se configura a mano.
+- [ ] Se pueden crear dos clases del mismo grado y grupo con distinta asignatura; con la misma asignatura el aviso de duplicado sigue saliendo.
 
 ## Ya probado en producción
 

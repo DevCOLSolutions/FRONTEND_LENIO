@@ -114,7 +114,10 @@ function TemplateForm({ template, pending, onSubmit, onCancel }: { template?: Gr
                 </div>
 
                 <section className="space-y-3">
-                    <h5 className="text-sm font-medium text-foreground">Escala</h5>
+                    <div className="space-y-0.5">
+                        <h5 className="text-sm font-medium text-foreground">Escala</h5>
+                        <p className="text-xs text-muted-foreground">Déjala en blanco, con los niveles sin números, para guardar solo los niveles: cada clase elige su rango.</p>
+                    </div>
                     <div className="grid gap-4 sm:grid-cols-4">
                         <NumberField id="tpl-min" label="Mínimo" value={form.min} error={errors.min} onChange={(v) => patch({ min: v })} />
                         <NumberField id="tpl-max" label="Máximo" value={form.max} error={errors.max} onChange={(v) => patch({ max: v })} />

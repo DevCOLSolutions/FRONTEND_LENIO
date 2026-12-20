@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { emptyTemplateForm, fromTemplate, scaleKindOf, toRequest, validateTemplateForm, type TemplateForm } from "./grading-template"
+import { emptyTemplateForm, fromTemplate, hasFixedRange, isLevelsOnly, scaleKindOf, toRequest, validateTemplateForm, type TemplateForm } from "./grading-template"
 
 const lv = (key: string, name: string, min: string, max: string) => ({ key, name, shortCode: "", min, max, colorHex: "#000000" })
 const base = (): TemplateForm => ({
@@ -72,5 +72,57 @@ describe("uso por clases", () => {
     expect(deleteUsageMessage(undefined)).toMatch(/no cambian/)
     expect(deleteUsageMessage(1)).toBe("Una clase la usa y seguirá igual.")
     expect(deleteUsageMessage(4)).toBe("4 clases la usan y seguirán igual.")
+  })
+
+  describe("escalas sin rango fijo", () => {
+    const soloNiveles = (): TemplateForm => ({
+      ...emptyTemplateForm(),
+      name: "Desempeños",
+      levels: [lv("a", "Bajo", "", ""), lv("b", "Básico", "", ""), lv("c", "Alto", "", "")],
+    })
+    it("reconoce si una escala trae rango", () => {
+      expect(hasFixedRange({ minGrade: 1, maxGrade: 5 })).toBe(true)
+      expect(hasFixedRange({ minGrade: null, maxGrade: null })).toBe(false)
+      expect(hasFixedRange({})).toBe(false)
+    })
+    it("convierte una escala sin rango en un formulario sin números", () => {
+      const form = fromTemplate({
+        id: "1",
+        name: "Nacional",
+        minGrade: null,
+        maxGrade: null,
+        passingGrade: null,
+        decimalPlaces: null,
+        performanceLevels: [{ name: "Bajo", colorHex: "#EF4444", isPassing: false, minScore: null, maxScore: null }],
+      })
+      expect([form.min, form.max, form.passing, form.decimals]).toEqual(["", "", "", ""])
+      expect(form.levels[0]!.min).toBe("")
+      expect(isLevelsOnly(form)).toBe(true)
+    })
+    it("acepta solo niveles y no pide el rango", () => {
+      expect(validateTemplateForm(soloNiveles()).ok).toBe(true)
+    })
+    it("un formulario vacío sigue pidiendo el rango", () => {
+      expect(isLevelsOnly(emptyTemplateForm())).toBe(false)
+    })
+    it("pide al menos dos niveles y nombres distintos", () => {
+      expect(validateTemplateForm({ ...soloNiveles(), levels: [lv("a", "Bajo", "", "")] }).errors.levels).toBeTruthy()
+      const repetidos = { ...soloNiveles(), levels: [lv("a", "Bajo", "", ""), lv("b", "bajo", "", "")] }
+      expect(validateTemplateForm(repetidos).errors.level.b).toMatch(/Ya hay/)
+    })
+    it("si el rango está a medias, sigue validando como escala completa", () => {
+      const aMedias = { ...soloNiveles(), min: "1" }
+      expect(validateTemplateForm(aMedias).ok).toBe(false)
+    })
+    it("manda null en el rango y orden en los niveles", () => {
+      const body = toRequest(soloNiveles())
+      expect(body.minGrade).toBeNull()
+      expect(body.decimalPlaces).toBeNull()
+      expect(body.performanceLevels.map((l) => [l.name, l.minScore, l.isPassing])).toEqual([
+        ["Bajo", null, false],
+        ["Básico", null, true],
+        ["Alto", null, true],
+      ])
+    })
   })
 })
