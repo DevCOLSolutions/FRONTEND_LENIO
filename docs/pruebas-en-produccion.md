@@ -6,20 +6,6 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
-### Tablero de la clase: progreso de configuración y tarjetas
-
-*Estado: en la rama `feat/progreso-clase`, sin publicar. Depende del endpoint `GET /classes/{classId}/setup-progress` del backend (rama `feat/progreso-configuracion-clase`): se despliega primero el backend y después el frontend.*
-
-- [ ] Al entrar a una clase nueva aparece «Configura tu clase» con la barra y los ocho pasos; los listos van marcados y los que faltan tienen botón.
-- [ ] Cada pendiente lleva a donde se resuelve: Periodos, Escala de valoración, Horario y Descriptores abren Configuración directo en su sección; Estudiantes, Planilla, Recursos y Primera tarea abren su pestaña.
-- [ ] El tablero carga el progreso con una sola consulta (`setup-progress`) y se actualiza solo: al agregar estudiantes, guardar un horario, armar la planilla o subir un archivo y volver al tablero, el paso cambia sin recargar la página; también al volver a la pestaña del navegador.
-- [ ] Al agregar estudiantes (o configurar lo que falta) y volver al tablero, el paso queda marcado y la barra avanza.
-- [ ] Planilla, Horario y Descriptores se marcan listos con que UN periodo los tenga (la información cambia entre periodos, y el resumen debe verse desde el primero). Una clase sin planilla, sin horario o sin descriptores en ningún periodo los deja pendientes.
-- [ ] Cuando los ocho pasos están listos, la tarjeta «Configura tu clase» desaparece del tablero.
-- [ ] Mientras falte algún paso, el tablero muestra solo la tarjeta de progreso. Cuando los ocho están listos, el tablero muestra siete tarjetas con imagen en rejilla, sin columna larga: datos de la clase, próxima clase, estudiantes, tareas por vencer, periodos y valoración, y dos «Próximamente».
-- [ ] «Próxima clase» muestra el siguiente día y hora de un horario semanal; con horario rotativo avisa que se mira en Asistencia.
-- [ ] «Tareas por vencer» muestra solo tareas publicadas con fecha límite, ordenadas, con «Vence mañana», «Vence en 3 días»…
-
 ### Ajustes de interfaz: hero, barra de IA y sidebar
 
 *Estado: en la rama `feat/ajustes-ui-hero-y-sidebar` (solo frontend), sin publicar.*
@@ -32,6 +18,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Ya probado en producción
 
+- Tablero de la clase con progreso de configuración (tarjeta «Configura tu clase» con ocho pasos que enlazan a cada pendiente, calculada con una sola consulta `setup-progress` que se actualiza sola, y que desaparece al completarlos) y siete tarjetas con imagen cuando la clase está configurada (datos de la clase con periodo actual y área completa, próxima clase, estudiantes, tareas por vencer, periodos con la escala en los decimales de la clase). Planilla, horario y descriptores cuentan con un solo periodo. Probado el 2026-12-20 en producción, backend y frontend. Queda un detalle visual: el recuadro en blanco antes de entrar a la clase (falta el cargador de Lenio).
 - Asistente de nueva clase en seis pasos (datos curriculares, datos de la clase con horario y selector de hora de la app, periodos de plantilla con fechas calculadas y aviso de aproximadas, escala de valoración por niveles con rango propio, desplegable «Configurar a mano», escalas guardadas del espacio y «Guardar como plantilla» con resumen de lo que se guarda, estilo con vista previa, revisión en una tarjeta y pantalla de éxito mínima). Las escalas pueden definir solo niveles, sin rango numérico: la nacional (Decreto 1290) se muestra así en Configuración y el rango lo escribe cada clase. Se pueden crear dos clases del mismo grado y grupo con distinta asignatura. Probado el 2026-12-19 en producción.
 - Años escolares (formulario «Crear año escolar» con fechas sugeridas por calendario A o B; el año nace siempre en planeación, también desde el onboarding, y se activa solo con su primera clase, sin cerrar nunca el año activo; no se puede iniciar un año sin clases ni habiendo otro activo; vistas de lista y de tarjetas con cuadrito corto del año y estados con colores propios; un año con clases se puede cerrar sin exigir periodos). Probado el 2026-12-19 en producción, con el backend nuevo.
 - Nuevo diseño de los correos (código de verificación, invitación a un espacio personal e institucional con tipo y rol en español, y archivo compartido), con logo, franja de marca e ilustraciones. Probado el 2026-12-19 en producción.

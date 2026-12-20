@@ -28,7 +28,7 @@ Fecha de la revisión: 2026-12-17. Es un documento de ordenamiento: no cambia c�
 | Lenio Lab (documentos, galería, secciones) | A medias | Documentos, galería y secciones ya conectados al backend (14-dic). Sin verificar: créditos de IA consumidos y saldo en el servidor (`plan-ia.md` decía «solo texto»). |
 | IA de Lenio | A medias | Chat con streaming, consentimiento, contexto, 14 herramientas con tarjeta de aprobación (eventos, crear clase, crear escala). Faltan: memoria, proactividad, presencia en pantallas, más herramientas. |
 | Planes y límites | A medias | Límites de clases y formatos aplicados en el backend; panel de facturación los muestra. **No hay cobro**: el botón dice «El pago estará disponible pronto» y el módulo `Billing` del backend solo tiene consultas. |
-| Tablero de la clase | A medias | Seis tarjetas marcadas «Próximamente» (asistencia, próxima clase, tareas por vencer, estudiantes en alerta, actividad, archivos). |
+| Tablero de la clase | A medias | Progreso de configuración y siete tarjetas con datos reales; solo «Archivos recientes» y «Asistencia» siguen «Próximamente». |
 | Comunicación (mensajes, avisos) | Pendiente | Ocultada en la barra; la carpeta `Inbox` del backend está vacía. |
 | Notificaciones | Pendiente | No encontré nada más allá de menciones en ajustes. |
 | Boletines e informes | Pendiente | El README del backend lo lista como fase futura; en el frontend solo hay exportar tablas. |

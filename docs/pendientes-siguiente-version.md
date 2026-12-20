@@ -77,6 +77,7 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 - **Archivos recientes** y **Asistencia** siguen como «Próximamente» en el tablero.
 - **Próxima clase** solo calcula horarios semanales; con horario rotativo hace falta el calendario del ciclo (ya existe en Asistencia).
 - Las tarjetas ya no se arrastran ni cambian de tamaño: el orden es fijo. Si se echa de menos, se retoma.
+- **Cargador al entrar a la clase:** antes de que cargue se ve la página en blanco con un recuadro con borde (el esqueleto del progreso). Debe usar el cargador con frases de Lenio.
 
 ## 5. Volver a la IA (objetivo del producto)
 
