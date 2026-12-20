@@ -19,7 +19,6 @@ import { cn } from "@workspace/ui/lib/utils"
 import { lenioPalette } from "@/lib/palette"
 import { WorkspaceIcon } from "@/components/application/workspace/workspace-icons"
 import { useClases } from "@/hooks/classes/use-clases"
-import { schoolYearShortLabel } from "@/lib/academic/onboarding-school-year"
 import { useAcademicYearNavigation } from "@/hooks/academic/use-academic-year-navigation"
 import { NewClassTrigger } from "@/components/application/classes/new-class-trigger"
 import { useWorkspaceNav, type NavLink } from "./workspace-nav"
@@ -176,8 +175,8 @@ export function WorkspaceClasses({ link }: { link: NavLink }) {
         <ClassesSection
             link={link}
             yearId={viewingYear?.id ?? null}
-            yearLabel={viewingYear ? schoolYearShortLabel(viewingYear.name, viewingYear.yearNumber) : "Sin año"}
-            yearName={viewingYear?.name ?? "Sin año"}
+            yearLabel={viewingYear?.name ?? "Sin año escolar activo"}
+            yearName={viewingYear?.name ?? "Sin año escolar activo"}
             isCurrentYear={Boolean(viewingYear?.isCurrentActive)}
             isYearLoading={isLoading}
         />

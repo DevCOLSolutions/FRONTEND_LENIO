@@ -11,6 +11,7 @@ import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
 import { DatePicker, parseLocalDate } from "@/components/ui/date-picker"
 import { newSchoolYearStart, schoolYearNameReason } from "@/lib/academic/new-school-year"
 import { formatDateRange } from "@/lib/dateFormat"
+import { suggestedSchoolYearDates } from "@/lib/academic/suggested-school-year-dates"
 import { isValidSchoolYearRange, schoolYearName, startYearOptions } from "@/lib/academic/onboarding-school-year"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import type { CalendarType } from "@/types/academic-year"
@@ -34,7 +35,26 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
     const [calendar, setCalendar] = useState<CalendarType | "">("")
     const [startDate, setStartDate] = useState("")
     const [endDate, setEndDate] = useState("")
+    // Mientras la persona no toque las fechas, se acompañan con la sugerencia del calendario y del año elegidos.
+    const [datesEdited, setDatesEdited] = useState(false)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+    function suggestDates(year: string, nextCalendar: CalendarType | "") {
+        if (datesEdited || !nextCalendar) return
+        const suggested = suggestedSchoolYearDates(Number(year), nextCalendar)
+        setStartDate(suggested.startDate)
+        setEndDate(suggested.endDate)
+    }
+
+    function handleStartYearChange(value: string) {
+        setStartYear(value)
+        suggestDates(value, calendar)
+    }
+
+    function handleCalendarChange(value: CalendarType) {
+        setCalendar(value)
+        suggestDates(startYear, value)
+    }
 
     const name = calendar ? schoolYearName(Number(startYear), calendar) : ""
     const start = newSchoolYearStart(Boolean(activeYear))
@@ -83,7 +103,7 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
                         <Label htmlFor="new-year-start-year">
                             Año en que empieza <span className="text-destructive">*</span>
                         </Label>
-                        <Select value={startYear} onValueChange={setStartYear}>
+                        <Select value={startYear} onValueChange={handleStartYearChange}>
                             <SelectTrigger id="new-year-start-year" className="w-full">
                                 <SelectValue />
                             </SelectTrigger>
@@ -100,7 +120,7 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
                         <Label htmlFor="new-year-calendar">
                             Calendario <span className="text-destructive">*</span>
                         </Label>
-                        <Select value={calendar} onValueChange={(value: CalendarType) => setCalendar(value)}>
+                        <Select value={calendar} onValueChange={handleCalendarChange}>
                             <SelectTrigger id="new-year-calendar" className="w-full">
                                 <SelectValue placeholder="Elige uno" />
                             </SelectTrigger>
@@ -117,13 +137,13 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
                         <Label htmlFor="new-year-start">
                             Fecha de inicio <span className="text-destructive">*</span>
                         </Label>
-                        <DatePicker id="new-year-start" value={startDate} onChange={setStartDate} placeholder="Elegir fecha" displayFormat="d 'de' MMM 'de' yyyy" className="w-full" />
+                        <DatePicker id="new-year-start" value={startDate} onChange={(value) => { setStartDate(value); setDatesEdited(true) }} placeholder="Elegir fecha" displayFormat="d 'de' MMM 'de' yyyy" className="w-full" />
                     </div>
                     <div className="space-y-1.5">
                         <Label htmlFor="new-year-end">
                             Fecha de finalización <span className="text-destructive">*</span>
                         </Label>
-                        <DatePicker id="new-year-end" value={endDate} onChange={setEndDate} minDate={parseLocalDate(startDate)} placeholder="Elegir fecha" displayFormat="d 'de' MMM 'de' yyyy" className="w-full" />
+                        <DatePicker id="new-year-end" value={endDate} onChange={(value) => { setEndDate(value); setDatesEdited(true) }} minDate={parseLocalDate(startDate)} placeholder="Elegir fecha" displayFormat="d 'de' MMM 'de' yyyy" className="w-full" />
                     </div>
                 </div>
 
@@ -134,6 +154,7 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
                         </p>
                     ) : null}
                     <p>{schoolYearNameReason(Number(startYear), calendar)}</p>
+                    {calendar && !datesEdited ? <p>Te sugerimos las fechas en que suelen abrirse los años de este calendario; puedes cambiarlas.</p> : null}
                 </div>
 
                 {activeYear && (

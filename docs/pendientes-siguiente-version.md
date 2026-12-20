@@ -61,6 +61,10 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 
 - **No hay panel para administrar miembros** (frontend + revisar backend): falta ver la lista, **cambiar el rol** y **eliminar a un miembro** de un espacio. Hoy solo se puede invitar.
 
+## 4c. Año escolar: faltantes
+
+- **Al cerrar un año con clases, las clases deben pasar a «Terminada»** (backend + frontend). Hoy una clase solo tiene los estados activa y archivada, y cerrar el año no toca las clases. Falta definir el estado «Terminada» (qué permite y dónde se ve) y que el cierre del año la aplique. Un año sin clases no se cierra.
+
 ## 5. Volver a la IA (objetivo del producto)
 
 Más herramientas (editar y eliminar clases, escalas y estructuras; crear tareas desde el chat), documentos en el lienzo, memoria y proactividad. Las herramientas nuevas se escriben sobre el molde.

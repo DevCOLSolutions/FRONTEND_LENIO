@@ -20,6 +20,7 @@ export function yearActions(year: AcademicYear): YearAction[] {
     const hasPeriods = periods.length > 0
     const allPeriodsClosed = hasPeriods && periods.every((p) => p.status === "closed")
     const isCurrent = year.isCurrentActive || year.status === "active"
+    const hasClasses = (year.classesCount ?? 0) > 0
     const actions: YearAction[] = []
 
     if (year.status !== "closed" && year.status !== "archived") actions.push({ id: "edit", enabled: true })
@@ -33,11 +34,14 @@ export function yearActions(year: AcademicYear): YearAction[] {
     }
 
     if (isCurrent) {
-        actions.push({
-            id: "close",
-            enabled: allPeriodsClosed,
-            reason: allPeriodsClosed ? undefined : "Cierra todos los periodos antes de cerrar el año.",
-        })
+        // Un año sin clases no tiene nada que cerrar: no se ofrece cerrarlo (se puede regresar a planeación o eliminar).
+        if (hasClasses) {
+            actions.push({
+                id: "close",
+                enabled: allPeriodsClosed,
+                reason: allPeriodsClosed ? undefined : "Cierra todos los periodos antes de cerrar el año.",
+            })
+        }
         actions.push({ id: "revertToPlanning", enabled: true })
     }
 
@@ -46,7 +50,6 @@ export function yearActions(year: AcademicYear): YearAction[] {
     }
 
     // Eliminar va a la papelera y se puede recuperar. Vale para cualquier año vacío, también el activo: sin clases no hay nada que cerrar.
-    const hasClasses = (year.classesCount ?? 0) > 0
     actions.push({
         id: "delete",
         enabled: !hasClasses,

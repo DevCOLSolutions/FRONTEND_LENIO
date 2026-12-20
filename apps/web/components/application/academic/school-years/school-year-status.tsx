@@ -20,12 +20,11 @@ export function yearStatus(year: AcademicYear): { id: YearStatusId; label: strin
     return { id, label: style.label, hex }
 }
 
-/** Etiqueta del estado: punto del color del estado y fondo suave de ese mismo color. El texto conserva el color normal para leerse bien. */
+/** Etiqueta del estado: fondo suave del color del estado. El texto conserva el color normal para leerse bien. Colores definidos en la guía de diseño. */
 export function YearStatusBadge({ year }: { year: AcademicYear }) {
     const { label, hex } = yearStatus(year)
     return (
         <Badge variant="outline" className="gap-1.5 border-transparent text-foreground" style={{ backgroundColor: `${hex}26` }}>
-            <span className="size-1.5 rounded-full" style={{ backgroundColor: hex }} aria-hidden="true" />
             {label}
         </Badge>
     )

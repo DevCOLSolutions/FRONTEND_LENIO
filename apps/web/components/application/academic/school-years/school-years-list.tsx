@@ -13,6 +13,8 @@ import { useAcademicYears } from "@/hooks/academic/use-academic-years"
 import { formatDateRange } from "@/lib/dateFormat"
 import { useSchoolYearsViewStore, type SchoolYearsView } from "@/store/school-years-view-store"
 import type { AcademicYear } from "@/types/academic-year"
+import { cn } from "@workspace/ui/lib/utils"
+import { schoolYearShortLabel } from "@/lib/academic/onboarding-school-year"
 import { SchoolYearCard } from "./school-year-card"
 import { YearStatusBadge } from "./school-year-status"
 import { YearActionsMenu } from "./year-actions-menu"
@@ -53,20 +55,22 @@ export function SchoolYearsList() {
             actions={
                 <div className="flex items-center gap-2">
                     {createButton}
-                    {VIEW_OPTIONS.map(({ value, label, icon: Icon }) => (
-                        <Button
-                            key={value}
-                            type="button"
-                            variant={view === value ? "secondary" : "outline"}
-                            className="size-10"
-                            aria-label={label}
-                            aria-pressed={view === value}
-                            title={label}
-                            onClick={() => setView(value)}
-                        >
-                            <Icon className="size-4" />
-                        </Button>
-                    ))}
+                    <div role="group" aria-label="Vista de los años escolares" className="flex h-10 items-center gap-0.5 rounded-lg border border-border bg-background p-0.5">
+                        {VIEW_OPTIONS.map(({ value, label, icon: Icon }) => (
+                            <Button
+                                key={value}
+                                type="button"
+                                variant="ghost"
+                                className={cn("size-8", view === value ? "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary" : "text-muted-foreground")}
+                                aria-label={label}
+                                aria-pressed={view === value}
+                                title={label}
+                                onClick={() => setView(value)}
+                            >
+                                <Icon className="size-4" />
+                            </Button>
+                        ))}
+                    </div>
                 </div>
             }
         >
@@ -109,7 +113,17 @@ export function SchoolYearsList() {
                                         onClick={() => router.push(`/w/${nanoId}/school-years/${year.id}`)}
                                         className="cursor-pointer"
                                     >
-                                        <TableCell className="py-4 pl-5 font-medium text-foreground">{year.name}</TableCell>
+                                        <TableCell className="py-4 pl-5 font-medium text-foreground">
+                                            <span className="flex items-center gap-3">
+                                                <span
+                                                    className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border-[1.5px] border-foreground px-1 text-[10px] leading-none font-bold"
+                                                    aria-hidden="true"
+                                                >
+                                                    {schoolYearShortLabel(year.name, year.yearNumber)}
+                                                </span>
+                                                {year.name}
+                                            </span>
+                                        </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             {year.startDate && year.endDate ? formatDateRange(year.startDate, year.endDate) : "–"}
                                         </TableCell>
