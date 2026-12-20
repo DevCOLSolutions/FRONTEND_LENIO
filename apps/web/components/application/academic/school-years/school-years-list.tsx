@@ -88,7 +88,7 @@ export function SchoolYearsList() {
                     action={createButton}
                 />
             ) : view === "grid" ? (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3">
                     {sorted.map((year) => (
                         <SchoolYearCard key={year.id} year={year} href={`/w/${nanoId}/school-years/${year.id}`} />
                     ))}
