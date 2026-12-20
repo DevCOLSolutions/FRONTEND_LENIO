@@ -112,7 +112,7 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
     const basePath = `/w/${workspaceId}/classes/${claseId}`
 
     const { steps } = useClassSetupProgress(clase)
-    // Mientras falte algo por configurar, el tablero muestra solo el progreso
+    // Mientras falte algo por configurar, el tablero muestra solo el progreso; al terminar, la tarjeta de progreso desaparece
     const setupComplete = steps.every((s) => s.done)
     const { data: estudiantesData, isLoading: loadingStudents } = useEstudiantes(classId)
     const { data: gradingSetup } = useClassGradingSetup(classId)
@@ -150,7 +150,7 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
 
     return (
         <div className="space-y-4">
-            <ClassSetupProgress steps={steps} basePath={basePath} />
+            {!setupComplete && <ClassSetupProgress steps={steps} basePath={basePath} />}
 
             {setupComplete && (
                 <div className="grid gap-4 lg:grid-cols-3">

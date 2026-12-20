@@ -66,12 +66,9 @@ function StepTile({ step, href }: { step: SetupStep; href: string }) {
 /** Tarjeta de arriba del tablero: qué tiene configurado la clase y qué le falta, con un enlace a cada pendiente. */
 export function ClassSetupProgress({ steps, basePath }: { steps: SetupStep[]; basePath: string }) {
     const done = steps.filter((s) => s.done).length
-    const complete = done === steps.length
     const pct = Math.round((done / steps.length) * 100)
     const next = nextSetupStep(steps)
-    // Abierta mientras falte algo; si todo está listo arranca plegada
-    const [openState, setOpen] = useState<boolean | null>(null)
-    const open = openState ?? !complete
+    const [open, setOpen] = useState(true)
 
     return (
         <section className="overflow-hidden rounded-lg border border-border bg-card">
@@ -79,7 +76,7 @@ export function ClassSetupProgress({ steps, basePath }: { steps: SetupStep[]; ba
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/iconos-lenio/configsclase/configsclase.png" alt="" className="size-16 shrink-0 object-contain" />
                 <div className="min-w-0 flex-1">
-                    <h2 className="text-sm font-medium text-foreground">{complete ? "Tu clase está lista" : "Configura tu clase"}</h2>
+                    <h2 className="text-sm font-medium text-foreground">Configura tu clase</h2>
                     <p className="text-sm text-muted-foreground">{setupMessage(done, steps.length)}</p>
                 </div>
                 <div className="flex w-full items-center gap-3 sm:w-72">
