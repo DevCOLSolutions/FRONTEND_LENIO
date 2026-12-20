@@ -28,12 +28,16 @@ interface ClassesSectionProps {
     /** Año con el que se trabaja; `null` si el espacio institucional no tiene año activo. */
     yearId: string | null
     yearLabel: string
+    /** Nombre completo del año, para frases (la etiqueta corta es solo para el encabezado). */
+    yearName: string
     /** `true` si ese año es el activo del espacio. */
     isCurrentYear?: boolean
+    /** `true` si el año aún está en planeación: se activa solo con su primera clase. */
+    isPlanningYear?: boolean
     isYearLoading?: boolean
 }
 
-function ClassesSection({ link, yearId, yearLabel, isCurrentYear, isYearLoading }: ClassesSectionProps) {
+function ClassesSection({ link, yearId, yearLabel, yearName, isCurrentYear, isPlanningYear, isYearLoading }: ClassesSectionProps) {
     const [open, setOpen] = useState(true)
     const pathname = usePathname()
     const { nanoId } = useWorkspaceNav()
@@ -120,7 +124,7 @@ function ClassesSection({ link, yearId, yearLabel, isCurrentYear, isYearLoading 
                                     <PencilCaseIcon className="size-14 shrink-0" />
                                     <span className="min-w-0">
                                         <span className="block text-sm font-medium text-foreground">Agrega tu primera clase</span>
-                                        <span className="nav-label block text-xs">Crea una clase para {yearLabel}</span>
+                                        <span className="nav-label block text-xs">{isPlanningYear ? `Con tu primera clase se activa ${yearName}` : `Crea una clase para ${yearName}`}</span>
                                     </span>
                                 </button>
                                 </NewClassTrigger>
@@ -167,14 +171,19 @@ function ClassesSection({ link, yearId, yearLabel, isCurrentYear, isYearLoading 
 
 /** Año escolar registrado con el que se está trabajando (aplica a espacios personales e institucionales). */
 export function WorkspaceClasses({ link }: { link: NavLink }) {
-    const { viewingYear, isLoading } = useAcademicYearNavigation()
+    const { viewingYear, years, isLoading } = useAcademicYearNavigation()
+    // Sin año activo, se trabaja con el año en planeación más reciente: con su primera clase se activa.
+    const workingYear =
+        viewingYear ?? [...years].filter((y) => y.status === "planning").sort((a, b) => b.yearNumber - a.yearNumber)[0] ?? null
 
     return (
         <ClassesSection
             link={link}
-            yearId={viewingYear?.id ?? null}
-            yearLabel={viewingYear?.name ?? "Sin año"}
-            isCurrentYear={Boolean(viewingYear?.isCurrentActive)}
+            yearId={workingYear?.id ?? null}
+            yearLabel={workingYear?.name ?? "Sin año escolar activo"}
+            yearName={workingYear?.name ?? "Sin año escolar activo"}
+            isCurrentYear={Boolean(workingYear?.isCurrentActive)}
+            isPlanningYear={workingYear?.status === "planning" && !workingYear.isCurrentActive}
             isYearLoading={isLoading}
         />
     )

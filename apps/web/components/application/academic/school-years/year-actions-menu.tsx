@@ -31,14 +31,15 @@ interface YearActionsMenuProps {
 /** Menú de acciones de un año escolar. Solo lo ve quien administra el espacio. */
 export function YearActionsMenu({ year, onDeleted }: YearActionsMenuProps) {
     const role = useWorkspaceStore((s) => s.active?.myRole)
-    const { updateYear } = useAcademicYears()
+    const { updateYear, years } = useAcademicYears()
     const { run, pendingAction } = useAcademicYearActions()
     const [editing, setEditing] = useState(false)
     const [deleting, setDeleting] = useState(false)
 
     if (!canManageAcademicYears(role)) return null
 
-    const actions = yearActions(year)
+    const otherActiveYear = years.find((y) => y.id !== year.id && (y.isCurrentActive || y.status === "active"))
+    const actions = yearActions(year, otherActiveYear?.name)
     const choose = (id: YearActionId) => {
         if (id === "edit") setEditing(true)
         else if (id === "delete") setDeleting(true)

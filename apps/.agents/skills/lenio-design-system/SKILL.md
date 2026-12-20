@@ -137,6 +137,20 @@ Lenio utiliza la paleta del logo expresada en OKLCH / variables semánticas.
   - **Acción Secundaria**: `bg-secondary text-secondary-foreground`.
   - **Estados de Alerta / Destructivo**: Usar `text-destructive` o `bg-destructive/10 text-destructive` de forma mesurada y justificada, nunca como color ornamental.
 
+### Colores de estado (siempre los mismos en todas las pantallas)
+
+Cada estado tiene **un color propio de `lenioPalette`** (`lib/palette.ts`), distinto de los demás. Se pinta con un fondo suave de ese color (el hex al ~15 % de opacidad) y el texto en `text-foreground`, **sin puntos ni bordes de color fuerte**. Un estado nunca cambia de color de una pantalla a otra: si se agrega una pantalla o una función con estos estados, se reutiliza el componente que ya existe, no se vuelven a elegir colores.
+
+| Estado del año escolar | Color (paleta) |
+| --- | --- |
+| Actual (activo) | Salvia `sage` |
+| En planeación | Ámbar `amber` |
+| Cerrado | Pizarra `slate` |
+| Archivado | Lavanda `lavender` |
+
+- Fuente única: `components/application/academic/school-years/school-year-status.tsx` (`yearStatus` y `YearStatusBadge`). Para cambiar un color, se cambia ahí y se actualiza esta tabla.
+- Los estados de otras entidades (clases, periodos, documentos…) siguen la misma regla: un color de la paleta por estado, definido una sola vez en un componente y anotado en esta guía antes de usarse en otra pantalla.
+
 ---
 
 ## 7. Iconografía y Espaciado

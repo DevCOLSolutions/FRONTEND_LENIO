@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@workspace/ui/components/spinner"
 import { DatePicker, parseLocalDate } from "@/components/ui/date-picker"
 import { useCreateOnboardingAcademicYear } from "@/hooks/academic/use-create-onboarding-academic-year"
+import { NEW_SCHOOL_YEAR_START } from "@/lib/academic/new-school-year"
 import { isValidSchoolYearRange, schoolYearName, startYearOptions } from "@/lib/academic/onboarding-school-year"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { useOnboardingStore } from "@/store/onboarding-store"
@@ -51,8 +52,7 @@ export const StepSchoolYear: React.FC = () => {
         name,
         yearNumber: Number(startYear),
         calendarType: calendar,
-        status: "active",
-        isCurrentActive: true,
+        ...NEW_SCHOOL_YEAR_START,
         startDate,
         endDate,
       })
@@ -76,7 +76,7 @@ export const StepSchoolYear: React.FC = () => {
           <div className="flex items-center gap-3 rounded-lg border border-primary bg-primary/5 p-4">
             <CalendarCheck2 className="size-6 shrink-0 text-primary" aria-hidden="true" />
             <p className="text-sm text-foreground">
-              Tu año escolar <span className="font-medium">{alreadyCreated}</span> está creado y activo. Puedes cambiarlo después en la configuración.
+              Tu año escolar <span className="font-medium">{alreadyCreated}</span> está creado y quedó en planeación: se activa solo cuando crees tu primera clase. Puedes cambiarlo después en la configuración.
             </p>
           </div>
         </StepBody>
@@ -169,7 +169,7 @@ export const StepSchoolYear: React.FC = () => {
           </div>
 
           <p className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-            Puedes omitir este paso y crearlo después desde la configuración. Eso sí, lo necesitarás para crear tus clases.
+            Tu año escolar quedará en planeación y se activa solo cuando crees tu primera clase. Puedes omitir este paso y crearlo después desde la configuración; lo necesitarás para crear tus clases.
           </p>
 
           {errorMessage && (

@@ -14,30 +14,38 @@ export interface YearAction {
     reason?: string
 }
 
-/** Las acciones que corresponden a un año escolar según su estado, con la razón cuando una no se puede hacer aún. */
-export function yearActions(year: AcademicYear): YearAction[] {
-    const periods = year.temporality?.periods ?? []
-    const hasPeriods = periods.length > 0
-    const allPeriodsClosed = hasPeriods && periods.every((p) => p.status === "closed")
+/**
+ * Las acciones que corresponden a un año escolar según su estado, con la razón cuando una no se puede hacer aún.
+ * `otherActiveYearName` es el nombre del año que ya está activo en el espacio, si lo hay: mientras exista, otro año no se puede iniciar.
+ */
+export function yearActions(year: AcademicYear, otherActiveYearName?: string | null): YearAction[] {
     const isCurrent = year.isCurrentActive || year.status === "active"
+    const hasClasses = (year.classesCount ?? 0) > 0
     const actions: YearAction[] = []
 
     if (year.status !== "closed" && year.status !== "archived") actions.push({ id: "edit", enabled: true })
 
     if (!isCurrent && year.status === "planning") {
-        actions.push({
-            id: "activate",
-            enabled: hasPeriods,
-            reason: hasPeriods ? undefined : "Define los periodos del año antes de iniciarlo.",
-        })
+        if (otherActiveYearName) {
+            actions.push({
+                id: "activate",
+                enabled: false,
+                reason: `Ya tienes un año activo: ${otherActiveYearName}. Ciérralo o regrésalo a planeación para iniciar este.`,
+            })
+        } else {
+            actions.push({
+                id: "activate",
+                enabled: hasClasses,
+                reason: hasClasses ? undefined : "Agrega clases para iniciar el año escolar.",
+            })
+        }
     }
 
     if (isCurrent) {
-        actions.push({
-            id: "close",
-            enabled: allPeriodsClosed,
-            reason: allPeriodsClosed ? undefined : "Cierra todos los periodos antes de cerrar el año.",
-        })
+        // Un año sin clases no tiene nada que cerrar: no se ofrece cerrarlo (se puede regresar a planeación o eliminar).
+        if (hasClasses) {
+            actions.push({ id: "close", enabled: true })
+        }
         actions.push({ id: "revertToPlanning", enabled: true })
     }
 
@@ -46,11 +54,10 @@ export function yearActions(year: AcademicYear): YearAction[] {
     }
 
     // Eliminar va a la papelera y se puede recuperar. Vale para cualquier año vacío, también el activo: sin clases no hay nada que cerrar.
-    const hasClasses = (year.classesCount ?? 0) > 0
     actions.push({
         id: "delete",
         enabled: !hasClasses,
-        reason: hasClasses ? "Tiene clases, incluidas las archivadas. Elimínalas primero." : undefined,
+        reason: hasClasses ? year.status === "archived" ? "Tiene clases, así que no se puede eliminar. Se conserva como historial." : "Tiene clases, así que no se puede eliminar. Archívalo para conservar su historial." : undefined,
     })
 
     return actions

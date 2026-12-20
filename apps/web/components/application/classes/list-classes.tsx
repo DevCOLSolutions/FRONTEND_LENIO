@@ -23,7 +23,9 @@ export default function ListClasses() {
     const { years, selectedYear, hasAcademicYear } = useActiveAcademicYear()
     // Las clases se piden del año elegido: cada año tiene las suyas.
     const [yearFilter, setYearFilter] = useState<string | null>(null)
-    const year = yearFilter ?? selectedYear?.id ?? ""
+    // Sin año activo ni elegido, se muestra el año en planeación más reciente: con su primera clase se activa.
+    const latestPlanningYear = [...years].filter((y) => y.status === "planning").sort((x, y) => y.yearNumber - x.yearNumber)[0]
+    const year = yearFilter ?? selectedYear?.id ?? latestPlanningYear?.id ?? ""
     const yearNumber = years.find((y) => y.id === year)?.yearNumber ?? null
     const { data, isLoading } = useClases({ academicYearPublicId: year || undefined, includeArchived: true, enabled: Boolean(year) || !hasAcademicYear })
 

@@ -27,6 +27,8 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Crear la cuenta al primer ingreso | Hecho | `/auth` | No |
 | Asistente de bienvenida (onboarding) | Hecho | `/onboarding` | No |
 | Elegir el año escolar en el onboarding (año de inicio, calendario A o B y fechas; se puede omitir) | Hecho | Desde 2026-12-18. Un espacio nuevo ya no crea solo un año escolar: queda sin año hasta que la persona lo crea. El nombre sale del calendario: A `2026`, B `2026-2027`. | No |
+| Crear año escolar con el mismo formulario del onboarding (año en que empieza, calendario A o B y fechas), con nota dinámica del nombre; el año nace siempre en planeación y se activa con su primera clase (sin cerrar nunca el activo) | Hecho | Desde 2026-12-19. «Crear año escolar» en Clases y en Años escolares | No |
+| Años escolares en lista o en tarjetas a elección de la persona (se recuerda la vista) y etiqueta corta del año en el menú (`26`, `26-27`) | Hecho | Desde 2026-12-19. `/school-years` | No |
 | Preferencias académicas de la persona | Por confirmar | Ajustes del espacio | No |
 | Panel de cuenta y facturación | Parcial (facturación "Próximamente"; API con 3 operaciones) | Cuenta | No |
 
