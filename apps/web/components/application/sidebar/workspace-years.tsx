@@ -13,6 +13,7 @@ import { ContextPanelItem } from "@workspace/ui/components/context-panel"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { cn } from "@workspace/ui/lib/utils"
 import { useAcademicYears } from "@/hooks/academic/use-academic-years"
+import { schoolYearShortLabel } from "@/lib/academic/onboarding-school-year"
 import { useWorkspaceNav, type NavLink } from "./workspace-nav"
 
 /** "Años escolares" del panel: arranca abierto y lista lista los años y lleva a la página completa. */
@@ -49,10 +50,10 @@ export function WorkspaceYears({ link }: { link: NavLink }) {
                                 label={year.name}
                                 leading={
                                     <span
-                                        className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border-[1.5px] border-foreground text-[9px] leading-none font-bold text-foreground"
+                                        className="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[5px] px-1 border-[1.5px] border-foreground text-[9px] leading-none font-bold text-foreground"
                                         aria-hidden="true"
                                     >
-                                        {String(year.yearNumber).slice(-2)}
+                                        {schoolYearShortLabel(year.name, year.yearNumber)}
                                     </span>
                                 }
                                 href={nanoId ? `/w/${nanoId}/school-years/${year.id}` : "#"}

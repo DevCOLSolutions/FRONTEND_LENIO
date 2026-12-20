@@ -2,8 +2,7 @@
 
 import { useParams } from "next/navigation"
 import { useRouter } from "next/navigation"
-import { Plus } from "lucide-react"
-import { Badge } from "@workspace/ui/components/badge"
+import { LayoutGrid, List, Plus } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
 import { Skeleton } from "@workspace/ui/components/skeleton"
@@ -12,27 +11,27 @@ import { CalendarYearIcon } from "@/components/application/icons/calendar-year-i
 import { CreateAcademicYearPopover } from "@/components/application/academic/create-academic-year-popover"
 import { useAcademicYears } from "@/hooks/academic/use-academic-years"
 import { formatDateRange } from "@/lib/dateFormat"
+import { useSchoolYearsViewStore, type SchoolYearsView } from "@/store/school-years-view-store"
 import type { AcademicYear } from "@/types/academic-year"
+import { ButtonGroup } from "@workspace/ui/components/button-group"
+import { cn } from "@workspace/ui/lib/utils"
+import { schoolYearShortLabel } from "@/lib/academic/onboarding-school-year"
+import { SchoolYearCard } from "./school-year-card"
+import { YearStatusBadge } from "./school-year-status"
 import { YearActionsMenu } from "./year-actions-menu"
 
-type BadgeVariant = "success" | "secondary" | "outline"
-
-export function yearStatus(year: AcademicYear): { label: string; variant: BadgeVariant } {
-    if (year.isCurrentActive || year.status === "active") return { label: "Actual", variant: "success" }
-    if (year.status === "planning") return { label: "En planeación", variant: "outline" }
-    if (year.status === "archived") return { label: "Archivado", variant: "secondary" }
-    return { label: "Cerrado", variant: "secondary" }
-}
-
-function plural(count: number, one: string, many: string) {
-    return count === 1 ? `1 ${one}` : `${count} ${many}`
-}
+const VIEW_OPTIONS: { value: SchoolYearsView; label: string; icon: typeof List }[] = [
+    { value: "list", label: "Ver como lista", icon: List },
+    { value: "grid", label: "Ver como tarjetas", icon: LayoutGrid },
+]
 
 /** Lista de años escolares del espacio: el actual primero, luego del más reciente al más antiguo. */
 export function SchoolYearsList() {
     const { nanoId } = useParams<{ nanoId: string }>()
     const router = useRouter()
     const { years, isLoading } = useAcademicYears()
+    const view = useSchoolYearsViewStore((state) => state.view)
+    const setView = useSchoolYearsViewStore((state) => state.setView)
 
     const sorted = [...years].sort((a, b) => {
         const aCurrent = a.isCurrentActive || a.status === "active"
@@ -45,7 +44,7 @@ export function SchoolYearsList() {
         <CreateAcademicYearPopover align="end" side="bottom">
             <Button className="h-10 gap-2 px-4 text-sm">
                 <Plus className="size-4" />
-                Nuevo año escolar
+                Crear
             </Button>
         </CreateAcademicYearPopover>
     )
@@ -53,8 +52,27 @@ export function SchoolYearsList() {
     return (
         <ListPageTemplate
             title="Años escolares"
-            description="Cada año reúne sus periodos y sus clases. Entra a uno para ver su calendario."
-            actions={createButton}
+            description="Los años escolares de tu espacio de trabajo. Entra a uno para ver su detalle."
+            actions={
+                <div className="flex items-center gap-2">
+                    {createButton}
+                    <ButtonGroup>
+                        {VIEW_OPTIONS.map(({ value, label, icon: Icon }, index) => (
+                            <Button
+                                key={value}
+                                variant="outline"
+                                className={cn("size-10 p-0", index === 0 ? "rounded-r-none" : "rounded-l-none border-l", view === value && "bg-accent")}
+                                onClick={() => setView(value)}
+                                title={label}
+                                aria-label={label}
+                                aria-pressed={view === value}
+                            >
+                                <Icon className="size-4" />
+                            </Button>
+                        ))}
+                    </ButtonGroup>
+                </div>
+            }
         >
             {isLoading ? (
                 <div className="space-y-3">
@@ -69,6 +87,12 @@ export function SchoolYearsList() {
                     description="Crea el primero para organizar tus periodos y tus clases."
                     action={createButton}
                 />
+            ) : view === "grid" ? (
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3">
+                    {sorted.map((year) => (
+                        <SchoolYearCard key={year.id} year={year} href={`/w/${nanoId}/school-years/${year.id}`} />
+                    ))}
+                </div>
             ) : (
                 <div className="overflow-hidden rounded-lg border border-border bg-card">
                     <Table>
@@ -83,20 +107,29 @@ export function SchoolYearsList() {
                         </TableHeader>
                         <TableBody>
                             {sorted.map((year) => {
-                                const status = yearStatus(year)
                                 return (
                                     <TableRow
                                         key={year.id}
                                         onClick={() => router.push(`/w/${nanoId}/school-years/${year.id}`)}
                                         className="cursor-pointer"
                                     >
-                                        <TableCell className="py-4 pl-5 font-medium text-foreground">{year.name}</TableCell>
+                                        <TableCell className="py-4 pl-5 font-medium text-foreground">
+                                            <span className="flex items-center gap-3">
+                                                <span
+                                                    className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border-[1.5px] border-foreground px-1 text-[10px] leading-none font-bold"
+                                                    aria-hidden="true"
+                                                >
+                                                    {schoolYearShortLabel(year.name, year.yearNumber)}
+                                                </span>
+                                                {year.name}
+                                            </span>
+                                        </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             {year.startDate && year.endDate ? formatDateRange(year.startDate, year.endDate) : "–"}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">{year.classesCount ?? 0}</TableCell>
                                         <TableCell>
-                                            <Badge variant={status.variant}>{status.label}</Badge>
+                                            <YearStatusBadge year={year} />
                                         </TableCell>
                                         <TableCell className="pr-3 text-right">
                                             <YearActionsMenu year={year} />

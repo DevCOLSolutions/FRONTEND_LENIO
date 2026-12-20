@@ -27,6 +27,8 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Crear la cuenta al primer ingreso | Hecho | `/auth` | No |
 | Asistente de bienvenida (onboarding) | Hecho | `/onboarding` | No |
 | Elegir el año escolar en el onboarding (año de inicio, calendario A o B y fechas; se puede omitir) | Hecho | Desde 2026-12-18. Un espacio nuevo ya no crea solo un año escolar: queda sin año hasta que la persona lo crea. El nombre sale del calendario: A `2026`, B `2026-2027`. | No |
+| Crear año escolar con el mismo formulario del onboarding (año en que empieza, calendario A o B y fechas), con nota dinámica del nombre; el año nace siempre en planeación y se activa con su primera clase (sin cerrar nunca el activo) | Hecho | Desde 2026-12-19. «Crear año escolar» en Clases y en Años escolares | No |
+| Años escolares en lista o en tarjetas a elección de la persona (se recuerda la vista) y etiqueta corta del año en el menú (`26`, `26-27`) | Hecho | Desde 2026-12-19. `/school-years` | No |
 | Preferencias académicas de la persona | Por confirmar | Ajustes del espacio | No |
 | Panel de cuenta y facturación | Parcial (facturación "Próximamente"; API con 3 operaciones) | Cuenta | No |
 
@@ -38,7 +40,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Tope de espacios personales según el plan (Lite 1, Go 3, Pro 7), aplicado en el servidor | Hecho | Crear espacio. Desde 2026-12-19 | No |
 | Asistente para crear un espacio de trabajo: pasos por tipo, color e ícono, miembros con invitación por correo y pantalla final para entrar | Hecho | «Nuevo espacio». Desde 2026-12-19 | No |
 | Color por defecto de los espacios: Salvia (ninguno queda en gris) | Hecho | Selector, barra superior y Ajustes. Desde 2026-12-19 | No |
-| Correos con el diseño de Lenio (código de verificación, invitación a un espacio y archivo compartido), con logo, franja de marca e ilustraciones | En curso | Plantillas en `docs/correos/`; imágenes en `public/email/`; falta conectar el backend | No |
+| Correos con el diseño de Lenio (código de verificación, invitación a un espacio y archivo compartido), con logo, franja de marca e ilustraciones | Hecho | Desde 2026-12-19. Plantillas en `docs/correos/` (copiadas al backend), imágenes en `public/email/` | No |
 | Datos del espacio, miembros e inicio | Hecho | `/settings` → Espacio | No |
 | Documentos del espacio (formatos institucionales) | Por confirmar | Ajustes → Espacio | No |
 | Ajustes de IA y agentes | Parcial | `/settings/ai` | No |
