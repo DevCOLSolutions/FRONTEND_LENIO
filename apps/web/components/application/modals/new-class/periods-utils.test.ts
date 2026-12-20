@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { PeriodDraft } from "./types"
-import { PERIOD_TEMPLATES, buildPeriodsFromTemplate, equalWeights, parseWeight, round2, totalWeight, validatePeriods } from "./periods-utils"
+import { PERIOD_TEMPLATES, buildPeriodsFromTemplate, equalWeights, parseWeight, round2, splitSchoolYearRanges, totalWeight, validatePeriods } from "./periods-utils"
 
 const period = (id: string, over: Partial<PeriodDraft> = {}): PeriodDraft => ({
     id,
@@ -111,5 +111,36 @@ describe("buildPeriodsFromTemplate", () => {
             expect(periods.every((p) => p.startDate === "" && p.endDate === "")).toBe(true)
             expect(validatePeriods(periods).isValid).toBe(true)
         }
+    })
+})
+
+describe("splitSchoolYearRanges", () => {
+    it("reparte el año en periodos que se siguen sin pisarse ni dejar días sueltos", () => {
+        const ranges = splitSchoolYearRanges("2027-08-16", "2028-06-16", 4)!
+        expect(ranges).toHaveLength(4)
+        expect(ranges[0]!.startDate).toBe("2027-08-16")
+        expect(ranges[3]!.endDate).toBe("2028-06-16")
+        for (let i = 1; i < ranges.length; i++) {
+            const prevEnd = new Date(ranges[i - 1]!.endDate + "T00:00:00Z").getTime()
+            const start = new Date(ranges[i]!.startDate + "T00:00:00Z").getTime()
+            expect(start - prevEnd).toBe(86_400_000)
+        }
+    })
+
+    it("con un solo periodo ocupa todo el año", () => {
+        expect(splitSchoolYearRanges("2026-01-19", "2026-11-27", 1)).toEqual([{ startDate: "2026-01-19", endDate: "2026-11-27" }])
+    })
+
+    it("devuelve null si faltan fechas o no alcanzan los días", () => {
+        expect(splitSchoolYearRanges(null, "2026-11-27", 3)).toBeNull()
+        expect(splitSchoolYearRanges("2026-01-19", undefined, 3)).toBeNull()
+        expect(splitSchoolYearRanges("2026-01-19", "2026-01-20", 4)).toBeNull()
+    })
+
+    it("las plantillas reciben fechas cuando se conoce el año escolar", () => {
+        const periods = buildPeriodsFromTemplate(PERIOD_TEMPLATES[2]!, () => "x", { startDate: "2026-01-19", endDate: "2026-11-27" })
+        expect(periods.map((p) => p.startDate)[0]).toBe("2026-01-19")
+        expect(periods.at(-1)!.endDate).toBe("2026-11-27")
+        expect(buildPeriodsFromTemplate(PERIOD_TEMPLATES[2]!, () => "x")[0]!.startDate).toBe("")
     })
 })

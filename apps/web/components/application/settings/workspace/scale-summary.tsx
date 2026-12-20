@@ -2,15 +2,16 @@ import { Info } from "lucide-react"
 import { Badge } from "@workspace/ui/components/badge"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { formatScore, levelWeights } from "@/lib/ai/grading-card"
-import { scaleKindLabel, usageLabel } from "@/lib/grading-template"
+import { hasFixedRange, scaleKindLabel, usageLabel } from "@/lib/grading-template"
 import type { GradingTemplateDto } from "@/types/gradebook"
 
 /** Nombre, rango, nota para aprobar, uso y barra de niveles de una escala de valoración guardada. */
 export function ScaleSummary({ template }: { template: GradingTemplateDto }) {
-    const decimals = template.decimalPlaces
+    const fixed = hasFixedRange(template)
+    const decimals = template.decimalPlaces ?? 1
     const levels = template.performanceLevels ?? []
     const weights = levelWeights(
-        levels.map((l) => ({ min: l.minScore, max: l.maxScore })),
+        levels.map((l) => ({ min: l.minScore ?? 0, max: l.maxScore ?? 0 })),
         decimals
     )
     return (
@@ -30,7 +31,10 @@ export function ScaleSummary({ template }: { template: GradingTemplateDto }) {
                 {template.isDefault && <Badge variant="secondary">Predeterminada</Badge>}
             </div>
             <p className="text-xs text-muted-foreground">
-                {scaleKindLabel(template.scaleType ?? template.gradingScaleType)} · {formatScore(template.minGrade, decimals)} a {formatScore(template.maxGrade, decimals)} · aprueba con {formatScore(template.passingGrade, decimals)}
+                {scaleKindLabel(template.scaleType ?? template.gradingScaleType)} ·{" "}
+                {fixed
+                    ? `${formatScore(template.minGrade ?? 0, decimals)} a ${formatScore(template.maxGrade ?? 0, decimals)} · aprueba con ${formatScore(template.passingGrade ?? 0, decimals)}`
+                    : "Solo niveles: el rango lo define cada clase"}
                 {template.usedByClassesCount !== undefined && ` · ${usageLabel(template.usedByClassesCount)}`}
             </p>
             {levels.length > 0 && (

@@ -1,6 +1,5 @@
 "use client"
 
-import { DEFAULT_CLASS_ICON_ID } from "@/lib/icon-catalog/emoji-catalog"
 import { suggestClassEmojiId } from "@/lib/icon-catalog/emoji-suggest"
 import { X } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
@@ -15,14 +14,13 @@ import { ApiError } from "@/lib/api/errors"
 import { sileo } from "sileo"
 import { Clase } from "@/types/classes"
 
-import {
-    WizardFormState,
-    DEFAULT_PERFORMANCE_LEVELS,
-    DEFAULT_EVALUATION_CATEGORIES,
-} from "./new-class/types"
+import { WizardFormState, DEFAULT_PERFORMANCE_LEVELS, DEFAULT_EVALUATION_CATEGORIES } from "./new-class/types"
 import { WizardMobileProgress, WizardSidebar } from "./new-class/wizard-sidebar"
 import { WizardFooter } from "./new-class/wizard-footer"
-import { StepBasicInfo } from "./new-class/steps/step-basic-info"
+import { StepCurricular } from "./new-class/steps/step-curricular"
+import { StepClassData } from "./new-class/steps/step-class-data"
+import { StepStyle } from "./new-class/steps/step-style"
+import { randomClassStyle } from "./new-class/class-style"
 import { StepPeriods } from "./new-class/steps/step-periods"
 import { parseWeight, validatePeriods } from "./new-class/periods-utils"
 import { StepEvaluation } from "./new-class/steps/step-evaluation"
@@ -32,36 +30,38 @@ import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
 
 const CURRENT_YEAR = new Date().getFullYear()
 
-const INITIAL_FORM_STATE: WizardFormState = {
-    // Paso 1
-    gradeLevelId: "",
-    areaId: "",
-    subjectId: "",
-    courseIdentifier: "",
-    name: "",
-    academicYear: CURRENT_YEAR,
-    academicYearId: "",
-    description: "",
-    paletteId: "forest",
-    iconId: DEFAULT_CLASS_ICON_ID,
-    isNameManuallyEdited: false,
-    isIconManuallyEdited: false,
-    schedules: [],
-    classroom: "",
+/** Estado inicial del asistente. El color y el ícono llegan escogidos al azar; el docente puede cambiarlos en el paso de estilo. */
+function createInitialFormState(): WizardFormState {
+    return {
+        // Paso 1
+        gradeLevelId: "",
+        areaId: "",
+        subjectId: "",
+        courseIdentifier: "",
+        name: "",
+        academicYear: CURRENT_YEAR,
+        academicYearId: "",
+        description: "",
+        ...randomClassStyle(),
+        isNameManuallyEdited: false,
+        isIconManuallyEdited: false,
+        schedules: [],
+        classroom: "",
 
-    // Paso 2: periodos que define el docente (sin valores por defecto)
-    periods: [],
+        // Paso 2: periodos que define el docente (sin valores por defecto)
+        periods: [],
 
-    // Paso 3
-    evaluationType: "quantitative",
-    minGrade: 1.0,
-    maxGrade: 5.0,
-    passingGrade: 3.0,
-    decimalPlaces: 1,
-    roundingMethod: "standard",
-    performanceLevels: DEFAULT_PERFORMANCE_LEVELS,
-    evaluationCategories: DEFAULT_EVALUATION_CATEGORIES,
-    useInstitutionalConfig: true,
+        // Paso 3
+        evaluationType: "quantitative",
+        minGrade: 1.0,
+        maxGrade: 5.0,
+        passingGrade: 3.0,
+        decimalPlaces: 1,
+        roundingMethod: "standard",
+        performanceLevels: DEFAULT_PERFORMANCE_LEVELS,
+        evaluationCategories: DEFAULT_EVALUATION_CATEGORIES,
+        useInstitutionalConfig: true,
+    }
 }
 
 export function NewClassModal() {
@@ -76,7 +76,7 @@ export function NewClassModal() {
 
     const [currentStep, setCurrentStep] = useState<number>(1)
     const [maxVisitedStep, setMaxVisitedStep] = useState<number>(1)
-    const [formData, setFormData] = useState<WizardFormState>(INITIAL_FORM_STATE)
+    const [formData, setFormData] = useState<WizardFormState>(createInitialFormState)
     const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({})
     const [createdClass, setCreatedClass] = useState<Clase | null>(null)
     const [isSuccess, setIsSuccess] = useState<boolean>(false)
@@ -101,13 +101,10 @@ export function NewClassModal() {
             })
         }
 
-        let resolvedGradeShortCode =
-            curriculum?.gradeLevels?.find((g) => g.id === formData.gradeLevelId)?.shortCode || ""
+        let resolvedGradeShortCode = curriculum?.gradeLevels?.find((g) => g.id === formData.gradeLevelId)?.shortCode || ""
 
         if (curriculum?.gradeLevels?.length && !formData.gradeLevelId) {
-            const defaultGrade =
-                curriculum.gradeLevels.find((g) => g.shortCode === "6°" || g.shortCode === "10°") ||
-                curriculum.gradeLevels[0]
+            const defaultGrade = curriculum.gradeLevels.find((g) => g.shortCode === "6°" || g.shortCode === "10°") || curriculum.gradeLevels[0]
             if (defaultGrade) {
                 resolvedGradeShortCode = defaultGrade.shortCode || defaultGrade.name || ""
                 // eslint-disable-next-line react-hooks/set-state-in-effect -- preselecciona el grado sugerido al cargar el currículo
@@ -116,22 +113,31 @@ export function NewClassModal() {
         }
 
         if (curriculum?.areas?.length && !formData.areaId) {
-            const firstArea =
-                curriculum.areas.find((a) => a.subjects && a.subjects.length > 0) ||
-                curriculum.areas[0]
+            const firstArea = curriculum.areas.find((a) => a.subjects && a.subjects.length > 0) || curriculum.areas[0]
             if (firstArea) {
                 const firstSubj = firstArea.subjects?.[0]
                 updateFormData({
                     areaId: firstArea.id,
                     subjectId: firstSubj?.id || "",
                     ...(!formData.isIconManuallyEdited && suggestClassEmojiId(firstSubj?.name) && { iconId: suggestClassEmojiId(firstSubj?.name)! }),
-                    ...(!formData.isNameManuallyEdited && firstSubj && {
-                        name: `${firstSubj.name} ${resolvedGradeShortCode}`.trim(),
-                    }),
+                    ...(!formData.isNameManuallyEdited &&
+                        firstSubj && {
+                            name: `${firstSubj.name} ${resolvedGradeShortCode}`.trim(),
+                        }),
                 })
             }
         }
-    }, [curriculum, isOpen, formData.gradeLevelId, formData.areaId, formData.isNameManuallyEdited, formData.isIconManuallyEdited, formData.academicYearId, years, updateFormData])
+    }, [
+        curriculum,
+        isOpen,
+        formData.gradeLevelId,
+        formData.areaId,
+        formData.isNameManuallyEdited,
+        formData.isIconManuallyEdited,
+        formData.academicYearId,
+        years,
+        updateFormData,
+    ])
 
     // Resolver materias y áreas para el payload
     const selectedArea = useMemo(() => {
@@ -155,7 +161,7 @@ export function NewClassModal() {
 
     // Resetear todo el wizard
     const handleReset = useCallback(() => {
-        setFormData(INITIAL_FORM_STATE)
+        setFormData(createInitialFormState())
         setCurrentStep(1)
         setMaxVisitedStep(1)
         setFieldErrors({})
@@ -192,16 +198,11 @@ export function NewClassModal() {
 
     // Lo mínimo que debe tener cada paso para poder continuar; el botón se bloquea hasta entonces.
     const isStepComplete = (step: number): boolean => {
-        if (step === 1) {
-            return Boolean(formData.academicYearId && formData.name.trim() && formData.gradeLevelId && formData.subjectId)
-        }
-        if (step === 2) return validatePeriods(formData.periods).isValid
-        if (step === 3) {
-            return (
-                formData.minGrade < formData.maxGrade &&
-                formData.passingGrade > formData.minGrade &&
-                formData.passingGrade <= formData.maxGrade
-            )
+        if (step === 1) return Boolean(formData.academicYearId && formData.gradeLevelId && formData.subjectId)
+        if (step === 2) return Boolean(formData.name.trim())
+        if (step === 3) return validatePeriods(formData.periods).isValid
+        if (step === 4) {
+            return formData.minGrade < formData.maxGrade && formData.passingGrade > formData.minGrade && formData.passingGrade <= formData.maxGrade
         }
         return true
     }
@@ -213,9 +214,6 @@ export function NewClassModal() {
         if (step === 1) {
             if (!formData.academicYearId) {
                 errors.academicYearId = "Debes seleccionar o crear un año escolar antes de crear la clase."
-            }
-            if (!formData.name.trim()) {
-                errors.name = "El nombre de la clase es obligatorio."
             }
             if (!formData.gradeLevelId) {
                 errors.gradeLevelId = "Debes seleccionar un grado escolar."
@@ -229,8 +227,8 @@ export function NewClassModal() {
                 if (notify || currentStep !== 1) {
                     const firstMsg = Object.values(errors).filter(Boolean)[0]
                     sileo.error({
-                        title: "Información básica incompleta",
-                        description: firstMsg || "Por favor completa el año escolar, nombre, grado y asignatura.",
+                        title: "Datos curriculares incompletos",
+                        description: firstMsg || "Por favor completa el año escolar, el grado y la asignatura.",
                         duration: 5000,
                     })
                     setCurrentStep(1)
@@ -240,10 +238,22 @@ export function NewClassModal() {
         }
 
         if (step === 2) {
+            if (!formData.name.trim()) {
+                errors.name = "El nombre de la clase es obligatorio."
+                setFieldErrors((prev) => ({ ...prev, ...errors }))
+                if (notify || currentStep !== 2) {
+                    sileo.error({ title: "Falta el nombre", description: errors.name, duration: 5000 })
+                    setCurrentStep(2)
+                }
+                return false
+            }
+        }
+
+        if (step === 3) {
             const periodsValidation = validatePeriods(formData.periods)
             if (!periodsValidation.isValid) {
                 setShowPeriodErrors(true)
-                setCurrentStep(2)
+                setCurrentStep(3)
                 const firstError =
                     periodsValidation.empty ??
                     periodsValidation.total ??
@@ -259,9 +269,9 @@ export function NewClassModal() {
             }
         }
 
-        if (step === 3) {
+        if (step === 4) {
             if (formData.minGrade >= formData.maxGrade) {
-                setCurrentStep(3)
+                setCurrentStep(4)
                 sileo.error({
                     title: "Escala inválida",
                     description: "La nota mínima debe ser menor a la nota máxima.",
@@ -270,7 +280,7 @@ export function NewClassModal() {
                 return false
             }
             if (formData.passingGrade <= formData.minGrade || formData.passingGrade > formData.maxGrade) {
-                setCurrentStep(3)
+                setCurrentStep(4)
                 sileo.error({
                     title: "Nota aprobatoria inválida",
                     description: "La nota mínima aprobatoria debe estar dentro del rango de la escala.",
@@ -311,14 +321,12 @@ export function NewClassModal() {
 
     // Envío final: creación de la clase con los periodos que definió el docente
     async function handleCreate() {
-        if (!validateStep(1, true) || !validateStep(2, true) || !validateStep(3, true)) return
+        if (![1, 2, 3, 4].every((step) => validateStep(step, true))) return
 
         try {
             // Mapeo de categorías de evaluación
             const evaluationCategoriesPayload = (
-                formData.evaluationCategories?.length
-                    ? formData.evaluationCategories
-                    : DEFAULT_EVALUATION_CATEGORIES
+                formData.evaluationCategories?.length ? formData.evaluationCategories : DEFAULT_EVALUATION_CATEGORIES
             ).map((c) => ({
                 name: c.name,
                 weightPercentage: Number(c.weightPercentage),
@@ -339,14 +347,14 @@ export function NewClassModal() {
                         (lvl.name.toLowerCase().includes("superior")
                             ? "SUP"
                             : lvl.name.toLowerCase().includes("alto")
-                                ? "ALT"
-                                : lvl.name.toLowerCase().includes("básico") || lvl.name.toLowerCase().includes("basico")
-                                    ? "BAS"
-                                    : lvl.name.toLowerCase().includes("bajo")
-                                        ? "BAJ"
-                                        : lvl.name.length >= 3
-                                            ? lvl.name.slice(0, 3).toUpperCase()
-                                            : null)
+                              ? "ALT"
+                              : lvl.name.toLowerCase().includes("básico") || lvl.name.toLowerCase().includes("basico")
+                                ? "BAS"
+                                : lvl.name.toLowerCase().includes("bajo")
+                                  ? "BAJ"
+                                  : lvl.name.length >= 3
+                                    ? lvl.name.slice(0, 3).toUpperCase()
+                                    : null)
 
                     return {
                         name: lvl.name,
@@ -355,6 +363,7 @@ export function NewClassModal() {
                         maxScore: Number(lvl.maxGrade),
                         isPassing,
                         colorHex: lvl.colorHex,
+                        description: lvl.description?.trim() || null,
                     }
                 })
                 .sort((a, b) => a.minScore - b.minScore)
@@ -415,15 +424,10 @@ export function NewClassModal() {
         } catch (err: any) {
             console.error("Error al crear la clase:", err)
             const errCode = err?.code || err?.data?.code || err?.data?.title
-            const isDuplicate =
-                err?.status === 409 ||
-                errCode === "Class.DuplicateCourseIdentifier" ||
-                /duplicate|ya existe/i.test(err?.message || "") ||
-                /duplicate|ya existe/i.test(err?.detail || "")
+            const isDuplicate = errCode === "Class.DuplicateCourseIdentifier"
 
             if (isDuplicate) {
-                const duplicateMsg =
-                    "Ya existe una clase con este grupo/paralelo para este grado en el año seleccionado."
+                const duplicateMsg = "Ya tienes una clase de esta asignatura con este grupo en el mismo grado y año escolar."
                 setFieldErrors((prev) => ({
                     ...prev,
                     courseIdentifier: duplicateMsg,
@@ -444,7 +448,7 @@ export function NewClassModal() {
             // y con el dato útil; se lleva al docente al paso donde se corrigen.
             if (typeof errCode === "string" && errCode.startsWith("Class.Period")) {
                 setShowPeriodErrors(true)
-                setCurrentStep(2)
+                setCurrentStep(3)
                 sileo.error({
                     title: "Revisa los periodos",
                     description: message,
@@ -475,7 +479,7 @@ export function NewClassModal() {
             >
                 <DialogTitle className="sr-only">Crear nueva clase</DialogTitle>
                 <WizardSidebar
-                    currentStep={isSuccess ? 5 : currentStep}
+                    currentStep={isSuccess ? 7 : currentStep}
                     maxAllowedStep={maxVisitedStep}
                     onStepClick={!isSuccess ? handleJumpToStep : undefined}
                 />
@@ -497,26 +501,23 @@ export function NewClassModal() {
                     {/* Scrollable Center Body */}
                     <main className="flex-1 overflow-x-hidden overflow-y-auto px-6 py-6 sm:px-8">
                         {isSuccess ? (
-                            <StepSuccess
-                                createdClass={createdClass}
-                                formData={formData}
-                                onReset={handleReset}
-                                onClose={handleClose}
-                            />
+                            <StepSuccess createdClass={createdClass} formData={formData} onReset={handleReset} onClose={handleClose} />
                         ) : (
                             <>
                                 {currentStep === 1 && (
-                                    <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-                                        <StepBasicInfo
-                                            formData={formData}
-                                            onChange={updateFormData}
-                                            fieldErrors={fieldErrors}
-                                        />
+                                    <div className="animate-in duration-300 fade-in slide-in-from-right-4">
+                                        <StepCurricular formData={formData} onChange={updateFormData} fieldErrors={fieldErrors} />
                                     </div>
                                 )}
 
                                 {currentStep === 2 && (
-                                    <div className="animate-in fade-in slide-in-from-right-4 duration-300">
+                                    <div className="animate-in duration-300 fade-in slide-in-from-right-4">
+                                        <StepClassData formData={formData} onChange={updateFormData} fieldErrors={fieldErrors} />
+                                    </div>
+                                )}
+
+                                {currentStep === 3 && (
+                                    <div className="animate-in duration-300 fade-in slide-in-from-right-4">
                                         <StepPeriods
                                             formData={formData}
                                             onChange={updateFormData}
@@ -525,21 +526,21 @@ export function NewClassModal() {
                                     </div>
                                 )}
 
-                                {currentStep === 3 && (
-                                    <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-                                        <StepEvaluation
-                                            formData={formData}
-                                            onChange={updateFormData}
-                                        />
+                                {currentStep === 4 && (
+                                    <div className="animate-in duration-300 fade-in slide-in-from-right-4">
+                                        <StepEvaluation formData={formData} onChange={updateFormData} />
                                     </div>
                                 )}
 
-                                {currentStep === 4 && (
-                                    <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-                                        <StepReview
-                                            formData={formData}
-                                            onJumpToStep={handleJumpToStep}
-                                        />
+                                {currentStep === 5 && (
+                                    <div className="animate-in duration-300 fade-in slide-in-from-right-4">
+                                        <StepStyle formData={formData} onChange={updateFormData} />
+                                    </div>
+                                )}
+
+                                {currentStep === 6 && (
+                                    <div className="animate-in duration-300 fade-in slide-in-from-right-4">
+                                        <StepReview formData={formData} onJumpToStep={handleJumpToStep} />
                                     </div>
                                 )}
                             </>
@@ -550,12 +551,12 @@ export function NewClassModal() {
                     {!isSuccess && (
                         <WizardFooter
                             currentStep={currentStep}
-                            totalSteps={4}
+                            totalSteps={6}
                             onBack={handleBack}
                             onNext={handleNext}
                             onSubmit={handleCreate}
                             isSubmitting={isSubmitting}
-                            canContinue={currentStep === 4 ? [1, 2, 3].every(isStepComplete) : isStepComplete(currentStep)}
+                            canContinue={currentStep === 6 ? [1, 2, 3, 4].every(isStepComplete) : isStepComplete(currentStep)}
                         />
                     )}
                 </div>

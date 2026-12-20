@@ -285,7 +285,17 @@ function GradingForm({ classId, setup }: { classId: string; setup: ClassGradingS
                 pending={applyTemplate.isPending}
                 onConfirm={handleChangeScale}
             />
-            <SaveScaleDialog open={saveOpen} onOpenChange={setSaveOpen} pending={saveTemplate.isPending} onSubmit={handleSaveScale} />
+            <SaveScaleDialog
+                summary={{
+                    minGrade: Number(setup.minGrade),
+                    maxGrade: Number(setup.maxGrade),
+                    passingGrade: Number(setup.passingGrade),
+                    decimals: setup.decimalPlaces ?? 1,
+                    levels: [...(setup.performanceLevels ?? [])]
+                        .sort((a, b) => a.minScore - b.minScore)
+                        .map((l) => ({ name: l.name, from: l.minScore, to: l.maxScore, colorHex: l.colorHex })),
+                }}
+                open={saveOpen} onOpenChange={setSaveOpen} pending={saveTemplate.isPending} onSubmit={handleSaveScale} />
 
             <PeriodDescriptorsDialog
                 open={descriptorsPeriod !== null}

@@ -84,24 +84,31 @@ export function deleteUsageMessage(count: number | undefined): string {
   return count === 1 ? "Una clase la usa y seguirá igual." : `${count} clases la usan y seguirán igual.`
 }
 
+/** true si la escala trae un rango numérico propio; si no, solo define niveles y el rango lo elige cada clase. */
+export function hasFixedRange(template: Pick<GradingTemplateDto, "minGrade" | "maxGrade">): boolean {
+  return typeof template.minGrade === "number" && typeof template.maxGrade === "number" && template.minGrade < template.maxGrade
+}
+
 /** Convierte una plantilla del servidor al formulario de edición. */
 export function fromTemplate(template: GradingTemplateDto): TemplateForm {
-  const decimals = template.decimalPlaces
+  const fixed = hasFixedRange(template)
+  const decimals = template.decimalPlaces ?? 1
+  const score = (value: number | null | undefined) => (fixed && typeof value === "number" ? formatScore(value, decimals) : "")
   return {
     name: template.name,
     description: template.description ?? "",
     scaleType: scaleKindOf(template.scaleType ?? template.gradingScaleType),
-    min: formatScore(template.minGrade, decimals),
-    max: formatScore(template.maxGrade, decimals),
-    passing: formatScore(template.passingGrade, decimals),
-    decimals: String(decimals),
+    min: score(template.minGrade),
+    max: score(template.maxGrade),
+    passing: score(template.passingGrade),
+    decimals: fixed ? String(decimals) : "",
     isDefault: Boolean(template.isDefault),
     levels: (template.performanceLevels ?? []).map((l) => ({
       key: newLevelKey(),
       name: l.name,
       shortCode: l.shortCode ?? "",
-      min: formatScore(l.minScore, decimals),
-      max: formatScore(l.maxScore, decimals),
+      min: score(l.minScore),
+      max: score(l.maxScore),
       colorHex: l.colorHex,
     })),
   }
@@ -110,8 +117,31 @@ export function fromTemplate(template: GradingTemplateDto): TemplateForm {
 const units = (value: number, decimals: number) => Math.round(value * 10 ** decimals)
 
 /** Revisa el formulario. Los niveles, si hay, deben cubrir la escala completa sin cruces ni huecos. */
+/** Sin rango: ni la escala, ni los decimales, ni los niveles traen números. La escala solo define los niveles. */
+export function isLevelsOnly(form: TemplateForm): boolean {
+  return form.levels.length > 0 && [form.min, form.max, form.passing, form.decimals].every((v) => v.trim() === "") && form.levels.every((l) => l.min.trim() === "" && l.max.trim() === "")
+}
+
 export function validateTemplateForm(form: TemplateForm): { ok: boolean; errors: TemplateErrors } {
   const errors: TemplateErrors = { level: {} }
+  if (isLevelsOnly(form)) {
+    const name = form.name.trim()
+    if (!name) errors.name = "Escribe un nombre."
+    else if (name.length > NAME_MAX) errors.name = `Máximo ${NAME_MAX} caracteres.`
+    if (form.levels.length < 2) errors.levels = "Agrega al menos dos niveles, o define también el rango."
+    if (form.levels.length > MAX_LEVELS) errors.levels = `Máximo ${MAX_LEVELS} niveles.`
+    const seen = new Set<string>()
+    for (const level of form.levels) {
+      const lname = level.name.trim()
+      const key = lname.toLowerCase()
+      if (!lname) errors.level[level.key] = "Escribe el nombre del nivel."
+      else if (lname.length > LEVEL_NAME_MAX) errors.level[level.key] = `Máximo ${LEVEL_NAME_MAX} caracteres.`
+      else if (level.shortCode.trim().length > SHORT_CODE_MAX) errors.level[level.key] = `El código admite hasta ${SHORT_CODE_MAX} caracteres.`
+      else if (seen.has(key)) errors.level[level.key] = "Ya hay un nivel con ese nombre."
+      seen.add(key)
+    }
+    return { ok: !errors.name && !errors.levels && Object.keys(errors.level).length === 0, errors }
+  }
   const name = form.name.trim()
   if (!name) errors.name = "Escribe un nombre."
   else if (name.length > NAME_MAX) errors.name = `Máximo ${NAME_MAX} caracteres.`
@@ -169,6 +199,27 @@ export function validateTemplateForm(form: TemplateForm): { ok: boolean; errors:
 
 /** Cuerpo para crear o editar. Un nivel aprueba si empieza en la nota para aprobar o por encima. */
 export function toRequest(form: TemplateForm) {
+  if (isLevelsOnly(form)) {
+    return {
+      name: form.name.trim(),
+      description: form.description.trim() || null,
+      isDefault: form.isDefault,
+      minGrade: null,
+      maxGrade: null,
+      passingGrade: null,
+      decimalPlaces: null,
+      scaleType: form.scaleType,
+      performanceLevels: form.levels.map((l, i) => ({
+        name: l.name.trim(),
+        shortCode: l.shortCode.trim() || null,
+        minScore: null,
+        maxScore: null,
+        isPassing: i > 0,
+        colorHex: l.colorHex,
+        order: i + 1,
+      })),
+    }
+  }
   const passing = parseScore(form.passing)
   return {
     name: form.name.trim(),

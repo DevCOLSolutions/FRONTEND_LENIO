@@ -75,6 +75,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Capacidad | Estado | Dónde | IA |
 | --- | --- | --- | --- |
 | Lista de clases, crear, editar, archivar, restaurar y eliminar | Hecho | `/classes` | Sí (`create_class`, `list_my_classes`, `get_class_details`) |
+| Asistente de nueva clase en seis pasos (datos curriculares, datos de la clase, periodos con plantillas y fechas calculadas, escala por niveles de desempeño con ajuste por nivel, estilo al azar con vista previa, y revisión en una tarjeta) | Hecho | `/classes` (modal) | Sí (`create_class`) |
 | Tablero de la clase | Parcial (algunos widgets "Próximamente") | `/classes/[id]` | No |
 | Estudiantes de la clase: agregar, importar en lote, quitar, foto | Hecho | Pestaña Estudiantes | No |
 | Asistencia: registro por semana, resumen y configuración | Hecho | Pestaña Asistencia | No |

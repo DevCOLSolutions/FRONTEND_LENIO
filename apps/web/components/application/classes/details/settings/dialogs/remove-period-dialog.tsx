@@ -79,7 +79,7 @@ function RemovePeriodBody({ classId, period, onConfirm, onCancel }: { classId: s
                 )}
             </div>
 
-            <DialogFooter className="border-t border-border px-6 py-4">
+            <DialogFooter className="mx-0 mb-0 border-t border-border px-6 py-4">
                 <Button variant="outline" onClick={onCancel}>
                     Cancelar
                 </Button>

@@ -17,6 +17,7 @@ export const routeLabels: Record<string, string> = {
     workload: "Asignación académica",
     schedule: "Horario escolar",
     "academic-years": "Años escolares",
+    "school-years": "Años escolares",
     temporality: "Años escolares",
     "grading-scale": "Escala de valoración",
     members: "Miembros y roles",

@@ -80,7 +80,7 @@ function ChangeScaleBody({ templates, isLoading, currentId, pending, onConfirm, 
                 )}
             </div>
 
-            <DialogFooter className="border-t border-border px-6 py-4">
+            <DialogFooter className="mx-0 mb-0 border-t border-border px-6 py-4">
                 <Button variant="outline" disabled={pending} onClick={onCancel}>
                     Cancelar
                 </Button>

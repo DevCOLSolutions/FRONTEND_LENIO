@@ -1,70 +1,40 @@
 "use client"
 
-import React, { useState, useMemo, useEffect } from "react"
-import {
-    WizardFormState,
-    EvaluationType,
-    PerformanceLevelItem,
-    RoundingMethod,
-} from "../types"
+import React, { useState, useMemo, useEffect, useRef } from "react"
+import { WizardFormState, PerformanceLevelItem, RoundingMethod, DEFAULT_PERFORMANCE_LEVELS } from "../types"
 import { ScaleVisualizer } from "../scale-visualizer"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
-import { Label } from "@workspace/ui/components/label"
 import { Badge } from "@workspace/ui/components/badge"
 import { Field, FieldLabel } from "@workspace/ui/components/field"
+import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
 import { StepHeader } from "../step-header"
-import { lenioPalette } from "@/lib/palette"
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@workspace/ui/components/select"
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from "@workspace/ui/components/tooltip"
+import { WizardCard } from "../wizard-fields"
+import { hasFixedRange } from "@/lib/grading-template"
+import { useCreateGradingTemplate, useGradingTemplates } from "@/hooks/evaluations/use-grading-templates"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { cn } from "@workspace/ui/lib/utils"
 import { sileo } from "sileo"
-import {
-    Calculator,
-    Award,
-    FileText,
-    Plus,
-    Trash2,
-    Check,
-    Edit3,
-    RotateCcw,
-    Info,
-} from "lucide-react"
+import { Label } from "@workspace/ui/components/label"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@workspace/ui/components/collapsible"
+import { SaveScaleDialog } from "@/components/application/classes/details/settings/dialogs/save-scale-dialog"
+import { getApiErrorMessage } from "@/lib/api/translator"
+import { Calculator, Award, Bookmark, Check, ChevronDown, Info, RotateCcw, SlidersHorizontal, Trash2 } from "lucide-react"
 
 interface StepEvaluationProps {
     formData: WizardFormState
     onChange: (updates: Partial<WizardFormState>) => void
 }
 
-interface DecimalNumberInputProps
-    extends Omit<React.ComponentProps<typeof Input>, "onChange" | "value"> {
+interface DecimalNumberInputProps extends Omit<React.ComponentProps<typeof Input>, "onChange" | "value"> {
     value: number
     decimalPlaces: number
     onValueChange: (val: number) => void
 }
 
-function DecimalNumberInput({
-    value,
-    decimalPlaces,
-    onValueChange,
-    className,
-    step,
-    ...props
-}: DecimalNumberInputProps) {
-    const [localStr, setLocalStr] = useState<string>(() =>
-        isNaN(value) ? "" : value.toFixed(decimalPlaces)
-    )
+function DecimalNumberInput({ value, decimalPlaces, onValueChange, className, step, ...props }: DecimalNumberInputProps) {
+    const [localStr, setLocalStr] = useState<string>(() => (isNaN(value) ? "" : value.toFixed(decimalPlaces)))
     const [isFocused, setIsFocused] = useState(false)
 
     useEffect(() => {
@@ -86,7 +56,7 @@ function DecimalNumberInput({
             onChange={(e) => {
                 const raw = e.target.value
                 setLocalStr(raw)
-                const normalized = raw.replace(',', '.')
+                const normalized = raw.replace(",", ".")
                 const parsed = parseFloat(normalized)
                 if (!isNaN(parsed)) {
                     onValueChange(parsed)
@@ -94,7 +64,7 @@ function DecimalNumberInput({
             }}
             onBlur={() => {
                 setIsFocused(false)
-                const normalized = localStr.replace(',', '.')
+                const normalized = localStr.replace(",", ".")
                 const parsed = parseFloat(normalized)
                 if (!isNaN(parsed)) {
                     onValueChange(parsed)
@@ -109,28 +79,109 @@ function DecimalNumberInput({
     )
 }
 
-const EVALUATION_TYPES: Array<{
-    id: EvaluationType
-    title: string
-    subtitle: string
-    description: string
-    icon: React.ElementType
-}> = [
-        {
-            id: "quantitative",
-            title: "Cuantitativa",
-            subtitle: "Calificaciones numéricas",
-            description: "Evaluaciones numéricas de 1.0 a 5.0 con promedio y ponderación.",
-            icon: Calculator,
-        },
-        {
-            id: "qualitative",
-            title: "Cualitativa",
-            subtitle: "Valoraciones descriptivas",
-            description: "Juicios valorativos y retroalimentaciones formativas por competencias.",
-            icon: FileText,
-        },
-    ]
+const NATIONAL_TEMPLATE_ID = "national"
+
+/** Huella de una escala (rango, decimales y niveles) para saber si ya está guardada tal cual. */
+function scaleSignature(min: number, max: number, passing: number, places: number, levels: PerformanceLevelItem[]): string {
+    return JSON.stringify([min, max, passing, places, levels.map((l) => [l.name, l.minGrade, l.maxGrade])])
+}
+
+interface LevelsTemplateOption {
+    id: string
+    name: string
+    source: string
+    usedBy?: number
+    /** Rango guardado con la plantilla; los desempeños nacionales no traen (lo define cada clase). */
+    range?: { minGrade: number; maxGrade: number; passingGrade: number; decimalPlaces: number }
+    levels: Array<Pick<PerformanceLevelItem, "name" | "shortCode" | "colorHex" | "isPassing" | "description"> & { from?: number | null; to?: number | null }>
+}
+
+/** Los desempeños nacionales que Lenio ya trae: solo los nombres y el orden de los niveles; el rango de notas lo define cada clase. */
+const NATIONAL_TEMPLATE: LevelsTemplateOption = {
+    id: NATIONAL_TEMPLATE_ID,
+    name: "Desempeños nacionales (Decreto 1290 de 2009)",
+    source: "Ministerio de Educación Nacional",
+    levels: DEFAULT_PERFORMANCE_LEVELS.map(({ name, shortCode, colorHex, isPassing, description }) => ({
+        name,
+        shortCode,
+        colorHex,
+        isPassing,
+        description,
+    })),
+}
+
+/** Ajusta un nivel: su nombre, hasta dónde llega y una descripción. Quitar el nivel también se hace aquí. */
+function LevelAdjustPopover({
+    level,
+    decimals,
+    canRemove,
+    onField,
+    onRemove,
+}: {
+    level: PerformanceLevelItem
+    decimals: number
+    canRemove: boolean
+    onField: (field: keyof PerformanceLevelItem, value: string | number) => void
+    onRemove: () => void
+}) {
+    return (
+        <Popover>
+            <PopoverTrigger asChild>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Ajustar el nivel ${level.name}`}
+                    className="absolute top-1 right-1 size-7 text-muted-foreground"
+                >
+                    <SlidersHorizontal className="size-3.5" />
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-[26rem] p-5">
+                <div className="space-y-5">
+                    <div className="space-y-1.5">
+                        <h3 className="text-base font-medium">Ajustar nivel</h3>
+                        <p className="text-sm text-muted-foreground">Cambia el nombre del nivel y hasta dónde llega.</p>
+                    </div>
+                    <div className="space-y-4">
+                        <div className="space-y-1.5">
+                            <Label htmlFor={`level-name-${level.id}`}>Nombre</Label>
+                            <Input id={`level-name-${level.id}`} value={level.name} onChange={(e) => onField("name", e.target.value)} />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                                <Label htmlFor={`level-from-${level.id}`}>Desde</Label>
+                                <DecimalNumberInput
+                                    id={`level-from-${level.id}`}
+                                    decimalPlaces={decimals}
+                                    value={level.minGrade}
+                                    onValueChange={(v) => onField("minGrade", v)}
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor={`level-to-${level.id}`}>Hasta</Label>
+                                <DecimalNumberInput
+                                    id={`level-to-${level.id}`}
+                                    decimalPlaces={decimals}
+                                    value={level.maxGrade}
+                                    onValueChange={(v) => onField("maxGrade", v)}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                    {canRemove && (
+                        <div className="flex justify-end">
+                            <Button type="button" variant="outline" onClick={onRemove} className="text-destructive hover:text-destructive">
+                                <Trash2 className="size-4" />
+                                Quitar nivel
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            </PopoverContent>
+        </Popover>
+    )
+}
 
 function computeRedistributedLevels(
     levels: PerformanceLevelItem[],
@@ -185,8 +236,7 @@ function computeRedistributedLevels(
                 return { ...lvl, minGrade: min, maxGrade: roundVal(passing - stepVal) }
             }
             const currentMin = idx === 1 ? passing : roundVal(passing + (idx - 1) * interval)
-            const currentMax =
-                idx === N - 1 ? max : roundVal(passing + idx * interval - stepVal)
+            const currentMax = idx === N - 1 ? max : roundVal(passing + idx * interval - stepVal)
             return {
                 ...lvl,
                 minGrade: currentMin,
@@ -210,8 +260,15 @@ function computeRedistributedLevels(
 }
 
 export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
-    const [editingLevelId, setEditingLevelId] = useState<string | null>(null)
-
+    const { data: gradingTemplates = [] } = useGradingTemplates()
+    const [levelsTemplateId, setLevelsTemplateId] = useState<string>(NATIONAL_TEMPLATE_ID)
+    const [saveOpen, setSaveOpen] = useState(false)
+    // La configuración a mano se abre sola cuando no hay una plantilla con rango que la reemplace.
+    const [manualOpen, setManualOpen] = useState(true)
+    const autoApplied = useRef(false)
+    // La escala guardada que coincide con lo que hay en pantalla: mientras no cambie, no se ofrece guardarla otra vez.
+    const [savedSignature, setSavedSignature] = useState<string | null>(null)
+    const createTemplate = useCreateGradingTemplate()
     // Identificar si los niveles no cuadran correctamente con la escala o entre sí
     const isLevelsMisaligned = useMemo(() => {
         if (formData.evaluationType !== "quantitative") return false
@@ -268,29 +325,12 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
         }
 
         return false
-    }, [
-        formData.evaluationType,
-        formData.performanceLevels,
-        formData.minGrade,
-        formData.maxGrade,
-        formData.passingGrade,
-        formData.decimalPlaces,
-    ])
-
-    function handleEvaluationTypeSelect(type: EvaluationType) {
-        onChange({ evaluationType: type })
-    }
+    }, [formData.evaluationType, formData.performanceLevels, formData.minGrade, formData.maxGrade, formData.passingGrade, formData.decimalPlaces])
 
     function handlePassingGradeChange(newPassing: number) {
         const decimals = formData.decimalPlaces ?? 1
         if (!isNaN(newPassing) && newPassing > formData.minGrade && newPassing < formData.maxGrade) {
-            const nextLevels = computeRedistributedLevels(
-                formData.performanceLevels,
-                formData.minGrade,
-                formData.maxGrade,
-                newPassing,
-                decimals
-            )
+            const nextLevels = computeRedistributedLevels(formData.performanceLevels, formData.minGrade, formData.maxGrade, newPassing, decimals)
             onChange({
                 passingGrade: newPassing,
                 performanceLevels: nextLevels,
@@ -303,16 +343,9 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
     function handleMinGradeChange(newMin: number) {
         const decimals = formData.decimalPlaces ?? 1
         if (!isNaN(newMin) && newMin < formData.maxGrade) {
-            const newPassing = formData.passingGrade <= newMin
-                ? Number((newMin + (formData.maxGrade - newMin) * 0.5).toFixed(decimals))
-                : formData.passingGrade
-            const nextLevels = computeRedistributedLevels(
-                formData.performanceLevels,
-                newMin,
-                formData.maxGrade,
-                newPassing,
-                decimals
-            )
+            const newPassing =
+                formData.passingGrade <= newMin ? Number((newMin + (formData.maxGrade - newMin) * 0.5).toFixed(decimals)) : formData.passingGrade
+            const nextLevels = computeRedistributedLevels(formData.performanceLevels, newMin, formData.maxGrade, newPassing, decimals)
             onChange({
                 minGrade: newMin,
                 passingGrade: newPassing,
@@ -326,16 +359,11 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
     function handleMaxGradeChange(newMax: number) {
         const decimals = formData.decimalPlaces ?? 1
         if (!isNaN(newMax) && newMax > formData.minGrade) {
-            const newPassing = formData.passingGrade >= newMax
-                ? Number((formData.minGrade + (newMax - formData.minGrade) * 0.5).toFixed(decimals))
-                : formData.passingGrade
-            const nextLevels = computeRedistributedLevels(
-                formData.performanceLevels,
-                formData.minGrade,
-                newMax,
-                newPassing,
-                decimals
-            )
+            const newPassing =
+                formData.passingGrade >= newMax
+                    ? Number((formData.minGrade + (newMax - formData.minGrade) * 0.5).toFixed(decimals))
+                    : formData.passingGrade
+            const nextLevels = computeRedistributedLevels(formData.performanceLevels, formData.minGrade, newMax, newPassing, decimals)
             onChange({
                 maxGrade: newMax,
                 passingGrade: newPassing,
@@ -385,11 +413,7 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
         })
     }
 
-    function handlePerformanceLevelChange(
-        id: string,
-        field: keyof PerformanceLevelItem,
-        value: string | number
-    ) {
+    function handlePerformanceLevelChange(id: string, field: keyof PerformanceLevelItem, value: string | number) {
         const decimals = formData.decimalPlaces ?? 1
         const stepVal = decimals === 0 ? 1 : decimals === 2 ? 0.01 : 0.1
         const roundVal = (v: number) => Number(v.toFixed(decimals))
@@ -401,7 +425,7 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
         let numVal = typeof value === "number" ? value : parseFloat(value)
 
         if (field === "name") {
-            updated[idx] = { ...updated[idx]!, name: value as string, label: value as string }
+            updated[idx] = { ...updated[idx]!, [field]: value as string, ...(field === "name" && { label: value as string }) }
             onChange({ performanceLevels: updated })
             return
         }
@@ -450,21 +474,6 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
         })
     }
 
-    function handleAddPerformanceLevel() {
-        const nextIndex = formData.performanceLevels.length + 1
-        const newLevel: PerformanceLevelItem = {
-            id: `lvl_${Date.now()}`,
-            name: `Nivel ${nextIndex}`,
-            minGrade: formData.minGrade,
-            maxGrade: formData.maxGrade,
-            colorKey: "custom",
-            colorHex: lenioPalette[formData.performanceLevels.length % lenioPalette.length]?.hex ?? lenioPalette[0]?.hex ?? "",
-            label: `Nivel ${nextIndex}`,
-        }
-        onChange({ performanceLevels: [...formData.performanceLevels, newLevel] })
-        setEditingLevelId(newLevel.id)
-    }
-
     function handleRemovePerformanceLevel(id: string) {
         if (formData.performanceLevels.length <= 1) return
         const updated = formData.performanceLevels.filter((lvl) => lvl.id !== id)
@@ -473,137 +482,229 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
 
     const decimals = formData.decimalPlaces ?? 1
 
+    // Opciones de niveles: los desempeños nacionales y las plantillas del espacio (de ellas solo se toman los niveles, no su rango).
+    const templateOptions = useMemo<LevelsTemplateOption[]>(() => {
+        const fromWorkspace = gradingTemplates
+            .filter((t) => !/1290|nacional/i.test(t.name) && (t.performanceLevels?.length ?? 0) > 1)
+            .map<LevelsTemplateOption>((t) => ({
+                id: t.publicId ?? t.id,
+                name: t.name,
+                source: t.description?.trim() || "Plantilla del espacio de trabajo",
+                usedBy: t.usedByClassesCount,
+                range: hasFixedRange(t) ? { minGrade: t.minGrade!, maxGrade: t.maxGrade!, passingGrade: t.passingGrade ?? t.minGrade!, decimalPlaces: t.decimalPlaces ?? 1 } : undefined,
+                levels: [...(t.performanceLevels ?? [])]
+                    .sort((a, b) => (a.minScore ?? a.order ?? 0) - (b.minScore ?? b.order ?? 0))
+                    .map((l) => ({
+                        name: l.name,
+                        shortCode: l.shortCode ?? null,
+                        colorHex: l.colorHex,
+                        isPassing: l.isPassing,
+                        description: l.description ?? null,
+                        from: l.minScore ?? null,
+                        to: l.maxScore ?? null,
+                    })),
+            }))
+        return [NATIONAL_TEMPLATE, ...fromWorkspace]
+    }, [gradingTemplates])
+
+    function applyLevelsTemplate(option: LevelsTemplateOption) {
+        const range = option.range && option.range.minGrade < option.range.maxGrade ? option.range : null
+        const min = range?.minGrade ?? formData.minGrade
+        const max = range?.maxGrade ?? formData.maxGrade
+        const passing = range?.passingGrade ?? formData.passingGrade
+        const places = range ? (range.decimalPlaces === 2 ? 2 : 1) : decimals
+        const items: PerformanceLevelItem[] = option.levels.map((l, i) => ({
+            id: `lvl-${option.id}-${i}`,
+            name: l.name,
+            shortCode: l.shortCode ?? null,
+            minGrade: min,
+            maxGrade: max,
+            colorKey: "custom",
+            colorHex: l.colorHex,
+            label: l.name,
+            isPassing: l.isPassing,
+            description: l.description ?? null,
+        }))
+        const ownRanges = range && option.levels.every((l) => typeof l.from === "number" && typeof l.to === "number")
+        const nextLevels = ownRanges
+            ? items.map((item, i) => ({ ...item, minGrade: option.levels[i]!.from as number, maxGrade: option.levels[i]!.to as number }))
+            : computeRedistributedLevels(items, min, max, passing, places)
+        setLevelsTemplateId(option.id)
+        setManualOpen(!range)
+        setSavedSignature(ownRanges ? scaleSignature(min, max, passing, places, nextLevels) : null)
+        onChange({
+            minGrade: min,
+            maxGrade: max,
+            passingGrade: passing,
+            decimalPlaces: places,
+            performanceLevels: nextLevels,
+        })
+    }
+
+    const currentSignature = scaleSignature(formData.minGrade, formData.maxGrade, formData.passingGrade, decimals, formData.performanceLevels)
+    const alreadySaved = savedSignature === currentSignature
+
+    async function handleSaveTemplate(values: { name: string; description: string | null }): Promise<string | void> {
+        try {
+            await createTemplate.mutateAsync({
+                name: values.name,
+                description: values.description,
+                minGrade: formData.minGrade,
+                maxGrade: formData.maxGrade,
+                passingGrade: formData.passingGrade,
+                decimalPlaces: formData.decimalPlaces,
+                performanceLevels: formData.performanceLevels.map((l) => ({
+                    name: l.name,
+                    shortCode: l.shortCode ?? undefined,
+                    minScore: l.minGrade,
+                    maxScore: l.maxGrade,
+                    isPassing: l.isPassing ?? l.minGrade >= formData.passingGrade,
+                    colorHex: l.colorHex,
+                    description: l.description?.trim() || undefined,
+                })),
+            })
+            setSavedSignature(currentSignature)
+            setSaveOpen(false)
+            sileo.success({ title: "Escala guardada", description: "Ya la puedes elegir en tus otras clases.", duration: 3500 })
+        } catch (err) {
+            return getApiErrorMessage(err, "No se pudo guardar la escala.")
+        }
+    }
+
+    // Si el espacio ya tiene escalas guardadas, la clase parte de la predeterminada (o la primera).
+    useEffect(() => {
+        if (autoApplied.current) return
+        const saved = templateOptions.filter((o) => o.range && o.range.minGrade < o.range.maxGrade)
+        if (saved.length === 0) return
+        autoApplied.current = true
+        const preferred = gradingTemplates.find((t) => t.isDefault && saved.some((o) => o.id === (t.publicId ?? t.id)))
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- aplica una sola vez la escala guardada al cargar
+        applyLevelsTemplate(saved.find((o) => o.id === (preferred?.publicId ?? preferred?.id)) ?? saved[0]!)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [templateOptions])
+
     return (
-        <div className="mx-auto max-w-4xl space-y-6">
-            <StepHeader
-                title="Configura cómo evaluarás"
-                description={
-                    <>
-                        Hemos preparado la configuración inicial estándar de Colombia (
-                        <a
-                            href="https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=35954"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="underline"
-                        >
-                            Decreto 1290 de 2009
-                        </a>
-                        ). Adáptala según tus necesidades.
-                    </>
-                }
-            />
+        <TooltipProvider delayDuration={150}>
+            <div className="mx-auto max-w-4xl space-y-4">
+                <StepHeader title="Escala de valoración" description="Elige cómo se llaman tus niveles y define el rango de notas." />
 
-            {/* Tipo de evaluación */}
-            <div className="space-y-2">
-                <Label className="text-sm font-medium">Tipo de evaluación principal</Label>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {EVALUATION_TYPES.map((type) => {
-                        const isSelected = formData.evaluationType === type.id
-                        const Icon = type.icon
-
-                        return (
-                            <Button
-                                type="button"
-                                key={type.id}
-                                variant="outline"
-                                aria-pressed={isSelected}
-                                onClick={() => handleEvaluationTypeSelect(type.id)}
-                                className={cn(
-                                    "h-auto justify-between gap-3 p-4 text-left whitespace-normal",
-                                    isSelected && "border-primary bg-primary/5"
-                                )}
-                            >
-                                <span className="flex items-center gap-3">
-                                    <span
-                                        className={cn(
-                                            "flex size-10 shrink-0 items-center justify-center rounded-lg",
-                                            isSelected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                                        )}
-                                    >
-                                        <Icon className="size-5" />
-                                    </span>
-                                    <span className="space-y-0.5">
-                                        <span className="block text-sm font-medium text-foreground">{type.title}</span>
-                                        <span className="block text-xs font-normal text-muted-foreground">{type.subtitle}</span>
-                                    </span>
-                                </span>
-                                {isSelected && <Check className="size-4 shrink-0 text-primary" />}
-                            </Button>
-                        )
-                    })}
-                </div>
-            </div>
-
-            {formData.evaluationType === "quantitative" ? (
-                <>
-                    {/* Escala de valoración y parámetros */}
-                    <section className="space-y-6 rounded-lg border border-border bg-card p-6">
-                        <div className="space-y-1 border-b border-border pb-3">
-                            <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
-                                <Calculator className="size-4 text-muted-foreground" />
-                                Escala de valoración
-                            </h3>
-                            <p className="text-xs text-muted-foreground">Rango numérico y punto de corte aprobatorio.</p>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                            <Field>
-                                <FieldLabel>
-                                    Nota mínima <span className="text-destructive">*</span>
-                                </FieldLabel>
-                                <DecimalNumberInput
-                                    decimalPlaces={decimals}
-                                    value={formData.minGrade}
-                                    onValueChange={handleMinGradeChange}
-                                />
-                            </Field>
-
-                            <Field>
-                                <FieldLabel>
-                                    Nota máxima <span className="text-destructive">*</span>
-                                </FieldLabel>
-                                <DecimalNumberInput
-                                    decimalPlaces={decimals}
-                                    value={formData.maxGrade}
-                                    onValueChange={handleMaxGradeChange}
-                                />
-                            </Field>
-
-                            <Field>
-                                <FieldLabel>
-                                    Nota aprobatoria <span className="text-destructive">*</span>
-                                </FieldLabel>
-                                <DecimalNumberInput
-                                    decimalPlaces={decimals}
-                                    value={formData.passingGrade}
-                                    onValueChange={handlePassingGradeChange}
-                                />
-                            </Field>
-
-                            <Field>
-                                <FieldLabel>
-                                    Decimales <span className="text-destructive">*</span>
-                                </FieldLabel>
-                                <Select
-                                    value={String(formData.decimalPlaces === 2 ? 2 : 1)}
-                                    onValueChange={(val) => handleDecimalPlacesChange(parseInt(val, 10))}
+                <WizardCard title="Niveles de desempeño" subtitle="Elige los nombres con los que vas a valorar esta clase." icon={Award}>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {templateOptions.map((option) => {
+                            const isSelected = option.id === levelsTemplateId
+                            return (
+                                <button
+                                    key={option.id}
+                                    type="button"
+                                    aria-pressed={isSelected}
+                                    onClick={() => applyLevelsTemplate(option)}
+                                    className={cn(
+                                        "flex items-start justify-between gap-3 rounded-lg border p-3 text-left transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                                        isSelected ? "border-primary bg-primary/5" : "border-border"
+                                    )}
                                 >
-                                    <SelectTrigger className="w-full">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="1">1 decimal</SelectItem>
-                                        <SelectItem value="2">2 decimales</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </Field>
+                                    <span className="min-w-0 space-y-1">
+                                        <span className="block text-sm font-medium text-foreground">{option.name}</span>
+                                        <span className="block text-xs text-muted-foreground">{option.source}</span>
+                                        {option.range && option.range.minGrade < option.range.maxGrade ? (
+                                            <span className="block text-xs text-muted-foreground">
+                                                {option.range.minGrade.toFixed(option.range.decimalPlaces === 2 ? 2 : 1)} a{" "}
+                                                {option.range.maxGrade.toFixed(option.range.decimalPlaces === 2 ? 2 : 1)} · aprueba con{" "}
+                                                {option.range.passingGrade.toFixed(option.range.decimalPlaces === 2 ? 2 : 1)}
+                                            </span>
+                                        ) : null}
+                                        <span className="block truncate text-xs text-muted-foreground">
+                                            {option.levels.map((l) => l.name).join(" · ")}
+                                        </span>
+                                        {option.usedBy ? (
+                                            <span className="block text-xs text-muted-foreground">
+                                                Usada en {option.usedBy} {option.usedBy === 1 ? "clase" : "clases"}
+                                            </span>
+                                        ) : null}
+                                    </span>
+                                    {isSelected && <Check className="size-4 shrink-0 text-primary" />}
+                                </button>
+                            )
+                        })}
+                    </div>
+                </WizardCard>
 
-                            <Field>
-                                <div className="flex items-center gap-1">
+                <WizardCard
+                    title="Rango de valoración"
+                    subtitle="El rango lo defines tú. Lenio reparte los niveles dentro de él y puedes ajustar cada uno."
+                    icon={Calculator}
+                >
+                    <Collapsible open={manualOpen} onOpenChange={setManualOpen} className="space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                            <p className="min-w-0 text-sm text-foreground">
+                                {formData.minGrade.toFixed(decimals)} a {formData.maxGrade.toFixed(decimals)} · aprueba con{" "}
+                                {formData.passingGrade.toFixed(decimals)}
+                                <span className="block truncate text-xs text-muted-foreground">
+                                    {formData.performanceLevels.map((l) => l.name).join(" · ")}
+                                </span>
+                            </p>
+                            <CollapsibleTrigger asChild>
+                                <Button type="button" variant="outline" size="sm" className="shrink-0">
+                                    {manualOpen ? "Ocultar" : "Configurar a mano"}
+                                    <ChevronDown className={cn("size-4 transition-transform", manualOpen && "rotate-180")} />
+                                </Button>
+                            </CollapsibleTrigger>
+                        </div>
+                        <CollapsibleContent className="space-y-3">
+                            {isLevelsMisaligned && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="warning">Los rangos no cuadran con la escala</Badge>
+                                    <Button type="button" variant="outline" size="sm" onClick={handleManualRedistribute}>
+                                        <RotateCcw className="size-3.5" />
+                                        Redistribuir rangos
+                                    </Button>
+                                </div>
+                            )}
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                <Field>
                                     <FieldLabel>
-                                        Aproximación <span className="text-destructive">*</span>
+                                        Nota mínima <span className="text-destructive">*</span>
                                     </FieldLabel>
-                                    <TooltipProvider delayDuration={150}>
+                                    <DecimalNumberInput decimalPlaces={decimals} value={formData.minGrade} onValueChange={handleMinGradeChange} />
+                                </Field>
+                                <Field>
+                                    <FieldLabel>
+                                        Nota máxima <span className="text-destructive">*</span>
+                                    </FieldLabel>
+                                    <DecimalNumberInput decimalPlaces={decimals} value={formData.maxGrade} onValueChange={handleMaxGradeChange} />
+                                </Field>
+                                <Field>
+                                    <FieldLabel>
+                                        Nota aprobatoria <span className="text-destructive">*</span>
+                                    </FieldLabel>
+                                    <DecimalNumberInput
+                                        decimalPlaces={decimals}
+                                        value={formData.passingGrade}
+                                        onValueChange={handlePassingGradeChange}
+                                    />
+                                </Field>
+                                <Field>
+                                    <FieldLabel>
+                                        Decimales <span className="text-destructive">*</span>
+                                    </FieldLabel>
+                                    <Select
+                                        value={String(formData.decimalPlaces === 2 ? 2 : 1)}
+                                        onValueChange={(val) => handleDecimalPlacesChange(parseInt(val, 10))}
+                                    >
+                                        <SelectTrigger className="w-full">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="1">1 decimal</SelectItem>
+                                            <SelectItem value="2">2 decimales</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                                <Field>
+                                    <div className="flex items-center gap-1">
+                                        <FieldLabel>
+                                            Aproximación <span className="text-destructive">*</span>
+                                        </FieldLabel>
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Button
@@ -616,233 +717,94 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                                                     <Info className="size-3.5" />
                                                 </Button>
                                             </TooltipTrigger>
-                                            <TooltipContent side="top" className="max-w-72 space-y-2 text-xs">
-                                                <p>
-                                                    <span className="font-medium">Aproximar:</span>{" "}
-                                                    {decimals === 2
-                                                        ? "3.746 → 3.75 · 3.755 → 3.76"
-                                                        : "3.74 → 3.7 · 3.75 → 3.8 · 4.25 → 4.3"}
-                                                </p>
-                                                <p>
-                                                    <span className="font-medium">No aproximar:</span>{" "}
-                                                    {decimals === 2
-                                                        ? "3.746 → 3.74 · 3.759 → 3.75"
-                                                        : "3.74 → 3.7 · 3.75 → 3.7 · 4.29 → 4.2"}
-                                                </p>
-                                                <p className="opacity-80">
-                                                    Los cálculos internos conservan precisión completa. La aproximación o
-                                                    truncamiento solo se aplica a la nota final.
-                                                </p>
+                                            <TooltipContent side="top" className="w-80 max-w-[90vw] text-xs">
+                                                <div className="space-y-2">
+                                                    <p className="space-y-0.5">
+                                                        <span className="block font-medium">Aproximar</span>
+                                                        <span className="block">
+                                                            {decimals === 2 ? "3.746 → 3.75 · 3.755 → 3.76" : "3.74 → 3.7 · 3.75 → 3.8 · 4.25 → 4.3"}
+                                                        </span>
+                                                    </p>
+                                                    <p className="space-y-0.5">
+                                                        <span className="block font-medium">No aproximar</span>
+                                                        <span className="block">
+                                                            {decimals === 2 ? "3.746 → 3.74 · 3.759 → 3.75" : "3.74 → 3.7 · 3.75 → 3.7 · 4.29 → 4.2"}
+                                                        </span>
+                                                    </p>
+                                                    <p className="opacity-80">
+                                                        Los cálculos internos conservan precisión completa. La aproximación o el truncamiento solo se
+                                                        aplica a la nota final.
+                                                    </p>
+                                                </div>
                                             </TooltipContent>
                                         </Tooltip>
-                                    </TooltipProvider>
-                                </div>
-                                <Select
-                                    value={formData.roundingMethod === "truncate" ? "truncate" : "standard"}
-                                    onValueChange={(val) => onChange({ roundingMethod: val as RoundingMethod })}
-                                >
-                                    <SelectTrigger className="w-full">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="standard">Aproximar</SelectItem>
-                                        <SelectItem value="truncate">No aproximar</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </Field>
-                        </div>
-
-                        <ScaleVisualizer
-                            minGrade={formData.minGrade}
-                            maxGrade={formData.maxGrade}
-                            passingGrade={formData.passingGrade}
-                            performanceLevels={formData.performanceLevels}
-                            decimalPlaces={decimals}
-                        />
-                    </section>
-
-                    {/* Niveles de desempeño */}
-                    <section className="space-y-4 rounded-lg border border-border bg-card p-6">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
-                                <Award className="size-4 text-muted-foreground" />
-                                Equivalencias con la escala de valoración nacional
-                            </h3>
-
-                            {isLevelsMisaligned && (
-                                <div className="flex items-center gap-2">
-                                    <Badge variant="warning">Los rangos no cuadran con la escala</Badge>
-                                    <Button type="button" variant="outline" size="sm" onClick={handleManualRedistribute}>
-                                        <RotateCcw className="size-3.5" />
-                                        Redistribuir rangos
-                                    </Button>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="space-y-2">
-                            {formData.performanceLevels.map((lvl) => {
-                                const isEditing = editingLevelId === lvl.id
-
-                                return (
-                                    <div
-                                        key={lvl.id}
-                                        className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between"
+                                    </div>
+                                    <Select
+                                        value={formData.roundingMethod === "truncate" ? "truncate" : "standard"}
+                                        onValueChange={(val) => onChange({ roundingMethod: val as RoundingMethod })}
                                     >
-                                        <div className="flex items-center gap-3">
-                                            <span
-                                                className="size-3 shrink-0 rounded-lg"
-                                                style={{ backgroundColor: lvl.colorHex }}
-                                                aria-hidden
-                                            />
-                                            {isEditing ? (
-                                                <Input
-                                                    value={lvl.name}
-                                                    onChange={(e) => handlePerformanceLevelChange(lvl.id, "name", e.target.value)}
-                                                    className="max-w-40 bg-card"
-                                                    aria-label="Nombre del nivel"
-                                                />
-                                            ) : (
-                                                <span className="text-sm font-medium text-foreground">{lvl.name}</span>
-                                            )}
-                                        </div>
-
-                                        <div className="flex items-center gap-2 self-end sm:self-auto">
-                                            {isEditing ? (
-                                                <div className="flex items-center gap-2">
-                                                    <DecimalNumberInput
-                                                        decimalPlaces={decimals}
-                                                        value={lvl.minGrade}
-                                                        onValueChange={(val) => handlePerformanceLevelChange(lvl.id, "minGrade", val)}
-                                                        className="w-24 bg-card"
-                                                        aria-label="Desde"
-                                                    />
-                                                    <span className="text-sm text-muted-foreground">—</span>
-                                                    <DecimalNumberInput
-                                                        decimalPlaces={decimals}
-                                                        value={lvl.maxGrade}
-                                                        onValueChange={(val) => handlePerformanceLevelChange(lvl.id, "maxGrade", val)}
-                                                        className="w-24 bg-card"
-                                                        aria-label="Hasta"
-                                                    />
-                                                </div>
-                                            ) : (
-                                                <span className="text-sm text-foreground">
-                                                    {lvl.minGrade.toFixed(decimals)} — {lvl.maxGrade.toFixed(decimals)}
-                                                </span>
-                                            )}
-
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => setEditingLevelId(isEditing ? null : lvl.id)}
-                                                aria-label={isEditing ? "Guardar" : "Editar rango"}
-                                                title={isEditing ? "Guardar" : "Editar rango"}
-                                            >
-                                                {isEditing ? <Check className="size-4" /> : <Edit3 className="size-4" />}
-                                            </Button>
-
-                                            {formData.performanceLevels.length > 1 && (
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    onClick={() => handleRemovePerformanceLevel(lvl.id)}
-                                                    aria-label="Eliminar nivel"
-                                                    title="Eliminar nivel"
-                                                    className="hover:text-destructive"
-                                                >
-                                                    <Trash2 className="size-4" />
-                                                </Button>
-                                            )}
-                                        </div>
-                                    </div>
-                                )
-                            })}
-                        </div>
-                    </section>
-                </>
-            ) : (
-                /* Cualitativa: valoraciones conceptuales y descriptivas, sin notas numéricas */
-                <section className="space-y-4 rounded-lg border border-border bg-card p-6">
-                    <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
-                        <div className="space-y-1">
-                            <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
-                                <FileText className="size-4 text-muted-foreground" />
-                                Escala y valoraciones conceptuales
-                            </h3>
-                            <p className="text-xs text-muted-foreground">
-                                Valoración formativa mediante juicios descriptivos y niveles conceptuales.
-                            </p>
-                        </div>
-
-                        <Button type="button" variant="outline" onClick={handleAddPerformanceLevel}>
-                            <Plus className="size-4" />
-                            Agregar concepto
-                        </Button>
-                    </div>
-
-                    <div className="space-y-2">
-                        {formData.performanceLevels.map((lvl) => {
-                            const isEditing = editingLevelId === lvl.id
-
-                            return (
-                                <div
-                                    key={lvl.id}
-                                    className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3"
-                                >
-                                    <div className="flex flex-1 items-center gap-3">
-                                        <span
-                                            className="size-3 shrink-0 rounded-lg"
-                                            style={{ backgroundColor: lvl.colorHex }}
-                                            aria-hidden
-                                        />
-                                        {isEditing ? (
-                                            <Input
-                                                value={lvl.name}
-                                                onChange={(e) => handlePerformanceLevelChange(lvl.id, "name", e.target.value)}
-                                                className="max-w-xs bg-card"
-                                                aria-label="Nombre del concepto"
-                                                autoFocus
-                                            />
-                                        ) : (
-                                            <span className="text-sm font-medium text-foreground">{lvl.name}</span>
-                                        )}
-                                    </div>
-
-                                    <div className="flex items-center gap-1">
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            onClick={() => setEditingLevelId(isEditing ? null : lvl.id)}
-                                            aria-label={isEditing ? "Guardar" : "Editar nombre"}
-                                            title={isEditing ? "Guardar" : "Editar nombre"}
-                                        >
-                                            {isEditing ? <Check className="size-4" /> : <Edit3 className="size-4" />}
+                                        <SelectTrigger className="w-full">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="standard">Aproximar</SelectItem>
+                                            <SelectItem value="truncate">No aproximar</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                            </div>
+                            <ScaleVisualizer
+                                minGrade={formData.minGrade}
+                                maxGrade={formData.maxGrade}
+                                passingGrade={formData.passingGrade}
+                                performanceLevels={formData.performanceLevels}
+                                decimalPlaces={decimals}
+                                bare
+                                renderLevelAction={(lvl) => (
+                                    <LevelAdjustPopover
+                                        level={lvl}
+                                        decimals={decimals}
+                                        canRemove={formData.performanceLevels.length > 1}
+                                        onField={(field, value) => handlePerformanceLevelChange(lvl.id, field, value)}
+                                        onRemove={() => handleRemovePerformanceLevel(lvl.id)}
+                                    />
+                                )}
+                            />
+                            <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+                                {alreadySaved ? (
+                                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                                        <Check className="size-4 text-primary" />
+                                        Esta escala ya está guardada en tu espacio.
+                                    </p>
+                                ) : (
+                                    <>
+                                        <p className="text-sm text-muted-foreground">
+                                            Guarda el rango, la nota aprobatoria y los niveles para usarlos en otras clases.
+                                        </p>
+                                        <Button type="button" variant="outline" onClick={() => setSaveOpen(true)} className="shrink-0">
+                                            <Bookmark className="size-4" />
+                                            Guardar como plantilla
                                         </Button>
-
-                                        {formData.performanceLevels.length > 1 && (
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => handleRemovePerformanceLevel(lvl.id)}
-                                                aria-label="Eliminar concepto"
-                                                title="Eliminar concepto"
-                                                className="hover:text-destructive"
-                                            >
-                                                <Trash2 className="size-4" />
-                                            </Button>
-                                        )}
-                                    </div>
-                                </div>
-                            )
-                        })}
-                    </div>
-                </section>
-            )}
-        </div>
+                                    </>
+                                )}
+                            </div>
+                        </CollapsibleContent>
+                    </Collapsible>
+                </WizardCard>
+            </div>
+            <SaveScaleDialog
+                summary={{
+                    minGrade: formData.minGrade,
+                    maxGrade: formData.maxGrade,
+                    passingGrade: formData.passingGrade,
+                    decimals,
+                    levels: formData.performanceLevels.map((l) => ({ name: l.name, from: l.minGrade, to: l.maxGrade, colorHex: l.colorHex })),
+                }}
+                open={saveOpen}
+                onOpenChange={setSaveOpen}
+                pending={createTemplate.isPending}
+                onSubmit={handleSaveTemplate}
+            />
+        </TooltipProvider>
     )
 }

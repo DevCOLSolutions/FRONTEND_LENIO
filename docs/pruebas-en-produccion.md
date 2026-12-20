@@ -16,21 +16,25 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] El saludo del hero no deja un hueco cuando ocupa un solo renglón, y no salta al aparecer.
 - [ ] Al pulsar «Nueva conversación» en el hero, la portada vuelve deslizándose suave, sin cambiar de golpe.
 
-### Años escolares: formulario, vistas y creación en planeación
+### Asistente de nueva clase: seis pasos
 
-*Estado: en la rama `feat/crear-anio-escolar`, sin publicar. Frontend + backend (rama aparte con el prompt de Gemini), sin migración.*
+*Estado: en la rama `feat/asistente-nueva-clase`, sin publicar. Solo frontend (el backend ya funciona; el prompt `docs/prompt-backend-plantillas-de-escala.md` deja el modelo de plantillas correcto).*
 
-- «Crear año escolar» pide año en que empieza, calendario A o B y las dos fechas (con el formato de fechas de Lenio, por ejemplo «17 de ago de 2026»). Al elegir calendario, las fechas se rellenan con una sugerencia (A: de mediados de enero a finales de noviembre; B: de mediados de agosto a mediados de junio del año siguiente, según el año de inicio) y se pueden cambiar. Debajo, un resumen pequeño con las fechas y el nombre: «Tu año escolar se llamará 2026-2027 porque el calendario B abarca dos años» (y el equivalente para A).
-- Un año escolar **siempre nace en planeación** (en el formulario y en el onboarding), sin cerrar ni tocar el año activo. Se activa solo cuando recibe su **primera clase**, si el espacio no tiene ya otro año activo. El formulario, el onboarding y el menú «Clases» lo avisan («Con tu primera clase se activa 2027»). Requiere el backend nuevo (`docs/prompt-backend-anio-se-activa-con-clases.md`): publicar el backend primero.
-- En el menú lateral, el cuadrito del año sale corto según su nombre: «2026» se ve `26` y «2026-2027» se ve `26-27` (en «Años escolares» y en la lista de años). El encabezado de «Clases» muestra el nombre completo del año, o «Sin año escolar activo» si no hay.
-- Con solo un año en planeación, la pantalla «Clases» y el menú lateral trabajan con él («Agrega tu primera clase»); al crear la clase el año pasa a activo.
-- Un año en planeación no se puede iniciar mientras haya otro activo: la acción sale apagada y dice cuál es («Ya tienes un año activo: 2027. Ciérralo o regrésalo a planeación para iniciar este.»). Sin otro activo, pide tener clases: «Agrega clases para iniciar el año escolar.»
-- Un año activo sin clases no ofrece «Cerrar año escolar» (no hubo nada que cerrar); con clases sí y se puede cerrar sin condiciones (los periodos viven en las clases, no en el año).
-- La pantalla «Años escolares» tiene el botón «+ Crear» y, al final, un grupo de dos íconos (lista y tarjetas), todo del mismo alto. La lista es la vista por defecto y la elegida se recuerda en el navegador. Los estados tienen cada uno su color de la paleta de Lenio: Actual (Salvia), En planeación (Ámbar), Cerrado (Pizarra) y Archivado (Lavanda), en la lista, las tarjetas y el detalle del año. Cada tarjeta abre el año; el menú de acciones funciona sin abrirlo.
-- La descripción de la pantalla es «Los años escolares de tu espacio de trabajo. Entra a uno para ver su detalle.».
+- [ ] El asistente tiene seis pasos: datos curriculares, datos de la clase, periodos, escala de valoración, estilo y revisar y crear.
+- [ ] Datos curriculares pregunta primero área, asignatura, grado y grupo, y el año escolar (los años en planeación se marcan «En planeación»).
+- [ ] Datos de la clase trae el nombre sugerido con la asignatura y el grupo, el salón y el horario.
+- [ ] Periodos: se elige bimestres, trimestres, semestres o personalizado; las fechas salen repartidas con las del año escolar y un aviso dice que son aproximadas; el asterisco rojo marca que son obligatorios.
+- [ ] Escala de valoración: se eligen los niveles de desempeño y se define el rango; los niveles no se pisan (por ejemplo 1,0 a 2,9 y 3,0 a 3,9) y cada uno se ajusta con el botón de su tarjeta. Ya no se pregunta cuantitativa o cualitativa.
+- [ ] Estilo: llega con un color y un ícono propuestos, hay una tarjeta de vista previa y «Sorprenderme otra vez» los cambia.
+- [ ] Revisar y crear: resumen en una tarjeta con lápiz para editar cada dato. Crear la clase la deja en el año elegido; si el año estaba en planeación y no había otro activo, pasa a «Actual».
+- [ ] La pantalla de éxito muestra solo el ícono, el nombre, el año y tres botones.
+- [ ] En Configuración, en Escalas de valoración, la escala nacional de desempeños se muestra como «Solo niveles: el rango lo define cada clase» y se puede abrir y editar sin errores.
+- [ ] Se puede crear una escala solo con niveles (sin números) y aparece en el asistente de nueva clase como opción; al elegirla, el rango se configura a mano.
+- [ ] Se pueden crear dos clases del mismo grado y grupo con distinta asignatura; con la misma asignatura el aviso de duplicado sigue saliendo.
 
 ## Ya probado en producción
 
+- Años escolares (formulario «Crear año escolar» con fechas sugeridas por calendario A o B; el año nace siempre en planeación, también desde el onboarding, y se activa solo con su primera clase, sin cerrar nunca el año activo; no se puede iniciar un año sin clases ni habiendo otro activo; vistas de lista y de tarjetas con cuadrito corto del año y estados con colores propios; un año con clases se puede cerrar sin exigir periodos). Probado el 2026-12-19 en producción, con el backend nuevo.
 - Nuevo diseño de los correos (código de verificación, invitación a un espacio personal e institucional con tipo y rol en español, y archivo compartido), con logo, franja de marca e ilustraciones. Probado el 2026-12-19 en producción.
 - Tope de espacios personales según el plan (el servidor usa el tope del plan —Lite 1, Go 3, Pro 7— en lugar de un solo espacio para todos, con el aviso «Has alcanzado el límite de espacios personales de tu plan»). Probado el 2026-12-19 en producción.
 - Asistente para crear un espacio de trabajo (barra lateral de pasos: personal en 4 y institucional en 5; color e ícono que se guardan al crear, paso de agregar miembros con invitaciones por correo —llegaron en ambos tipos— y pantalla final con «Entrar a mi espacio de trabajo»), selector con el grupo «Espacios personales» y color Salvia para los espacios que antes se veían grises. Probado el 2026-12-19 en producción.

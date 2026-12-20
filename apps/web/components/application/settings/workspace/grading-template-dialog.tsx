@@ -17,14 +17,12 @@ import {
     LEVEL_NAME_MAX,
     MAX_LEVELS,
     NAME_MAX,
-    SCALE_KINDS,
     SHORT_CODE_MAX,
     emptyTemplateForm,
     fromTemplate,
     newLevel,
     toRequest,
     validateTemplateForm,
-    type ScaleKind,
     type TemplateErrors,
     type TemplateForm,
 } from "@/lib/grading-template"
@@ -86,25 +84,25 @@ function TemplateForm({ template, pending, onSubmit, onCancel }: { template?: Gr
             <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                        <Label htmlFor="tpl-name">Nombre</Label>
+                        <Label htmlFor="tpl-name">
+                            Nombre <span className="text-destructive">*</span>
+                        </Label>
                         <Input id="tpl-name" value={form.name} maxLength={NAME_MAX + 20} aria-invalid={Boolean(nameError)} onChange={(e) => { setServerNameError(null); patch({ name: e.target.value }) }} />
                         {nameError && <FieldError>{nameError}</FieldError>}
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor="tpl-kind">Tipo de escala</Label>
-                        <Select value={form.scaleType} onValueChange={(v) => patch({ scaleType: v as ScaleKind })}>
+                        <Label htmlFor="tpl-kind">
+                            Tipo de escala <span className="text-destructive">*</span>
+                        </Label>
+                        <Select value="Numeric" disabled>
                             <SelectTrigger id="tpl-kind" className="w-full">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                {SCALE_KINDS.map((k) => (
-                                    <SelectItem key={k.value} value={k.value}>
-                                        {k.label}
-                                    </SelectItem>
-                                ))}
+                                <SelectItem value="Numeric">Numérica</SelectItem>
                             </SelectContent>
                         </Select>
-                        <p className="text-xs text-muted-foreground">{SCALE_KINDS.find((k) => k.value === form.scaleType)?.hint}</p>
+                        <p className="text-xs text-muted-foreground">Notas con números, como de 1 a 5. Por ahora es la única opción.</p>
                     </div>
                 </div>
 
@@ -114,7 +112,10 @@ function TemplateForm({ template, pending, onSubmit, onCancel }: { template?: Gr
                 </div>
 
                 <section className="space-y-3">
-                    <h5 className="text-sm font-medium text-foreground">Escala</h5>
+                    <div className="space-y-0.5">
+                        <h5 className="text-sm font-medium text-foreground">Escala</h5>
+                        <p className="text-xs text-muted-foreground">Déjala en blanco, con los niveles sin números, para guardar solo los niveles: cada clase elige su rango.</p>
+                    </div>
                     <div className="grid gap-4 sm:grid-cols-4">
                         <NumberField id="tpl-min" label="Mínimo" value={form.min} error={errors.min} onChange={(v) => patch({ min: v })} />
                         <NumberField id="tpl-max" label="Máximo" value={form.max} error={errors.max} onChange={(v) => patch({ max: v })} />
@@ -196,7 +197,7 @@ function TemplateForm({ template, pending, onSubmit, onCancel }: { template?: Gr
                 </div>
             </div>
 
-            <DialogFooter className="border-t border-border px-6 py-4">
+            <DialogFooter className="mx-0 mb-0 border-t border-border px-6 py-4">
                 <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
                     Cancelar
                 </Button>
