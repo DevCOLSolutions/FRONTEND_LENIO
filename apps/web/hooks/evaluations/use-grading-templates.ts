@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { capitalizeFirst } from "@/lib/normalizeText"
 import { apiClient, ENDPOINTS } from "@/lib/api"
 import { useWorkspaceStore } from "@/store/workspace-store"
-import { GradingTemplateDto, SaveTemplateFromClassRequest, ApplyTemplateRequest } from "@/types/gradebook"
+import { GradingTemplateDto, CreateGradingTemplateRequest, SaveTemplateFromClassRequest, ApplyTemplateRequest } from "@/types/gradebook"
 import { useParams } from "next/navigation"
 
 export function useGradingTemplates() {
@@ -124,6 +124,25 @@ export function useSaveTemplateFromClass(classId?: string) {
             const response = await apiClient.post<any>(endpoint, body, {
                 workspaceId: effectiveWorkspaceId,
                 headers,
+            })
+            return response?.data || response
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["grading-templates"] })
+        },
+    })
+}
+
+/** Crea una escala del espacio sin partir de una clase (la del asistente de nueva clase). */
+export function useCreateGradingTemplate() {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: async (payload: CreateGradingTemplateRequest) => {
+            const active = useWorkspaceStore.getState().active
+            const workspaceId = active?.publicId ?? active?.nanoId ?? active?.id
+            const response = await apiClient.post<any>(ENDPOINTS.gradingTemplates.create, { ...payload, name: capitalizeFirst(payload.name) }, {
+                workspaceId,
+                headers: workspaceId ? { "X-Workspace-Id": workspaceId } : {},
             })
             return response?.data || response
         },

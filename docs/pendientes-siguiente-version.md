@@ -65,6 +65,11 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 
 - **Al cerrar un año con clases, las clases deben pasar a «Terminada»** (backend + frontend). Hoy una clase solo tiene los estados activa y archivada, y cerrar el año no toca las clases. Falta definir el estado «Terminada» (qué permite y dónde se ve) y que el cierre del año la aplique. Un año sin clases no se cierra.
 
+## 4d. Asistente de nueva clase: faltantes
+
+- **Plantillas de escala con nombre curricular real (backend).** Hoy solo existe la nacional (Decreto 1290). Falta definir qué otras plantillas se ofrecen y de qué norma salen, y separar en el modelo los niveles del rango numérico (`docs/prompt-backend-plantillas-de-escala.md`).
+- **Rango de notas inicial.** El asistente arranca con 1,0 a 5,0 y aprobatoria 3,0, que era el valor de siempre. Falta decidir si sale de la configuración académica del espacio y ofrecer los rangos habituales desde ahí.
+
 ## 5. Volver a la IA (objetivo del producto)
 
 Más herramientas (editar y eliminar clases, escalas y estructuras; crear tareas desde el chat), documentos en el lienzo, memoria y proactividad. Las herramientas nuevas se escriben sobre el molde.

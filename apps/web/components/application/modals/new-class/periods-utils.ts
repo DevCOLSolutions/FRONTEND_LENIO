@@ -101,14 +101,50 @@ export const PERIOD_TEMPLATES: PeriodTemplate[] = [
     { id: "semestres", label: "Semestres", unitName: "Semestre", count: 2 },
 ]
 
-/** Genera los periodos de una plantilla con pesos iguales (sumando 100) y sin fechas. */
-export function buildPeriodsFromTemplate(template: PeriodTemplate, makeId: () => string): PeriodDraft[] {
+const DAY_MS = 86_400_000
+
+function parseIsoDate(value: string): number {
+    const [y, m, d] = value.slice(0, 10).split("-").map(Number)
+    return Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1)
+}
+
+function toIsoDate(time: number): string {
+    return new Date(time).toISOString().slice(0, 10)
+}
+
+export interface DateRange {
+    startDate: string
+    endDate: string
+}
+
+/**
+ * Reparte un año escolar en `count` periodos de duración parecida. Cada periodo empieza el día siguiente al cierre del anterior,
+ * así que no se pisan ni dejan días sueltos. Devuelve null si las fechas del año no sirven para repartir.
+ */
+export function splitSchoolYearRanges(startDate: string | null | undefined, endDate: string | null | undefined, count: number): DateRange[] | null {
+    if (!startDate || !endDate || count <= 0) return null
+    const start = parseIsoDate(startDate)
+    const total = Math.round((parseIsoDate(endDate) - start) / DAY_MS)
+    if (!Number.isFinite(total) || total < count) return null
+    return Array.from({ length: count }, (_, i) => {
+        const startDay = i === 0 ? 0 : Math.floor((i * total) / count) + 1
+        const endDay = Math.floor(((i + 1) * total) / count)
+        return { startDate: toIsoDate(start + startDay * DAY_MS), endDate: toIsoDate(start + endDay * DAY_MS) }
+    })
+}
+
+/**
+ * Genera los periodos de una plantilla con pesos iguales (sumando 100). Si se conocen las fechas del año escolar,
+ * cada periodo recibe fechas aproximadas calculadas a partir de ellas; si no, quedan sin fechas.
+ */
+export function buildPeriodsFromTemplate(template: PeriodTemplate, makeId: () => string, yearRange?: { startDate?: string | null; endDate?: string | null }): PeriodDraft[] {
     const weights = equalWeights(template.count)
+    const ranges = splitSchoolYearRanges(yearRange?.startDate, yearRange?.endDate, template.count)
     return weights.map((weight, index) => ({
         id: makeId(),
         name: `${template.unitName} ${index + 1}`,
         weightPercentage: String(weight),
-        startDate: "",
-        endDate: "",
+        startDate: ranges?.[index]?.startDate ?? "",
+        endDate: ranges?.[index]?.endDate ?? "",
     }))
 }
