@@ -10,12 +10,15 @@ import { Field, FieldLabel } from "@workspace/ui/components/field"
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
 import { StepHeader } from "../step-header"
 import { WizardCard } from "../wizard-fields"
-import { useGradingTemplates } from "@/hooks/evaluations/use-grading-templates"
+import { useCreateGradingTemplate, useGradingTemplates } from "@/hooks/evaluations/use-grading-templates"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { cn } from "@workspace/ui/lib/utils"
 import { sileo } from "sileo"
-import { Calculator, Award, Check, Info, RotateCcw, SlidersHorizontal, Trash2 } from "lucide-react"
+import { Textarea } from "@workspace/ui/components/textarea"
+import { SaveScaleDialog } from "@/components/application/classes/details/settings/dialogs/save-scale-dialog"
+import { getApiErrorMessage } from "@/lib/api/translator"
+import { Calculator, Award, Bookmark, Check, Info, RotateCcw, SlidersHorizontal, Trash2 } from "lucide-react"
 
 interface StepEvaluationProps {
     formData: WizardFormState
@@ -124,30 +127,26 @@ function LevelAdjustPopover({
                     <SlidersHorizontal className="size-3.5" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-72 space-y-3">
-                <p className="text-sm font-medium text-foreground">Ajustar nivel</p>
-                <Field>
-                    <FieldLabel>Nombre</FieldLabel>
-                    <Input value={level.name} onChange={(e) => onField("name", e.target.value)} />
-                </Field>
-                <div className="grid grid-cols-2 gap-2">
-                    <Field>
-                        <FieldLabel>Desde</FieldLabel>
-                        <DecimalNumberInput decimalPlaces={decimals} value={level.minGrade} onValueChange={(v) => onField("minGrade", v)} />
-                    </Field>
-                    <Field>
-                        <FieldLabel>Hasta</FieldLabel>
-                        <DecimalNumberInput decimalPlaces={decimals} value={level.maxGrade} onValueChange={(v) => onField("maxGrade", v)} />
-                    </Field>
+            <PopoverContent align="end" className="w-60 space-y-2 p-3">
+                <Input value={level.name} onChange={(e) => onField("name", e.target.value)} aria-label="Nombre del nivel" />
+                <div className="grid grid-cols-2 gap-x-2 gap-y-1">
+                    <span className="text-xs text-muted-foreground">Desde</span>
+                    <span className="text-xs text-muted-foreground">Hasta</span>
+                    <DecimalNumberInput decimalPlaces={decimals} value={level.minGrade} onValueChange={(v) => onField("minGrade", v)} aria-label="Desde" />
+                    <DecimalNumberInput decimalPlaces={decimals} value={level.maxGrade} onValueChange={(v) => onField("maxGrade", v)} aria-label="Hasta" />
                 </div>
-                <Field>
-                    <FieldLabel>Descripción</FieldLabel>
-                    <Input value={level.description ?? ""} onChange={(e) => onField("description", e.target.value)} placeholder="Opcional" />
-                </Field>
+                <Textarea
+                    value={level.description ?? ""}
+                    onChange={(e) => onField("description", e.target.value)}
+                    placeholder="Descriptor de desempeño"
+                    aria-label="Descriptor de desempeño"
+                    rows={3}
+                    className="resize-none text-sm"
+                />
                 {canRemove && (
-                    <Button type="button" variant="ghost" onClick={onRemove} className="w-full justify-start text-destructive hover:text-destructive">
+                    <Button type="button" variant="ghost" size="sm" onClick={onRemove} className="w-full justify-start text-destructive hover:text-destructive">
                         <Trash2 className="size-4" />
-                        Quitar este nivel
+                        Quitar nivel
                     </Button>
                 )}
             </PopoverContent>
@@ -236,6 +235,8 @@ function computeRedistributedLevels(
 export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
     const { data: gradingTemplates = [] } = useGradingTemplates()
     const [levelsTemplateId, setLevelsTemplateId] = useState<string>(NATIONAL_TEMPLATE_ID)
+    const [saveOpen, setSaveOpen] = useState(false)
+    const createTemplate = useCreateGradingTemplate()
     // Identificar si los niveles no cuadran correctamente con la escala o entre sí
     const isLevelsMisaligned = useMemo(() => {
         if (formData.evaluationType !== "quantitative") return false
@@ -513,6 +514,32 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
         })
     }
 
+    async function handleSaveTemplate(values: { name: string; description: string | null }): Promise<string | void> {
+        try {
+            await createTemplate.mutateAsync({
+                name: values.name,
+                description: values.description,
+                minGrade: formData.minGrade,
+                maxGrade: formData.maxGrade,
+                passingGrade: formData.passingGrade,
+                decimalPlaces: formData.decimalPlaces,
+                performanceLevels: formData.performanceLevels.map((l) => ({
+                    name: l.name,
+                    shortCode: l.shortCode ?? undefined,
+                    minScore: l.minGrade,
+                    maxScore: l.maxGrade,
+                    isPassing: l.isPassing ?? l.minGrade >= formData.passingGrade,
+                    colorHex: l.colorHex,
+                    description: l.description?.trim() || undefined,
+                })),
+            })
+            setSaveOpen(false)
+            sileo.success({ title: "Escala guardada", description: "Ya la puedes elegir en tus otras clases.", duration: 3500 })
+        } catch (err) {
+            return getApiErrorMessage(err, "No se pudo guardar la escala.")
+        }
+    }
+
     return (
         <TooltipProvider delayDuration={150}>
             <div className="mx-auto max-w-4xl space-y-4">
@@ -543,6 +570,12 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                                 </button>
                             )
                         })}
+                    </div>
+                    <div className="flex justify-end">
+                        <Button type="button" variant="outline" size="sm" onClick={() => setSaveOpen(true)}>
+                            <Bookmark className="size-4" />
+                            Guardar como plantilla
+                        </Button>
                     </div>
                 </WizardCard>
 
@@ -648,6 +681,7 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                     />
                 </WizardCard>
             </div>
+            <SaveScaleDialog open={saveOpen} onOpenChange={setSaveOpen} pending={createTemplate.isPending} onSubmit={handleSaveTemplate} />
         </TooltipProvider>
     )
 }
