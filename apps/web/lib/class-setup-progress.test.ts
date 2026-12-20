@@ -18,21 +18,16 @@ describe("buildSetupSteps", () => {
         expect(get({ ...empty, periods: p }, "periods").done).toBe(false)
         expect(get({ ...empty, periods: [p[0]!] }, "periods").done).toBe(true)
     })
-    it("la planilla cuenta periodos con estructura y espera mientras consulta", () => {
+    it("planilla, horario y descriptores: basta con un periodo", () => {
         const periods = [{ startDate: "a", endDate: "b" }, { startDate: "a", endDate: "b" }]
-        expect(get({ ...empty, periods, periodsWithPlanilla: 0 }, "planilla").done).toBe(false)
-        expect(get({ ...empty, periods, periodsWithPlanilla: 1 }, "planilla").text).toBe("Planilla en 1 de 2 periodos")
-        expect(get({ ...empty, periods, periodsWithPlanilla: 2 }, "planilla").done).toBe(true)
-        expect(get({ ...empty, periods, periodsWithPlanilla: null }, "planilla").loading).toBe(true)
-        expect(get({ ...empty, periodsWithPlanilla: 0 }, "planilla").done).toBe(false)
-    })
-    it("horario y descriptores cuentan periodos y esperan mientras consultan", () => {
-        const periods = [{ startDate: "a", endDate: "b" }, { startDate: "a", endDate: "b" }]
-        expect(get({ ...empty, periods, periodsWithSchedule: 1 }, "schedule").text).toBe("Horario en 1 de 2 periodos")
-        expect(get({ ...empty, periods, periodsWithDescriptors: 2 }, "descriptors").done).toBe(true)
-        const s = get({ ...empty, periods, periodsWithSchedule: null }, "schedule")
-        expect(s.loading).toBe(true)
-        expect(nextSetupStep([s])).toBeUndefined()
+        for (const [id, key] of [["planilla", "periodsWithPlanilla"], ["schedule", "periodsWithSchedule"], ["descriptors", "periodsWithDescriptors"]] as const) {
+            expect(get({ ...empty, periods, [key]: 0 }, id).done).toBe(false)
+            expect(get({ ...empty, periods, [key]: 1 }, id).done).toBe(true)
+            const waiting = get({ ...empty, periods, [key]: null }, id)
+            expect(waiting.loading).toBe(true)
+            expect(waiting.done).toBe(false)
+        }
+        expect(nextSetupStep([get({ ...empty, periods, periodsWithSchedule: null }, "schedule")])).toBeUndefined()
     })
     it("la escala usa coma decimal", () => {
         const s = get({ ...empty, levelsCount: 4, minGrade: 1, maxGrade: 5, passingGrade: 3.5 }, "scale")

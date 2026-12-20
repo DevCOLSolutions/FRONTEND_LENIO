@@ -1,4 +1,8 @@
-/** Pasos para dejar una clase lista. Todo se calcula con datos que ya existen: no se guarda nada. */
+/**
+ * Pasos para dejar una clase lista. Todo se calcula con datos que ya existen: no se guarda nada.
+ * Planilla, horario y descriptores cambian de un periodo a otro: basta con que UN periodo los tenga
+ * para dar el paso por listo, así el resumen se ve desde el primer periodo y no hasta fin de año.
+ */
 export type SetupStepId = "periods" | "scale" | "students" | "planilla" | "schedule" | "descriptors" | "resources" | "tasks"
 
 export interface SetupInput {
@@ -41,9 +45,9 @@ export function buildSetupSteps(i: SetupInput): SetupStep[] {
     const withDates = i.periods.filter((p) => p.startDate && p.endDate).length
     const periodsDone = total > 0 && withDates === total
     const scaleDone = i.levelsCount > 0 && i.maxGrade !== undefined && i.maxGrade > (i.minGrade ?? 0)
-    const planillaDone = total > 0 && i.periodsWithPlanilla !== null && i.periodsWithPlanilla >= total
-    const scheduleDone = total > 0 && i.periodsWithSchedule !== null && i.periodsWithSchedule >= total
-    const descriptorsDone = total > 0 && i.periodsWithDescriptors !== null && i.periodsWithDescriptors >= total
+    const planillaDone = total > 0 && (i.periodsWithPlanilla ?? 0) > 0
+    const scheduleDone = total > 0 && (i.periodsWithSchedule ?? 0) > 0
+    const descriptorsDone = total > 0 && (i.periodsWithDescriptors ?? 0) > 0
 
     return [
         {
@@ -60,17 +64,17 @@ export function buildSetupSteps(i: SetupInput): SetupStep[] {
         },
         {
             id: "planilla", title: "Planilla de valoración", done: planillaDone, essential: false, cta: "Armar", path: "/evaluations", loading: i.periodsWithPlanilla === null,
-            text: planillaDone ? "Planilla armada en todos los periodos" : (i.periodsWithPlanilla ?? 0) > 0 ? `Planilla en ${i.periodsWithPlanilla} de ${total} periodos` : "Arma qué se evalúa y cuánto pesa",
+            text: planillaDone ? "Planilla armada" : "Arma qué se evalúa y cuánto pesa",
         },
         {
             id: "schedule", title: "Horario", done: scheduleDone, essential: false, cta: "Agregar", path: "/settings", section: "attendance",
             loading: i.periodsWithSchedule === null,
-            text: scheduleDone ? "Horario en todos los periodos" : (i.periodsWithSchedule ?? 0) > 0 ? `Horario en ${i.periodsWithSchedule} de ${total} periodos` : "Agrega los días y horas de clase",
+            text: scheduleDone ? "Horario definido" : "Agrega los días y horas de clase",
         },
         {
             id: "descriptors", title: "Descriptores por periodo", done: descriptorsDone, essential: false, cta: "Escribir", path: "/settings", section: "grading",
             loading: i.periodsWithDescriptors === null,
-            text: descriptorsDone ? "Descriptores en todos los periodos" : (i.periodsWithDescriptors ?? 0) > 0 ? `${i.periodsWithDescriptors} de ${total} periodos` : "Aún no escribes descriptores",
+            text: descriptorsDone ? "Descriptores escritos" : "Aún no escribes descriptores",
         },
         {
             id: "resources", title: "Recursos", done: (i.resourcesCount ?? 0) > 0, essential: false, cta: "Subir", path: "/repository",

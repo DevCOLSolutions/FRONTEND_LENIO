@@ -13,7 +13,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Al entrar a una clase nueva aparece «Configura tu clase» con la barra y los ocho pasos; los listos van marcados y los que faltan tienen botón.
 - [ ] Cada pendiente lleva a donde se resuelve: Periodos, Escala de valoración, Horario y Descriptores abren Configuración directo en su sección; Estudiantes, Planilla, Recursos y Primera tarea abren su pestaña.
 - [ ] Al agregar estudiantes (o configurar lo que falta) y volver al tablero, el paso queda marcado y la barra avanza.
-- [ ] Planilla, Horario y Descriptores cuentan por periodo (por ejemplo «Horario en 1 de 2 periodos»). La planilla solo cuenta cuando el periodo tiene estructura de evaluación armada: una clase sin planilla definida no la marca como lista.
+- [ ] Planilla, Horario y Descriptores se marcan listos con que UN periodo los tenga (la información cambia entre periodos, y el resumen debe verse desde el primero). Una clase sin planilla, sin horario o sin descriptores en ningún periodo los deja pendientes.
 - [ ] Cuando los ocho pasos están listos, la tarjeta arranca plegada con «Tu clase está lista».
 - [ ] Mientras falte algún paso, el tablero muestra solo la tarjeta de progreso. Cuando los ocho están listos, debajo aparecen siete tarjetas con imagen en rejilla, sin columna larga: datos de la clase, próxima clase, estudiantes, tareas por vencer, periodos y valoración, y dos «Próximamente».
 - [ ] «Próxima clase» muestra el siguiente día y hora de un horario semanal; con horario rotativo avisa que se mira en Asistencia.
