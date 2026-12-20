@@ -13,7 +13,7 @@ import { useAcademicYears } from "@/hooks/academic/use-academic-years"
 import { useClases } from "@/hooks/classes/use-clases"
 import { formatDateRange } from "@/lib/dateFormat"
 import { lenioPalette } from "@/lib/palette"
-import { yearStatus } from "./school-years-list"
+import { YearStatusBadge } from "./school-year-status"
 import { YearActionsMenu } from "./year-actions-menu"
 
 /** Detalle de un año escolar dentro del espacio: sus periodos y las clases que tiene. */
@@ -54,7 +54,6 @@ export function SchoolYearDetail({ yearId }: { yearId: string }) {
         )
     }
 
-    const status = yearStatus(year)
     const classes = classesData?.items ?? []
 
     const details = [
@@ -76,7 +75,7 @@ export function SchoolYearDetail({ yearId }: { yearId: string }) {
                         <div className="min-w-0 space-y-1">
                             <div className="flex flex-wrap items-center gap-3">
                                 <h1 className="truncate font-heading text-2xl font-semibold tracking-tight text-foreground">{year.name}</h1>
-                                <Badge variant={status.variant}>{status.label}</Badge>
+                                <YearStatusBadge year={year} />
                             </div>
                             <p className="truncate text-sm text-muted-foreground">{details.join(" · ")}</p>
                         </div>

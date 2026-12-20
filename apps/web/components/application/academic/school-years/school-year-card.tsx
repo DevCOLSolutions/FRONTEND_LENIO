@@ -2,21 +2,20 @@
 
 import Link from "next/link"
 import { CalendarRange, BookOpen } from "lucide-react"
-import { Badge } from "@workspace/ui/components/badge"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card"
 import { schoolYearShortLabel } from "@/lib/academic/onboarding-school-year"
 import { formatDateRange } from "@/lib/dateFormat"
 import type { AcademicYear } from "@/types/academic-year"
+import { YearStatusBadge } from "./school-year-status"
 import { YearActionsMenu } from "./year-actions-menu"
 
 interface SchoolYearCardProps {
     year: AcademicYear
     href: string
-    status: { label: string; variant: "success" | "secondary" | "outline" }
 }
 
 /** Tarjeta de un año escolar para la vista en cuadrícula. Toda la tarjeta abre el año; el menú de acciones queda por encima. */
-export function SchoolYearCard({ year, href, status }: SchoolYearCardProps) {
+export function SchoolYearCard({ year, href }: SchoolYearCardProps) {
     const classes = year.classesCount ?? 0
 
     return (
@@ -48,7 +47,7 @@ export function SchoolYearCard({ year, href, status }: SchoolYearCardProps) {
                 </p>
                 {year.currentPeriod?.name ? <p className="text-xs">Periodo actual: {year.currentPeriod.name}</p> : null}
                 <div className="pt-1">
-                    <Badge variant={status.variant}>{status.label}</Badge>
+                    <YearStatusBadge year={year} />
                 </div>
             </CardContent>
         </Card>

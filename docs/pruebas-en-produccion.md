@@ -20,10 +20,10 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 *Estado: en la rama `feat/crear-anio-escolar`, sin publicar. Solo frontend, sin migración (el backend ya soportaba crear en planeación).*
 
-- «Crear año escolar» pide año en que empieza, calendario A o B y las dos fechas. La nota de abajo cambia según el calendario: «Tu año escolar se llamará 2026-2027 porque el calendario B abarca dos años» (y el equivalente para A).
+- «Crear año escolar» pide año en que empieza, calendario A o B y las dos fechas (con el formato de fechas de Lenio, por ejemplo «17 de ago de 2026»). Debajo, un resumen pequeño con las fechas y el nombre: «Tu año escolar se llamará 2026-2027 porque el calendario B abarca dos años» (y el equivalente para A).
 - Con un año activo, crear otro lo deja **en planeación** y no cierra el activo; el formulario lo avisa. Sin año activo, el nuevo nace activo. Se inicia después desde sus acciones («Iniciar año escolar»).
 - En el menú lateral, el cuadrito del año sale corto según su nombre: «2026» se ve `26` y «2026-2027» se ve `26-27` (en «Años escolares» y en «Clases»).
-- La pantalla «Años escolares» tiene el selector **Lista / Tarjetas**. La vista elegida se recuerda en el navegador. Cada tarjeta abre el año; el menú de acciones funciona sin abrirlo.
+- La pantalla «Años escolares» tiene el botón «+ Crear» y, al final, dos botones con ícono (lista y tarjetas), los tres del mismo alto. La lista es la vista por defecto y la elegida se recuerda en el navegador. Los estados tienen cada uno su color de la paleta de Lenio: Actual (Salvia), En planeación (Ámbar), Cerrado (Pizarra) y Archivado (Lavanda), en la lista, las tarjetas y el detalle del año. Cada tarjeta abre el año; el menú de acciones funciona sin abrirlo.
 - La descripción de la pantalla es «Los años escolares de tu espacio de trabajo. Entra a uno para ver su detalle.».
 
 ## Ya probado en producción
