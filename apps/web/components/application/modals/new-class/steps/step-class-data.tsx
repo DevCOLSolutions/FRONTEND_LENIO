@@ -3,6 +3,7 @@
 import { Clock, PenLine } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
+import { TimePicker } from "@/components/ui/time-picker"
 import { Label } from "@workspace/ui/components/label"
 import { TooltipProvider } from "@workspace/ui/components/tooltip"
 import { cn } from "@workspace/ui/lib/utils"
@@ -112,7 +113,7 @@ export function StepClassData({ formData, onChange, fieldErrors }: StepClassData
                     {orderedSlots.length > 0 && (
                         <div className="space-y-2">
                             <Label className="text-sm font-medium">¿A qué hora?</Label>
-                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-2">
                                 {orderedSlots.map((slot) => {
                                     const day = WEEK_DAYS_OPTIONS.find((d) => d.id === slot.dia)
                                     const incomplete = !slot.horaInicio || !slot.horaFin
@@ -122,18 +123,20 @@ export function StepClassData({ formData, onChange, fieldErrors }: StepClassData
                                             className={cn("flex items-center gap-2 rounded-lg border bg-card p-2", incomplete ? "border-border" : "border-primary/30")}
                                         >
                                             <span className="w-20 shrink-0 pl-1 text-sm font-medium">{day?.label}</span>
-                                            <Input
-                                                type="time"
-                                                aria-label={`Hora de inicio del ${day?.label}`}
+                                            <TimePicker
+                                                id={`hora-inicio-${slot.dia}`}
+                                                placeholder="Inicio"
                                                 value={slot.horaInicio}
-                                                onChange={(e) => handleTimeChange(slot.dia, "horaInicio", e.target.value)}
+                                                onChange={(v) => handleTimeChange(slot.dia, "horaInicio", v)}
+                                                className="min-w-0 flex-1"
                                             />
                                             <span className="text-sm text-muted-foreground">a</span>
-                                            <Input
-                                                type="time"
-                                                aria-label={`Hora de fin del ${day?.label}`}
+                                            <TimePicker
+                                                id={`hora-fin-${slot.dia}`}
+                                                placeholder="Fin"
                                                 value={slot.horaFin}
-                                                onChange={(e) => handleTimeChange(slot.dia, "horaFin", e.target.value)}
+                                                onChange={(v) => handleTimeChange(slot.dia, "horaFin", v)}
+                                                className="min-w-0 flex-1"
                                             />
                                         </div>
                                     )

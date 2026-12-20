@@ -648,19 +648,21 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                                             <Info className="size-3.5" />
                                         </Button>
                                     </TooltipTrigger>
-                                    <TooltipContent side="top" className="max-w-72 space-y-2 text-xs">
-                                        <p>
-                                            <span className="font-medium">Aproximar:</span>{" "}
-                                            {decimals === 2 ? "3.746 → 3.75 · 3.755 → 3.76" : "3.74 → 3.7 · 3.75 → 3.8 · 4.25 → 4.3"}
+                                    <TooltipContent side="top" className="w-80 max-w-[90vw] text-xs">
+<div className="space-y-2">
+                                        <p className="space-y-0.5">
+                                            <span className="block font-medium">Aproximar</span>
+                                            <span className="block">{decimals === 2 ? "3.746 → 3.75 · 3.755 → 3.76" : "3.74 → 3.7 · 3.75 → 3.8 · 4.25 → 4.3"}</span>
                                         </p>
-                                        <p>
-                                            <span className="font-medium">No aproximar:</span>{" "}
-                                            {decimals === 2 ? "3.746 → 3.74 · 3.759 → 3.75" : "3.74 → 3.7 · 3.75 → 3.7 · 4.29 → 4.2"}
+                                        <p className="space-y-0.5">
+                                            <span className="block font-medium">No aproximar</span>
+                                            <span className="block">{decimals === 2 ? "3.746 → 3.74 · 3.759 → 3.75" : "3.74 → 3.7 · 3.75 → 3.7 · 4.29 → 4.2"}</span>
                                         </p>
                                         <p className="opacity-80">
                                             Los cálculos internos conservan precisión completa. La aproximación o el truncamiento solo se aplica a la nota final.
                                         </p>
-                                    </TooltipContent>
+                                    </div>
+</TooltipContent>
                                 </Tooltip>
                             </div>
                             <Select
@@ -694,9 +696,9 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                             />
                         )}
                     />
-                <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-                    <p className="text-xs text-muted-foreground">Guarda el rango, la nota aprobatoria y los niveles para usarlos en otras clases.</p>
-                    <Button type="button" variant="outline" size="sm" onClick={() => setSaveOpen(true)}>
+                <div className="flex flex-col gap-3 border-t border-border pt-4">
+                    <p className="text-sm text-muted-foreground">Guarda el rango, la nota aprobatoria y los niveles para usarlos en otras clases.</p>
+                    <Button type="button" variant="outline" onClick={() => setSaveOpen(true)} className="self-start">
                         <Bookmark className="size-4" />
                         Guardar como plantilla
                     </Button>
