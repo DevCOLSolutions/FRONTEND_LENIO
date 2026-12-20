@@ -26,7 +26,6 @@ import { parseWeight, validatePeriods } from "./new-class/periods-utils"
 import { StepEvaluation } from "./new-class/steps/step-evaluation"
 import { StepReview } from "./new-class/steps/step-review"
 import { StepSuccess } from "./new-class/steps/step-success"
-import { descriptorsFromLevels, saveInitialPeriodDescriptors } from "./new-class/initial-descriptors"
 import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
 
 const CURRENT_YEAR = new Date().getFullYear()
@@ -408,10 +407,6 @@ export function NewClassModal() {
                 schedules: completeSchedules.length > 0 ? completeSchedules : null,
                 lugar: formData.classroom?.trim() || null,
             })
-
-            // Los descriptores de desempeño escritos en la escala quedan como punto de partida de cada periodo.
-            const createdId = resultClase?.id
-            if (createdId) await saveInitialPeriodDescriptors(String(createdId), descriptorsFromLevels(formData.performanceLevels))
 
             setCreatedClass(resultClase)
             setIsSuccess(true)

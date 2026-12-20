@@ -16,7 +16,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@works
 import { cn } from "@workspace/ui/lib/utils"
 import { sileo } from "sileo"
 import { Label } from "@workspace/ui/components/label"
-import { Textarea } from "@workspace/ui/components/textarea"
 import { SaveScaleDialog } from "@/components/application/classes/details/settings/dialogs/save-scale-dialog"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { Calculator, Award, Bookmark, Check, Info, RotateCcw, SlidersHorizontal, Trash2 } from "lucide-react"
@@ -96,6 +95,8 @@ interface LevelsTemplateOption {
     name: string
     source: string
     usedBy?: number
+    /** Rango guardado con la plantilla; los desempeños nacionales no traen (lo define cada clase). */
+    range?: { minGrade: number; maxGrade: number; passingGrade: number; decimalPlaces: number }
     levels: Array<Pick<PerformanceLevelItem, "name" | "shortCode" | "colorHex" | "isPassing" | "description">>
 }
 
@@ -132,7 +133,7 @@ function LevelAdjustPopover({
                 <div className="space-y-5">
                     <div className="space-y-1.5">
                         <h3 className="text-base font-medium">Ajustar nivel</h3>
-                        <p className="text-sm text-muted-foreground">Cambia el nombre, hasta dónde llega y qué logra el estudiante en este nivel.</p>
+                        <p className="text-sm text-muted-foreground">Cambia el nombre del nivel y hasta dónde llega.</p>
                     </div>
                     <div className="space-y-4">
                         <div className="space-y-1.5">
@@ -149,20 +150,6 @@ function LevelAdjustPopover({
                                 <DecimalNumberInput id={`level-to-${level.id}`} decimalPlaces={decimals} value={level.maxGrade} onValueChange={(v) => onField("maxGrade", v)} />
                             </div>
                         </div>
-                        <div className="space-y-1.5">
-                            <Label htmlFor={`level-descriptor-${level.id}`}>Descriptor de desempeño</Label>
-                            <Textarea
-                                id={`level-descriptor-${level.id}`}
-                                value={level.descriptor ?? ""}
-                                onChange={(e) => onField("descriptor", e.target.value)}
-                                placeholder={`Ej.: lo que logra un estudiante en el nivel ${level.name}…`}
-                                rows={3}
-                                className="resize-none"
-                            />
-                        </div>
-                        <p className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-                            Este descriptor queda como punto de partida en cada periodo de la clase; lo puedes cambiar después.
-                        </p>
                     </div>
                     {canRemove && (
                         <div className="flex justify-end">
@@ -445,7 +432,7 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
         const updated = [...formData.performanceLevels]
         let numVal = typeof value === "number" ? value : parseFloat(value)
 
-        if (field === "name" || field === "descriptor") {
+        if (field === "name") {
             updated[idx] = { ...updated[idx]!, [field]: value as string, ...(field === "name" && { label: value as string }) }
             onChange({ performanceLevels: updated })
             return
@@ -512,6 +499,7 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                 name: t.name,
                 source: t.description?.trim() || "Plantilla del espacio de trabajo",
                 usedBy: t.usedByClassesCount,
+                range: { minGrade: t.minGrade, maxGrade: t.maxGrade, passingGrade: t.passingGrade, decimalPlaces: t.decimalPlaces },
                 levels: [...(t.performanceLevels ?? [])]
                     .sort((a, b) => a.minScore - b.minScore)
                     .map((l) => ({ name: l.name, shortCode: l.shortCode ?? null, colorHex: l.colorHex, isPassing: l.isPassing, description: l.description ?? null })),
@@ -520,12 +508,17 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
     }, [gradingTemplates])
 
     function applyLevelsTemplate(option: LevelsTemplateOption) {
+        const range = option.range && option.range.minGrade < option.range.maxGrade ? option.range : null
+        const min = range?.minGrade ?? formData.minGrade
+        const max = range?.maxGrade ?? formData.maxGrade
+        const passing = range?.passingGrade ?? formData.passingGrade
+        const places = range ? (range.decimalPlaces === 2 ? 2 : 1) : decimals
         const items: PerformanceLevelItem[] = option.levels.map((l, i) => ({
             id: `lvl-${option.id}-${i}`,
             name: l.name,
             shortCode: l.shortCode ?? null,
-            minGrade: formData.minGrade,
-            maxGrade: formData.maxGrade,
+            minGrade: min,
+            maxGrade: max,
             colorKey: "custom",
             colorHex: l.colorHex,
             label: l.name,
@@ -534,7 +527,11 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
         }))
         setLevelsTemplateId(option.id)
         onChange({
-            performanceLevels: computeRedistributedLevels(items, formData.minGrade, formData.maxGrade, formData.passingGrade, decimals),
+            minGrade: min,
+            maxGrade: max,
+            passingGrade: passing,
+            decimalPlaces: places,
+            performanceLevels: computeRedistributedLevels(items, min, max, passing, places),
         })
     }
 
@@ -594,12 +591,6 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                                 </button>
                             )
                         })}
-                    </div>
-                    <div className="flex justify-end">
-                        <Button type="button" variant="outline" size="sm" onClick={() => setSaveOpen(true)}>
-                            <Bookmark className="size-4" />
-                            Guardar como plantilla
-                        </Button>
                     </div>
                 </WizardCard>
 
@@ -703,6 +694,13 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                             />
                         )}
                     />
+                <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+                    <p className="text-xs text-muted-foreground">Guarda el rango, la nota aprobatoria y los niveles para usarlos en otras clases.</p>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setSaveOpen(true)}>
+                        <Bookmark className="size-4" />
+                        Guardar como plantilla
+                    </Button>
+                </div>
                 </WizardCard>
             </div>
             <SaveScaleDialog open={saveOpen} onOpenChange={setSaveOpen} pending={createTemplate.isPending} onSubmit={handleSaveTemplate} />
