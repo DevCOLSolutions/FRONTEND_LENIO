@@ -34,6 +34,14 @@ describe("yearActions", () => {
         expect(find(year(), "activate")).toMatchObject({ enabled: false, reason: expect.stringContaining("periodos") })
     })
 
+    it("no se puede iniciar mientras haya otro año activo, y dice cuál es", () => {
+        expect(yearActions(year({}, ["open"]), "2027").find((a) => a.id === "activate")).toMatchObject({
+            enabled: false,
+            reason: expect.stringContaining("2027"),
+        })
+        expect(yearActions(year({}, ["open"]), null).find((a) => a.id === "activate")?.enabled).toBe(true)
+    })
+
     it("el año activo con clases se puede cerrar y regresar a planeación; nunca archivar ni eliminar", () => {
         const active = year({ status: "active", isCurrentActive: true, classesCount: 2 }, ["closed", "open"])
         expect(ids(active)).toEqual(["edit", "close", "revertToPlanning", "delete"])
