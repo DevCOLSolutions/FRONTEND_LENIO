@@ -8,6 +8,7 @@ import type { Clase } from "@/types/classes"
 import type { ClassPeriodUsage } from "@/types/gradebook"
 import { useClassFiles } from "@/hooks/classes/use-clase-details-repository"
 import { useEstudiantes } from "@/hooks/classes/use-students"
+import { useClassEvaluationSchemes } from "@/hooks/evaluations/use-evaluation-schemes"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { useTareas } from "@/hooks/homeworks/use-homeworks"
 
@@ -20,6 +21,7 @@ export function useClassSetupProgress(clase: Clase): { steps: SetupStep[]; isLoa
 
     const { data: setup, isLoading: loadingSetup } = useClassGradingSetup(classId)
     const { data: students, isLoading: loadingStudents } = useEstudiantes(classId)
+    const { data: schemes, isLoading: loadingSchemes } = useClassEvaluationSchemes(classId, undefined, false)
     const { data: tareas } = useTareas(classId)
     const folderId = clase.folderNodePublicId ?? clase.sharedFolderNodePublicId ?? null
     const { data: files, isLoading: loadingFiles } = useClassFiles(folderId)
@@ -44,6 +46,9 @@ export function useClassSetupProgress(clase: Clase): { steps: SetupStep[]; isLoa
     const scheduleCount = usages.filter((u) => (u.data?.scheduleSlotsCount ?? 0) > 0).length
     const descriptorsCount = usages.filter((u) => u.data?.hasDescriptors).length
 
+    // Una planilla cuenta solo si tiene estructura (ejes o actividades), no por existir el esquema vacío
+    const planillaCount = periods.filter((p) => (schemes ?? []).some((sc) => !sc.isTemplate && (sc.academicPeriodId ?? sc.periodId) === p.id && (sc.nodesCount ?? 0) > 0)).length
+
     const steps = useMemo(
         () =>
             buildSetupSteps({
@@ -53,15 +58,14 @@ export function useClassSetupProgress(clase: Clase): { steps: SetupStep[]; isLoa
                 maxGrade: setup?.maxGrade,
                 passingGrade: setup?.passingGrade,
                 studentsCount: students?.items?.length ?? clase.estudiantesCount ?? 0,
-                categoriesCount: setup?.evaluationCategories?.length ?? 0,
-                categoriesWeight: (setup?.evaluationCategories ?? []).reduce((sum, c) => sum + (c.weightPercentage || 0), 0),
+                periodsWithPlanilla: loadingSchemes ? null : planillaCount,
                 periodsWithSchedule: usagesReady ? scheduleCount : null,
                 periodsWithDescriptors: usagesReady ? descriptorsCount : null,
                 resourcesCount: folderId && loadingFiles ? null : (files ?? []).filter((f) => f.type !== "folder" || (f.childrenCount ?? 0) > 0).length,
                 tasksCount: tareas?.length ?? 0,
             }),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [setup, students, tareas, files, loadingFiles, folderId, usagesReady, scheduleCount, descriptorsCount, clase.estudiantesCount]
+        [setup, students, tareas, schemes, loadingSchemes, planillaCount, files, loadingFiles, folderId, usagesReady, scheduleCount, descriptorsCount, clase.estudiantesCount]
     )
 
     return { steps, isLoading: loadingSetup || loadingStudents }

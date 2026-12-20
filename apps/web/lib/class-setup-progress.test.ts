@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { buildSetupSteps, nextSetupStep, setupMessage, type SetupInput } from "./class-setup-progress"
 
 const empty: SetupInput = {
-    periods: [], levelsCount: 0, studentsCount: 0, categoriesCount: 0, categoriesWeight: 0,
+    periods: [], levelsCount: 0, studentsCount: 0, periodsWithPlanilla: 0,
     periodsWithSchedule: 0, periodsWithDescriptors: 0, resourcesCount: 0, tasksCount: 0,
 }
 const get = (i: SetupInput, id: string) => buildSetupSteps(i).find((s) => s.id === id)!
@@ -18,9 +18,13 @@ describe("buildSetupSteps", () => {
         expect(get({ ...empty, periods: p }, "periods").done).toBe(false)
         expect(get({ ...empty, periods: [p[0]!] }, "periods").done).toBe(true)
     })
-    it("la planilla exige que los pesos sumen 100", () => {
-        expect(get({ ...empty, categoriesCount: 3, categoriesWeight: 90 }, "planilla").done).toBe(false)
-        expect(get({ ...empty, categoriesCount: 3, categoriesWeight: 100 }, "planilla").done).toBe(true)
+    it("la planilla cuenta periodos con estructura y espera mientras consulta", () => {
+        const periods = [{ startDate: "a", endDate: "b" }, { startDate: "a", endDate: "b" }]
+        expect(get({ ...empty, periods, periodsWithPlanilla: 0 }, "planilla").done).toBe(false)
+        expect(get({ ...empty, periods, periodsWithPlanilla: 1 }, "planilla").text).toBe("Planilla en 1 de 2 periodos")
+        expect(get({ ...empty, periods, periodsWithPlanilla: 2 }, "planilla").done).toBe(true)
+        expect(get({ ...empty, periods, periodsWithPlanilla: null }, "planilla").loading).toBe(true)
+        expect(get({ ...empty, periodsWithPlanilla: 0 }, "planilla").done).toBe(false)
     })
     it("horario y descriptores cuentan periodos y esperan mientras consultan", () => {
         const periods = [{ startDate: "a", endDate: "b" }, { startDate: "a", endDate: "b" }]

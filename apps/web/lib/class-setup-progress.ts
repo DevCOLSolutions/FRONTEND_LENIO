@@ -8,8 +8,8 @@ export interface SetupInput {
     maxGrade?: number
     passingGrade?: number
     studentsCount: number
-    categoriesCount: number
-    categoriesWeight: number
+    /** Periodos que ya tienen estructura de evaluación (planilla). Null mientras se consulta. */
+    periodsWithPlanilla: number | null
     /** Periodos (por id) que tienen franjas de horario / descriptores. Null mientras se consulta. */
     periodsWithSchedule: number | null
     periodsWithDescriptors: number | null
@@ -41,7 +41,7 @@ export function buildSetupSteps(i: SetupInput): SetupStep[] {
     const withDates = i.periods.filter((p) => p.startDate && p.endDate).length
     const periodsDone = total > 0 && withDates === total
     const scaleDone = i.levelsCount > 0 && i.maxGrade !== undefined && i.maxGrade > (i.minGrade ?? 0)
-    const planillaDone = i.categoriesCount > 0 && Math.round(i.categoriesWeight) === 100
+    const planillaDone = total > 0 && i.periodsWithPlanilla !== null && i.periodsWithPlanilla >= total
     const scheduleDone = total > 0 && i.periodsWithSchedule !== null && i.periodsWithSchedule >= total
     const descriptorsDone = total > 0 && i.periodsWithDescriptors !== null && i.periodsWithDescriptors >= total
 
@@ -59,8 +59,8 @@ export function buildSetupSteps(i: SetupInput): SetupStep[] {
             text: i.studentsCount > 0 ? plural(i.studentsCount, "matriculado", "matriculados") : "Aún no hay estudiantes",
         },
         {
-            id: "planilla", title: "Planilla de valoración", done: planillaDone, essential: false, cta: "Armar", path: "/evaluations", loading: false,
-            text: planillaDone ? "Planilla armada y al 100 %" : i.categoriesCount > 0 ? `Los pesos suman ${Math.round(i.categoriesWeight)} %, deben sumar 100 %` : "Arma qué se evalúa y cuánto pesa",
+            id: "planilla", title: "Planilla de valoración", done: planillaDone, essential: false, cta: "Armar", path: "/evaluations", loading: i.periodsWithPlanilla === null,
+            text: planillaDone ? "Planilla armada en todos los periodos" : (i.periodsWithPlanilla ?? 0) > 0 ? `Planilla en ${i.periodsWithPlanilla} de ${total} periodos` : "Arma qué se evalúa y cuánto pesa",
         },
         {
             id: "schedule", title: "Horario", done: scheduleDone, essential: false, cta: "Agregar", path: "/settings", section: "attendance",
