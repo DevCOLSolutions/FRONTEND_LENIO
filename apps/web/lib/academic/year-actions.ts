@@ -57,7 +57,7 @@ export function yearActions(year: AcademicYear, otherActiveYearName?: string | n
     actions.push({
         id: "delete",
         enabled: !hasClasses,
-        reason: hasClasses ? "Tiene clases, incluidas las archivadas. Elimínalas primero." : undefined,
+        reason: hasClasses ? year.status === "archived" ? "Tiene clases, así que no se puede eliminar. Se conserva como historial." : "Tiene clases, así que no se puede eliminar. Archívalo para conservar su historial." : undefined,
     })
 
     return actions
