@@ -705,7 +705,15 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                 </div>
                 </WizardCard>
             </div>
-            <SaveScaleDialog open={saveOpen} onOpenChange={setSaveOpen} pending={createTemplate.isPending} onSubmit={handleSaveTemplate} />
+            <SaveScaleDialog
+                summary={{
+                    minGrade: formData.minGrade,
+                    maxGrade: formData.maxGrade,
+                    passingGrade: formData.passingGrade,
+                    decimals,
+                    levels: formData.performanceLevels.map((l) => ({ name: l.name, from: l.minGrade, to: l.maxGrade, colorHex: l.colorHex })),
+                }}
+                open={saveOpen} onOpenChange={setSaveOpen} pending={createTemplate.isPending} onSubmit={handleSaveTemplate} />
         </TooltipProvider>
     )
 }
