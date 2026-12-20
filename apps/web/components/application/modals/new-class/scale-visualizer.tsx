@@ -12,6 +12,10 @@ interface ScaleVisualizerProps {
     performanceLevels: PerformanceLevelItem[]
     decimalPlaces?: number
     className?: string
+    /** Sin marco ni título: para usarlo dentro de otra tarjeta. */
+    bare?: boolean
+    /** Acción (por ejemplo ajustar) que se dibuja en la esquina de cada nivel. */
+    renderLevelAction?: (level: PerformanceLevelItem) => React.ReactNode
 }
 
 export function ScaleVisualizer({
@@ -21,16 +25,20 @@ export function ScaleVisualizer({
     performanceLevels = [],
     decimalPlaces = 1,
     className,
+    bare = false,
+    renderLevelAction,
 }: ScaleVisualizerProps) {
     const range = Math.max(0.01, maxGrade - minGrade)
     const passingPosition = Math.min(100, Math.max(0, ((passingGrade - minGrade) / range) * 100))
 
     return (
-        <div className={cn("space-y-3 rounded-lg border border-border bg-muted/30 p-4", className)}>
+        <div className={cn("space-y-3", !bare && "rounded-lg border border-border bg-muted/30 p-4", className)}>
             {/* Header / Labels */}
-            <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-foreground">Escala de calificación</span>
-            </div>
+            {!bare && (
+                <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-foreground">Escala de calificación</span>
+                </div>
+            )}
 
             {/* Visual Continuous Bar */}
             <div className="relative pt-6 pb-2">
@@ -89,7 +97,7 @@ export function ScaleVisualizer({
                 {performanceLevels.map((lvl) => (
                     <div
                         key={lvl.id}
-                        className="flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5"
+                        className={cn("relative flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5", renderLevelAction && "pr-9")}
                     >
                         <span
                             className="size-2.5 shrink-0 rounded-lg"
@@ -103,6 +111,7 @@ export function ScaleVisualizer({
                                 {lvl.minGrade.toFixed(decimalPlaces)} — {lvl.maxGrade.toFixed(decimalPlaces)}
                             </span>
                         </div>
+                        {renderLevelAction?.(lvl)}
                     </div>
                 ))}
             </div>

@@ -363,6 +363,7 @@ export function NewClassModal() {
                         maxScore: Number(lvl.maxGrade),
                         isPassing,
                         colorHex: lvl.colorHex,
+                        description: lvl.description?.trim() || null,
                     }
                 })
                 .sort((a, b) => a.minScore - b.minScore)
