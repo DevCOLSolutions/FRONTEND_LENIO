@@ -13,6 +13,7 @@ import { useAcademicYears } from "@/hooks/academic/use-academic-years"
 import { formatDateRange } from "@/lib/dateFormat"
 import { useSchoolYearsViewStore, type SchoolYearsView } from "@/store/school-years-view-store"
 import type { AcademicYear } from "@/types/academic-year"
+import { ButtonGroup } from "@workspace/ui/components/button-group"
 import { cn } from "@workspace/ui/lib/utils"
 import { schoolYearShortLabel } from "@/lib/academic/onboarding-school-year"
 import { SchoolYearCard } from "./school-year-card"
@@ -55,22 +56,21 @@ export function SchoolYearsList() {
             actions={
                 <div className="flex items-center gap-2">
                     {createButton}
-                    <div role="group" aria-label="Vista de los años escolares" className="flex h-10 items-center gap-0.5 rounded-lg border border-border bg-background p-0.5">
-                        {VIEW_OPTIONS.map(({ value, label, icon: Icon }) => (
+                    <ButtonGroup>
+                        {VIEW_OPTIONS.map(({ value, label, icon: Icon }, index) => (
                             <Button
                                 key={value}
-                                type="button"
-                                variant="ghost"
-                                className={cn("size-8", view === value ? "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary" : "text-muted-foreground")}
+                                variant="outline"
+                                className={cn("size-10 p-0", index === 0 ? "rounded-r-none" : "rounded-l-none border-l", view === value && "bg-accent")}
+                                onClick={() => setView(value)}
+                                title={label}
                                 aria-label={label}
                                 aria-pressed={view === value}
-                                title={label}
-                                onClick={() => setView(value)}
                             >
                                 <Icon className="size-4" />
                             </Button>
                         ))}
-                    </div>
+                    </ButtonGroup>
                 </div>
             }
         >
@@ -88,7 +88,7 @@ export function SchoolYearsList() {
                     action={createButton}
                 />
             ) : view === "grid" ? (
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {sorted.map((year) => (
                         <SchoolYearCard key={year.id} year={year} href={`/w/${nanoId}/school-years/${year.id}`} />
                     ))}
