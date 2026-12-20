@@ -16,6 +16,19 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] El saludo del hero no deja un hueco cuando ocupa un solo renglón, y no salta al aparecer.
 - [ ] Al pulsar «Nueva conversación» en el hero, la portada vuelve deslizándose suave, sin cambiar de golpe.
 
+### Asistente de nueva clase: seis pasos
+
+*Estado: en la rama `feat/asistente-nueva-clase`, sin publicar. Solo frontend (el backend ya funciona; el prompt `docs/prompt-backend-plantillas-de-escala.md` deja el modelo de plantillas correcto).*
+
+- [ ] El asistente tiene seis pasos: datos curriculares, datos de la clase, periodos, escala de valoración, estilo y revisar y crear.
+- [ ] Datos curriculares pregunta primero área, asignatura, grado y grupo, y el año escolar (los años en planeación se marcan «En planeación»).
+- [ ] Datos de la clase trae el nombre sugerido con la asignatura y el grupo, el salón y el horario.
+- [ ] Periodos: se elige bimestres, trimestres, semestres o personalizado; las fechas salen repartidas con las del año escolar y un aviso dice que son aproximadas; el asterisco rojo marca que son obligatorios.
+- [ ] Escala de valoración: se eligen los niveles de desempeño y se define el rango; los niveles no se pisan (por ejemplo 1,0 a 2,9 y 3,0 a 3,9) y cada uno se ajusta con el botón de su tarjeta. Ya no se pregunta cuantitativa o cualitativa.
+- [ ] Estilo: llega con un color y un ícono propuestos, hay una tarjeta de vista previa y «Sorprenderme otra vez» los cambia.
+- [ ] Revisar y crear: resumen en una tarjeta con lápiz para editar cada dato. Crear la clase la deja en el año elegido; si el año estaba en planeación y no había otro activo, pasa a «Actual».
+- [ ] La pantalla de éxito muestra solo el ícono, el nombre, el año y tres botones.
+
 ## Ya probado en producción
 
 - Años escolares (formulario «Crear año escolar» con fechas sugeridas por calendario A o B; el año nace siempre en planeación, también desde el onboarding, y se activa solo con su primera clase, sin cerrar nunca el año activo; no se puede iniciar un año sin clases ni habiendo otro activo; vistas de lista y de tarjetas con cuadrito corto del año y estados con colores propios; un año con clases se puede cerrar sin exigir periodos). Probado el 2026-12-19 en producción, con el backend nuevo.
