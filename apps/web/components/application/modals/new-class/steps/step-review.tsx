@@ -108,7 +108,7 @@ export function StepReview({ formData, onJumpToStep }: StepReviewProps) {
                             <BookOpen className="size-4 text-muted-foreground" />
                             Información básica
                         </CardTitle>
-                        <EditButton label="Editar información básica" onClick={() => onJumpToStep(1)} />
+                        <EditButton label="Editar datos de la clase" onClick={() => onJumpToStep(1)} />
                     </CardHeader>
                     <CardContent>
                         <SummaryItem label="Área">{selectedArea?.name || "Sin definir"}</SummaryItem>
@@ -124,7 +124,7 @@ export function StepReview({ formData, onJumpToStep }: StepReviewProps) {
                             <CalendarRange className="size-4 text-muted-foreground" />
                             Periodos
                         </CardTitle>
-                        <EditButton label="Editar periodos" onClick={() => onJumpToStep(2)} />
+                        <EditButton label="Editar periodos" onClick={() => onJumpToStep(3)} />
                     </CardHeader>
                     <CardContent>
                         {formData.periods.map((period) => (
@@ -144,7 +144,7 @@ export function StepReview({ formData, onJumpToStep }: StepReviewProps) {
                             <Award className="size-4 text-muted-foreground" />
                             Evaluación y niveles
                         </CardTitle>
-                        <EditButton label="Editar evaluación" onClick={() => onJumpToStep(3)} />
+                        <EditButton label="Editar la escala" onClick={() => onJumpToStep(4)} />
                     </CardHeader>
                     <CardContent>
                         <SummaryItem label="Modelo">{evaluationTypeLabel}</SummaryItem>

@@ -1,7 +1,7 @@
 "use client"
 
 import Image from "next/image"
-import { Award, BookOpen, CalendarRange, Check, CheckCircle2, type LucideIcon } from "lucide-react"
+import { Award, BookOpen, CalendarRange, Check, CheckCircle2, Palette, PenLine, type LucideIcon } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 
@@ -22,10 +22,12 @@ interface WizardSidebarProps {
 }
 
 const STEPS = [
-    { number: 1, title: "Información básica", icon: BookOpen },
-    { number: 2, title: "Periodos", icon: CalendarRange },
-    { number: 3, title: "Evaluación", icon: Award },
-    { number: 4, title: "Revisar y crear", icon: CheckCircle2 },
+    { number: 1, title: "Datos curriculares", icon: BookOpen },
+    { number: 2, title: "Datos de la clase", icon: PenLine },
+    { number: 3, title: "Periodos", icon: CalendarRange },
+    { number: 4, title: "Escala de valoración", icon: Award },
+    { number: 5, title: "Estilo", icon: Palette },
+    { number: 6, title: "Revisar y crear", icon: CheckCircle2 },
 ]
 
 /** Barra lateral del asistente: marca, título y lista vertical de pasos. */
