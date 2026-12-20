@@ -77,7 +77,7 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 - **Archivos recientes** y **Asistencia** siguen como «Próximamente» en el tablero.
 - **Próxima clase** solo calcula horarios semanales; con horario rotativo hace falta el calendario del ciclo (ya existe en Asistencia).
 - Las tarjetas ya no se arrastran ni cambian de tamaño: el orden es fijo. Si se echa de menos, se retoma.
-- Si algún día hay clases con muchos periodos, un resumen del progreso en un solo endpoint (backend) evitaría una consulta de uso por periodo.
+- **Carga del progreso:** hoy son seis o más consultas (una de uso por periodo). Está redactado `docs/prompt-backend-progreso-clase.md` para que el backend entregue un solo endpoint `GET /classes/{classId}/setup-progress`; cuando esté desplegado, `useClassSetupProgress` pasa a usar solo esa llamada.
 
 ## 5. Volver a la IA (objetivo del producto)
 
