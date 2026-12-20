@@ -33,6 +33,8 @@ export interface PerformanceLevelItem {
     label: string
     isPassing?: boolean
     description?: string | null
+    /** Juicio valorativo que el docente escribe para este nivel; pasa a los descriptores de cada periodo al crear la clase. */
+    descriptor?: string
 }
 
 export interface EvaluationCategoryItem {

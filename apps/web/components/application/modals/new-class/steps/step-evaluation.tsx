@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { cn } from "@workspace/ui/lib/utils"
 import { sileo } from "sileo"
+import { Label } from "@workspace/ui/components/label"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { SaveScaleDialog } from "@/components/application/classes/details/settings/dialogs/save-scale-dialog"
 import { getApiErrorMessage } from "@/lib/api/translator"
@@ -127,28 +128,51 @@ function LevelAdjustPopover({
                     <SlidersHorizontal className="size-3.5" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-60 space-y-2 p-3">
-                <Input value={level.name} onChange={(e) => onField("name", e.target.value)} aria-label="Nombre del nivel" />
-                <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-                    <span className="text-xs text-muted-foreground">Desde</span>
-                    <span className="text-xs text-muted-foreground">Hasta</span>
-                    <DecimalNumberInput decimalPlaces={decimals} value={level.minGrade} onValueChange={(v) => onField("minGrade", v)} aria-label="Desde" />
-                    <DecimalNumberInput decimalPlaces={decimals} value={level.maxGrade} onValueChange={(v) => onField("maxGrade", v)} aria-label="Hasta" />
+            <PopoverContent align="end" className="w-[26rem] p-5">
+                <div className="space-y-5">
+                    <div className="space-y-1.5">
+                        <h3 className="text-base font-medium">Ajustar nivel</h3>
+                        <p className="text-sm text-muted-foreground">Cambia el nombre, hasta dónde llega y qué logra el estudiante en este nivel.</p>
+                    </div>
+                    <div className="space-y-4">
+                        <div className="space-y-1.5">
+                            <Label htmlFor={`level-name-${level.id}`}>Nombre</Label>
+                            <Input id={`level-name-${level.id}`} value={level.name} onChange={(e) => onField("name", e.target.value)} />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                                <Label htmlFor={`level-from-${level.id}`}>Desde</Label>
+                                <DecimalNumberInput id={`level-from-${level.id}`} decimalPlaces={decimals} value={level.minGrade} onValueChange={(v) => onField("minGrade", v)} />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor={`level-to-${level.id}`}>Hasta</Label>
+                                <DecimalNumberInput id={`level-to-${level.id}`} decimalPlaces={decimals} value={level.maxGrade} onValueChange={(v) => onField("maxGrade", v)} />
+                            </div>
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor={`level-descriptor-${level.id}`}>Descriptor de desempeño</Label>
+                            <Textarea
+                                id={`level-descriptor-${level.id}`}
+                                value={level.descriptor ?? ""}
+                                onChange={(e) => onField("descriptor", e.target.value)}
+                                placeholder={`Ej.: lo que logra un estudiante en el nivel ${level.name}…`}
+                                rows={3}
+                                className="resize-none"
+                            />
+                        </div>
+                        <p className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+                            Este descriptor queda como punto de partida en cada periodo de la clase; lo puedes cambiar después.
+                        </p>
+                    </div>
+                    {canRemove && (
+                        <div className="flex justify-end">
+                            <Button type="button" variant="outline" onClick={onRemove} className="text-destructive hover:text-destructive">
+                                <Trash2 className="size-4" />
+                                Quitar nivel
+                            </Button>
+                        </div>
+                    )}
                 </div>
-                <Textarea
-                    value={level.description ?? ""}
-                    onChange={(e) => onField("description", e.target.value)}
-                    placeholder="Descriptor de desempeño"
-                    aria-label="Descriptor de desempeño"
-                    rows={3}
-                    className="resize-none text-sm"
-                />
-                {canRemove && (
-                    <Button type="button" variant="ghost" size="sm" onClick={onRemove} className="w-full justify-start text-destructive hover:text-destructive">
-                        <Trash2 className="size-4" />
-                        Quitar nivel
-                    </Button>
-                )}
             </PopoverContent>
         </Popover>
     )
@@ -421,7 +445,7 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
         const updated = [...formData.performanceLevels]
         let numVal = typeof value === "number" ? value : parseFloat(value)
 
-        if (field === "name" || field === "description") {
+        if (field === "name" || field === "descriptor") {
             updated[idx] = { ...updated[idx]!, [field]: value as string, ...(field === "name" && { label: value as string }) }
             onChange({ performanceLevels: updated })
             return

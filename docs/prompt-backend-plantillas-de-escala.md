@@ -19,8 +19,11 @@ Confirma que existe un endpoint para crear una plantilla de escala directamente 
 ## 4. Periodos obligatorios
 Confirma que `CreateClassCommand` rechaza una clase sin al menos un periodo (hoy lo exige la pantalla). Si no lo exige, agrega la validación con un mensaje claro en español. Los periodos pueden llegar con fechas aproximadas calculadas por el cliente.
 
+## 5. Varias clases del mismo grado y grupo
+`CreateClassCommand` (paso 5, «CourseIdentifier uniqueness») rechaza una segunda clase con el mismo grado, grupo y año escolar aunque sea otra asignatura (`Class.DuplicateCourseIdentifier`). En un colegio el grupo 6A tiene muchas asignaturas, así que no deja crear Matemáticas 6A y Ciencias 6A. La unicidad debe incluir la asignatura: grado + grupo + año + asignatura. Ajusta la validación, el índice único si existe y su mensaje, y agrega la prueba.
+
 ## Pruebas
-Pruebas de: plantilla sin rango, creación de clase con plantilla sin rango, creación de plantilla sin clase y rechazo de clase sin periodos. Corre toda la suite y reporta.
+Pruebas de: plantilla sin rango, creación de clase con plantilla sin rango, creación de plantilla sin clase y rechazo de clase sin periodos y dos clases del mismo grado y grupo con distinta asignatura. Corre toda la suite y reporta.
 
 ## No tocar
 Los estados de año escolar, los permisos y las firmas de los endpoints existentes.

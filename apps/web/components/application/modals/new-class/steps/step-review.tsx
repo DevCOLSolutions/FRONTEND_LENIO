@@ -80,7 +80,7 @@ export function StepReview({ formData, onJumpToStep }: StepReviewProps) {
                     </WizardCard>
 
                     <p className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-                        Al crear la clase, Lenio prepara sus carpetas de recursos y el cuaderno de calificaciones, con los periodos y la escala que elegiste.
+                        Al crear la clase, Lenio prepara sus carpetas de recursos y la planilla de valoraciones, con los periodos y la escala que elegiste.
                     </p>
                 </div>
 

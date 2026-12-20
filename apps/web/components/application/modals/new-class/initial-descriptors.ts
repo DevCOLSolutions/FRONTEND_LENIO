@@ -6,8 +6,8 @@ import { PerformanceLevelItem } from "./types"
 /** Los descriptores que el docente escribió en la escala, uno por nivel; los niveles sin texto no se envían. */
 export function descriptorsFromLevels(levels: PerformanceLevelItem[]): PerformanceDescriptorDto[] {
     return levels
-        .filter((l) => l.description?.trim())
-        .map((l) => ({ levelName: l.name, descriptorText: l.description!.trim(), recommendations: "" }))
+        .filter((l) => l.descriptor?.trim())
+        .map((l) => ({ levelName: l.name, descriptorText: l.descriptor!.trim(), recommendations: "" }))
 }
 
 /**
