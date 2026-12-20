@@ -25,7 +25,14 @@ interface ClassDetailBoardProps {
 
 /* ───────────────────────── Piezas ───────────────────────── */
 
-function BoardCard({ title, image, href, soon, className, children }: {
+function BoardCard({
+    title,
+    image,
+    href,
+    soon,
+    className,
+    children,
+}: {
     title: string
     image: string
     href?: string
@@ -74,12 +81,23 @@ function Empty({ text, action }: { text: string; action?: React.ReactNode }) {
 }
 
 const DAY_LABEL: Record<string, string> = {
-    lunes: "Lunes", martes: "Martes", miercoles: "Miércoles", miércoles: "Miércoles", jueves: "Jueves",
-    viernes: "Viernes", sabado: "Sábado", sábado: "Sábado", domingo: "Domingo",
+    lunes: "Lunes",
+    martes: "Martes",
+    miercoles: "Miércoles",
+    miércoles: "Miércoles",
+    jueves: "Jueves",
+    viernes: "Viernes",
+    sabado: "Sábado",
+    sábado: "Sábado",
+    domingo: "Domingo",
 }
 
 function scheduleSummary(clase: Clase) {
-    const days = [...new Set((clase.horario ?? []).filter((h) => h.horaInicio && h.horaFin).map((h) => DAY_LABEL[String(h.dia).toLowerCase()] ?? String(h.dia)))]
+    const days = [
+        ...new Set(
+            (clase.horario ?? []).filter((h) => h.horaInicio && h.horaFin).map((h) => DAY_LABEL[String(h.dia).toLowerCase()] ?? String(h.dia))
+        ),
+    ]
     if (days.length === 0) return null
     return days.length === 1 ? days[0] : `${days.slice(0, -1).join(", ")} y ${days[days.length - 1]}`
 }
@@ -94,6 +112,8 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
     const basePath = `/w/${workspaceId}/classes/${claseId}`
 
     const { steps } = useClassSetupProgress(clase)
+    // Mientras falte algo por configurar, el tablero muestra solo el progreso
+    const setupComplete = steps.every((s) => s.done)
     const { data: estudiantesData, isLoading: loadingStudents } = useEstudiantes(classId)
     const { data: gradingSetup } = useClassGradingSetup(classId)
     const { data: tareasData } = useTareas(classId)
@@ -114,7 +134,12 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
 
     const now = new Date()
     const upcoming = (tareasData ?? [])
-        .filter((t) => t.estado === "published" && t.fechaLimite && new Date(t.fechaLimite).getTime() >= new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime())
+        .filter(
+            (t) =>
+                t.estado === "published" &&
+                t.fechaLimite &&
+                new Date(t.fechaLimite).getTime() >= new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+        )
         .sort((a, b) => new Date(a.fechaLimite as string).getTime() - new Date(b.fechaLimite as string).getTime())
         .slice(0, 3)
 
@@ -127,137 +152,156 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
         <div className="space-y-4">
             <ClassSetupProgress steps={steps} basePath={basePath} />
 
-            <div className="grid gap-4 lg:grid-cols-3">
-                <BoardCard title="Datos de la clase" image="configsclase/configsclase" href={`${basePath}/settings?seccion=general`} className="lg:col-span-2">
-                    <dl className="grid gap-x-8 sm:grid-cols-2">
-                        <div className="divide-y divide-border">
-                            {clase.area && <DataRow label="Área" value={clase.area} />}
-                            {clase.subject && <DataRow label="Asignatura" value={clase.subject} />}
-                            {clase.grado && <DataRow label="Grado" value={clase.grado} />}
-                        </div>
-                        <div className="divide-y divide-border border-t border-border sm:border-t-0">
-                            {clase.año && <DataRow label="Año escolar" value={clase.año} />}
-                            {clase.lugar && <DataRow label="Aula" value={clase.lugar} />}
-                            <DataRow label="Horario" value={schedule ?? <span className="text-muted-foreground">Sin definir</span>} />
-                            {created && <DataRow label="Creada el" value={created} />}
-                        </div>
-                    </dl>
-                    {clase.descripcion && <p className="mt-3 line-clamp-2 border-t border-border pt-3 text-sm text-muted-foreground">{clase.descripcion}</p>}
-                </BoardCard>
+            {setupComplete && (
+                <div className="grid gap-4 lg:grid-cols-3">
+                    <BoardCard
+                        title="Datos de la clase"
+                        image="configsclase/configsclase"
+                        href={`${basePath}/settings?seccion=general`}
+                        className="lg:col-span-2"
+                    >
+                        <dl className="grid gap-x-8 sm:grid-cols-2">
+                            <div className="divide-y divide-border">
+                                {clase.area && <DataRow label="Área" value={clase.area} />}
+                                {clase.subject && <DataRow label="Asignatura" value={clase.subject} />}
+                                {clase.grado && <DataRow label="Grado" value={clase.grado} />}
+                            </div>
+                            <div className="divide-y divide-border border-t border-border sm:border-t-0">
+                                {clase.año && <DataRow label="Año escolar" value={clase.año} />}
+                                {clase.lugar && <DataRow label="Aula" value={clase.lugar} />}
+                                <DataRow label="Horario" value={schedule ?? <span className="text-muted-foreground">Sin definir</span>} />
+                                {created && <DataRow label="Creada el" value={created} />}
+                            </div>
+                        </dl>
+                        {clase.descripcion && (
+                            <p className="mt-3 line-clamp-2 border-t border-border pt-3 text-sm text-muted-foreground">{clase.descripcion}</p>
+                        )}
+                    </BoardCard>
 
-                <BoardCard title="Próxima clase" image="calendario" href={`${basePath}/attendance`}>
-                    {next ? (
-                        <>
-                            <p className="font-heading text-2xl font-semibold text-foreground">{dayLabel(next)}</p>
-                            <p className="text-sm text-muted-foreground">
-                                {next.date.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" })}
-                            </p>
-                            <p className="mt-3 text-sm text-foreground">
-                                {timeLabel(next.slot.startTime)} a {timeLabel(next.slot.endTime)}
-                            </p>
-                            {(next.slot.room || clase.lugar) && <p className="text-sm text-muted-foreground">{next.slot.room || clase.lugar}</p>}
-                        </>
-                    ) : rotating ? (
-                        <Empty text="Tu horario es rotativo. Míralo día a día en Asistencia." />
-                    ) : (
-                        <Empty text="Agrega el horario y aquí verás cuándo es tu siguiente clase." />
-                    )}
-                </BoardCard>
+                    <BoardCard title="Próxima clase" image="calendario" href={`${basePath}/attendance`}>
+                        {next ? (
+                            <>
+                                <p className="font-heading text-2xl font-semibold text-foreground">{dayLabel(next)}</p>
+                                <p className="text-sm text-muted-foreground">
+                                    {next.date.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" })}
+                                </p>
+                                <p className="mt-3 text-sm text-foreground">
+                                    {timeLabel(next.slot.startTime)} a {timeLabel(next.slot.endTime)}
+                                </p>
+                                {(next.slot.room || clase.lugar) && <p className="text-sm text-muted-foreground">{next.slot.room || clase.lugar}</p>}
+                            </>
+                        ) : rotating ? (
+                            <Empty text="Tu horario es rotativo. Míralo día a día en Asistencia." />
+                        ) : (
+                            <Empty text="Agrega el horario y aquí verás cuándo es tu siguiente clase." />
+                        )}
+                    </BoardCard>
 
-                <BoardCard title="Estudiantes" image="configsclase/estudiantes" href={`${basePath}/students`}>
-                    {loadingStudents ? (
-                        <p className="m-auto text-sm text-muted-foreground">Cargando estudiantes…</p>
-                    ) : students.length === 0 ? (
-                        <Empty
-                            text="Aún no tienes estudiantes en esta clase."
-                            action={
-                                <Button asChild variant="outline" className="h-10 gap-2 text-sm">
-                                    <Link href={`${basePath}/students`}>
-                                        <Plus className="size-4" />
-                                        Agregar estudiantes
-                                    </Link>
-                                </Button>
-                            }
-                        />
-                    ) : (
-                        <>
-                            <p className="text-sm text-foreground">
-                                <span className="font-heading text-2xl font-semibold">{totalStudents}</span> {totalStudents === 1 ? "matriculado" : "matriculados"}
-                            </p>
-                            <ul className="mt-3 space-y-2">
-                                {students.slice(0, 3).map((est, i) => (
-                                    <li key={est.id || i} className="flex items-center gap-3 text-sm">
-                                        <Avatar className="size-8">
-                                            <AvatarFallback className="bg-primary/10 text-sm text-primary">{est.nombre?.charAt(0) || "E"}</AvatarFallback>
-                                        </Avatar>
-                                        <span className="min-w-0 truncate text-foreground">{est.nombre} {est.apellido}</span>
+                    <BoardCard title="Estudiantes" image="configsclase/estudiantes" href={`${basePath}/students`}>
+                        {loadingStudents ? (
+                            <p className="m-auto text-sm text-muted-foreground">Cargando estudiantes…</p>
+                        ) : students.length === 0 ? (
+                            <Empty
+                                text="Aún no tienes estudiantes en esta clase."
+                                action={
+                                    <Button asChild variant="outline" className="h-10 gap-2 text-sm">
+                                        <Link href={`${basePath}/students`}>
+                                            <Plus className="size-4" />
+                                            Agregar estudiantes
+                                        </Link>
+                                    </Button>
+                                }
+                            />
+                        ) : (
+                            <>
+                                <p className="text-sm text-foreground">
+                                    <span className="font-heading text-2xl font-semibold">{totalStudents}</span>{" "}
+                                    {totalStudents === 1 ? "matriculado" : "matriculados"}
+                                </p>
+                                <ul className="mt-3 space-y-2">
+                                    {students.slice(0, 3).map((est, i) => (
+                                        <li key={est.id || i} className="flex items-center gap-3 text-sm">
+                                            <Avatar className="size-8">
+                                                <AvatarFallback className="bg-primary/10 text-sm text-primary">
+                                                    {est.nombre?.charAt(0) || "E"}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <span className="min-w-0 truncate text-foreground">
+                                                {est.nombre} {est.apellido}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
+                        )}
+                    </BoardCard>
+
+                    <BoardCard title="Tareas por vencer" image="tarea" href={`${basePath}/homeworks`}>
+                        {upcoming.length === 0 ? (
+                            <Empty text="No tienes entregas próximas." />
+                        ) : (
+                            <ul className="divide-y divide-border">
+                                {upcoming.map((t) => (
+                                    <li key={t.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                                        <span className="min-w-0 truncate text-foreground">{t.titulo}</span>
+                                        <span className="shrink-0 text-muted-foreground">{dueLabel(t.fechaLimite as string, now)}</span>
                                     </li>
                                 ))}
                             </ul>
-                        </>
-                    )}
-                </BoardCard>
+                        )}
+                    </BoardCard>
 
-                <BoardCard title="Tareas por vencer" image="tarea" href={`${basePath}/homeworks`}>
-                    {upcoming.length === 0 ? (
-                        <Empty text="No tienes entregas próximas." />
-                    ) : (
-                        <ul className="divide-y divide-border">
-                            {upcoming.map((t) => (
-                                <li key={t.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                                    <span className="min-w-0 truncate text-foreground">{t.titulo}</span>
-                                    <span className="shrink-0 text-muted-foreground">{dueLabel(t.fechaLimite as string, now)}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </BoardCard>
-
-                <BoardCard title="Periodos y valoración" image="configsclase/escalaValoracion" href={`${basePath}/evaluations`}>
-                    {periods.length === 0 ? (
-                        <Empty text="Define los periodos y la escala para ver aquí tu avance." />
-                    ) : (
-                        <>
-                            <p className="text-sm text-foreground">
-                                {status.kind === "current" ? (
-                                    <>
-                                        Periodo {periodIndex} de {periods.length}
-                                        {status.period.endDate && <span className="text-muted-foreground"> · hasta el {formatPeriodDate(status.period.endDate)}</span>}
-                                    </>
-                                ) : status.kind === "between" || status.kind === "before" ? (
-                                    <>Empieza {status.next.name}</>
-                                ) : (
-                                    <>Año escolar terminado</>
+                    <BoardCard title="Periodos y valoración" image="configsclase/escalaValoracion" href={`${basePath}/evaluations`}>
+                        {periods.length === 0 ? (
+                            <Empty text="Define los periodos y la escala para ver aquí tu avance." />
+                        ) : (
+                            <>
+                                <p className="text-sm text-foreground">
+                                    {status.kind === "current" ? (
+                                        <>
+                                            Periodo {periodIndex} de {periods.length}
+                                            {status.period.endDate && (
+                                                <span className="text-muted-foreground"> · hasta el {formatPeriodDate(status.period.endDate)}</span>
+                                            )}
+                                        </>
+                                    ) : status.kind === "between" || status.kind === "before" ? (
+                                        <>Empieza {status.next.name}</>
+                                    ) : (
+                                        <>Año escolar terminado</>
+                                    )}
+                                </p>
+                                <div className="mt-2 flex gap-1" aria-hidden="true">
+                                    {periods.map((p, i) => {
+                                        const full = p.isClosed || (status.kind === "current" ? i + 1 < periodIndex : status.kind === "after")
+                                        const current = status.kind === "current" && i + 1 === periodIndex
+                                        return (
+                                            <div key={p.id ?? i} className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                                                <div className={cn("h-full bg-primary", current && "w-1/2 bg-primary/60", full && "w-full")} />
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                                {gradingSetup && (
+                                    <dl className="mt-2 divide-y divide-border">
+                                        <DataRow
+                                            label="Escala"
+                                            value={`${String(gradingSetup.minGrade).replace(".", ",")} a ${String(gradingSetup.maxGrade).replace(".", ",")}`}
+                                        />
+                                        <DataRow label="Aprueba con" value={String(gradingSetup.passingGrade).replace(".", ",")} />
+                                    </dl>
                                 )}
-                            </p>
-                            <div className="mt-2 flex gap-1" aria-hidden="true">
-                                {periods.map((p, i) => {
-                                    const full = p.isClosed || (status.kind === "current" ? i + 1 < periodIndex : status.kind === "after")
-                                    const current = status.kind === "current" && i + 1 === periodIndex
-                                    return (
-                                        <div key={p.id ?? i} className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                                            <div className={cn("h-full bg-primary", current && "w-1/2 bg-primary/60", full && "w-full")} />
-                                        </div>
-                                    )
-                                })}
-                            </div>
-                            {gradingSetup && (
-                                <dl className="mt-2 divide-y divide-border">
-                                    <DataRow label="Escala" value={`${String(gradingSetup.minGrade).replace(".", ",")} a ${String(gradingSetup.maxGrade).replace(".", ",")}`} />
-                                    <DataRow label="Aprueba con" value={String(gradingSetup.passingGrade).replace(".", ",")} />
-                                </dl>
-                            )}
-                        </>
-                    )}
-                </BoardCard>
+                            </>
+                        )}
+                    </BoardCard>
 
-                <BoardCard title="Archivos recientes" image="subirArchivo" soon className="lg:col-span-2">
-                    <Empty text="Los materiales que subas se mostrarán aquí." />
-                </BoardCard>
-                <BoardCard title="Asistencia" image="planeador" soon>
-                    <Empty text="Cómo viene la asistencia del grupo." />
-                </BoardCard>
-            </div>
+                    <BoardCard title="Archivos recientes" image="subirArchivo" soon className="lg:col-span-2">
+                        <Empty text="Los materiales que subas se mostrarán aquí." />
+                    </BoardCard>
+                    <BoardCard title="Asistencia" image="planeador" soon>
+                        <Empty text="Cómo viene la asistencia del grupo." />
+                    </BoardCard>
+                </div>
+            )}
         </div>
     )
 }

@@ -46,7 +46,7 @@ function StepTile({ step, href }: { step: SetupStep; href: string }) {
                 <img
                     src={`/iconos-lenio/${STEP_IMAGE[step.id]}.png`}
                     alt=""
-                    className={cn("mt-4 h-28 w-40 object-contain transition-transform group-hover:scale-105", !step.done && "opacity-90 saturate-75 group-hover:saturate-100")}
+                    className={cn("mt-4 size-20 object-contain transition-transform group-hover:scale-105", !step.done && "opacity-90 saturate-75 group-hover:saturate-100")}
                 />
                 <span className="space-y-0.5">
                     <span className="block text-sm font-medium text-foreground">{step.title}</span>

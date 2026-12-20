@@ -15,7 +15,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Al agregar estudiantes (o configurar lo que falta) y volver al tablero, el paso queda marcado y la barra avanza.
 - [ ] Horario y Descriptores cuentan por periodo (por ejemplo «Horario en 1 de 2 periodos»).
 - [ ] Cuando los ocho pasos están listos, la tarjeta arranca plegada con «Tu clase está lista».
-- [ ] Debajo hay siete tarjetas con imagen en rejilla, sin columna larga: datos de la clase, próxima clase, estudiantes, tareas por vencer, periodos y valoración, y dos «Próximamente».
+- [ ] Mientras falte algún paso, el tablero muestra solo la tarjeta de progreso. Cuando los ocho están listos, debajo aparecen siete tarjetas con imagen en rejilla, sin columna larga: datos de la clase, próxima clase, estudiantes, tareas por vencer, periodos y valoración, y dos «Próximamente».
 - [ ] «Próxima clase» muestra el siguiente día y hora de un horario semanal; con horario rotativo avisa que se mira en Asistencia.
 - [ ] «Tareas por vencer» muestra solo tareas publicadas con fecha límite, ordenadas, con «Vence mañana», «Vence en 3 días»…
 
