@@ -14,6 +14,14 @@ export interface YearAction {
     reason?: string
 }
 
+/** Dice qué falta para poder cerrar el año: los periodos que siguen abiertos, por su nombre. */
+function closeBlockedReason(periods: { name?: string; status: string }[]): string {
+    const open = periods.filter((p) => p.status !== "closed")
+    if (open.length === 0) return "Este año aún no tiene periodos que cerrar. Defínelos en su calendario."
+    const names = open.map((p) => p.name).filter(Boolean)
+    return names.length > 0 ? `Falta cerrar: ${names.join(", ")}.` : `Falta cerrar ${open.length} ${open.length === 1 ? "periodo" : "periodos"}.`
+}
+
 /**
  * Las acciones que corresponden a un año escolar según su estado, con la razón cuando una no se puede hacer aún.
  * `otherActiveYearName` es el nombre del año que ya está activo en el espacio, si lo hay: mientras exista, otro año no se puede iniciar.
@@ -50,7 +58,7 @@ export function yearActions(year: AcademicYear, otherActiveYearName?: string | n
             actions.push({
                 id: "close",
                 enabled: allPeriodsClosed,
-                reason: allPeriodsClosed ? undefined : "Cierra todos los periodos antes de cerrar el año.",
+                reason: allPeriodsClosed ? undefined : closeBlockedReason(periods),
             })
         }
         actions.push({ id: "revertToPlanning", enabled: true })
