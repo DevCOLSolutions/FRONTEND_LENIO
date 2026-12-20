@@ -8,10 +8,11 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ### Tablero de la clase: progreso de configuración y tarjetas
 
-*Estado: en la rama `feat/progreso-clase` (solo frontend), sin publicar.*
+*Estado: en la rama `feat/progreso-clase`, sin publicar. Depende del endpoint `GET /classes/{classId}/setup-progress` del backend (rama `feat/progreso-configuracion-clase`): se despliega primero el backend y después el frontend.*
 
 - [ ] Al entrar a una clase nueva aparece «Configura tu clase» con la barra y los ocho pasos; los listos van marcados y los que faltan tienen botón.
 - [ ] Cada pendiente lleva a donde se resuelve: Periodos, Escala de valoración, Horario y Descriptores abren Configuración directo en su sección; Estudiantes, Planilla, Recursos y Primera tarea abren su pestaña.
+- [ ] El tablero carga el progreso con una sola consulta (`setup-progress`) y se actualiza solo: al agregar estudiantes, guardar un horario, armar la planilla o subir un archivo y volver al tablero, el paso cambia sin recargar la página; también al volver a la pestaña del navegador.
 - [ ] Al agregar estudiantes (o configurar lo que falta) y volver al tablero, el paso queda marcado y la barra avanza.
 - [ ] Planilla, Horario y Descriptores se marcan listos con que UN periodo los tenga (la información cambia entre periodos, y el resumen debe verse desde el primero). Una clase sin planilla, sin horario o sin descriptores en ningún periodo los deja pendientes.
 - [ ] Cuando los ocho pasos están listos, la tarjeta «Configura tu clase» desaparece del tablero.
