@@ -62,7 +62,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Estudiantes (alta, edición, foto) | Hecho | `/academic/students` | No |
 | Matrículas | Por confirmar (pantalla mínima) | `/academic/enrollments` | No |
 | Escala de valoración institucional | Hecho | `/academic/grading-scale` | Sí (`create_grading_template`) |
-| Plantillas de evaluación (nacional y propias) | Hecho | Ajustes de clase y escala | Sí |
+| Plantillas de evaluación (nacional y propias; pueden definir solo niveles, sin rango fijo, y se guardan desde el asistente de nueva clase) | Hecho | Ajustes de clase y escala | Sí |
 | Calificaciones por curso | Por confirmar (pantalla mínima) | `/academic/grades` | No |
 | Horario y carga académica | Parcial (pantallas mínimas; horario de clase sí existe) | `/academic/schedule`, `/workload` | No |
 | Cupos | Por confirmar | `/academic/seats` | No |
