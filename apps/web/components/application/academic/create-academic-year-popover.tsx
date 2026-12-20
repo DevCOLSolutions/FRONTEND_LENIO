@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/component
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
 import { DatePicker, parseLocalDate } from "@/components/ui/date-picker"
-import { newSchoolYearStart, schoolYearNameReason } from "@/lib/academic/new-school-year"
+import { NEW_SCHOOL_YEAR_START, schoolYearNameReason } from "@/lib/academic/new-school-year"
 import { formatDateRange } from "@/lib/dateFormat"
 import { suggestedSchoolYearDates } from "@/lib/academic/suggested-school-year-dates"
 import { isValidSchoolYearRange, schoolYearName, startYearOptions } from "@/lib/academic/onboarding-school-year"
@@ -57,7 +57,6 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
     }
 
     const name = calendar ? schoolYearName(Number(startYear), calendar) : ""
-    const start = newSchoolYearStart(Boolean(activeYear))
     const canSubmit = Boolean(calendar) && isValidSchoolYearRange(startDate, endDate) && !isCreating
 
     async function handleSubmit(e: React.FormEvent) {
@@ -71,15 +70,15 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
                 name,
                 yearNumber: Number(startYear),
                 calendarType: calendar,
-                ...start,
+                ...NEW_SCHOOL_YEAR_START,
                 startDate,
                 endDate,
             })
             sileo.success({
                 title: "Año escolar creado",
-                description: start.isCurrentActive
-                    ? `"${created.name}" ya está listo para crear tus clases.`
-                    : `"${created.name}" quedó en planeación. El año activo sigue siendo ${activeYear?.name}.`,
+                description: activeYear
+                    ? `"${created.name}" quedó en planeación. El año activo sigue siendo ${activeYear.name}.`
+                    : `"${created.name}" quedó en planeación y se activará con tu primera clase.`,
                 duration: 4000,
             })
             onDone()
@@ -157,11 +156,15 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
                     {calendar && !datesEdited ? <p>Te sugerimos las fechas en que suelen abrirse los años de este calendario; puedes cambiarlas.</p> : null}
                 </div>
 
-                {activeYear && (
-                    <p className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-                        Ya tienes un año activo (<span className="font-medium text-foreground">{activeYear.name}</span>). Este se creará en planeación y lo inicias cuando quieras, sin cerrar el actual.
-                    </p>
-                )}
+                <p className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+                    {activeYear ? (
+                        <>
+                            Ya tienes un año activo (<span className="font-medium text-foreground">{activeYear.name}</span>). Este quedará en planeación; lo inicias cuando cierres o regreses a planeación el actual.
+                        </>
+                    ) : (
+                        "Tu año escolar quedará en planeación y se activa solo cuando agregues tu primera clase."
+                    )}
+                </p>
 
                 {errorMessage && (
                     <p role="alert" className="text-sm text-destructive">

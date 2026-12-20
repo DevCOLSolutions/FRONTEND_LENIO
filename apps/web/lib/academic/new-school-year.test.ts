@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { newSchoolYearStart, schoolYearNameReason } from "./new-school-year"
+import { NEW_SCHOOL_YEAR_START, schoolYearNameReason } from "./new-school-year"
 
 describe("año escolar nuevo", () => {
-    it("nace activo si no hay otro activo", () => {
-        expect(newSchoolYearStart(false)).toEqual({ status: "active", isCurrentActive: true })
-    })
-
-    it("nace en planeación si ya hay uno activo, sin cerrarlo", () => {
-        expect(newSchoolYearStart(true)).toEqual({ status: "planning", isCurrentActive: false })
+    it("nace siempre en planeación, sin activarse ni tocar el año activo", () => {
+        expect(NEW_SCHOOL_YEAR_START).toEqual({ status: "planning", isCurrentActive: false })
     })
 
     it("explica el nombre según el calendario", () => {

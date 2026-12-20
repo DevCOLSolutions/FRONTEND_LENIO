@@ -2,12 +2,10 @@ import type { AcademicYearStatus, CalendarType } from "@/types/academic-year"
 import { schoolYearName } from "./onboarding-school-year"
 
 /**
- * Solo puede haber un año escolar activo a la vez. Si ya hay uno, el nuevo nace en planeación y no se toca el activo:
- * la persona lo inicia cuando quiera desde sus acciones. Si no hay ninguno, el nuevo arranca activo.
+ * Un año escolar siempre nace en planeación: no se abre por defecto ni toca el año activo. Se activa solo cuando recibe su primera clase
+ * (si el espacio no tiene ya otro año activo) o cuando la persona lo inicia a mano.
  */
-export function newSchoolYearStart(hasActiveYear: boolean): { status: AcademicYearStatus; isCurrentActive: boolean } {
-    return hasActiveYear ? { status: "planning", isCurrentActive: false } : { status: "active", isCurrentActive: true }
-}
+export const NEW_SCHOOL_YEAR_START: { status: AcademicYearStatus; isCurrentActive: boolean } = { status: "planning", isCurrentActive: false }
 
 /** Frase que explica por qué el año se llamará así, según el calendario elegido. Sin calendario, invita a elegir uno. */
 export function schoolYearNameReason(startYear: number, calendar: CalendarType | ""): string {
