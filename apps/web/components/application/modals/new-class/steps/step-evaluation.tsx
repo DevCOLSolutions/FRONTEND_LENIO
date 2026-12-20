@@ -81,6 +81,11 @@ function DecimalNumberInput({ value, decimalPlaces, onValueChange, className, st
 
 const NATIONAL_TEMPLATE_ID = "national"
 
+/** Huella de una escala (rango, decimales y niveles) para saber si ya está guardada tal cual. */
+function scaleSignature(min: number, max: number, passing: number, places: number, levels: PerformanceLevelItem[]): string {
+    return JSON.stringify([min, max, passing, places, levels.map((l) => [l.name, l.minGrade, l.maxGrade])])
+}
+
 interface LevelsTemplateOption {
     id: string
     name: string
@@ -88,7 +93,7 @@ interface LevelsTemplateOption {
     usedBy?: number
     /** Rango guardado con la plantilla; los desempeños nacionales no traen (lo define cada clase). */
     range?: { minGrade: number; maxGrade: number; passingGrade: number; decimalPlaces: number }
-    levels: Array<Pick<PerformanceLevelItem, "name" | "shortCode" | "colorHex" | "isPassing" | "description">>
+    levels: Array<Pick<PerformanceLevelItem, "name" | "shortCode" | "colorHex" | "isPassing" | "description"> & { from?: number | null; to?: number | null }>
 }
 
 /** Los desempeños nacionales que Lenio ya trae: solo los nombres y el orden de los niveles; el rango de notas lo define cada clase. */
@@ -261,6 +266,8 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
     // La configuración a mano se abre sola cuando no hay una plantilla con rango que la reemplace.
     const [manualOpen, setManualOpen] = useState(true)
     const autoApplied = useRef(false)
+    // La escala guardada que coincide con lo que hay en pantalla: mientras no cambie, no se ofrece guardarla otra vez.
+    const [savedSignature, setSavedSignature] = useState<string | null>(null)
     const createTemplate = useCreateGradingTemplate()
     // Identificar si los niveles no cuadran correctamente con la escala o entre sí
     const isLevelsMisaligned = useMemo(() => {
@@ -493,6 +500,8 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                         colorHex: l.colorHex,
                         isPassing: l.isPassing,
                         description: l.description ?? null,
+                        from: l.minScore ?? null,
+                        to: l.maxScore ?? null,
                     })),
             }))
         return [NATIONAL_TEMPLATE, ...fromWorkspace]
@@ -516,16 +525,24 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
             isPassing: l.isPassing,
             description: l.description ?? null,
         }))
+        const ownRanges = range && option.levels.every((l) => typeof l.from === "number" && typeof l.to === "number")
+        const nextLevels = ownRanges
+            ? items.map((item, i) => ({ ...item, minGrade: option.levels[i]!.from as number, maxGrade: option.levels[i]!.to as number }))
+            : computeRedistributedLevels(items, min, max, passing, places)
         setLevelsTemplateId(option.id)
         setManualOpen(!range)
+        setSavedSignature(ownRanges ? scaleSignature(min, max, passing, places, nextLevels) : null)
         onChange({
             minGrade: min,
             maxGrade: max,
             passingGrade: passing,
             decimalPlaces: places,
-            performanceLevels: computeRedistributedLevels(items, min, max, passing, places),
+            performanceLevels: nextLevels,
         })
     }
+
+    const currentSignature = scaleSignature(formData.minGrade, formData.maxGrade, formData.passingGrade, decimals, formData.performanceLevels)
+    const alreadySaved = savedSignature === currentSignature
 
     async function handleSaveTemplate(values: { name: string; description: string | null }): Promise<string | void> {
         try {
@@ -546,6 +563,7 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                     description: l.description?.trim() || undefined,
                 })),
             })
+            setSavedSignature(currentSignature)
             setSaveOpen(false)
             sileo.success({ title: "Escala guardada", description: "Ya la puedes elegir en tus otras clases.", duration: 3500 })
         } catch (err) {
@@ -753,13 +771,22 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                                 )}
                             />
                             <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
-                                <p className="text-sm text-muted-foreground">
-                                    Guarda el rango, la nota aprobatoria y los niveles para usarlos en otras clases.
-                                </p>
-                                <Button type="button" variant="outline" onClick={() => setSaveOpen(true)} className="shrink-0">
-                                    <Bookmark className="size-4" />
-                                    Guardar como plantilla
-                                </Button>
+                                {alreadySaved ? (
+                                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                                        <Check className="size-4 text-primary" />
+                                        Esta escala ya está guardada en tu espacio.
+                                    </p>
+                                ) : (
+                                    <>
+                                        <p className="text-sm text-muted-foreground">
+                                            Guarda el rango, la nota aprobatoria y los niveles para usarlos en otras clases.
+                                        </p>
+                                        <Button type="button" variant="outline" onClick={() => setSaveOpen(true)} className="shrink-0">
+                                            <Bookmark className="size-4" />
+                                            Guardar como plantilla
+                                        </Button>
+                                    </>
+                                )}
                             </div>
                         </CollapsibleContent>
                     </Collapsible>

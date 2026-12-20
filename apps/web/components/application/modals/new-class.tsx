@@ -424,14 +424,10 @@ export function NewClassModal() {
         } catch (err: any) {
             console.error("Error al crear la clase:", err)
             const errCode = err?.code || err?.data?.code || err?.data?.title
-            const isDuplicate =
-                err?.status === 409 ||
-                errCode === "Class.DuplicateCourseIdentifier" ||
-                /duplicate|ya existe/i.test(err?.message || "") ||
-                /duplicate|ya existe/i.test(err?.detail || "")
+            const isDuplicate = errCode === "Class.DuplicateCourseIdentifier"
 
             if (isDuplicate) {
-                const duplicateMsg = "Ya existe una clase con este grupo/paralelo para este grado en el año seleccionado."
+                const duplicateMsg = "Ya tienes una clase de esta asignatura con este grupo en el mismo grado y año escolar."
                 setFieldErrors((prev) => ({
                     ...prev,
                     courseIdentifier: duplicateMsg,
