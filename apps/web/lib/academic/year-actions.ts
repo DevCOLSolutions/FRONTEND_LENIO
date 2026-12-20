@@ -38,8 +38,8 @@ export function yearActions(year: AcademicYear, otherActiveYearName?: string | n
         } else {
             actions.push({
                 id: "activate",
-                enabled: hasPeriods,
-                reason: hasPeriods ? undefined : "Agrega los periodos del año para poder iniciarlo.",
+                enabled: hasClasses,
+                reason: hasClasses ? undefined : "Agrega clases para iniciar el año escolar.",
             })
         }
     }

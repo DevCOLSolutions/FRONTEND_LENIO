@@ -27,19 +27,20 @@ describe("canManageAcademicYears", () => {
 
 describe("yearActions", () => {
     it("un año en planeación se edita, inicia, archiva y elimina", () => {
-        expect(ids(year({}, ["open"]))).toEqual(["edit", "activate", "archive", "delete"])
+        expect(ids(year({ classesCount: 1 }, ["open"]))).toEqual(["edit", "activate", "archive", "delete"])
     })
 
-    it("no se puede iniciar sin periodos y dice por qué", () => {
-        expect(find(year(), "activate")).toMatchObject({ enabled: false, reason: expect.stringContaining("periodos") })
+    it("no se puede iniciar sin clases y dice por qué", () => {
+        expect(find(year(), "activate")).toMatchObject({ enabled: false, reason: "Agrega clases para iniciar el año escolar." })
+        expect(find(year({ classesCount: 2 }), "activate")?.enabled).toBe(true)
     })
 
     it("no se puede iniciar mientras haya otro año activo, y dice cuál es", () => {
-        expect(yearActions(year({}, ["open"]), "2027").find((a) => a.id === "activate")).toMatchObject({
+        expect(yearActions(year({ classesCount: 1 }, ["open"]), "2027").find((a) => a.id === "activate")).toMatchObject({
             enabled: false,
             reason: expect.stringContaining("2027"),
         })
-        expect(yearActions(year({}, ["open"]), null).find((a) => a.id === "activate")?.enabled).toBe(true)
+        expect(yearActions(year({ classesCount: 1 }, ["open"]), null).find((a) => a.id === "activate")?.enabled).toBe(true)
     })
 
     it("el año activo con clases se puede cerrar y regresar a planeación; nunca archivar ni eliminar", () => {
