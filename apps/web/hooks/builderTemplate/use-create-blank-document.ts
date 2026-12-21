@@ -25,6 +25,9 @@ export function useCreateBlankDocument() {
                 ...buildInitialDocument(),
                 parentNodeId,
             })
+            // Primero se ve que ya existe y el aviso explica a dónde vamos; un momento después se abre el lienzo.
+            fileNotices.documentCreated(template.nombre, def.label)
+            await new Promise((resolve) => setTimeout(resolve, 1400))
             router.push(`/w/${nanoId}/lab/${template.nanoId}`)
         } catch (err) {
             fileNotices.documentCreateFailed(errorText(err))

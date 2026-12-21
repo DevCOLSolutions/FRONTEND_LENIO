@@ -159,6 +159,11 @@ export const fileNotices = {
             icon: <FileTypeIcon kind={fileKind({ type: "document", name, origin: kind === "file" ? "upload" : "lenio" })} size={24} />,
         })
     },
+    documentCreated(name: string, label: string) {
+        notify.success(`Ya tienes tu ${label.toLowerCase()}`, `Te llevamos a Lenio Lab para que empieces con ${name}.`, {
+            icon: <FileTypeIcon kind="lenio-document" size={24} />,
+        })
+    },
     renameFailed(reason: "duplicate" | "extension" | "other") {
         notify.error(
             "No pudimos cambiar el nombre",
