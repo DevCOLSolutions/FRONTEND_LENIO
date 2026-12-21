@@ -27,6 +27,19 @@ export const folderNotices = {
             { icon: folderIcon(created) }
         )
     },
+    updated(folder: NoticeFolder) {
+        notify.success("Guardamos tu carpeta", `Los cambios de ${folder.name} ya están listos.`, { icon: folderIcon(folder) })
+    },
+    updateFailed(reason: "duplicate" | "protected" | "other") {
+        notify.error(
+            "No pudimos guardar tu carpeta",
+            reason === "duplicate"
+                ? "Ya tienes una carpeta con ese nombre en este lugar."
+                : reason === "protected"
+                  ? "Esta carpeta la crea Lenio para la clase y no se puede renombrar."
+                  : "Inténtalo otra vez en un momento."
+        )
+    },
     failed(duplicate: boolean) {
         notify.error(
             "No pudimos crear tu carpeta",
@@ -105,15 +118,21 @@ export const trashNotices = {
 /** Avisos de compartir, copiar enlaces, descargar y crear documentos en el repositorio. */
 export const fileNotices = {
     linkCopied(name?: string) {
-        notify.success("Copiamos el enlace", name ? `Quien lo abra con su cuenta de Lenio podrá ver ${name}.` : "Ya lo puedes pegar donde quieras.", { icon: <Link2 className="size-5 text-primary" /> })
+        notify.success("Copiamos el enlace", name ? `Quien lo abra con su cuenta de Lenio podrá ver ${name}.` : "Ya lo puedes pegar donde quieras.", {
+            icon: <Link2 className="size-5 text-primary" />,
+        })
     },
     linkCopyFailed(reason: string) {
         notify.error("No pudimos copiar el enlace", reason)
     },
     shared(address: string, name: string, pending: boolean) {
-        notify.success(pending ? "Enviamos la invitación" : "Ya lo compartimos", pending ? `${address} recibirá un correo para ver ${name}.` : `${address} ya puede ver ${name}.`, {
-            icon: <Send className="size-5 text-primary" />,
-        })
+        notify.success(
+            pending ? "Enviamos la invitación" : "Ya lo compartimos",
+            pending ? `${address} recibirá un correo para ver ${name}.` : `${address} ya puede ver ${name}.`,
+            {
+                icon: <Send className="size-5 text-primary" />,
+            }
+        )
     },
     shareFailed(reason: string) {
         notify.error("No pudimos compartirlo", reason)

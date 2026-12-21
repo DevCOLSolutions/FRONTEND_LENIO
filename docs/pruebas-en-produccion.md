@@ -19,6 +19,10 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Subir un archivo con nombre larguísimo: en el modal el nombre se corta con «…» y el botón de quitar sigue a la vista, sin salirse del cuadro.
 - [ ] Propiedades de un archivo (menú ⋯ o panel de detalle) dice «Propiedades del archivo», con su ícono de tipo, nombre completo y tamaño, y solo el botón Cerrar. Propiedades de una carpeta sigue diciendo «Editar carpeta».
 
+- [ ] Editar una carpeta (menú ⋯ → Propiedades): cambiar el nombre o el color y pulsar Guardar cambios guarda de verdad, sale «Guardamos tu carpeta» abajo al centro y la lista y la ruta muestran el cambio. Antes no guardaba nada.
+- [ ] Renombrar a un nombre que ya existe en esa carpeta no cierra el modal y sale «Ya tienes una carpeta con ese nombre en este lugar.». La carpeta que crea Lenio para la clase no se deja renombrar (sí cambiar el color).
+- [ ] Editar una carpeta con descripción no la borra (se conserva la que tenía).
+
 ### Archivos de la clase: cargador, botón Subir, menú de la carpeta y modal de subir
 
 *Estado: en la rama `feat/archivos-clase` (solo frontend), sin publicar.*

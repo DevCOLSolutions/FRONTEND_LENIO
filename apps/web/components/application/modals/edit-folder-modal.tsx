@@ -1,16 +1,18 @@
 "use client"
 
-import { useState, useEffect, useTransition } from "react"
+import { useState, useEffect } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@workspace/ui/components/dialog"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { useModalStore } from "@/store/modal-store"
+import { useUpdateFolder } from "@/hooks/repository/use-repository-nodes"
+import { folderNotices } from "@/lib/repository-notices"
 import { RepoIcon } from "@/lib/repositorio-icons"
 import { formatBytes } from "@/lib/bytesFormat"
 import { ColorPicker } from "../color-picker"
 
 /**
- * Propiedades de una carpeta (nombre y color) o de un archivo (solo se muestran: renombrar archivos todavía no existe en el servidor).
+ * Editar una carpeta (nombre y color) o ver las propiedades de un archivo (solo lectura: renombrar archivos todavía no existe en el servidor).
  */
 export function EditFolderModal() {
     const type = useModalStore((state) => state.type)
@@ -18,7 +20,8 @@ export function EditFolderModal() {
     const close = useModalStore((state) => state.close)
     const [name, setName] = useState("")
     const [paletteId, setPaletteId] = useState("forest")
-    const [isPending, startTransition] = useTransition()
+    const updateFolder = useUpdateFolder()
+    const isPending = updateFolder.isPending
 
     const isFolder = (data?.resourceType ?? "folder") === "folder"
     const node = data?.node
@@ -31,16 +34,28 @@ export function EditFolderModal() {
         }
     }, [type, data])
 
-    const handleSave = () => {
+    const handleSave = async () => {
         const trimmed = name.trim()
-        if (!trimmed) return
+        if (!trimmed || !data?.resourceId || isPending) return
 
-        startTransition(async () => {
-            // cuando el backend esté listo:
-            // await updateFolder({ id: data.resourceId!, name: trimmed, paletteId })
-            console.log("Actualizar carpeta:", data.resourceId, { name: trimmed, paletteId })
+        try {
+            await updateFolder.mutateAsync({
+                folderId: data.resourceId,
+                name: trimmed,
+                // El servidor reemplaza todo: se mandan los valores actuales de lo que aquí no se edita
+                description: node?.description ?? null,
+                color: paletteId || null,
+                icon: node?.icon ?? null,
+            })
+            folderNotices.updated({ name: trimmed, paletteId })
             close()
-        })
+        } catch (err) {
+            const error = err as { response?: { data?: { message?: string; code?: string } }; message?: string }
+            const text = `${error?.response?.data?.code ?? ""} ${error?.response?.data?.message ?? ""} ${error?.message ?? ""}`
+            folderNotices.updateFailed(
+                /DuplicateName|already exists/i.test(text) ? "duplicate" : /protected|renamed/i.test(text) ? "protected" : "other"
+            )
+        }
     }
 
     return (
@@ -70,7 +85,7 @@ export function EditFolderModal() {
                             <Input
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
-                                onKeyDown={(e) => e.key === "Enter" && handleSave()}
+                                onKeyDown={(e) => e.key === "Enter" && void handleSave()}
                                 placeholder="Nombre de la carpeta"
                                 disabled={data?.nameLocked}
                                 autoFocus={!data?.nameLocked}
@@ -92,11 +107,12 @@ export function EditFolderModal() {
 
                     {isFolder && (
                         <>
-                            {/* Descripción harcodeada */}
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-xs text-muted-foreground">Descripción</label>
-                                <p className="text-sm text-muted-foreground">Sin descripción disponible aún.</p>
-                            </div>
+                            {node?.description && (
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-xs text-muted-foreground">Descripción</label>
+                                    <p className="text-sm break-words text-muted-foreground">{node.description}</p>
+                                </div>
+                            )}
 
                             {/* Color */}
                             <div className="flex flex-col gap-2">
@@ -113,7 +129,7 @@ export function EditFolderModal() {
                             <Button variant="outline" onClick={close} disabled={isPending}>
                                 Cancelar
                             </Button>
-                            <Button onClick={handleSave} disabled={isPending || !name.trim()}>
+                            <Button onClick={() => void handleSave()} disabled={isPending || !name.trim()}>
                                 {isPending ? "Guardando..." : "Guardar cambios"}
                             </Button>
                         </>
