@@ -148,6 +148,7 @@ export function RepositoryDetailPanel({ selected, onClose, className, protectedF
                                 resourceType: selected.type,
                                 paletteId: selected.paletteId,
                                 nameLocked: isProtected,
+                                node: selected,
                             })}
                         >
                             <SquarePen className="size-4" />

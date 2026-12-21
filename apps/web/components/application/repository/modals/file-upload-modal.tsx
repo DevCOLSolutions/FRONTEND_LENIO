@@ -64,7 +64,12 @@ export const FileUploadModal: React.FC = () => {
         if (queue.length === 0 || overQuota) return
         const files = queue.map((item) => item.file)
         handleClose()
-        void runUploads(files, parentId, queryClient, parentNode ? { name: parentNode.name, paletteId: parentNode.paletteId, color: parentNode.color } : null)
+        void runUploads(
+            files,
+            parentId,
+            queryClient,
+            parentNode ? { name: parentNode.name, paletteId: parentNode.paletteId, color: parentNode.color } : null
+        )
     }
 
     const hasFiles = queue.length > 0
@@ -72,7 +77,7 @@ export const FileUploadModal: React.FC = () => {
     return (
         <Dialog open={isModalOpen} onOpenChange={(open) => !open && handleClose()}>
             {/* Alto fijo: el modal no cambia de tamaño al agregar archivos */}
-            <DialogContent className="h-[34rem] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-xl">
+            <DialogContent className="h-[34rem] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-xl">
                 <DialogHeader>
                     <DialogTitle>Subir archivos</DialogTitle>
                     <DialogDescription>
@@ -82,7 +87,7 @@ export const FileUploadModal: React.FC = () => {
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="flex min-h-0 flex-col gap-3">
+                <div className="flex min-h-0 min-w-0 flex-col gap-3">
                     <input
                         ref={fileInputRef}
                         type="file"

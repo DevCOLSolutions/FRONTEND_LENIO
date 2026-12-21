@@ -76,6 +76,7 @@ const RepositoryOptionsItem = ({ node, onSelect, selected, locked = false }: Rep
                         resourceType: node.type,
                         paletteId: node.paletteId,
                         nameLocked: locked,
+                        node,
                     })}>
                         <SquarePen />
                         Propiedades
