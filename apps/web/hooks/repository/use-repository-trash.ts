@@ -41,6 +41,7 @@ export function useMoveToTrash() {
         onSuccess: (nodeId, variables) => {
             queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
             queryClient.invalidateQueries({ queryKey: ["class-files"] })
+            queryClient.invalidateQueries({ queryKey: ["templates"] })
             queryClient.invalidateQueries({ queryKey: ["repository-trash"] })
             queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
 
@@ -70,6 +71,7 @@ export function useRestoreTrashNode() {
         onSuccess: (node) => {
             queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
             queryClient.invalidateQueries({ queryKey: ["class-files"] })
+            queryClient.invalidateQueries({ queryKey: ["templates"] })
             queryClient.invalidateQueries({ queryKey: ["repository-trash"] })
             queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
 

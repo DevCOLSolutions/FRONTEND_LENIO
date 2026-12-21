@@ -103,6 +103,7 @@ export function useCreateFolder() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
             queryClient.invalidateQueries({ queryKey: ["class-files"] })
+            queryClient.invalidateQueries({ queryKey: ["templates"] })
             queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
             queryClient.invalidateQueries({ queryKey: ["repository-breadcrumbs"] })
         },
@@ -134,6 +135,7 @@ export function useUpdateFolder() {
         onSuccess: (_node, variables) => {
             queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
             queryClient.invalidateQueries({ queryKey: ["class-files"] })
+            queryClient.invalidateQueries({ queryKey: ["templates"] })
             queryClient.invalidateQueries({ queryKey: ["repository-breadcrumbs"] })
             queryClient.invalidateQueries({ queryKey: ["repository-node-detail", variables.folderId] })
         },
@@ -156,6 +158,7 @@ export function useRenameNode() {
         onSuccess: (_node, variables) => {
             queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
             queryClient.invalidateQueries({ queryKey: ["class-files"] })
+            queryClient.invalidateQueries({ queryKey: ["templates"] })
             queryClient.invalidateQueries({ queryKey: ["repository-node-detail", variables.nodeId] })
         },
     })
