@@ -12,6 +12,7 @@ export function DeleteModal() {
     const moveToTrash = useMoveToTrash()
 
     const isFolder = data?.resourceType === "folder"
+    const count = isFolder ? (data?.childrenCount ?? 0) : 0
     const name = data?.resourceName || (isFolder ? "esta carpeta" : "este archivo")
 
     const handleConfirm = async () => {
@@ -33,6 +34,7 @@ export function DeleteModal() {
                 <>
                     <span className="font-medium text-foreground">{name}</span> se guarda en la papelera durante 30 días. En ese tiempo la puedes
                     recuperar.
+                    {count > 0 && ` Tiene ${count === 1 ? "1 elemento" : `${count} elementos`} adentro, y se ${count === 1 ? "va" : "van"} con ella.`}
                 </>
             }
             tag="Papelera"

@@ -31,7 +31,7 @@ export function HardDeleteModal() {
             description={
                 <>
                     Vas a borrar <span className="font-medium text-foreground">{name}</span> de la papelera
-                    {isFolder ? " con todo lo que tiene dentro" : ""}. Después no lo podrás recuperar.
+                    {isFolder ? ", y si tiene algo adentro, también se borra" : ""}. Después no lo podrás recuperar.
                 </>
             }
             confirmText={data?.resourceName || "BORRAR"}

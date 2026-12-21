@@ -105,6 +105,7 @@ const RepositoryOptionsItem = ({ node, onSelect, selected, locked = false }: Rep
                                 resourceId: node.publicId || node.id,
                                 resourceName: node.name,
                                 resourceType: node.type,
+                                childrenCount: node.childrenCount,
                             })}
                             variant="destructive">
                             <Trash />

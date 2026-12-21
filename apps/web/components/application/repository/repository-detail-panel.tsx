@@ -188,6 +188,7 @@ export function RepositoryDetailPanel({ selected, onClose, className, protectedF
                                     resourceId: selected.publicId || selected.id,
                                     resourceName: selected.name,
                                     resourceType: selected.type,
+                                    childrenCount: selected.childrenCount,
                                 })}
                             >
                                 <Trash2 className="size-4" />
