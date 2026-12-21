@@ -86,6 +86,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Tareas: entregas, calificar, prórrogas, adjuntos | Hecho | Pestaña Tareas | No |
 | Anuncios de la clase | Hecho | Pestaña Anuncios | No |
 | Planeación de clase (formatos, estado y llenado) | Parcial | Pestaña Planeación | No |
+| Documentos de Lenio Lab en el repositorio (se crean en la carpeta abierta, se abren en el lienzo, se mueven, comparten, favoritean y van a la papelera como un archivo; filtro «Archivados») | Hecho (pendiente de probar con el backend) | Repositorio, Lenio Lab | Lee (`search_repository`) |
 | Archivos de la clase (con botón «Subir» junto al «+» y un menú con flecha tras la carpeta actual en la ruta, para crear ahí; modal de subir con espacio restante del plan; al confirmar se cierra y el avance va en un aviso abajo al centro, con reintento) | Hecho | Pestaña Archivos | Lee (`search_repository`) |
 | Grupos al azar, elegir estudiante, ruleta | Hecho | Pestaña Herramientas | No |
 | Ajustes: datos generales | Hecho | Ajustes de clase | No |
