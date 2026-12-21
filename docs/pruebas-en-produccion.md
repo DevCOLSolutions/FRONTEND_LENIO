@@ -6,6 +6,13 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
+### Modales de eliminar estándar y avisos de la papelera, de eliminar clase
+
+- [ ] Mandar una carpeta o un archivo a la papelera abre el diálogo estándar de Lenio (sin ícono rojo ni textos en negrita) y sale el aviso «Mandamos tu carpeta a la papelera» abajo al centro, con botón «Deshacer» que la recupera.
+- [ ] Borrar para siempre y Vaciar papelera usan el mismo diálogo, con el aviso «No se puede deshacer» dentro; al terminar salen avisos abajo al centro.
+- [ ] Eliminar o archivar una clase (desde la lista y desde Ajustes de la clase) usa el mismo diálogo; al terminar salen «Mandamos tu clase a la papelera» o «Archivamos tu clase». Restaurar: «Recuperamos tu clase».
+- [ ] Mientras elimina, el diálogo no se puede cerrar y el botón muestra el cargando.
+
 ### Archivos de la clase: cargador, botón Subir, menú de la carpeta y modal de subir
 
 *Estado: en la rama `feat/archivos-clase` (solo frontend), sin publicar.*

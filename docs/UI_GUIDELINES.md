@@ -30,6 +30,8 @@ Ninguna vista en `apps/web` debe reimplementar un patrón que ya existe en `@wor
 
 ## 4. Rendimiento y Datos
 - **Modales:** globales en `useModalStore` (cargados con `next/dynamic` en `ModalProvider`); privados de una pantalla con `ConfirmDialog` o `<Dialog>` estándar (lazy si pesan >30 KB).
+- **Confirmaciones (eliminar, archivar, vaciar):** siempre `ConfirmDialog` de `@workspace/ui` (diálogo estándar, pie estándar). Lo que se pierde o no se puede deshacer va en su prop `warning` (Alert), nunca con íconos de colores, textos rojos ni botones con colores propios. No se crean diálogos de confirmación a mano.
+- **Avisos:** `notify` (`store/alert-store.ts`) con Alert de shadcn, abajo al centro, con el ícono de lo que se hizo y textos cercanos. No se usa `sileo` en código nuevo. Los textos de cada pantalla viven en `lib/*-notices.tsx`.
 - **Librerías pesadas (`xlsx`, `jspdf`, `emoji-picker-react`, `@dnd-kit`):** siempre con `import()` dinámico o `next/dynamic(..., { ssr: false })`.
 - **Zustand:** siempre con selector explícito (`useStore((s) => s.field)`), nunca `useStore()`.
 - **TanStack Query:** `gcTime` global de 30 min; leer `nanoId` desde `useParams()` como fallback para evitar waterfalls con `WorkspaceLayout`.
