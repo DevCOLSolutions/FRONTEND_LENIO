@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Link2, Mail } from "lucide-react"
-import { sileo } from "sileo"
+import { fileNotices } from "@/lib/repository-notices"
 import { Button } from "@workspace/ui/components/button"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@workspace/ui/components/dropdown-menu"
 import { Input } from "@workspace/ui/components/input"
@@ -25,9 +25,9 @@ export function RepositoryShareMenuItems({ node }: { node: RepoNode }) {
         try {
             const { url } = await shareLink.mutateAsync(nodeId)
             await navigator.clipboard.writeText(url)
-            sileo.success({ title: "Enlace copiado", description: "Quien lo abra con su cuenta de Lenio podrá ver «" + node.name + "»." })
+            fileNotices.linkCopied(node.name)
         } catch (error) {
-            sileo.error({ title: "No se pudo copiar el enlace", description: messageOf(error, "Inténtalo de nuevo en un momento.") })
+            fileNotices.linkCopyFailed(messageOf(error, "Inténtalo otra vez en un momento."))
         }
     }
 
@@ -37,13 +37,9 @@ export function RepositoryShareMenuItems({ node }: { node: RepoNode }) {
         try {
             const share = await shareWithEmail.mutateAsync({ nodeId, email: address })
             setEmail("")
-            sileo.success(
-                share.status === "pending"
-                    ? { title: "Invitación enviada", description: `${address} recibirá un correo para ver «${node.name}».` }
-                    : { title: "Compartido", description: `${address} ya puede ver «${node.name}».` }
-            )
+            fileNotices.shared(address, node.name, share.status === "pending")
         } catch (error) {
-            sileo.error({ title: "No se pudo compartir", description: messageOf(error, "Revisa el correo e inténtalo de nuevo.") })
+            fileNotices.shareFailed(messageOf(error, "Revisa el correo e inténtalo otra vez."))
         }
     }
 

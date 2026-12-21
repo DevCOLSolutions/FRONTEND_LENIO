@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query"
+import type { QueryClient } from "@tanstack/react-query"
 import { apiClient } from "@/lib/api"
 import { API_CONFIG } from "@/lib/config/api"
 import { useAuthStore } from "@/store/auth-store"
@@ -10,7 +10,6 @@ import {
   CompleteUploadRequest,
   mapRepositoryNodeDtoToRepoNode,
 } from "@/types/repository"
-import { sileo } from "sileo"
 import { useWorkspaceGuideStore } from "@/store/workspace-guide-store"
 
 /** El servidor recibe directo hasta unos 28 MB por petición; desde 25 MB se usa la subida presignada. */
@@ -193,28 +192,4 @@ export function refreshAfterUpload(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
   const activeNanoId = useWorkspaceStore.getState().active?.nanoId
   if (activeNanoId) useWorkspaceGuideStore.getState().mark(activeNanoId, "resourceAdded")
-}
-
-/**
- * Hook Principal de Subida de Archivos con Mutación e Invalidación de Caché
- */
-export function useFileUpload() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (options: UploadOptions) => uploadOneFile(options),
-    onSuccess: (node) => {
-      refreshAfterUpload(queryClient)
-      sileo.success({
-        title: "Archivo subido con éxito",
-        description: node?.name ? `"${node.name}" está disponible en el repositorio.` : "El archivo se ha subido correctamente.",
-      })
-    },
-    onError: (err: any) => {
-      sileo.error({
-        title: "Error en la subida",
-        description: err?.message || "No se pudo subir el archivo.",
-      })
-    },
-  })
 }

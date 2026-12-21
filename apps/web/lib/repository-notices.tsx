@@ -1,4 +1,4 @@
-import { Trash2, Undo2 } from "lucide-react"
+import { Download, Link2, Send, Trash2, Undo2 } from "lucide-react"
 import { FileTypeIcon } from "@/components/application/icons/file-type-icon"
 import { fileKind } from "@/lib/repository/file-kind"
 import { RepoIcon } from "@/lib/repositorio-icons"
@@ -99,5 +99,35 @@ export const trashNotices = {
     },
     emptyFailed() {
         notify.error("No pudimos vaciar la papelera", "Inténtalo otra vez en un momento.")
+    },
+}
+
+/** Avisos de compartir, copiar enlaces, descargar y crear documentos en el repositorio. */
+export const fileNotices = {
+    linkCopied(name?: string) {
+        notify.success("Copiamos el enlace", name ? `Quien lo abra con su cuenta de Lenio podrá ver ${name}.` : "Ya lo puedes pegar donde quieras.", { icon: <Link2 className="size-5 text-primary" /> })
+    },
+    linkCopyFailed(reason: string) {
+        notify.error("No pudimos copiar el enlace", reason)
+    },
+    shared(address: string, name: string, pending: boolean) {
+        notify.success(pending ? "Enviamos la invitación" : "Ya lo compartimos", pending ? `${address} recibirá un correo para ver ${name}.` : `${address} ya puede ver ${name}.`, {
+            icon: <Send className="size-5 text-primary" />,
+        })
+    },
+    shareFailed(reason: string) {
+        notify.error("No pudimos compartirlo", reason)
+    },
+    downloadStarted(name?: string) {
+        notify.success("Empezó tu descarga", name, { icon: <Download className="size-5 text-primary" /> })
+    },
+    downloadFailed(reason: string) {
+        notify.error("No pudimos descargarlo", reason)
+    },
+    documentCreateFailed() {
+        notify.error("No pudimos crear tu documento", "Inténtalo otra vez en un momento.")
+    },
+    documentDownloadFailed() {
+        notify.error("No pudimos descargar tu documento", "Inténtalo otra vez en un momento.")
     },
 }
