@@ -1,9 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { Loader2 } from "lucide-react"
+import { Check, Copy, Loader2 } from "lucide-react"
 
 import { Button } from "@workspace/ui/components/button"
+import { Input } from "@workspace/ui/components/input"
 import {
   Dialog,
   DialogContent,
@@ -20,6 +21,8 @@ export interface ConfirmDialogProps {
   description?: React.ReactNode
   /** Etiqueta de arriba que dice de qué se trata, por ejemplo «Eliminar año escolar». Si no se indica, las acciones destructivas dicen «Eliminar». */
   tag?: string
+  /** Para lo que no se puede deshacer: la persona debe escribir este texto (con botón para copiarlo) antes de poder confirmar. */
+  confirmText?: string
   confirmLabel?: string
   cancelLabel?: string
   variant?: "default" | "destructive"
@@ -38,6 +41,7 @@ export function ConfirmDialog({
   title,
   description,
   tag,
+  confirmText,
   confirmLabel = "Confirmar",
   cancelLabel = "Cancelar",
   variant = "default",
@@ -46,6 +50,28 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const destructive = variant === "destructive"
   const label = tag ?? (destructive ? "Eliminar" : undefined)
+  const [typed, setTyped] = React.useState("")
+  const [copied, setCopied] = React.useState(false)
+  const confirmed = !confirmText || typed.trim().toLowerCase() === confirmText.trim().toLowerCase()
+
+  // Al abrir de nuevo, el campo empieza vacío
+  React.useEffect(() => {
+    if (open) {
+      setTyped("")
+      setCopied(false)
+    }
+  }, [open])
+
+  const copy = async () => {
+    if (!confirmText) return
+    await navigator.clipboard.writeText(confirmText)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+
+  const submit = () => {
+    if (confirmed && !isPending) void onConfirm()
+  }
 
   return (
     <Dialog open={open} onOpenChange={(next) => !isPending && onOpenChange(next)}>
@@ -68,14 +94,36 @@ export function ConfirmDialog({
           )}
         </DialogHeader>
 
+        {confirmText && (
+          <div className="space-y-2 px-2">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span>Para confirmar, escribe</span>
+              <span className="max-w-48 truncate rounded-md bg-muted px-2 py-0.5 font-medium text-foreground" title={confirmText}>
+                {confirmText}
+              </span>
+              <Button type="button" variant="ghost" size="icon-sm" onClick={copy} aria-label="Copiar el texto" title="Copiar">
+                {copied ? <Check className="size-4 text-primary" /> : <Copy className="size-4" />}
+              </Button>
+            </div>
+            <Input
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && submit()}
+              disabled={isPending}
+              autoComplete="off"
+              aria-label="Escribe el texto para confirmar"
+            />
+          </div>
+        )}
+
         {destructive ? (
           <DialogFooter className="sm:justify-between">
             <Button
               type="button"
               variant="ghost"
               className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-              disabled={isPending}
-              onClick={onConfirm}
+              disabled={isPending || !confirmed}
+              onClick={submit}
             >
               {isPending && <Loader2 className="size-4 animate-spin" />}
               {confirmLabel}
@@ -89,7 +137,7 @@ export function ConfirmDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
               {cancelLabel}
             </Button>
-            <Button type="button" onClick={onConfirm} disabled={isPending}>
+            <Button type="button" onClick={submit} disabled={isPending || !confirmed}>
               {isPending && <Loader2 className="size-4 animate-spin" />}
               {confirmLabel}
             </Button>

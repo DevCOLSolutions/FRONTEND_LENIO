@@ -34,6 +34,7 @@ export function HardDeleteModal() {
                     {isFolder ? " con todo lo que tiene dentro" : ""}. Después no lo podrás recuperar.
                 </>
             }
+            confirmText={data?.resourceName || "BORRAR"}
             confirmLabel="Borrar para siempre"
             variant="destructive"
             isPending={hardDelete.isPending}

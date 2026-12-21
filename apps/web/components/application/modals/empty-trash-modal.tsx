@@ -25,6 +25,7 @@ export function EmptyTrashModal() {
             title="¿Vaciar la papelera?"
             tag="Vaciar papelera"
             description="Se borran para siempre todos los archivos y carpetas que están en la papelera. Después no los podrás recuperar."
+            confirmText="Vaciar papelera"
             confirmLabel="Vaciar papelera"
             variant="destructive"
             isPending={emptyTrash.isPending}
