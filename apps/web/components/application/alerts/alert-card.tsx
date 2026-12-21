@@ -24,7 +24,8 @@ export function AlertCard({ alert, onClose, className }: { alert: AppAlert; onCl
         <Alert
             variant={alert.tone === "error" || alert.tone === "denied" ? "destructive" : "default"}
             className={cn(
-                "pr-12 shadow-md",
+                "shadow-md",
+                alert.action ? "pr-28" : "pr-12",
                 alert.icon && "grid-cols-[auto_1fr] gap-x-2.5 *:data-[slot=alert-description]:col-start-2 *:data-[slot=alert-title]:col-start-2",
                 tone.alert,
                 className
@@ -51,26 +52,36 @@ export function AlertCard({ alert, onClose, className }: { alert: AppAlert; onCl
                     />
                 </div>
             )}
-            {alert.action && (
-                <div className="col-start-2 mt-2">
-                    <Button type="button" variant="outline" size="sm" onClick={alert.action.onClick}>
-                        {alert.action.label}
-                    </Button>
-                </div>
-            )}
-            {onClose && (
+            {/* Si el aviso tiene una acción (Deshacer, Reintentar), esa es su único botón y va arriba a la derecha; sin acción, el de cerrar */}
+            {alert.action ? (
                 <AlertAction>
                     <Button
                         type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        className="text-muted-foreground"
-                        onClick={onClose}
-                        aria-label="Cerrar aviso"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                            alert.action?.onClick()
+                            onClose?.()
+                        }}
                     >
-                        <X className="size-4" />
+                        {alert.action.label}
                     </Button>
                 </AlertAction>
+            ) : (
+                onClose && (
+                    <AlertAction>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-muted-foreground"
+                            onClick={onClose}
+                            aria-label="Cerrar aviso"
+                        >
+                            <X className="size-4" />
+                        </Button>
+                    </AlertAction>
+                )
             )}
         </Alert>
     )
