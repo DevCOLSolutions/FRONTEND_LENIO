@@ -81,7 +81,7 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 
 ## 4f. Avisos: migrar de sileo a Alert (frontend)
 
-El componente `Alert` de shadcn ya está en `packages/ui` (`alert.tsx`) y el modal de subir lo usa. Quedan unos 125 archivos con ~500 llamadas a `sileo` (avisos flotantes). Alert es un aviso dentro de la pantalla, no flotante: antes de migrar hay que decidir dónde se muestran (dentro del modal o formulario, arriba de la página, o un contenedor fijo). Se migra por pantallas, no de golpe.
+El componente `Alert` de shadcn ya está en `packages/ui` y hay un sistema de avisos abajo al centro (`notify` en `store/alert-store.ts`, `AlertViewport` en el layout). Lo usa la subida de archivos; el resto sigue en sileo. Quedan unos 125 archivos con ~500 llamadas a `sileo` (avisos flotantes). Alert es un aviso dentro de la pantalla, no flotante: antes de migrar hay que decidir dónde se muestran (dentro del modal o formulario, arriba de la página, o un contenedor fijo). Se migra por pantallas, no de golpe.
 
 ## 5. Volver a la IA (objetivo del producto)
 

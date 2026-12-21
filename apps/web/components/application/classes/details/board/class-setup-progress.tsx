@@ -36,7 +36,7 @@ function StepTile({ step, href }: { step: SetupStep; href: string }) {
                     step.done ? "border-primary/30 bg-primary/5" : "border-border bg-card hover:border-primary/50"
                 )}
             >
-                <Checkbox checked={step.done} tabIndex={-1} aria-hidden className="pointer-events-none absolute top-3 left-3 size-5 rounded-full" />
+                <Checkbox checked={step.done} tabIndex={-1} aria-hidden className="pointer-events-none absolute top-3 left-3" />
                 {!step.done && step.essential && (
                     <Badge variant="secondary" className="absolute top-3 right-3">
                         Esencial

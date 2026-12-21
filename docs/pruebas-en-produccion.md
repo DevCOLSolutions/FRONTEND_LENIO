@@ -16,7 +16,10 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] El menú «+» y el de la flecha ya no traen «Subir archivo» en Archivos de la clase (el botón «Subir» está al lado). En el Repositorio general el menú «Nuevo» sigue con «Subir archivo».
 - [ ] El modal de subir tiene el estilo del resto de la app: sin ícono en el título, sin mencionar al proveedor de almacenamiento, sin la opción de recurso público institucional, con la ilustración de Lenio en la zona de soltar, alto fijo y pie estándar.
 - [ ] El modal dice cuánto espacio te queda de tu plan. Si los archivos elegidos no caben, sale un aviso (Alert) y el botón de subir se desactiva hasta quitar archivos.
-- [ ] Al subir, cada archivo muestra su avance (porcentaje y barra), el pie muestra «Subiendo 2 de 5» con el avance total, y al terminar cada archivo aparece una marca. Si uno falla, muestra el motivo y el botón pasa a «Reintentar».
+- [ ] Al confirmar en «Subir», el modal se cierra de inmediato y el avance sale como aviso abajo al centro («Subiendo 2 de 5 archivos» con barra). Al terminar sale un aviso de éxito; si alguno falla, un aviso de error con botón «Reintentar» que vuelve a subir solo los fallidos.
+- [ ] Soltar archivos sobre el Repositorio también muestra el avance en ese aviso abajo al centro.
+- [ ] Los avisos nuevos (Alert) salen abajo al centro, con botón de cerrar, y se van solos.
+- [ ] La casilla de los pasos de «Configura tu clase» es la de shadcn (cuadrada con esquinas suaves), no un círculo.
 - [ ] Un archivo de más de 25 MB (por ejemplo, uno de 40 MB) se sube sin error.
 - [ ] La flecha sale en la carpeta de la clase y en las subcarpetas, y funciona igual en las tres vistas («Todos los archivos», «Compartidos con estudiantes» y «Solo para mí»).
 
