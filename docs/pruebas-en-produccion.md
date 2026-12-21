@@ -6,6 +6,15 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
+### Archivos de la clase: cargador, botón Subir y menú de la carpeta
+
+*Estado: en la rama `feat/archivos-clase` (solo frontend), sin publicar.*
+
+- [ ] Al entrar al tablero de una clase se ve el cargador de Lenio con su frase («Estoy revisando cómo va la configuración de tu clase…»), no la página en blanco con un recuadro.
+- [ ] En Archivos de una clase, al lado del «+» hay un botón «Subir»: abre de una vez la ventana de subir archivo en la carpeta en la que estás.
+- [ ] En la ruta de carpetas, tras la última carpeta hay una flecha hacia abajo. Al pulsarla sale el menú de crear (carpeta, subir archivo y los documentos de Lenio Lab) y lo creado queda en esa carpeta.
+- [ ] La flecha sale en la carpeta de la clase y en las subcarpetas, y funciona igual en las tres vistas («Todos los archivos», «Compartidos con estudiantes» y «Solo para mí»).
+
 ### Ajustes de interfaz: hero, barra de IA y sidebar
 
 *Estado: en la rama `feat/ajustes-ui-hero-y-sidebar` (solo frontend), sin publicar.*
