@@ -1,3 +1,4 @@
+import { Trash2, Undo2 } from "lucide-react"
 import { FileTypeIcon } from "@/components/application/icons/file-type-icon"
 import { fileKind } from "@/lib/repository/file-kind"
 import { RepoIcon } from "@/lib/repositorio-icons"
@@ -57,5 +58,46 @@ export const uploadNotices = {
             doneCount > 0 ? `Los demás ya están arriba. Faltan: ${names}.` : `${names}. Inténtalo otra vez.`,
             { duration: 0, action: { label: "Reintentar", onClick: retry } }
         )
+    },
+}
+
+const trashIcon = <Trash2 className="size-5 text-muted-foreground" />
+
+/** Avisos de la papelera. `name` es lo que se movió o borró; sin él se habla de «el elemento». */
+export const trashNotices = {
+    moved(opts: { name?: string; isFolder?: boolean }, undo: () => void) {
+        const what = opts.isFolder ? "tu carpeta" : "tu archivo"
+        notify.success(
+            opts.name ? `Mandamos ${what} a la papelera` : "Lo mandamos a la papelera",
+            opts.name ? `${opts.name} se queda 30 días por si la necesitas.` : "Se queda 30 días por si lo necesitas.",
+            {
+                icon: trashIcon,
+                duration: 10000,
+                action: { label: "Deshacer", onClick: undo },
+            }
+        )
+    },
+    moveFailed() {
+        notify.error("No pudimos mandarlo a la papelera", "Inténtalo otra vez en un momento.")
+    },
+    restored(name?: string) {
+        notify.success("Lo recuperamos", name ? `${name} volvió a donde estaba.` : "Volvió a donde estaba.", {
+            icon: <Undo2 className="size-5 text-primary" />,
+        })
+    },
+    restoreFailed() {
+        notify.error("No pudimos recuperarlo", "Inténtalo otra vez en un momento.")
+    },
+    deleted(name?: string) {
+        notify.success("Lo borramos para siempre", name ? `${name} ya no está en la papelera.` : "Ya no está en la papelera.", { icon: trashIcon })
+    },
+    deleteFailed() {
+        notify.error("No pudimos borrarlo", "Inténtalo otra vez en un momento.")
+    },
+    emptied() {
+        notify.success("Vaciamos tu papelera", "No quedó nada adentro.", { icon: trashIcon })
+    },
+    emptyFailed() {
+        notify.error("No pudimos vaciar la papelera", "Inténtalo otra vez en un momento.")
     },
 }

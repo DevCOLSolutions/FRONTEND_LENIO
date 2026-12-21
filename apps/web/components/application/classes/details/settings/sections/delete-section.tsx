@@ -3,21 +3,14 @@
 import React, { useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { Archive, ArchiveRestore, Loader2, Trash2 } from "lucide-react"
-import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@workspace/ui/components/dialog"
+import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
 import { Clase } from "@/types/classes"
 import { useArchiveClass, useDeleteClass, useUnarchiveClass } from "@/hooks/classes/use-delete-class"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { useClaseStore } from "@/store/class-store"
 import { getApiErrorMessage } from "@/lib/api/translator"
+import { classNotices } from "@/lib/class-notices"
 
 type Action = "archive" | "delete"
 
@@ -36,18 +29,29 @@ export function DeleteSection({ clase }: { clase: Clase }) {
     const mutation = pending === "archive" ? archiveClass : deleteClass
     const copy = {
         archive: {
-            title: "¿Archivar la clase?",
-            description: `«${clase.nombre}» dejará de aparecer en tu lista de clases. Sus datos se conservan y la puedes restaurar cuando quieras desde la lista de clases.`,
-            confirm: "Sí, archivar",
-            done: "Clase archivada",
-            error: "No se pudo archivar la clase",
+            title: "¿Archivar tu clase?",
+            description: (
+                <>
+                    <span className="font-medium text-foreground">{clase.nombre}</span> deja de salir en tu lista de clases, pero sus datos se quedan
+                    guardados. La puedes recuperar cuando quieras.
+                </>
+            ),
+            warning: undefined,
+            confirm: "Archivar clase",
         },
         delete: {
-            title: "¿Eliminar la clase?",
-            description: `«${clase.nombre}» pasará a la papelera del espacio con sus actividades, notas y asistencia. Durante unos días el propietario o un administrador puede recuperarla; después se borra para siempre.`,
-            confirm: "Sí, eliminar",
-            done: "Clase enviada a la papelera",
-            error: "No se pudo eliminar la clase",
+            title: "¿Eliminar tu clase?",
+            description: (
+                <>
+                    <span className="font-medium text-foreground">{clase.nombre}</span> pasa a la papelera del espacio con sus actividades, notas y
+                    asistencia.
+                </>
+            ),
+            warning: {
+                title: "Se borra para siempre",
+                description: "Durante unos días el propietario o un administrador la puede recuperar; después no.",
+            },
+            confirm: "Eliminar clase",
         },
     }
 
@@ -59,10 +63,13 @@ export function DeleteSection({ clase }: { clase: Clase }) {
             // Primero se sale de la clase: ya no existe (o está archivada), así que no hay nada más que mostrar aquí.
             router.replace(`/w/${workspaceId}/classes`)
             setPending(null)
-            sileo.success({ title: copy[action].done })
+            if (action === "archive") classNotices.archived(clase.nombre)
+            else classNotices.deleted(clase.nombre)
         } catch (err) {
             setPending(null)
-            sileo.error({ title: copy[action].error, description: getApiErrorMessage(err, "Intenta nuevamente.") })
+            const reason = getApiErrorMessage(err, "Inténtalo otra vez en un momento.")
+            if (action === "archive") classNotices.archiveFailed(reason)
+            else classNotices.deleteFailed(reason)
         }
     }
 
@@ -70,9 +77,9 @@ export function DeleteSection({ clase }: { clase: Clase }) {
         try {
             await unarchiveClass.mutateAsync(classId)
             useClaseStore.getState().setActive({ ...clase, estado: "activa", isArchived: false })
-            sileo.success({ title: "Clase restaurada" })
+            classNotices.restored(clase.nombre)
         } catch (err) {
-            sileo.error({ title: "No se pudo restaurar la clase", description: getApiErrorMessage(err, "Intenta nuevamente.") })
+            classNotices.restoreFailed(getApiErrorMessage(err, "Inténtalo otra vez en un momento."))
         }
     }
 
@@ -110,7 +117,8 @@ export function DeleteSection({ clase }: { clase: Clase }) {
                     <div className="max-w-md space-y-1">
                         <p className="text-sm font-medium text-foreground">Eliminar clase</p>
                         <p className="text-xs text-muted-foreground">
-                            Pasa a la papelera del espacio con sus actividades, notas y asistencia. El propietario o un administrador puede recuperarla durante unos días; después se borra para siempre.
+                            Pasa a la papelera del espacio con sus actividades, notas y asistencia. El propietario o un administrador puede
+                            recuperarla durante unos días; después se borra para siempre.
                         </p>
                     </div>
                     <Button type="button" variant="destructive" onClick={() => setPending("delete")}>
@@ -120,28 +128,17 @@ export function DeleteSection({ clase }: { clase: Clase }) {
                 </li>
             </ul>
 
-            <Dialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>{pending ? copy[pending].title : ""}</DialogTitle>
-                        <DialogDescription>{pending ? copy[pending].description : ""}</DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => setPending(null)} disabled={mutation.isPending}>
-                            Cancelar
-                        </Button>
-                        <Button
-                            type="button"
-                            variant={pending === "delete" ? "destructive" : "default"}
-                            onClick={handleConfirm}
-                            disabled={mutation.isPending}
-                        >
-                            {mutation.isPending && <Loader2 className="size-4 animate-spin" />}
-                            {pending ? copy[pending].confirm : ""}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <ConfirmDialog
+                open={pending !== null}
+                onOpenChange={(open) => !open && setPending(null)}
+                title={pending ? copy[pending].title : ""}
+                description={pending ? copy[pending].description : undefined}
+                warning={pending ? copy[pending].warning : undefined}
+                confirmLabel={pending ? copy[pending].confirm : undefined}
+                variant={pending === "delete" ? "destructive" : "default"}
+                isPending={mutation.isPending}
+                onConfirm={handleConfirm}
+            />
         </>
     )
 }

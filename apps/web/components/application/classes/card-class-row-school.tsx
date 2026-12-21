@@ -14,7 +14,6 @@ import {
     Users,
     Users2,
 } from "lucide-react"
-import { sileo } from "sileo"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
@@ -29,6 +28,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { Clase } from "@/types/classes"
 import { lenioPalette } from "@/lib/palette"
 import { getApiErrorMessage } from "@/lib/api/translator"
+import { classNotices } from "@/lib/class-notices"
 import { useDeleteClass, useUnarchiveClass } from "@/hooks/classes/use-delete-class"
 import { WorkspaceIcon } from "../workspace/workspace-icons"
 
@@ -56,27 +56,19 @@ export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
         try {
             await deleteClass.mutateAsync(clase.id || clase.nanoId)
             setConfirmOpen(false)
-            sileo.success({ title: "La clase pasó a la papelera", duration: 5000 })
+            classNotices.deleted(clase.nombre)
         } catch (err) {
             setConfirmOpen(false)
-            sileo.error({
-                title: "No pudimos eliminar la clase",
-                description: getApiErrorMessage(err, "Inténtalo de nuevo en un momento."),
-                duration: 5000,
-            })
+            classNotices.deleteFailed(getApiErrorMessage(err, "Inténtalo otra vez en un momento."))
         }
     }
 
     async function handleRestore() {
         try {
             await unarchiveClass.mutateAsync(clase.id || clase.nanoId)
-            sileo.success({ title: "Clase restaurada", duration: 5000 })
+            classNotices.restored(clase.nombre)
         } catch (err) {
-            sileo.error({
-                title: "No pudimos restaurar la clase",
-                description: getApiErrorMessage(err, "Inténtalo de nuevo en un momento."),
-                duration: 5000,
-            })
+            classNotices.restoreFailed(getApiErrorMessage(err, "Inténtalo otra vez en un momento."))
         }
     }
 
@@ -179,14 +171,14 @@ export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
         <ConfirmDialog
             open={confirmOpen}
             onOpenChange={setConfirmOpen}
-            title="¿Eliminar esta clase?"
+            title="¿Eliminar tu clase?"
             description={
                 <>
-                    <strong>{clase.nombre}</strong> pasará a la papelera del espacio con sus actividades, notas y asistencia.
-                    El propietario o un administrador puede recuperarla durante unos días; después se borra para siempre.
+                    <span className="font-medium text-foreground">{clase.nombre}</span> pasa a la papelera del espacio con sus actividades, notas y asistencia.
                 </>
             }
-            confirmLabel="Sí, eliminar clase"
+            warning={{ title: "Se borra para siempre", description: "Durante unos días el propietario o un administrador la puede recuperar; después no." }}
+            confirmLabel="Eliminar clase"
             variant="destructive"
             isPending={deleteClass.isPending}
             onConfirm={handleDelete}
