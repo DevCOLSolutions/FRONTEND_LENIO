@@ -81,7 +81,7 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 
 ## 4g. Documentos de Lenio Lab dentro del repositorio
 
-Renombrar archivos y documentos ya está (backend `feat/renombrar-archivos`, frontend conectado en Propiedades). Falta decidir que los documentos de Lenio Lab aparezcan en el repositorio junto a las carpetas y archivos, y se puedan mover, renombrar, compartir, favoritar y mandar a la papelera. Es una revisión de la decisión anterior («no crear nodos de repositorio para los documentos»). Primero va una auditoría del backend: `docs/prompt-backend-auditoria-documentos-lab-en-repositorio.md`; con su informe se elige la opción y se planea la migración (ya hay datos reales en producción).
+Renombrar archivos y documentos ya está (backend `feat/renombrar-archivos`, frontend conectado en Propiedades). Falta decidir que los documentos de Lenio Lab aparezcan en el repositorio junto a las carpetas y archivos, y se puedan mover, renombrar, compartir, favoritar y mandar a la papelera. Es una revisión de la decisión anterior («no crear nodos de repositorio para los documentos»). Primero va una auditoría del backend: `docs/prompt-backend-auditoria-documentos-lab-en-repositorio.md`; con su informe se elige la opción y se planea el cambio. Aún no hay datos reales de usuarios, así que no hace falta migrarlos: se elige lo mejor a largo plazo.
 
 ## 4f. Avisos: migrar de sileo a Alert (frontend)
 

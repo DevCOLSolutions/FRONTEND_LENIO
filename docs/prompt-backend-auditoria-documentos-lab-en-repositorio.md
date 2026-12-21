@@ -22,7 +22,7 @@ Lo que **no** cambia: el contenido y el editor del documento siguen siendo de Le
    - **B. Unificar:** el documento pasa a ser solo un nodo y la plantilla desaparece o se vuelve un detalle del nodo.
    - **C. Vista combinada:** el listado del repositorio mezcla en la respuesta nodos y plantillas como nodos «virtuales», sin crear filas nuevas.
    - Otra que veas mejor.
-   Para cada una: cambios de modelo y de migración (**ya estamos en producción desde el 2026-12-17: hay datos reales que migrar, no es «desarrollo»**), endpoints que cambian de contrato, riesgo de dejar
+   Para cada una: cambios de modelo y de migración (**el sistema está desplegado pero todavía no tiene usuarios ni datos reales: lo que hay son datos de prueba que se pueden borrar o recrear. No diseñes migraciones complejas ni compatibilidad hacia atrás; elige la opción por ser la mejor a largo plazo, no por proteger datos**), endpoints que cambian de contrato, riesgo de dejar
    nombre/carpeta/papelera desfasados entre las dos tablas, impacto en rendimiento del listado, y esfuerzo aproximado (pequeño, mediano o grande).
 3. **Preguntas abiertas** que el producto debe decidir antes de implementar. Por ejemplo: si se renombra o mueve en Lab, ¿se refleja en el repositorio y al revés?; ¿un documento de Lab cuenta para la cuota
    de almacenamiento?; ¿cómo se resuelven nombres repetidos entre un archivo y un documento en la misma carpeta?; ¿qué pasa con los `ClassPlan`?
@@ -31,6 +31,6 @@ Lo que **no** cambia: el contenido y el editor del documento siguen siendo de Le
 
 ## Cómo entregarlo
 
-- El informe en `docs/auditoria-documentos-lab-en-repositorio.md` con: estado actual, tabla comparando las opciones, recomendación, plan de migración de los datos existentes en pasos, preguntas abiertas y cambios para el frontend.
+- El informe en `docs/auditoria-documentos-lab-en-repositorio.md` con: estado actual, tabla comparando las opciones, recomendación, plan de cambio de modelo en pasos (sin migración de datos reales: basta con recrear los de prueba), preguntas abiertas y cambios para el frontend.
 - No implementes nada, ni siquiera lo «fácil». Si algo del análisis exige ejecutar código o ver datos de la base, dilo y no lo hagas por tu cuenta.
 - En tu respuesta, dime la rama, el commit, la opción que recomiendas y las 3 preguntas más importantes que debo responder.
