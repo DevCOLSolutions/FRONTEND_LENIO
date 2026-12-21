@@ -30,7 +30,7 @@ Ninguna vista en `apps/web` debe reimplementar un patrón que ya existe en `@wor
 
 ## 4. Rendimiento y Datos
 - **Modales:** globales en `useModalStore` (cargados con `next/dynamic` en `ModalProvider`); privados de una pantalla con `ConfirmDialog` o `<Dialog>` estándar (lazy si pesan >30 KB).
-- **Confirmaciones (eliminar, archivar, vaciar):** siempre `ConfirmDialog` de `@workspace/ui` (diálogo estándar, pie estándar). Lo que se pierde o no se puede deshacer va en su prop `warning` (Alert), nunca con íconos de colores, textos rojos ni botones con colores propios. No se crean diálogos de confirmación a mano.
+- **Confirmaciones (eliminar, archivar, vaciar):** siempre `ConfirmDialog` de `@workspace/ui`, con el diseño del diálogo de eliminar año escolar: etiqueta arriba que dice de qué se trata (`tag`), título y texto cercanos, acción destructiva a la izquierda en rojo suave y Cancelar como botón principal. Lo que se pierde o no se puede deshacer se dice en el texto, sin Alert ni íconos dentro del diálogo. No se crean diálogos de confirmación a mano ni se usan comillas «» en el nombre.
 - **Avisos:** `notify` (`store/alert-store.ts`) con Alert de shadcn, abajo al centro, con el ícono de lo que se hizo y textos cercanos. No se usa `sileo` en código nuevo. Los textos de cada pantalla viven en `lib/*-notices.tsx`.
 - **Librerías pesadas (`xlsx`, `jspdf`, `emoji-picker-react`, `@dnd-kit`):** siempre con `import()` dinámico o `next/dynamic(..., { ssr: false })`.
 - **Zustand:** siempre con selector explícito (`useStore((s) => s.field)`), nunca `useStore()`.

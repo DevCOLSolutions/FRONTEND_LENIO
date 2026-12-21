@@ -8,10 +8,12 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ### Modales de eliminar estándar y avisos de la papelera, de eliminar clase
 
-- [ ] Mandar una carpeta o un archivo a la papelera abre el diálogo estándar de Lenio (sin ícono rojo ni textos en negrita) y sale el aviso «Mandamos tu carpeta a la papelera» abajo al centro, con botón «Deshacer» que la recupera.
-- [ ] Borrar para siempre y Vaciar papelera usan el mismo diálogo, con el aviso «No se puede deshacer» dentro; al terminar salen avisos abajo al centro.
-- [ ] Eliminar o archivar una clase (desde la lista y desde Ajustes de la clase) usa el mismo diálogo; al terminar salen «Mandamos tu clase a la papelera» o «Archivamos tu clase». Restaurar: «Recuperamos tu clase».
+- [ ] Mandar una carpeta o un archivo a la papelera abre el diálogo de confirmación de Lenio (etiqueta «Papelera» arriba, acción en rojo a la izquierda y Cancelar a la derecha) y sale el aviso «Mandamos tu carpeta a la papelera» abajo al centro, con botón «Deshacer» que la recupera.
+- [ ] Borrar para siempre y Vaciar papelera usan el mismo diálogo y el texto dice que no se podrá recuperar; al terminar salen avisos abajo al centro.
+- [ ] Eliminar o archivar una clase (desde la lista y desde Ajustes de la clase) usa el mismo diálogo y dice que el propietario del espacio la puede recuperar durante 30 días; al terminar salen «Mandamos tu clase a la papelera» o «Archivamos tu clase». Restaurar: «Recuperamos tu clase».
 - [ ] Mientras elimina, el diálogo no se puede cerrar y el botón muestra el cargando.
+
+- [ ] Eliminar un año escolar usa el mismo diálogo, sin comillas en el nombre: «¿Eliminar el año 2027?».
 
 ### Archivos de la clase: cargador, botón Subir, menú de la carpeta y modal de subir
 
