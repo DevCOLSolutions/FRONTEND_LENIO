@@ -1,73 +1,44 @@
 "use client"
 
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@workspace/ui/components/dialog"
-import { Button } from "@workspace/ui/components/button"
+import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
 import { useModalStore } from "@/store/modal-store"
 import { useMoveToTrash } from "@/hooks/repository/use-repository-trash"
-import { Trash2 } from "lucide-react"
 
+/** Mandar una carpeta o un archivo a la papelera. */
 export function DeleteModal() {
     const type = useModalStore((state) => state.type)
     const data = useModalStore((state) => state.data)
     const close = useModalStore((state) => state.close)
-    const moveToTrashMutation = useMoveToTrash()
+    const moveToTrash = useMoveToTrash()
+
+    const isFolder = data?.resourceType === "folder"
+    const name = data?.resourceName || (isFolder ? "esta carpeta" : "este archivo")
 
     const handleConfirm = async () => {
         if (!data?.resourceId) return
         try {
-            await moveToTrashMutation.mutateAsync(data.resourceId)
+            await moveToTrash.mutateAsync({ nodeId: data.resourceId, name: data.resourceName, isFolder })
             close()
         } catch {
-            // Error handled inside hook with toast
+            // El aviso del error lo muestra el hook
         }
     }
 
-    const isPending = moveToTrashMutation.isPending
-    const isFolder = data?.resourceType === "folder"
-
     return (
-        <Dialog open={type === "delete"} onOpenChange={close}>
-            <DialogContent className="max-w-md">
-                <DialogHeader className="gap-2">
-                    <div className="size-10 rounded-xl bg-red-100 dark:bg-red-950/50 flex items-center justify-center text-red-600 dark:text-red-400 mb-1">
-                        <Trash2 className="size-5" />
-                    </div>
-                    <DialogTitle className="text-lg">
-                        ¿Enviar {isFolder ? "la carpeta" : "el archivo"} a la papelera?
-                    </DialogTitle>
-                    <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-                        Estás a punto de enviar{" "}
-                        <span className="font-semibold text-foreground">
-                            &quot;{data?.resourceName || (isFolder ? "esta carpeta" : "este archivo")}&quot;
-                        </span>{" "}
-                        a la papelera. Se conservará por{" "}
-                        <span className="font-semibold text-foreground">30 días</span> antes de su
-                        eliminación permanente y automática.
-                    </DialogDescription>
-                </DialogHeader>
-
-                <DialogFooter className="mt-4 gap-2">
-                    <Button variant="outline" onClick={close} disabled={isPending}>
-                        Cancelar
-                    </Button>
-                    <Button
-                        variant="destructive"
-                        onClick={handleConfirm}
-                        disabled={isPending}
-                        className="gap-1.5"
-                    >
-                        <Trash2 className="size-3.5" />
-                        {isPending ? "Moviendo..." : "Mover a la papelera"}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+        <ConfirmDialog
+            open={type === "delete"}
+            onOpenChange={(open) => !open && close()}
+            title={isFolder ? "¿Mandar esta carpeta a la papelera?" : "¿Mandar este archivo a la papelera?"}
+            description={
+                <>
+                    <span className="font-medium text-foreground">{name}</span> se guarda en la papelera durante 30 días. En ese tiempo la puedes
+                    recuperar.
+                </>
+            }
+            confirmLabel="Mandar a la papelera"
+            variant="destructive"
+            isPending={moveToTrash.isPending}
+            onConfirm={handleConfirm}
+        />
     )
 }

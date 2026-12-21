@@ -1,8 +1,9 @@
 "use client"
 
 import * as React from "react"
-import { Loader2 } from "lucide-react"
+import { Loader2, TriangleAlert } from "lucide-react"
 
+import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert"
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,
@@ -18,6 +19,8 @@ export interface ConfirmDialogProps {
   onOpenChange: (open: boolean) => void
   title: string
   description?: React.ReactNode
+  /** Aviso dentro del diálogo, para lo que no se puede deshacer o lo que se pierde. Siempre es un Alert. */
+  warning?: { title: string; description?: React.ReactNode }
   confirmLabel?: string
   cancelLabel?: string
   variant?: "default" | "destructive"
@@ -25,11 +28,16 @@ export interface ConfirmDialogProps {
   onConfirm: () => void | Promise<void>
 }
 
+/**
+ * Único diálogo de confirmación de Lenio, para eliminar, archivar, vaciar y similares. Usa el diálogo estándar:
+ * título y texto normales, pie estándar y botones de tamaño normal. Lo que se pierde o no se puede deshacer va en `warning` (Alert), no en el texto.
+ */
 export function ConfirmDialog({
   open,
   onOpenChange,
   title,
   description,
+  warning,
   confirmLabel = "Confirmar",
   cancelLabel = "Cancelar",
   variant = "default",
@@ -37,43 +45,36 @@ export function ConfirmDialog({
   onConfirm,
 }: ConfirmDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md rounded-lg border border-border bg-card p-6 shadow-sm">
-        <DialogHeader className="space-y-1 text-left">
-          <DialogTitle className="text-lg font-semibold text-foreground">
-            {title}
-          </DialogTitle>
-          {description && (
-            <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-              {description}
-            </DialogDescription>
-          )}
+    <Dialog open={open} onOpenChange={(next) => !isPending && onOpenChange(next)}>
+      <DialogContent className="sm:max-w-md" showCloseButton={!isPending}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
 
-        <DialogFooter className="pt-2 gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-            disabled={isPending}
-          >
+        {warning && (
+          <Alert variant={variant === "destructive" ? "destructive" : "default"}>
+            <TriangleAlert />
+            <AlertTitle>{warning.title}</AlertTitle>
+            {warning.description && <AlertDescription>{warning.description}</AlertDescription>}
+          </Alert>
+        )}
+
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
             {cancelLabel}
           </Button>
           <Button
             type="button"
             variant={variant === "destructive" ? "destructive" : "default"}
-            size="sm"
             onClick={onConfirm}
             disabled={isPending}
-            className="gap-1.5"
           >
             {isPending && <Loader2 className="size-4 animate-spin" />}
-            <span>{confirmLabel}</span>
+            {confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   )
 }
-
