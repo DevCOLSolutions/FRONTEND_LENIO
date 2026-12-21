@@ -8,7 +8,7 @@ import { Button } from "@workspace/ui/components/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
 import { cn } from "@workspace/ui/lib/utils"
 import { FileTypeIcon } from "@/components/application/icons/file-type-icon"
-import { useRepositoryStorage } from "@/hooks/repository/use-repository-nodes"
+import { useRepositoryNodeDetail, useRepositoryStorage } from "@/hooks/repository/use-repository-nodes"
 import { formatBytes } from "@/lib/bytesFormat"
 import { fileKind } from "@/lib/repository/file-kind"
 import { runUploads } from "@/lib/upload-runner"
@@ -29,6 +29,7 @@ export const FileUploadModal: React.FC = () => {
     const [isDragOver, setIsDragOver] = useState(false)
     const [queue, setQueue] = useState<QueuedFile[]>([])
     const { data: storage } = useRepositoryStorage()
+    const { data: parentNode } = useRepositoryNodeDetail(parentId)
 
     const remaining = storage ? Math.max(0, storage.maxBytes - storage.usedBytes) : null
     const totalBytes = queue.reduce((sum, item) => sum + item.file.size, 0)
@@ -63,7 +64,7 @@ export const FileUploadModal: React.FC = () => {
         if (queue.length === 0 || overQuota) return
         const files = queue.map((item) => item.file)
         handleClose()
-        void runUploads(files, parentId, queryClient)
+        void runUploads(files, parentId, queryClient, parentNode ? { name: parentNode.name, paletteId: parentNode.paletteId, color: parentNode.color } : null)
     }
 
     const hasFiles = queue.length > 0
@@ -101,7 +102,7 @@ export const FileUploadModal: React.FC = () => {
                             onDrop={onDrop}
                             onClick={() => fileInputRef.current?.click()}
                             className={cn(
-                                "flex flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center transition-colors outline-none",
+                                "flex flex-1 cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center transition-colors outline-none",
                                 "focus-visible:ring-2 focus-visible:ring-ring",
                                 isDragOver ? "border-primary bg-primary/5" : "border-border hover:border-primary/50 hover:bg-muted/40"
                             )}

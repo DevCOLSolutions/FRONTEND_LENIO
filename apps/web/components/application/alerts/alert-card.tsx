@@ -23,9 +23,18 @@ export function AlertCard({ alert, onClose, className }: { alert: AppAlert; onCl
     return (
         <Alert
             variant={alert.tone === "error" || alert.tone === "denied" ? "destructive" : "default"}
-            className={cn("pr-12 shadow-md", tone.alert, className)}
+            className={cn(
+                "pr-12 shadow-md",
+                alert.icon && "grid-cols-[auto_1fr] gap-x-2.5 *:data-[slot=alert-description]:col-start-2 *:data-[slot=alert-title]:col-start-2",
+                tone.alert,
+                className
+            )}
         >
-            <Icon className={tone.iconClass} />
+            {alert.icon ? (
+                <span className="row-span-2 flex size-6 translate-y-px items-center justify-center">{alert.icon}</span>
+            ) : (
+                <Icon className={tone.iconClass} />
+            )}
             <AlertTitle>{alert.title}</AlertTitle>
             {alert.description && <AlertDescription>{alert.description}</AlertDescription>}
             {alert.tone === "progress" && alert.progress !== undefined && (

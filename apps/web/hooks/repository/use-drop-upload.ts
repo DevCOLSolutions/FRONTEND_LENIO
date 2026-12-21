@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { runUploads } from "@/lib/upload-runner"
 import { notify } from "@/store/alert-store"
-import { useRepositoryStorage } from "@/hooks/repository/use-repository-nodes"
+import { useRepositoryNodeDetail, useRepositoryStorage } from "@/hooks/repository/use-repository-nodes"
 import { formatBytes } from "@/lib/bytesFormat"
 
 const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes("Files")
@@ -14,6 +14,7 @@ const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includ
 export function useDropUpload(parentId: string | null) {
     const queryClient = useQueryClient()
     const { data: storage } = useRepositoryStorage()
+    const { data: parentNode } = useRepositoryNodeDetail(parentId)
     const [isDragOver, setIsDragOver] = useState(false)
     const [isUploading, setIsUploading] = useState(false)
     // dragenter/dragleave se disparan también al cruzar los hijos: se cuenta la profundidad para no parpadear
@@ -57,9 +58,9 @@ export function useDropUpload(parentId: string | null) {
 
             // De uno en uno, en segundo plano, con el avance en un aviso abajo al centro
             setIsUploading(true)
-            await runUploads(files, parentId, queryClient).finally(() => setIsUploading(false))
+            await runUploads(files, parentId, queryClient, parentNode ? { name: parentNode.name, paletteId: parentNode.paletteId, color: parentNode.color } : null).finally(() => setIsUploading(false))
         },
-        [parentId, storage, queryClient]
+        [parentId, parentNode, storage, queryClient]
     )
 
     return {

@@ -12,6 +12,8 @@ export interface AppAlert {
     /** 0 a 100, solo para `progress`. */
     progress?: number
     action?: { label: string; onClick: () => void }
+    /** Ícono propio de lo que se hizo (por ejemplo la carpeta creada); si falta, el del tipo de aviso. */
+    icon?: React.ReactNode
 }
 
 type NewAlert = Omit<AppAlert, "id" | "tone" | "duration"> & { duration?: number }

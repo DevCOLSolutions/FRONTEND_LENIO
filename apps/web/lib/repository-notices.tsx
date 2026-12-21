@@ -1,0 +1,61 @@
+import { FileTypeIcon } from "@/components/application/icons/file-type-icon"
+import { fileKind } from "@/lib/repository/file-kind"
+import { RepoIcon } from "@/lib/repositorio-icons"
+import { notify } from "@/store/alert-store"
+
+/** La carpeta donde quedó algo: su nombre y su color, para nombrarla y dibujarla en el aviso. */
+export interface NoticeFolder {
+    name: string
+    paletteId?: string
+    color?: string | null
+}
+
+const folderIcon = (folder?: NoticeFolder | null) => <RepoIcon type="folder" size={24} paletteId={folder?.paletteId} color={folder?.color} />
+const where = (folder?: NoticeFolder | null) => (folder ? folder.name : "tu repositorio")
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
+
+/** Avisos al crear una carpeta. `asked` es el nombre que escribió la persona; `created` es el que quedó guardado. */
+export const folderNotices = {
+    created(created: NoticeFolder, asked: string, parent?: NoticeFolder | null) {
+        const renamed = created.name !== asked
+        notify.success(
+            "Se creó tu carpeta",
+            renamed
+                ? `Ya tenías una ${asked}, así que esta quedó como ${created.name}.`
+                : `${created.name} ya está ${parent ? `dentro de ${parent.name}` : "en tu repositorio"}.`,
+            { icon: folderIcon(created) }
+        )
+    },
+    failed(duplicate: boolean) {
+        notify.error(
+            "No pudimos crear tu carpeta",
+            duplicate ? "Ya tienes una carpeta con ese nombre en este lugar." : "Inténtalo otra vez en un momento."
+        )
+    },
+}
+
+/** Avisos de la subida de archivos. */
+export const uploadNotices = {
+    progressTitle(destination: NoticeFolder | null | undefined, total: number, current: number) {
+        const what = plural(total, "tu archivo", "tus archivos")
+        return `Subiendo ${what}${destination ? ` a ${destination.name}` : ""}${total > 1 ? ` (${current} de ${total})` : ""}`
+    },
+    done(files: File[], destination?: NoticeFolder | null) {
+        if (files.length === 1) {
+            const file = files[0]!
+            notify.success("Ya subimos tu archivo", `${file.name} está en ${where(destination)}.`, {
+                icon: <FileTypeIcon kind={fileKind({ type: "document", name: file.name, mimeType: file.type, origin: "upload" })} size={24} />,
+            })
+            return
+        }
+        notify.success(`Ya subimos tus ${files.length} archivos`, `Los encuentras en ${where(destination)}.`, { icon: folderIcon(destination) })
+    },
+    failed(failed: File[], doneCount: number, retry: () => void) {
+        const names = failed.map((f) => f.name).join(", ")
+        notify.error(
+            failed.length === 1 ? "No pudimos subir tu archivo" : `No pudimos subir ${failed.length} de tus archivos`,
+            doneCount > 0 ? `Los demás ya están arriba. Faltan: ${names}.` : `${names}. Inténtalo otra vez.`,
+            { duration: 0, action: { label: "Reintentar", onClick: retry } }
+        )
+    },
+}

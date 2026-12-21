@@ -3,7 +3,7 @@
 import React, { useState } from "react"
 import { ArrowLeft, Folder, Plus, Upload } from "lucide-react"
 import { cn } from "@workspace/ui/lib/utils"
-import { sileo } from "sileo"
+import { folderNotices } from "@/lib/repository-notices"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -16,7 +16,7 @@ import {
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { useModalStore } from "@/store/modal-store"
-import { useCreateFolder } from "@/hooks/repository/use-repository-nodes"
+import { useCreateFolder, useRepositoryNodeDetail } from "@/hooks/repository/use-repository-nodes"
 import { useCreateBlankDocument } from "@/hooks/builderTemplate/use-create-blank-document"
 import { TEMPLATE_KINDS } from "@/lib/builderTemplate/template-kind"
 import { ColorPicker } from "../color-picker"
@@ -39,6 +39,7 @@ const DEFAULT_PALETTE = "forest"
 export function RepositoryCreateMenu({ parentId, trigger, align = "end", showUpload = true }: RepositoryCreateMenuProps) {
     const openModal = useModalStore((state) => state.open)
     const createFolder = useCreateFolder()
+    const { data: parentNode } = useRepositoryNodeDetail(parentId)
     const { create: createDocument, isCreating: isCreatingDocument } = useCreateBlankDocument()
 
     const [menuOpen, setMenuOpen] = useState(false)
@@ -62,27 +63,23 @@ export function RepositoryCreateMenu({ parentId, trigger, align = "end", showUpl
         if (!trimmed || createFolder.isPending) return
 
         try {
-            await createFolder.mutateAsync({
+            const created = await createFolder.mutateAsync({
                 name: trimmed,
                 parentPublicId: parentId,
                 description: null,
                 color: paletteId || null,
                 icon: null,
             })
-            sileo.success({
-                title: "Carpeta creada",
-                description: `La carpeta "${trimmed}" ha sido creada exitosamente.`,
-            })
+            folderNotices.created(
+                { name: created?.name ?? trimmed, paletteId: created?.paletteId ?? paletteId, color: created?.color },
+                trimmed,
+                parentNode ? { name: parentNode.name } : null
+            )
             handleOpenChange(false)
         } catch (err) {
             const error = err as { response?: { data?: { message?: string } }; message?: string }
-            sileo.error({
-                title: "Error al crear carpeta",
-                description:
-                    error?.response?.data?.message ||
-                    error?.message ||
-                    "No se pudo crear la carpeta en este momento.",
-            })
+            const text = `${error?.response?.data?.message ?? ""} ${error?.message ?? ""}`
+            folderNotices.failed(/already exists|DuplicateName/i.test(text))
         }
     }
 

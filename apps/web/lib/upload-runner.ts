@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query"
 import { refreshAfterUpload, uploadOneFile } from "@/hooks/repository/use-file-upload"
+import { uploadNotices, type NoticeFolder } from "@/lib/repository-notices"
 import { notify } from "@/store/alert-store"
 
 let runCounter = 0
@@ -7,15 +8,16 @@ let runCounter = 0
 /**
  * Sube archivos en segundo plano, uno tras otro, mostrando el avance en un aviso abajo al centro.
  * No depende de ningún componente: sigue aunque se cierre el modal que lo pidió.
+ * `destination` es la carpeta donde quedan (para nombrarla en los avisos); sin ella se dice «tu repositorio».
  */
-export async function runUploads(files: File[], parentId: string | null, queryClient: QueryClient): Promise<void> {
+export async function runUploads(files: File[], parentId: string | null, queryClient: QueryClient, destination?: NoticeFolder | null): Promise<void> {
     if (files.length === 0) return
     const alertId = `upload-${Date.now()}-${runCounter++}`
     const total = files.reduce((sum, f) => sum + f.size, 0) || 1
-    const failed: { file: File; message: string }[] = []
+    const failed: File[] = []
     let sentBefore = 0
 
-    notify.progress(alertId, files.length === 1 ? "Subiendo 1 archivo" : `Subiendo 1 de ${files.length} archivos`, files[0]!.name, 0)
+    notify.progress(alertId, uploadNotices.progressTitle(destination, files.length, 1), files[0]!.name, 0)
 
     for (let i = 0; i < files.length; i++) {
         const file = files[i]!
@@ -27,13 +29,13 @@ export async function runUploads(files: File[], parentId: string | null, queryCl
                     const sent = sentBefore + (file.size * percent) / 100
                     notify.update(alertId, {
                         progress: Math.round((sent / total) * 100),
-                        title: files.length === 1 ? "Subiendo 1 archivo" : `Subiendo ${i + 1} de ${files.length} archivos`,
+                        title: uploadNotices.progressTitle(destination, files.length, i + 1),
                         description: file.name,
                     })
                 },
             })
-        } catch (err) {
-            failed.push({ file, message: err instanceof Error ? err.message : "No se pudo subir el archivo." })
+        } catch {
+            failed.push(file)
         }
         sentBefore += file.size
     }
@@ -41,26 +43,11 @@ export async function runUploads(files: File[], parentId: string | null, queryCl
     notify.dismiss(alertId)
     refreshAfterUpload(queryClient)
 
-    const okCount = files.length - failed.length
-    if (failed.length === 0) {
-        notify.success(okCount === 1 ? "Archivo subido" : "Archivos subidos", okCount === 1 ? files[0]!.name : `Se subieron ${okCount} archivos.`)
+    const okFiles = files.filter((f) => !failed.includes(f))
+    if (okFiles.length > 0 && failed.length === 0) {
+        uploadNotices.done(okFiles, destination)
         return
     }
-    const names = failed.map((f) => f.file.name).join(", ")
-    notify.error(
-        failed.length === 1 ? "No se pudo subir un archivo" : `No se pudieron subir ${failed.length} archivos`,
-        okCount > 0 ? `Se subieron ${okCount}. Faltan: ${names}. ${failed[0]!.message}` : `${names}. ${failed[0]!.message}`,
-        {
-            duration: 0,
-            action: {
-                label: "Reintentar",
-                onClick: () =>
-                    void runUploads(
-                        failed.map((f) => f.file),
-                        parentId,
-                        queryClient
-                    ),
-            },
-        }
-    )
+    if (okFiles.length > 0) uploadNotices.done(okFiles, destination)
+    uploadNotices.failed(failed, okFiles.length, () => void runUploads(failed, parentId, queryClient, destination))
 }
