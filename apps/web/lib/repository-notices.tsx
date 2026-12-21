@@ -1,3 +1,4 @@
+import { getApiErrorMessage } from "@/lib/api/translator"
 import { ApiError } from "@/lib/api"
 import { Download, Link2, Send, Trash2, Undo2 } from "lucide-react"
 import { FileTypeIcon } from "@/components/application/icons/file-type-icon"
@@ -15,7 +16,7 @@ export interface NoticeFolder {
 /** Código y texto del error del servidor, para saber qué pasó (nombre repetido, extensión, etc.). */
 export function errorText(err: unknown): string {
     const e = err as { code?: string; message?: string }
-    return `${err instanceof ApiError ? (err.code ?? "") : (e?.code ?? "")} ${e?.message ?? ""}`
+    return `${err instanceof ApiError ? (err.code ?? "") : (e?.code ?? "")} ${err instanceof ApiError ? err.status : ""} ${e?.message ?? ""}`
 }
 
 const folderIcon = (folder?: NoticeFolder | null) => <RepoIcon type="folder" size={24} paletteId={folder?.paletteId} color={folder?.color} />
@@ -97,8 +98,12 @@ export const trashNotices = {
             }
         )
     },
-    moveFailed() {
-        notify.error("No pudimos mandarlo a la papelera", "Inténtalo otra vez en un momento.")
+    moveFailed(reason = "") {
+        const hasPlans = /HasClassPlans/i.test(reason)
+        notify.error(
+            "No pudimos mandarlo a la papelera",
+            hasPlans ? "Este documento tiene planeaciones: mejor archívalo desde Lenio Lab." : /Forbidden|403/i.test(reason) ? "Solo quien lo creó, o quien administra el espacio, puede hacerlo." : "Inténtalo otra vez en un momento."
+        )
     },
     restored(name?: string) {
         notify.success("Lo recuperamos", name ? `${name} volvió a donde estaba.` : "Volvió a donde estaba.", {
@@ -155,6 +160,11 @@ export const fileNotices = {
             icon: <FileTypeIcon kind={fileKind({ type: "document", name, origin: kind === "file" ? "upload" : "lenio" })} size={24} />,
         })
     },
+    documentCreated(name: string, label: string) {
+        notify.success(`Ya tienes tu ${label.toLowerCase()}`, `Te llevamos a Lenio Lab para que empieces con ${name}.`, {
+            icon: <FileTypeIcon kind="lenio-document" size={24} />,
+        })
+    },
     renameFailed(reason: "duplicate" | "extension" | "other") {
         notify.error(
             "No pudimos cambiar el nombre",
@@ -165,8 +175,15 @@ export const fileNotices = {
                   : "Inténtalo otra vez en un momento."
         )
     },
-    documentCreateFailed() {
-        notify.error("No pudimos crear tu documento", "Inténtalo otra vez en un momento.")
+    documentCreateFailed(err?: unknown) {
+        const reason = errorText(err)
+        // El servidor ya explica el tope del plan con el número exacto; se muestra tal cual.
+        const description = /GalleryNotAllowed/i.test(reason)
+            ? "La Galería es solo para imágenes: elige otra carpeta."
+            : /LimitReached/i.test(reason)
+              ? getApiErrorMessage(err)
+              : "Inténtalo otra vez en un momento."
+        notify.error("No pudimos crear tu documento", description)
     },
     documentDownloadFailed() {
         notify.error("No pudimos descargar tu documento", "Inténtalo otra vez en un momento.")

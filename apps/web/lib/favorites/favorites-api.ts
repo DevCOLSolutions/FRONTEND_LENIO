@@ -2,19 +2,22 @@ import { apiClient } from "@/lib/api"
 import type { RepoNode } from "@/types/RepoNode"
 
 /** Lo que se puede marcar como favorito. */
-export type FavoriteType = "class" | "repository-node" | "document-template"
+export type FavoriteType = "class" | "repository-node"
 
 export interface Favorite {
     type: FavoriteType
     targetPublicId: string
     name: string
     subtitle: string | null
-    /** Carpeta o archivo (nodos); formato, guía, taller o tarea (documentos). */
+    /** Carpeta, archivo o documento de Lenio ("document"). */
     kind: string | null
     color: string | null
     icon: string | null
     mimeType: string | null
     fileExtension: string | null
+    /** Solo en documentos de Lenio Lab: id de la plantilla para abrir el lienzo. */
+    documentTemplateId?: string | null
+    documentKind?: "formato" | "guia" | "taller" | "tarea" | null
     createdAtUtc: string
 }
 
@@ -62,6 +65,8 @@ export function favoriteToNode(f: Favorite): RepoNode {
         color: f.color,
         mimeType: f.mimeType,
         extension: f.fileExtension,
-        origin: f.kind === "folder" ? undefined : "upload",
+        origin: f.kind === "folder" ? undefined : f.kind === "document" ? "lenio" : "upload",
+        documentTemplateId: f.documentTemplateId ?? null,
+        documentKind: f.documentKind ?? null,
     }
 }

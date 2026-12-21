@@ -29,6 +29,12 @@ export interface RepoNode {
     /** De dónde viene: un archivo subido o algo creado dentro de Lenio. */
     origin?: "upload" | "lenio"
     materializedPath?: string | null
+    /** Solo en documentos de Lenio Lab: id de la plantilla para abrir el lienzo. */
+    documentTemplateId?: string | null
+    documentKind?: "formato" | "guia" | "taller" | "tarea" | null
+    isArchived?: boolean | null
+    /** Carpeta de origen; solo viene en la lista de archivados. */
+    parentName?: string | null
 }
 
 export type Section = "mine" | "shared" | "trash"

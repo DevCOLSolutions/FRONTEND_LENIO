@@ -2,7 +2,8 @@ import { normalizeText } from "@/lib/normalizeText"
 import type { RepoNode } from "@/types/RepoNode"
 
 export type SortBy = "name-asc" | "name-desc" | "date" | "size"
-export type TypeFilter = "all" | "folder" | "document" | "note" | "format"
+/** `archived` no filtra por tipo: pide al servidor los documentos archivados de todo el repositorio. */
+export type TypeFilter = "all" | "folder" | "document" | "note" | "format" | "archived"
 
 interface FilterOptions {
     search: string
@@ -14,7 +15,7 @@ interface FilterOptions {
 export function filterAndSortNodes(nodes: RepoNode[], { search, typeFilter, sortBy }: FilterOptions): RepoNode[] {
     const query = normalizeText(search.trim())
     const result = nodes.filter((node) => {
-        if (typeFilter !== "all" && node.type !== typeFilter) return false
+        if (typeFilter !== "all" && typeFilter !== "archived" && node.type !== typeFilter) return false
         return !query || normalizeText(node.name).includes(query)
     })
 

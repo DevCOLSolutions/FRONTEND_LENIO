@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const { get, put, del } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), del: vi.fn() }))
 vi.mock("@/lib/api", () => ({ apiClient: { get, put, delete: del } }))
 
-import { favoriteKey, favoritesApi, isFolderFavorite, type Favorite } from "./favorites-api"
+import { favoriteKey, favoritesApi, favoriteToNode, isFolderFavorite, type Favorite } from "./favorites-api"
 
 const fav = (over: Partial<Favorite> = {}): Favorite => ({
     type: "class", targetPublicId: "c1", name: "Ciencias", subtitle: null, kind: null,
@@ -26,13 +26,19 @@ describe("favoritesApi", () => {
         put.mockResolvedValueOnce(fav())
         await favoritesApi.add("class", "c1")
         expect(put).toHaveBeenCalledWith("/favorites", { type: "class", targetPublicId: "c1" })
-        await favoritesApi.remove("document-template", "d1")
-        expect(del).toHaveBeenCalledWith("/favorites/document-template/d1")
+        await favoritesApi.remove("repository-node", "d1")
+        expect(del).toHaveBeenCalledWith("/favorites/repository-node/d1")
     })
 
     it("la clave distingue el tipo y reconoce carpetas", () => {
         expect(favoriteKey("class", "x")).not.toBe(favoriteKey("repository-node", "x"))
         expect(isFolderFavorite(fav({ type: "repository-node", kind: "folder" }))).toBe(true)
         expect(isFolderFavorite(fav({ type: "repository-node", kind: "file" }))).toBe(false)
+    })
+
+    it("un documento de Lenio como favorito lleva su plantilla y se pinta como Lenio", () => {
+        const node = favoriteToNode(fav({ type: "repository-node", kind: "document", documentTemplateId: "t1", documentKind: "guia" }))
+        expect(node).toMatchObject({ origin: "lenio", documentTemplateId: "t1", documentKind: "guia" })
+        expect(favoriteToNode(fav({ type: "repository-node", kind: "file" })).origin).toBe("upload")
     })
 })

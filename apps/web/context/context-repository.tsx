@@ -91,7 +91,8 @@ export function RepositoryProvider({
     // GET /api/v1/repository/nodes (o con ?parentId={folderPublicId})
     // "Compartidos conmigo" en su raíz lista lo que otros compartieron; dentro de una carpeta se navega como siempre.
     const isSharedRoot = section === "shared" && !currentFolderId
-    const nodes = useRepositoryNodes(currentFolderId, !isSharedRoot)
+    const archivedView = typeFilter === "archived" && section === "mine"
+    const nodes = useRepositoryNodes(currentFolderId, !isSharedRoot, archivedView)
     const shared = useSharedWithMe(isSharedRoot)
     const active = isSharedRoot ? shared : nodes
     const allItems = useMemo(() => active.data ?? [], [active.data])

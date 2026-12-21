@@ -1,3 +1,4 @@
+import { invalidateRepositoryViews } from "@/lib/repository/invalidate-repository"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Template } from "@/types/builderTemplate/template"
 import { documentApi } from "@/lib/builderTemplate/document-api"
@@ -14,6 +15,7 @@ export function useUpdateTemplate() {
         mutationFn: ({ nanoId, data }: UpdateTemplateInput) => documentApi.update(nanoId, data),
         onSuccess: (updated) => {
             queryClient.invalidateQueries({ queryKey: ["templates", "list"] })
+            invalidateRepositoryViews(queryClient)
             queryClient.setQueryData(["templates", updated.nanoId], updated)
         },
     })

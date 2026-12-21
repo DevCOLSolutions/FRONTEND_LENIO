@@ -25,6 +25,16 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 - [ ] Propiedades de un archivo (requiere el backend de renombrar, rama `feat/renombrar-archivos`): ahora el nombre se puede cambiar. Al abrirlo se selecciona solo el nombre, sin la terminación (.pdf). Guardar muestra «Guardamos tu archivo» y la lista cambia. Quitar o cambiar la terminación no deja: si la quitas la conserva y si la cambias dice que el tipo no se puede cambiar. Un nombre repetido en la carpeta dice «Ya tienes algo con ese nombre en esta carpeta.». Renombrar un documento de Lenio también funciona.
 
+### Documentos de Lenio Lab dentro del repositorio (requiere el backend `feat/documentos-lab-en-repositorio`)
+
+- [ ] Crear un documento desde «Nuevo» dentro de una carpeta: nace en esa carpeta y abre el lienzo. En la Galería avisa que es solo para imágenes.
+- [ ] Los documentos de Lab salen en el repositorio con su ícono y terminación .lenio. Al abrirlos (clic, «Abrir» en el menú o en Detalles) se abre el lienzo, no una vista previa. «Descargar» baja el .lenio.
+- [ ] Renombrar, mover, compartir y mandar a la papelera un documento desde el repositorio; recuperarlo de la papelera. Si tiene planeaciones, mandarlo a la papelera avisa que mejor lo archive.
+- [ ] Quien no lo creó (ni es propietario o administrador) no puede mover, renombrar ni eliminarlo: sale un aviso claro.
+- [ ] Favoritos: la estrella de un documento en Lenio Lab y en el repositorio es la misma; el favorito aparece en el panel lateral y abre el lienzo.
+- [ ] Filtro «Archivados» (botón de filtros del repositorio general): muestra los documentos archivados en Lab de todo el repositorio, con «En {carpeta}». Al desarchivar en Lab vuelven a su carpeta.
+- [ ] Recientes del panel lateral: un documento abierto sale y abre el lienzo.
+
 ### Archivos de la clase: cargador, botón Subir, menú de la carpeta y modal de subir
 
 *Estado: en la rama `feat/archivos-clase` (solo frontend), sin publicar.*

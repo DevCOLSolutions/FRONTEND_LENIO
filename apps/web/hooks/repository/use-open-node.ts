@@ -1,4 +1,4 @@
-import { useModalStore } from "@/store/modal-store"
+import { usePreviewNode } from "./use-preview-node"
 import type { RepoNode } from "@/types/RepoNode"
 import { useMarkOpened } from "./use-sharing"
 
@@ -7,7 +7,7 @@ import { useMarkOpened } from "./use-sharing"
  * y lo anota en Recientes. Una sola vez para la lista y la cuadrícula.
  */
 export function useOpenNode(onOpenFolder: (folder: RepoNode) => void) {
-    const openModal = useModalStore((state) => state.open)
+    const previewNode = usePreviewNode()
     const markOpened = useMarkOpened()
 
     return (node: RepoNode) => {
@@ -16,13 +16,6 @@ export function useOpenNode(onOpenFolder: (folder: RepoNode) => void) {
             onOpenFolder(node)
             return
         }
-        const isPdf = node.mimeType === "application/pdf" || node.name?.toLowerCase().endsWith(".pdf")
-        openModal(isPdf ? "preview-pdf" : "preview-file", {
-            node,
-            resourceId: node.publicId || node.id,
-            resourceName: node.name,
-            mimeType: node.mimeType || undefined,
-            sizeInBytes: node.sizeInBytes || node.size || undefined,
-        })
+        previewNode(node)
     }
 }

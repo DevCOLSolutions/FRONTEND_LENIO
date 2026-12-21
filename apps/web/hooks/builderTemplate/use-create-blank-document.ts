@@ -13,7 +13,7 @@ export function useCreateBlankDocument() {
     const { nanoId } = useParams<{ nanoId: string }>()
     const createTemplate = useCreateTemplate()
 
-    const create = async (kind: TemplateKind): Promise<void> => {
+    const create = async (kind: TemplateKind, parentNodeId?: string | null): Promise<void> => {
         const def = templateKindOf(kind)
         try {
             const { template } = await createTemplate.mutateAsync({
@@ -23,10 +23,14 @@ export function useCreateBlankDocument() {
                 tipo: kind,
                 generationStrategy: "unico",
                 ...buildInitialDocument(),
+                parentNodeId,
             })
+            // Primero se ve que ya existe y el aviso explica a dónde vamos; un momento después se abre el lienzo.
+            fileNotices.documentCreated(template.nombre, def.label)
+            await new Promise((resolve) => setTimeout(resolve, 1400))
             router.push(`/w/${nanoId}/lab/${template.nanoId}`)
-        } catch {
-            fileNotices.documentCreateFailed()
+        } catch (err) {
+            fileNotices.documentCreateFailed(err)
         }
     }
 

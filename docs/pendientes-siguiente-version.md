@@ -79,9 +79,9 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 - Las tarjetas ya no se arrastran ni cambian de tamaño: el orden es fijo. Si se echa de menos, se retoma.
 - **Cargador al entrar a la clase:** antes de que cargue se ve la página en blanco con un recuadro con borde (el esqueleto del progreso). Debe usar el cargador con frases de Lenio.
 
-## 4g. Documentos de Lenio Lab dentro del repositorio
+## 4g. Documentos de Lenio Lab dentro del repositorio: falta probar con el backend
 
-Renombrar archivos y documentos ya está (backend `feat/renombrar-archivos`, frontend conectado en Propiedades). Falta decidir que los documentos de Lenio Lab aparezcan en el repositorio junto a las carpetas y archivos, y se puedan mover, renombrar, compartir, favoritar y mandar a la papelera. Es una revisión de la decisión anterior («no crear nodos de repositorio para los documentos»). La auditoría ya está hecha (rama `docs/auditoria-lab-en-repositorio` del backend, opción A: nodo-índice). Decisiones tomadas: los archivados se ven en una sección propia, «Archivados», como filtro; los documentos siguen los permisos de Lab (solo quien los creó o propietario/administrador los edita; compartidos, solo lectura y con opción de hacer una copia); favoritos con la identidad del repositorio; no cuentan para la cuota; nombres repetidos con «(1)». Backend: `docs/prompt-backend-documentos-lab-en-repositorio.md`. Cuando esté, el frontend muestra los documentos en el repositorio, los abre en el lienzo, agrega el filtro «Archivados», cambia los favoritos y usa los avisos nuevos.
+El frontend ya está hecho (rama `feat/documentos-lab-repositorio`); falta probarlo contra el backend `feat/documentos-lab-en-repositorio` y la lista de `docs/pruebas-en-produccion.md`. Se pasa a `main` junto con el backend, nunca solo. Lo que se dejó fuera: mostrar en el repositorio un aviso de «Archivado» en el listado normal (los archivados solo se ven en su filtro) y avisos propios de Lab (siguen con sileo, se migran cuando toque esa pantalla).
 
 ## 4f. Avisos: migrar de sileo a Alert (frontend)
 

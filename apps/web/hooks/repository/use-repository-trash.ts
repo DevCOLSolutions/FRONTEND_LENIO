@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { apiClient } from "@/lib/api"
 import { TrashNodeItem, RepositoryNodeItem, ApiResponse } from "@/types/repository"
-import { trashNotices } from "@/lib/repository-notices"
+import { errorText, trashNotices } from "@/lib/repository-notices"
 
 /** Lo que se manda a la papelera o se borra: su id y, para los avisos, su nombre y si es carpeta. */
 export interface TrashTarget {
@@ -41,6 +41,7 @@ export function useMoveToTrash() {
         onSuccess: (nodeId, variables) => {
             queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
             queryClient.invalidateQueries({ queryKey: ["class-files"] })
+            queryClient.invalidateQueries({ queryKey: ["templates"] })
             queryClient.invalidateQueries({ queryKey: ["repository-trash"] })
             queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
 
@@ -48,7 +49,7 @@ export function useMoveToTrash() {
                 restoreMutation.mutate(nodeId, { onError: () => trashNotices.restoreFailed() })
             })
         },
-        onError: () => trashNotices.moveFailed(),
+        onError: (err) => trashNotices.moveFailed(errorText(err)),
     })
 }
 
@@ -70,6 +71,7 @@ export function useRestoreTrashNode() {
         onSuccess: (node) => {
             queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
             queryClient.invalidateQueries({ queryKey: ["class-files"] })
+            queryClient.invalidateQueries({ queryKey: ["templates"] })
             queryClient.invalidateQueries({ queryKey: ["repository-trash"] })
             queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
 

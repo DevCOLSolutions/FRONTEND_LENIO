@@ -36,6 +36,7 @@ export const RepositoryList = ({ items, onOpenFolder, onSelect, selected, extraA
                             : null
                         : item.size ? formatBytes(item.size) : null,
                     item.owner?.name,
+                    item.parentName ? `En ${item.parentName}` : null,
                 ].filter(Boolean)
 
                 return (
