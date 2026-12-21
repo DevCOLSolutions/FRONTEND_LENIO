@@ -79,6 +79,10 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 - Las tarjetas ya no se arrastran ni cambian de tamaño: el orden es fijo. Si se echa de menos, se retoma.
 - **Cargador al entrar a la clase:** antes de que cargue se ve la página en blanco con un recuadro con borde (el esqueleto del progreso). Debe usar el cargador con frases de Lenio.
 
+## 4f. Avisos: migrar de sileo a Alert (frontend)
+
+El componente `Alert` de shadcn ya está en `packages/ui` (`alert.tsx`) y el modal de subir lo usa. Quedan unos 125 archivos con ~500 llamadas a `sileo` (avisos flotantes). Alert es un aviso dentro de la pantalla, no flotante: antes de migrar hay que decidir dónde se muestran (dentro del modal o formulario, arriba de la página, o un contenedor fijo). Se migra por pantallas, no de golpe.
+
 ## 5. Volver a la IA (objetivo del producto)
 
 Más herramientas (editar y eliminar clases, escalas y estructuras; crear tareas desde el chat), documentos en el lienzo, memoria y proactividad. Las herramientas nuevas se escriben sobre el molde.

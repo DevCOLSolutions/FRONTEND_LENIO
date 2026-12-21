@@ -6,13 +6,18 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
-### Archivos de la clase: cargador, botón Subir y menú de la carpeta
+### Archivos de la clase: cargador, botón Subir, menú de la carpeta y modal de subir
 
 *Estado: en la rama `feat/archivos-clase` (solo frontend), sin publicar.*
 
 - [ ] Al entrar al tablero de una clase se ve el cargador de Lenio con su frase («Estoy revisando cómo va la configuración de tu clase…»), no la página en blanco con un recuadro.
 - [ ] En Archivos de una clase, al lado del «+» hay un botón «Subir»: abre de una vez la ventana de subir archivo en la carpeta en la que estás.
 - [ ] En la ruta de carpetas, tras la última carpeta hay una flecha hacia abajo. Al pulsarla sale el menú de crear (carpeta, subir archivo y los documentos de Lenio Lab) y lo creado queda en esa carpeta.
+- [ ] El menú «+» y el de la flecha ya no traen «Subir archivo» en Archivos de la clase (el botón «Subir» está al lado). En el Repositorio general el menú «Nuevo» sigue con «Subir archivo».
+- [ ] El modal de subir tiene el estilo del resto de la app: sin ícono en el título, sin mencionar al proveedor de almacenamiento, sin la opción de recurso público institucional, con la ilustración de Lenio en la zona de soltar, alto fijo y pie estándar.
+- [ ] El modal dice cuánto espacio te queda de tu plan. Si los archivos elegidos no caben, sale un aviso (Alert) y el botón de subir se desactiva hasta quitar archivos.
+- [ ] Al subir, cada archivo muestra su avance (porcentaje y barra), el pie muestra «Subiendo 2 de 5» con el avance total, y al terminar cada archivo aparece una marca. Si uno falla, muestra el motivo y el botón pasa a «Reintentar».
+- [ ] Un archivo de más de 25 MB (por ejemplo, uno de 40 MB) se sube sin error.
 - [ ] La flecha sale en la carpeta de la clase y en las subcarpetas, y funciona igual en las tres vistas («Todos los archivos», «Compartidos con estudiantes» y «Solo para mí»).
 
 ### Ajustes de interfaz: hero, barra de IA y sidebar

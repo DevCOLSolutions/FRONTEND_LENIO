@@ -86,7 +86,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Tareas: entregas, calificar, prórrogas, adjuntos | Hecho | Pestaña Tareas | No |
 | Anuncios de la clase | Hecho | Pestaña Anuncios | No |
 | Planeación de clase (formatos, estado y llenado) | Parcial | Pestaña Planeación | No |
-| Archivos de la clase (con botón «Subir» junto al «+» y un menú con flecha tras la carpeta actual en la ruta, para crear o subir ahí) | Hecho | Pestaña Archivos | Lee (`search_repository`) |
+| Archivos de la clase (con botón «Subir» junto al «+» y un menú con flecha tras la carpeta actual en la ruta, para crear ahí; modal de subir con espacio restante del plan, avance por archivo y reintento) | Hecho | Pestaña Archivos | Lee (`search_repository`) |
 | Grupos al azar, elegir estudiante, ruleta | Hecho | Pestaña Herramientas | No |
 | Ajustes: datos generales | Hecho | Ajustes de clase | No |
 | Ajustes: escala de valoración y evaluación | Hecho | Ajustes de clase | Sí (plantillas) |
