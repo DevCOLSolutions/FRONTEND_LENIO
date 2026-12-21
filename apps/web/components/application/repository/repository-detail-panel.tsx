@@ -148,6 +148,7 @@ export function RepositoryDetailPanel({ selected, onClose, className, protectedF
                                 resourceType: selected.type,
                                 paletteId: selected.paletteId,
                                 nameLocked: isProtected,
+                                node: selected,
                             })}
                         >
                             <SquarePen className="size-4" />
@@ -188,6 +189,7 @@ export function RepositoryDetailPanel({ selected, onClose, className, protectedF
                                     resourceId: selected.publicId || selected.id,
                                     resourceName: selected.name,
                                     resourceType: selected.type,
+                                    childrenCount: selected.childrenCount,
                                 })}
                             >
                                 <Trash2 className="size-4" />

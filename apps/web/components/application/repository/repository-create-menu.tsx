@@ -3,7 +3,7 @@
 import React, { useState } from "react"
 import { ArrowLeft, Folder, Plus, Upload } from "lucide-react"
 import { cn } from "@workspace/ui/lib/utils"
-import { sileo } from "sileo"
+import { errorText, folderNotices } from "@/lib/repository-notices"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -16,7 +16,7 @@ import {
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { useModalStore } from "@/store/modal-store"
-import { useCreateFolder } from "@/hooks/repository/use-repository-nodes"
+import { useCreateFolder, useRepositoryNodeDetail } from "@/hooks/repository/use-repository-nodes"
 import { useCreateBlankDocument } from "@/hooks/builderTemplate/use-create-blank-document"
 import { TEMPLATE_KINDS } from "@/lib/builderTemplate/template-kind"
 import { ColorPicker } from "../color-picker"
@@ -26,6 +26,8 @@ interface RepositoryCreateMenuProps {
     /** Botón que abre el menú. Por defecto, un botón con "+". */
     trigger?: React.ReactNode
     align?: "start" | "center" | "end"
+    /** Si el menú ofrece "Subir archivo". Se oculta donde ya hay un botón de subir a la vista. */
+    showUpload?: boolean
 }
 
 const DEFAULT_PALETTE = "forest"
@@ -34,9 +36,10 @@ const DEFAULT_PALETTE = "forest"
  * Menú "+" del repositorio: lista las acciones de creación y, al elegir
  * "Carpeta", muestra el formulario dentro del mismo menú (sin modal).
  */
-export function RepositoryCreateMenu({ parentId, trigger, align = "end" }: RepositoryCreateMenuProps) {
+export function RepositoryCreateMenu({ parentId, trigger, align = "end", showUpload = true }: RepositoryCreateMenuProps) {
     const openModal = useModalStore((state) => state.open)
     const createFolder = useCreateFolder()
+    const { data: parentNode } = useRepositoryNodeDetail(parentId)
     const { create: createDocument, isCreating: isCreatingDocument } = useCreateBlankDocument()
 
     const [menuOpen, setMenuOpen] = useState(false)
@@ -60,27 +63,22 @@ export function RepositoryCreateMenu({ parentId, trigger, align = "end" }: Repos
         if (!trimmed || createFolder.isPending) return
 
         try {
-            await createFolder.mutateAsync({
+            const created = await createFolder.mutateAsync({
                 name: trimmed,
                 parentPublicId: parentId,
                 description: null,
                 color: paletteId || null,
                 icon: null,
             })
-            sileo.success({
-                title: "Carpeta creada",
-                description: `La carpeta "${trimmed}" ha sido creada exitosamente.`,
-            })
+            folderNotices.created(
+                { name: created?.name ?? trimmed, paletteId: created?.paletteId ?? paletteId, color: created?.color },
+                trimmed,
+                parentNode ? { name: parentNode.name } : null
+            )
             handleOpenChange(false)
         } catch (err) {
-            const error = err as { response?: { data?: { message?: string } }; message?: string }
-            sileo.error({
-                title: "Error al crear carpeta",
-                description:
-                    error?.response?.data?.message ||
-                    error?.message ||
-                    "No se pudo crear la carpeta en este momento.",
-            })
+            const text = errorText(err)
+            folderNotices.failed(/already exists|DuplicateName/i.test(text))
         }
     }
 
@@ -108,10 +106,12 @@ export function RepositoryCreateMenu({ parentId, trigger, align = "end" }: Repos
                             <Folder className="size-4" />
                             Carpeta
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => openModal("upload-file", { parentId })}>
-                            <Upload className="size-4" />
-                            Subir archivo
-                        </DropdownMenuItem>
+                        {showUpload && (
+                            <DropdownMenuItem onClick={() => openModal("upload-file", { parentId })}>
+                                <Upload className="size-4" />
+                                Subir archivo
+                            </DropdownMenuItem>
+                        )}
                         <DropdownMenuSeparator />
                         <DropdownMenuLabel>Lenio Lab</DropdownMenuLabel>
                         {/* Cada clase de documento con su color; se abre directo en el lienzo. */}

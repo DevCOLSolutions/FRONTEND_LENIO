@@ -1,7 +1,7 @@
 "use client"
 
 import { useParams, useRouter } from "next/navigation"
-import { sileo } from "sileo"
+import { fileNotices } from "@/lib/repository-notices"
 import { useCreateTemplate } from "@/hooks/builderTemplate/use-create-template"
 import { buildInitialDocument } from "@/lib/builderTemplate/initial-document"
 import { CATEGORY_BY_KIND, templateKindOf } from "@/lib/builderTemplate/template-kind"
@@ -26,7 +26,7 @@ export function useCreateBlankDocument() {
             })
             router.push(`/w/${nanoId}/lab/${template.nanoId}`)
         } catch {
-            sileo.error({ title: "No se pudo crear el documento", description: "Intenta nuevamente." })
+            fileNotices.documentCreateFailed()
         }
     }
 

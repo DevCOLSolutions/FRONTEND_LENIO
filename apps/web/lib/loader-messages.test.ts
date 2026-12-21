@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { classScopeOfPath, entryMessages, loaderAreaForPath, messagesForArea, pickEntryOpening, type LoaderArea } from "./loader-messages"
 
-const AREAS: LoaderArea[] = ["general", "classes", "students", "attendance", "evaluations", "planning", "homeworks", "announcements", "classSettings", "agenda", "academic", "lab", "repository", "teams", "inbox", "ai", "workspaceSettings"]
+const AREAS: LoaderArea[] = ["general", "classes", "classBoard", "students", "attendance", "evaluations", "planning", "homeworks", "announcements", "classSettings", "agenda", "academic", "lab", "repository", "teams", "inbox", "ai", "workspaceSettings"]
 
 describe("entryMessages", () => {
     it("son 20 frases y la última es el cierre", () => {
@@ -78,7 +78,7 @@ describe("messagesForArea", () => {
 describe("loaderAreaForPath", () => {
     it.each([
         ["/w/abc/classes", "classes"],
-        ["/w/abc/classes/xyz", "classes"],
+        ["/w/abc/classes/xyz", "classBoard"],
         ["/w/abc/classes/xyz/evaluations", "evaluations"],
         ["/w/abc/classes/xyz/settings", "classSettings"],
         ["/w/abc/classes/xyz/anuncios", "announcements"],

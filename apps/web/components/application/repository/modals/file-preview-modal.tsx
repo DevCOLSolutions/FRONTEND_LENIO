@@ -25,7 +25,7 @@ import {
   Loader2,
   Check,
 } from "lucide-react"
-import { sileo } from "sileo"
+import { fileNotices } from "@/lib/repository-notices"
 
 export const FilePreviewModal: React.FC = () => {
   const { type, data, close, open } = useModalStore()
@@ -62,10 +62,7 @@ export const FilePreviewModal: React.FC = () => {
     const shareUrl = previewUrl || window.location.href
     navigator.clipboard.writeText(shareUrl)
     setCopied(true)
-    sileo.success({
-      title: "Enlace copiado",
-      description: "El enlace al archivo ha sido copiado al portapapeles.",
-    })
+    fileNotices.linkCopied()
     setTimeout(() => setCopied(false), 2000)
   }
 
