@@ -5,6 +5,7 @@
 export type LoaderArea =
     | "general"
     | "classes"
+    | "classBoard"
     | "students"
     | "attendance"
     | "evaluations"
@@ -58,6 +59,7 @@ const CATALOG: CatalogEntry[] = [
     { text: "Estoy revisando tu bandeja de entrada…", ms: 1500, areas: ["inbox"] },
     { text: "Estoy abriendo los ajustes de tu espacio…", ms: 1500, areas: ["workspaceSettings"] },
     { text: "Estoy abriendo la configuración de tu clase…", ms: 1500, areas: ["classSettings"] },
+    { text: "Estoy revisando cómo va la configuración de tu clase…", ms: 1500, areas: ["classBoard"] },
 ]
 
 /** Momento del día, para elegir cómo abre Lenio la pantalla de entrada. */
@@ -139,7 +141,8 @@ export function loaderAreaForPath(pathname: string): LoaderArea {
                 case "students":
                     return "students"
                 default:
-                    return "classes"
+                    // /classes es la lista; /classes/{clase} es el tablero de una clase
+                    return segments[3] ? "classBoard" : "classes"
             }
         case "agenda":
         case "calendar":

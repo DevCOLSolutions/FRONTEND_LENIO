@@ -19,6 +19,7 @@ import { useTareas } from "@/hooks/homeworks/use-homeworks"
 import { formatPeriodDate, getPeriodStatus, suggestPeriod, todayLocal } from "@/lib/current-period"
 import { formatGrade } from "@/lib/class-setup-progress"
 import { dayLabel, dueLabel, findNextClass, timeLabel } from "@/lib/next-class"
+import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import { ClassSetupProgress } from "./class-setup-progress"
 
 interface ClassDetailBoardProps {
@@ -183,7 +184,7 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
     return (
         <div className="space-y-4">
             {loadingProgress ? (
-                <div className="h-28 animate-pulse rounded-lg border border-border bg-card" aria-label="Revisando la configuración de la clase" />
+                <LenioLoader area="classBoard" />
             ) : (
                 !setupComplete && <ClassSetupProgress steps={steps} basePath={basePath} />
             )}
