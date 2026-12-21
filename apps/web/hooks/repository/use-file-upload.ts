@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { apiClient } from "@/lib/api"
 import { API_CONFIG } from "@/lib/config/api"
 import { useAuthStore } from "@/store/auth-store"
@@ -179,40 +179,38 @@ async function uploadPresignedToR2({
   return dto
 }
 
+/** Sube un archivo (directo o presignado según su tamaño) y devuelve el nodo creado. No depende de ningún componente. */
+export async function uploadOneFile(options: UploadOptions) {
+  // Los archivos grandes van por la subida presignada; los demás, directo por el servidor
+  const dto = options.file.size > DIRECT_UPLOAD_MAX_BYTES ? await uploadPresignedToR2(options) : await uploadDirectWithProgress(options)
+  return mapRepositoryNodeDtoToRepoNode(dto)
+}
+
+/** Refresca lo que depende de los archivos y marca el paso de la guía. */
+export function refreshAfterUpload(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
+  queryClient.invalidateQueries({ queryKey: ["class-files"] })
+  queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
+  const activeNanoId = useWorkspaceStore.getState().active?.nanoId
+  if (activeNanoId) useWorkspaceGuideStore.getState().mark(activeNanoId, "resourceAdded")
+}
+
 /**
  * Hook Principal de Subida de Archivos con Mutación e Invalidación de Caché
  */
-/** Con `silent` no muestra avisos: quien lo usa (el modal de subir) ya muestra el estado de cada archivo. */
-export function useFileUpload({ silent = false }: { silent?: boolean } = {}) {
+export function useFileUpload() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (options: UploadOptions) => {
-      const { file } = options
-      const isLargeFile = file.size > DIRECT_UPLOAD_MAX_BYTES
-
-      // Los archivos grandes van por la subida presignada; los demás, directo por el servidor
-      const dto = isLargeFile
-        ? await uploadPresignedToR2(options)
-        : await uploadDirectWithProgress(options)
-
-      return mapRepositoryNodeDtoToRepoNode(dto)
-    },
+    mutationFn: (options: UploadOptions) => uploadOneFile(options),
     onSuccess: (node) => {
-      queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
-      queryClient.invalidateQueries({ queryKey: ["class-files"] })
-      queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
-      const activeNanoId = useWorkspaceStore.getState().active?.nanoId
-      if (activeNanoId) useWorkspaceGuideStore.getState().mark(activeNanoId, "resourceAdded")
-
-      if (silent) return
+      refreshAfterUpload(queryClient)
       sileo.success({
         title: "Archivo subido con éxito",
         description: node?.name ? `"${node.name}" está disponible en el repositorio.` : "El archivo se ha subido correctamente.",
       })
     },
     onError: (err: any) => {
-      if (silent) return
       sileo.error({
         title: "Error en la subida",
         description: err?.message || "No se pudo subir el archivo.",
