@@ -1,7 +1,7 @@
 "use client"
 
 import { useParams, useRouter } from "next/navigation"
-import { errorText, fileNotices } from "@/lib/repository-notices"
+import { fileNotices } from "@/lib/repository-notices"
 import { useCreateTemplate } from "@/hooks/builderTemplate/use-create-template"
 import { buildInitialDocument } from "@/lib/builderTemplate/initial-document"
 import { CATEGORY_BY_KIND, templateKindOf } from "@/lib/builderTemplate/template-kind"
@@ -30,7 +30,7 @@ export function useCreateBlankDocument() {
             await new Promise((resolve) => setTimeout(resolve, 1400))
             router.push(`/w/${nanoId}/lab/${template.nanoId}`)
         } catch (err) {
-            fileNotices.documentCreateFailed(errorText(err))
+            fileNotices.documentCreateFailed(err)
         }
     }
 

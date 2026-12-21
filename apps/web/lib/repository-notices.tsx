@@ -1,3 +1,4 @@
+import { getApiErrorMessage } from "@/lib/api/translator"
 import { ApiError } from "@/lib/api"
 import { Download, Link2, Send, Trash2, Undo2 } from "lucide-react"
 import { FileTypeIcon } from "@/components/application/icons/file-type-icon"
@@ -174,9 +175,15 @@ export const fileNotices = {
                   : "Inténtalo otra vez en un momento."
         )
     },
-    documentCreateFailed(reason = "") {
-        const gallery = /GalleryNotAllowed/i.test(reason)
-        notify.error("No pudimos crear tu documento", gallery ? "La Galería es solo para imágenes: elige otra carpeta." : "Inténtalo otra vez en un momento.")
+    documentCreateFailed(err?: unknown) {
+        const reason = errorText(err)
+        // El servidor ya explica el tope del plan con el número exacto; se muestra tal cual.
+        const description = /GalleryNotAllowed/i.test(reason)
+            ? "La Galería es solo para imágenes: elige otra carpeta."
+            : /LimitReached/i.test(reason)
+              ? getApiErrorMessage(err)
+              : "Inténtalo otra vez en un momento."
+        notify.error("No pudimos crear tu documento", description)
     },
     documentDownloadFailed() {
         notify.error("No pudimos descargar tu documento", "Inténtalo otra vez en un momento.")
