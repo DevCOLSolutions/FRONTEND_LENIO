@@ -79,9 +79,9 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 - Las tarjetas ya no se arrastran ni cambian de tamaño: el orden es fijo. Si se echa de menos, se retoma.
 - **Cargador al entrar a la clase:** antes de que cargue se ve la página en blanco con un recuadro con borde (el esqueleto del progreso). Debe usar el cargador con frases de Lenio.
 
-## 4g. Renombrar archivos y documentos
+## 4g. Documentos de Lenio Lab dentro del repositorio
 
-Hoy solo se pueden renombrar carpetas. Renombrar archivos subidos y documentos, notas y formatos necesita un endpoint nuevo en el backend: el prompt está en `docs/prompt-backend-renombrar-archivos.md` (`PUT /repository/nodes/{nodeId}/rename`). Cuando exista, conectar el campo de nombre en «Propiedades del archivo» (hoy solo lectura) y agregar el aviso «Guardamos tu archivo».
+Renombrar archivos y documentos ya está (backend `feat/renombrar-archivos`, frontend conectado en Propiedades). Falta decidir que los documentos de Lenio Lab aparezcan en el repositorio junto a las carpetas y archivos, y se puedan mover, renombrar, compartir, favoritar y mandar a la papelera. Es una revisión de la decisión anterior («no crear nodos de repositorio para los documentos»). Primero va una auditoría del backend: `docs/prompt-backend-auditoria-documentos-lab-en-repositorio.md`; con su informe se elige la opción y se planea la migración (ya hay datos reales en producción).
 
 ## 4f. Avisos: migrar de sileo a Alert (frontend)
 

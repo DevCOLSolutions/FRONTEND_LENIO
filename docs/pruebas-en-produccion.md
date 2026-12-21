@@ -23,6 +23,8 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Renombrar a un nombre que ya existe en esa carpeta no cierra el modal y sale «Ya tienes una carpeta con ese nombre en este lugar.». La carpeta que crea Lenio para la clase no se deja renombrar (sí cambiar el color).
 - [ ] Editar una carpeta con descripción no la borra (se conserva la que tenía).
 
+- [ ] Propiedades de un archivo (requiere el backend de renombrar, rama `feat/renombrar-archivos`): ahora el nombre se puede cambiar. Al abrirlo se selecciona solo el nombre, sin la terminación (.pdf). Guardar muestra «Guardamos tu archivo» y la lista cambia. Quitar o cambiar la terminación no deja: si la quitas la conserva y si la cambias dice que el tipo no se puede cambiar. Un nombre repetido en la carpeta dice «Ya tienes algo con ese nombre en esta carpeta.». Renombrar un documento de Lenio también funciona.
+
 ### Archivos de la clase: cargador, botón Subir, menú de la carpeta y modal de subir
 
 *Estado: en la rama `feat/archivos-clase` (solo frontend), sin publicar.*
