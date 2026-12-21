@@ -27,15 +27,13 @@ export function HardDeleteModal() {
             open={type === "hard-delete"}
             onOpenChange={(open) => !open && close()}
             title="¿Borrar para siempre?"
+            tag="Borrar para siempre"
             description={
                 <>
-                    Vas a borrar <span className="font-medium text-foreground">{name}</span> de la papelera.
+                    Vas a borrar <span className="font-medium text-foreground">{name}</span> de la papelera
+                    {isFolder ? " con todo lo que tiene dentro" : ""}. Después no lo podrás recuperar.
                 </>
             }
-            warning={{
-                title: "No se puede deshacer",
-                description: isFolder ? "Se borra la carpeta con todo lo que tiene dentro." : "Después no la podrás recuperar.",
-            }}
             confirmLabel="Borrar para siempre"
             variant="destructive"
             isPending={hardDelete.isPending}

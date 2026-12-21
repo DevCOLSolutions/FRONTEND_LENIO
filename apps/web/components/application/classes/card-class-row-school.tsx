@@ -174,10 +174,10 @@ export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
             title="¿Eliminar tu clase?"
             description={
                 <>
-                    <span className="font-medium text-foreground">{clase.nombre}</span> pasa a la papelera del espacio con sus actividades, notas y asistencia.
+                    <span className="font-medium text-foreground">{clase.nombre}</span> pasa a la papelera del espacio con sus actividades, notas y asistencia. El propietario del espacio la puede recuperar durante 30 días; después se borra para siempre.
                 </>
             }
-            warning={{ title: "Se borra para siempre", description: "Durante unos días el propietario o un administrador la puede recuperar; después no." }}
+            tag="Eliminar clase"
             confirmLabel="Eliminar clase"
             variant="destructive"
             isPending={deleteClass.isPending}

@@ -36,7 +36,6 @@ export function DeleteSection({ clase }: { clase: Clase }) {
                     guardados. La puedes recuperar cuando quieras.
                 </>
             ),
-            warning: undefined,
             confirm: "Archivar clase",
         },
         delete: {
@@ -44,13 +43,9 @@ export function DeleteSection({ clase }: { clase: Clase }) {
             description: (
                 <>
                     <span className="font-medium text-foreground">{clase.nombre}</span> pasa a la papelera del espacio con sus actividades, notas y
-                    asistencia.
+                    asistencia. El propietario del espacio la puede recuperar durante 30 días; después se borra para siempre.
                 </>
             ),
-            warning: {
-                title: "Se borra para siempre",
-                description: "Durante unos días el propietario o un administrador la puede recuperar; después no.",
-            },
             confirm: "Eliminar clase",
         },
     }
@@ -117,8 +112,8 @@ export function DeleteSection({ clase }: { clase: Clase }) {
                     <div className="max-w-md space-y-1">
                         <p className="text-sm font-medium text-foreground">Eliminar clase</p>
                         <p className="text-xs text-muted-foreground">
-                            Pasa a la papelera del espacio con sus actividades, notas y asistencia. El propietario o un administrador puede
-                            recuperarla durante unos días; después se borra para siempre.
+                            Pasa a la papelera del espacio con sus actividades, notas y asistencia. El propietario del espacio la puede
+                            recuperar durante 30 días; después se borra para siempre.
                         </p>
                     </div>
                     <Button type="button" variant="destructive" onClick={() => setPending("delete")}>
@@ -133,7 +128,7 @@ export function DeleteSection({ clase }: { clase: Clase }) {
                 onOpenChange={(open) => !open && setPending(null)}
                 title={pending ? copy[pending].title : ""}
                 description={pending ? copy[pending].description : undefined}
-                warning={pending ? copy[pending].warning : undefined}
+                tag={pending === "delete" ? "Eliminar clase" : "Archivar clase"}
                 confirmLabel={pending ? copy[pending].confirm : undefined}
                 variant={pending === "delete" ? "destructive" : "default"}
                 isPending={mutation.isPending}

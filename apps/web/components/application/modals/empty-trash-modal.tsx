@@ -23,8 +23,8 @@ export function EmptyTrashModal() {
             open={type === "empty-trash"}
             onOpenChange={(open) => !open && close()}
             title="¿Vaciar la papelera?"
-            description="Se borran todos los archivos y carpetas que están en la papelera."
-            warning={{ title: "No se puede deshacer", description: "Después no los podrás recuperar." }}
+            tag="Vaciar papelera"
+            description="Se borran para siempre todos los archivos y carpetas que están en la papelera. Después no los podrás recuperar."
             confirmLabel="Vaciar papelera"
             variant="destructive"
             isPending={emptyTrash.isPending}

@@ -35,6 +35,7 @@ export function DeleteModal() {
                     recuperar.
                 </>
             }
+            tag="Papelera"
             confirmLabel="Mandar a la papelera"
             variant="destructive"
             isPending={moveToTrash.isPending}
