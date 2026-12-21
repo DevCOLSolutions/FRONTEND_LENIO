@@ -5,6 +5,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { Download, EllipsisIcon, Info, Share2, SquarePen, Trash, Eye } from 'lucide-react'
 import { RepoNode } from '@/types/RepoNode'
 import { useModalStore } from '@/store/modal-store'
+import { usePreviewNode } from "@/hooks/repository/use-preview-node"
+import { useDownloadDocument } from "@/hooks/builderTemplate/use-download-document"
 import { useFileDownload } from '@/hooks/repository/use-file-download'
 import { RepositoryShareMenuItems } from './repository-share-menu'
 
@@ -18,9 +20,15 @@ type RepositoryOptionsItemProps = {
 
 const RepositoryOptionsItem = ({ node, onSelect, selected, locked = false }: RepositoryOptionsItemProps) => {
     const open = useModalStore((state) => state.open)
+    const previewNode = usePreviewNode()
     const downloadMutation = useFileDownload()
+    const { download: downloadDocument } = useDownloadDocument()
 
     const downloadResouce = () => {
+        if (node.documentTemplateId) {
+            void downloadDocument(node.documentTemplateId, node.name)
+            return
+        }
         const nodeId = node.publicId || node.id
         if (nodeId) {
             downloadMutation.mutate({ nodeId, fileName: node.name })
@@ -51,18 +59,9 @@ const RepositoryOptionsItem = ({ node, onSelect, selected, locked = false }: Rep
                         Detalles
                     </DropdownMenuItem>
                     {node.type !== "folder" && (
-                        <DropdownMenuItem onClick={() => {
-                            const isPdf = node.mimeType === "application/pdf" || node.name?.toLowerCase().endsWith(".pdf")
-                            open(isPdf ? "preview-pdf" : "preview-file", {
-                                node,
-                                resourceId: node.publicId || node.id,
-                                resourceName: node.name,
-                                mimeType: node.mimeType || undefined,
-                                sizeInBytes: node.sizeInBytes || node.size || undefined,
-                            })
-                        }}>
+                        <DropdownMenuItem onClick={() => previewNode(node)}>
                             <Eye className="size-4" />
-                            Vista previa
+                            {node.documentTemplateId ? "Abrir" : "Vista previa"}
                         </DropdownMenuItem>
                     )}
                     <FavoriteMenuItem type="repository-node" targetPublicId={node.publicId || node.id} name={node.name} />

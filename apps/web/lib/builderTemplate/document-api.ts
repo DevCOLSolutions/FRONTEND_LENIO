@@ -31,6 +31,8 @@ export interface DocumentSummaryDto {
     publishedVersionNumber: number | null
     hasDraftVersion: boolean
     draftVersionNumber: number | null
+    /** Id del nodo que lo representa en el repositorio. */
+    repositoryNodePublicId?: string | null
 }
 
 export interface DocumentVersionDto {
@@ -96,6 +98,8 @@ export interface DocumentSummary extends Template {
     archivado: boolean
     tienePublicada: boolean
     tieneBorrador: boolean
+    /** Id de su nodo en el repositorio: con él se marca como favorito y se mueve. */
+    nodoRepositorioId?: string | null
 }
 
 export function toTemplate(dto: DocumentSummaryDto, organizationId = ""): DocumentSummary {
@@ -117,6 +121,7 @@ export function toTemplate(dto: DocumentSummaryDto, organizationId = ""): Docume
         archivado: dto.isArchived,
         tienePublicada: dto.hasPublishedVersion,
         tieneBorrador: dto.hasDraftVersion,
+        nodoRepositorioId: dto.repositoryNodePublicId ?? null,
     }
 }
 
@@ -174,6 +179,8 @@ export interface CreateDocumentInput {
     root: TemplateNode
     canvas: TemplateCanvas
     variables?: TemplateVariable[]
+    /** Carpeta del repositorio donde nace; si falta, va a la raíz. */
+    parentNodeId?: string | null
 }
 
 export const documentApi = {
@@ -204,6 +211,7 @@ export const documentApi = {
             content: input.root,
             canvas: input.canvas,
             variables: input.variables ?? [],
+            parentNodePublicId: input.parentNodeId ?? undefined,
         })
         return { template: toTemplate(result.template), version: toVersion(result.version) }
     },

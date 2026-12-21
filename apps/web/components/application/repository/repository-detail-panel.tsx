@@ -13,6 +13,8 @@ import { formatBytes } from "@/lib/bytesFormat"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { InlineEdit } from "@workspace/ui/components/InlineEdit"
 import { useModalStore } from "@/store/modal-store"
+import { usePreviewNode } from "@/hooks/repository/use-preview-node"
+import { useDownloadDocument } from "@/hooks/builderTemplate/use-download-document"
 import { useFileDownload } from "@/hooks/repository/use-file-download"
 import { RepoNode } from "@/types/RepoNode"
 
@@ -33,7 +35,9 @@ interface RepositoryDetailPanelProps {
 
 export function RepositoryDetailPanel({ selected, onClose, className, protectedFolderId }: RepositoryDetailPanelProps) {
     const open = useModalStore((state) => state.open)
+    const previewNode = usePreviewNode()
     const downloadMutation = useFileDownload()
+    const { download: downloadDocument } = useDownloadDocument()
     const isGalleryFolder = useIsGalleryFolder()
 
     const handleRename = async (newName: string) => {
@@ -101,23 +105,18 @@ export function RepositoryDetailPanel({ selected, onClose, className, protectedF
                             <>
                                 <Button
                                     variant="outline"
-                                    onClick={() => {
-                                        const isPdf = selected.mimeType === "application/pdf" || selected.name?.toLowerCase().endsWith(".pdf")
-                                        open(isPdf ? "preview-pdf" : "preview-file", {
-                                            node: selected,
-                                            resourceId: selected.publicId || selected.id,
-                                            resourceName: selected.name,
-                                            mimeType: selected.mimeType || undefined,
-                                            sizeInBytes: selected.sizeInBytes || selected.size || undefined,
-                                        })
-                                    }}
+                                    onClick={() => previewNode(selected)}
                                 >
                                     <Eye className="size-4" />
-                                    Vista previa
+                                    {selected.documentTemplateId ? "Abrir" : "Vista previa"}
                                 </Button>
                                 <Button
                                     variant="outline"
                                     onClick={() => {
+                                        if (selected.documentTemplateId) {
+                                            void downloadDocument(selected.documentTemplateId, selected.name)
+                                            return
+                                        }
                                         const nodeId = selected.publicId || selected.id
                                         if (nodeId) {
                                             downloadMutation.mutate({ nodeId, fileName: selected.name })

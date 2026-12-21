@@ -59,6 +59,12 @@ export interface RepositoryNodeDto {
     mimeType?: string | null
     extension?: string | null
     materializedPath?: string | null
+    /** Solo en documentos de Lenio Lab: id de la plantilla para abrir el lienzo. */
+    documentTemplateId?: string | null
+    documentKind?: "formato" | "guia" | "taller" | "tarea" | null
+    isArchived?: boolean | null
+    /** Carpeta de origen; solo viene en la lista de archivados. */
+    parentName?: string | null
     /** Propietario del nodo; `isApp` = lo creó Lenio (carpetas y archivos propios de la app). */
     owner?: { publicId?: string; name: string; isApp?: boolean } | null
 }
@@ -226,5 +232,9 @@ export function mapRepositoryNodeDtoToRepoNode(dto: RepositoryNodeDto): RepoNode
         extension: dtoLegacy.extension ?? (dtoLegacy as { fileExtension?: string | null }).fileExtension,
         origin: mappedType === "folder" ? undefined : rawType === "file" ? "upload" : "lenio",
         materializedPath: dtoLegacy.materializedPath,
+        documentTemplateId: dtoLegacy.documentTemplateId ?? null,
+        documentKind: dtoLegacy.documentKind ?? null,
+        isArchived: dtoLegacy.isArchived ?? null,
+        parentName: dtoLegacy.parentName ?? null,
     }
 }

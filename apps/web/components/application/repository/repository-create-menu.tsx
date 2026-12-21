@@ -116,7 +116,7 @@ export function RepositoryCreateMenu({ parentId, trigger, align = "end", showUpl
                         <DropdownMenuLabel>Lenio Lab</DropdownMenuLabel>
                         {/* Cada clase de documento con su color; se abre directo en el lienzo. */}
                         {TEMPLATE_KINDS.map((k) => (
-                            <DropdownMenuItem key={k.value} disabled={isCreatingDocument} onClick={() => createDocument(k.value)} className={cn(k.hoverClass)}>
+                            <DropdownMenuItem key={k.value} disabled={isCreatingDocument} onClick={() => createDocument(k.value, parentId)} className={cn(k.hoverClass)}>
                                 <k.icon className={cn("size-4", k.accent.text)} />
                                 {k.label}
                             </DropdownMenuItem>

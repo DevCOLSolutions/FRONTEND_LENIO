@@ -1,7 +1,7 @@
 "use client"
 
 import { useParams, useRouter } from "next/navigation"
-import { fileNotices } from "@/lib/repository-notices"
+import { errorText, fileNotices } from "@/lib/repository-notices"
 import { useCreateTemplate } from "@/hooks/builderTemplate/use-create-template"
 import { buildInitialDocument } from "@/lib/builderTemplate/initial-document"
 import { CATEGORY_BY_KIND, templateKindOf } from "@/lib/builderTemplate/template-kind"
@@ -13,7 +13,7 @@ export function useCreateBlankDocument() {
     const { nanoId } = useParams<{ nanoId: string }>()
     const createTemplate = useCreateTemplate()
 
-    const create = async (kind: TemplateKind): Promise<void> => {
+    const create = async (kind: TemplateKind, parentNodeId?: string | null): Promise<void> => {
         const def = templateKindOf(kind)
         try {
             const { template } = await createTemplate.mutateAsync({
@@ -23,10 +23,11 @@ export function useCreateBlankDocument() {
                 tipo: kind,
                 generationStrategy: "unico",
                 ...buildInitialDocument(),
+                parentNodeId,
             })
             router.push(`/w/${nanoId}/lab/${template.nanoId}`)
-        } catch {
-            fileNotices.documentCreateFailed()
+        } catch (err) {
+            fileNotices.documentCreateFailed(errorText(err))
         }
     }
 

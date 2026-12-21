@@ -20,6 +20,8 @@ interface RepositoryToolbarProps {
     onViewChange: (value: ViewMode) => void
     onRefresh: () => void
     isLoading: boolean
+    /** Ofrece el filtro de documentos archivados (solo el repositorio general). */
+    showArchived?: boolean
     /** Controles antes de la búsqueda (por ejemplo, el menú de crear). */
     leading?: ReactNode
     /** Información al final de la barra (por ejemplo, el espacio usado). */
@@ -38,6 +40,7 @@ export default function RepositoryToolbar({
     onViewChange,
     onRefresh,
     isLoading,
+    showArchived,
     leading,
     trailing,
 }: RepositoryToolbarProps) {
@@ -64,6 +67,7 @@ export default function RepositoryToolbar({
                 setSortBy={onSortByChange}
                 typeFilter={typeFilter}
                 setTypeFilter={onTypeFilterChange}
+                showArchived={showArchived}
             />
 
             <div className="ml-auto flex items-center gap-2">

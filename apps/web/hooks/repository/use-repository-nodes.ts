@@ -13,12 +13,13 @@ import { RepoNode } from "@/types/RepoNode"
  * 2.A: Listar archivos y carpetas dentro de un nodo/carpeta del repositorio.
  * GET /api/v1/repository/nodes?parentId={folderNodePublicId}
  */
-export function useRepositoryNodes(parentId?: string | null, enabled = true) {
+export function useRepositoryNodes(parentId?: string | null, enabled = true, archived = false) {
     return useQuery({
         enabled,
-        queryKey: ["repository-nodes", parentId ?? "root"],
+        queryKey: ["repository-nodes", archived ? "archived" : (parentId ?? "root")],
         queryFn: async () => {
-            const params = parentId && parentId !== "null" && parentId !== "" ? { parentId } : undefined
+            // Archivados: lista aplanada de todo el repositorio, sin carpeta.
+            const params = archived ? { archived: true } : parentId && parentId !== "null" && parentId !== "" ? { parentId } : undefined
             const res = await apiClient.get<RepositoryNodeDto[] | { data: RepositoryNodeDto[] }>("/repository/nodes", {
                 params,
             })

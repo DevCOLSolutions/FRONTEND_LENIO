@@ -15,7 +15,7 @@ export interface NoticeFolder {
 /** Código y texto del error del servidor, para saber qué pasó (nombre repetido, extensión, etc.). */
 export function errorText(err: unknown): string {
     const e = err as { code?: string; message?: string }
-    return `${err instanceof ApiError ? (err.code ?? "") : (e?.code ?? "")} ${e?.message ?? ""}`
+    return `${err instanceof ApiError ? (err.code ?? "") : (e?.code ?? "")} ${err instanceof ApiError ? err.status : ""} ${e?.message ?? ""}`
 }
 
 const folderIcon = (folder?: NoticeFolder | null) => <RepoIcon type="folder" size={24} paletteId={folder?.paletteId} color={folder?.color} />
@@ -97,8 +97,12 @@ export const trashNotices = {
             }
         )
     },
-    moveFailed() {
-        notify.error("No pudimos mandarlo a la papelera", "Inténtalo otra vez en un momento.")
+    moveFailed(reason = "") {
+        const hasPlans = /HasClassPlans/i.test(reason)
+        notify.error(
+            "No pudimos mandarlo a la papelera",
+            hasPlans ? "Este documento tiene planeaciones: mejor archívalo desde Lenio Lab." : /Forbidden|403/i.test(reason) ? "Solo quien lo creó, o quien administra el espacio, puede hacerlo." : "Inténtalo otra vez en un momento."
+        )
     },
     restored(name?: string) {
         notify.success("Lo recuperamos", name ? `${name} volvió a donde estaba.` : "Volvió a donde estaba.", {
@@ -165,8 +169,9 @@ export const fileNotices = {
                   : "Inténtalo otra vez en un momento."
         )
     },
-    documentCreateFailed() {
-        notify.error("No pudimos crear tu documento", "Inténtalo otra vez en un momento.")
+    documentCreateFailed(reason = "") {
+        const gallery = /GalleryNotAllowed/i.test(reason)
+        notify.error("No pudimos crear tu documento", gallery ? "La Galería es solo para imágenes: elige otra carpeta." : "Inténtalo otra vez en un momento.")
     },
     documentDownloadFailed() {
         notify.error("No pudimos descargar tu documento", "Inténtalo otra vez en un momento.")
