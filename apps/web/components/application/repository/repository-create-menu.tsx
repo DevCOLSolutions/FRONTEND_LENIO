@@ -3,7 +3,7 @@
 import React, { useState } from "react"
 import { ArrowLeft, Folder, Plus, Upload } from "lucide-react"
 import { cn } from "@workspace/ui/lib/utils"
-import { folderNotices } from "@/lib/repository-notices"
+import { errorText, folderNotices } from "@/lib/repository-notices"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -77,8 +77,7 @@ export function RepositoryCreateMenu({ parentId, trigger, align = "end", showUpl
             )
             handleOpenChange(false)
         } catch (err) {
-            const error = err as { response?: { data?: { message?: string } }; message?: string }
-            const text = `${error?.response?.data?.message ?? ""} ${error?.message ?? ""}`
+            const text = errorText(err)
             folderNotices.failed(/already exists|DuplicateName/i.test(text))
         }
     }

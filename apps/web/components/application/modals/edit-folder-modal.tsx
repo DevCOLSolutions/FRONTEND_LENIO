@@ -1,18 +1,18 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@workspace/ui/components/dialog"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { useModalStore } from "@/store/modal-store"
-import { useUpdateFolder } from "@/hooks/repository/use-repository-nodes"
-import { folderNotices } from "@/lib/repository-notices"
+import { useRenameNode, useUpdateFolder } from "@/hooks/repository/use-repository-nodes"
+import { errorText, fileNotices, folderNotices } from "@/lib/repository-notices"
 import { RepoIcon } from "@/lib/repositorio-icons"
 import { formatBytes } from "@/lib/bytesFormat"
 import { ColorPicker } from "../color-picker"
 
 /**
- * Editar una carpeta (nombre y color) o ver las propiedades de un archivo (solo lectura: renombrar archivos todavía no existe en el servidor).
+ * Editar una carpeta (nombre y color) o un archivo o documento (nombre y tamaño).
  */
 export function EditFolderModal() {
     const type = useModalStore((state) => state.type)
@@ -21,7 +21,9 @@ export function EditFolderModal() {
     const [name, setName] = useState("")
     const [paletteId, setPaletteId] = useState("forest")
     const updateFolder = useUpdateFolder()
-    const isPending = updateFolder.isPending
+    const renameNode = useRenameNode()
+    const isPending = updateFolder.isPending || renameNode.isPending
+    const nameInput = useRef<HTMLInputElement>(null)
 
     const isFolder = (data?.resourceType ?? "folder") === "folder"
     const node = data?.node
@@ -38,6 +40,20 @@ export function EditFolderModal() {
         const trimmed = name.trim()
         if (!trimmed || !data?.resourceId || isPending) return
 
+        if (!isFolder) {
+            // Un archivo o documento: solo cambia el nombre (la extensión del archivo la cuida el servidor)
+            if (trimmed === data.resourceName) return close()
+            try {
+                const renamed = await renameNode.mutateAsync({ nodeId: data.resourceId, name: trimmed })
+                fileNotices.renamed(renamed?.name ?? trimmed, node?.origin === "upload" ? "file" : "document")
+                close()
+            } catch (err) {
+                const text = errorText(err)
+                fileNotices.renameFailed(/DuplicateName/i.test(text) ? "duplicate" : /ExtensionChangeNotAllowed/i.test(text) ? "extension" : "other")
+            }
+            return
+        }
+
         try {
             await updateFolder.mutateAsync({
                 folderId: data.resourceId,
@@ -50,8 +66,7 @@ export function EditFolderModal() {
             folderNotices.updated({ name: trimmed, paletteId })
             close()
         } catch (err) {
-            const error = err as { response?: { data?: { message?: string; code?: string } }; message?: string }
-            const text = `${error?.response?.data?.code ?? ""} ${error?.response?.data?.message ?? ""} ${error?.message ?? ""}`
+            const text = errorText(err)
             folderNotices.updateFailed(
                 /DuplicateName|already exists/i.test(text) ? "duplicate" : /protected|renamed/i.test(text) ? "protected" : "other"
             )
@@ -73,26 +88,28 @@ export function EditFolderModal() {
                         ) : (
                             <RepoIcon type={data?.resourceType ?? "document"} size={32} file={node ?? { name: data?.resourceName ?? "" }} />
                         )}
-                        <span className="min-w-0 flex-1 truncate text-sm font-medium" title={isFolder ? name : data?.resourceName}>
-                            {(isFolder ? name : data?.resourceName) || "Sin nombre"}
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium" title={name}>
+                            {name || "Sin nombre"}
                         </span>
                     </div>
 
                     {/* Nombre */}
                     <div className="flex flex-col gap-1.5">
                         <label className="text-xs text-muted-foreground">Nombre</label>
-                        {isFolder ? (
-                            <Input
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                onKeyDown={(e) => e.key === "Enter" && void handleSave()}
-                                placeholder="Nombre de la carpeta"
-                                disabled={data?.nameLocked}
-                                autoFocus={!data?.nameLocked}
-                            />
-                        ) : (
-                            <p className="text-sm break-words text-foreground">{data?.resourceName}</p>
-                        )}
+                        <Input
+                            ref={nameInput}
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            onKeyDown={(e) => e.key === "Enter" && void handleSave()}
+                            placeholder={isFolder ? "Nombre de la carpeta" : "Nombre del archivo"}
+                            disabled={isFolder && data?.nameLocked}
+                            autoFocus={!(isFolder && data?.nameLocked)}
+                            onFocus={(e) => {
+                                // En un archivo se selecciona solo el nombre, sin la extensión
+                                const dot = e.target.value.lastIndexOf(".")
+                                if (!isFolder && node?.origin === "upload" && dot > 0) e.target.setSelectionRange(0, dot)
+                            }}
+                        />
                         {isFolder && data?.nameLocked && (
                             <p className="text-xs text-muted-foreground">Esta carpeta la crea Lenio para la clase y no se puede renombrar.</p>
                         )}
@@ -124,20 +141,12 @@ export function EditFolderModal() {
                 </div>
 
                 <DialogFooter>
-                    {isFolder ? (
-                        <>
-                            <Button variant="outline" onClick={close} disabled={isPending}>
-                                Cancelar
-                            </Button>
-                            <Button onClick={() => void handleSave()} disabled={isPending || !name.trim()}>
-                                {isPending ? "Guardando..." : "Guardar cambios"}
-                            </Button>
-                        </>
-                    ) : (
-                        <Button variant="outline" onClick={close}>
-                            Cerrar
-                        </Button>
-                    )}
+                    <Button variant="outline" onClick={close} disabled={isPending}>
+                        Cancelar
+                    </Button>
+                    <Button onClick={() => void handleSave()} disabled={isPending || !name.trim()}>
+                        {isPending ? "Guardando..." : "Guardar cambios"}
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

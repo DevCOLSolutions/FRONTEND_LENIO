@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api"
 import { Download, Link2, Send, Trash2, Undo2 } from "lucide-react"
 import { FileTypeIcon } from "@/components/application/icons/file-type-icon"
 import { fileKind } from "@/lib/repository/file-kind"
@@ -9,6 +10,12 @@ export interface NoticeFolder {
     name: string
     paletteId?: string
     color?: string | null
+}
+
+/** Código y texto del error del servidor, para saber qué pasó (nombre repetido, extensión, etc.). */
+export function errorText(err: unknown): string {
+    const e = err as { code?: string; message?: string }
+    return `${err instanceof ApiError ? (err.code ?? "") : (e?.code ?? "")} ${e?.message ?? ""}`
 }
 
 const folderIcon = (folder?: NoticeFolder | null) => <RepoIcon type="folder" size={24} paletteId={folder?.paletteId} color={folder?.color} />
@@ -142,6 +149,21 @@ export const fileNotices = {
     },
     downloadFailed(reason: string) {
         notify.error("No pudimos descargarlo", reason)
+    },
+    renamed(name: string, kind: "file" | "document") {
+        notify.success(kind === "file" ? "Guardamos tu archivo" : "Guardamos tu documento", `Ahora se llama ${name}.`, {
+            icon: <FileTypeIcon kind={fileKind({ type: "document", name, origin: kind === "file" ? "upload" : "lenio" })} size={24} />,
+        })
+    },
+    renameFailed(reason: "duplicate" | "extension" | "other") {
+        notify.error(
+            "No pudimos cambiar el nombre",
+            reason === "duplicate"
+                ? "Ya tienes algo con ese nombre en esta carpeta."
+                : reason === "extension"
+                  ? "El tipo del archivo no se puede cambiar: deja la misma terminación."
+                  : "Inténtalo otra vez en un momento."
+        )
     },
     documentCreateFailed() {
         notify.error("No pudimos crear tu documento", "Inténtalo otra vez en un momento.")

@@ -138,3 +138,24 @@ export function useUpdateFolder() {
         },
     })
 }
+
+/**
+ * Renombrar un archivo o un documento (no carpetas).
+ * PUT /api/v1/repository/nodes/{nodeId}/rename
+ */
+export function useRenameNode() {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: async ({ nodeId, name }: { nodeId: string; name: string }) => {
+            const res = await apiClient.put<RepositoryNodeDto | { data: RepositoryNodeDto }>(`/repository/nodes/${nodeId}/rename`, { name })
+            const dto: RepositoryNodeDto = res && "data" in res && (res as any).data ? (res as any).data : res
+            return dto ? mapRepositoryNodeDtoToRepoNode(dto) : null
+        },
+        onSuccess: (_node, variables) => {
+            queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
+            queryClient.invalidateQueries({ queryKey: ["class-files"] })
+            queryClient.invalidateQueries({ queryKey: ["repository-node-detail", variables.nodeId] })
+        },
+    })
+}
