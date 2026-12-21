@@ -26,6 +26,8 @@ interface RepositoryCreateMenuProps {
     /** Botón que abre el menú. Por defecto, un botón con "+". */
     trigger?: React.ReactNode
     align?: "start" | "center" | "end"
+    /** Si el menú ofrece "Subir archivo". Se oculta donde ya hay un botón de subir a la vista. */
+    showUpload?: boolean
 }
 
 const DEFAULT_PALETTE = "forest"
@@ -34,7 +36,7 @@ const DEFAULT_PALETTE = "forest"
  * Menú "+" del repositorio: lista las acciones de creación y, al elegir
  * "Carpeta", muestra el formulario dentro del mismo menú (sin modal).
  */
-export function RepositoryCreateMenu({ parentId, trigger, align = "end" }: RepositoryCreateMenuProps) {
+export function RepositoryCreateMenu({ parentId, trigger, align = "end", showUpload = true }: RepositoryCreateMenuProps) {
     const openModal = useModalStore((state) => state.open)
     const createFolder = useCreateFolder()
     const { create: createDocument, isCreating: isCreatingDocument } = useCreateBlankDocument()
@@ -108,10 +110,12 @@ export function RepositoryCreateMenu({ parentId, trigger, align = "end" }: Repos
                             <Folder className="size-4" />
                             Carpeta
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => openModal("upload-file", { parentId })}>
-                            <Upload className="size-4" />
-                            Subir archivo
-                        </DropdownMenuItem>
+                        {showUpload && (
+                            <DropdownMenuItem onClick={() => openModal("upload-file", { parentId })}>
+                                <Upload className="size-4" />
+                                Subir archivo
+                            </DropdownMenuItem>
+                        )}
                         <DropdownMenuSeparator />
                         <DropdownMenuLabel>Lenio Lab</DropdownMenuLabel>
                         {/* Cada clase de documento con su color; se abre directo en el lienzo. */}

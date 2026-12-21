@@ -82,7 +82,7 @@ function ClassFilesInner() {
                 isLoading={isLoading}
                 leading={
                     <>
-                        <RepositoryCreateMenu parentId={currentFolderId} align="start" />
+                        <RepositoryCreateMenu parentId={currentFolderId} align="start" showUpload={false} />
                         <RepositoryUploadButton parentId={currentFolderId} />
                         <Select value={activeTab} onValueChange={(v) => setActiveTab(v as ClassFilesTab)}>
                             <SelectTrigger className="w-auto min-w-44" aria-label="Ver archivos de">
@@ -122,6 +122,7 @@ function ClassFilesInner() {
                     <RepositoryCreateMenu
                         parentId={currentFolderId}
                         align="start"
+                        showUpload={false}
                         trigger={
                             <Button
                                 type="button"

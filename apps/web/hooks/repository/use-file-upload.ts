@@ -13,6 +13,9 @@ import {
 import { sileo } from "sileo"
 import { useWorkspaceGuideStore } from "@/store/workspace-guide-store"
 
+/** El servidor recibe directo hasta unos 28 MB por petición; desde 25 MB se usa la subida presignada. */
+const DIRECT_UPLOAD_MAX_BYTES = 25 * 1024 * 1024
+
 export interface UploadOptions {
   file: File
   parentId?: string | null
@@ -99,7 +102,7 @@ async function uploadDirectWithProgress({
 }
 
 /**
- * 2. Subida Presignada a Cloudflare R2 (Para archivos pesados hasta 500MB)
+ * 2. Subida presignada al almacenamiento (para archivos pesados)
  */
 async function uploadPresignedToR2({
   file,
@@ -126,10 +129,10 @@ async function uploadPresignedToR2({
       : presignedRes
 
   if (!presigned?.uploadUrl) {
-    throw new Error("No se pudo obtener la URL de subida de Cloudflare R2.")
+    throw new Error("No se pudo preparar la subida del archivo.")
   }
 
-  // Paso 2: Subir binario a Cloudflare R2 vía PUT con XMLHttpRequest
+  // Paso 2: Subir el binario vía PUT con XMLHttpRequest
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open("PUT", presigned.uploadUrl, true)
@@ -146,11 +149,11 @@ async function uploadPresignedToR2({
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve()
       } else {
-        reject(new Error(`Error al subir a Cloudflare R2 (${xhr.status})`))
+        reject(new Error(`No se pudo subir el archivo (${xhr.status})`))
       }
     }
 
-    xhr.onerror = () => reject(new Error("Error de red hacia Cloudflare R2."))
+    xhr.onerror = () => reject(new Error("Error de red durante la subida."))
     xhr.send(file)
   })
 
@@ -179,15 +182,16 @@ async function uploadPresignedToR2({
 /**
  * Hook Principal de Subida de Archivos con Mutación e Invalidación de Caché
  */
-export function useFileUpload() {
+/** Con `silent` no muestra avisos: quien lo usa (el modal de subir) ya muestra el estado de cada archivo. */
+export function useFileUpload({ silent = false }: { silent?: boolean } = {}) {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: async (options: UploadOptions) => {
       const { file } = options
-      const isLargeFile = file.size > 50 * 1024 * 1024 // > 50 MB
+      const isLargeFile = file.size > DIRECT_UPLOAD_MAX_BYTES
 
-      // Si es mayor a 50MB usar flujo prefirmado R2; si no, subida directa multipart
+      // Los archivos grandes van por la subida presignada; los demás, directo por el servidor
       const dto = isLargeFile
         ? await uploadPresignedToR2(options)
         : await uploadDirectWithProgress(options)
@@ -201,12 +205,14 @@ export function useFileUpload() {
       const activeNanoId = useWorkspaceStore.getState().active?.nanoId
       if (activeNanoId) useWorkspaceGuideStore.getState().mark(activeNanoId, "resourceAdded")
 
+      if (silent) return
       sileo.success({
         title: "Archivo subido con éxito",
         description: node?.name ? `"${node.name}" está disponible en el repositorio.` : "El archivo se ha subido correctamente.",
       })
     },
     onError: (err: any) => {
+      if (silent) return
       sileo.error({
         title: "Error en la subida",
         description: err?.message || "No se pudo subir el archivo.",
