@@ -79,6 +79,10 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 - Las tarjetas ya no se arrastran ni cambian de tamaño: el orden es fijo. Si se echa de menos, se retoma.
 - **Cargador al entrar a la clase:** antes de que cargue se ve la página en blanco con un recuadro con borde (el esqueleto del progreso). Debe usar el cargador con frases de Lenio.
 
+## 4g. Renombrar archivos y documentos
+
+Hoy solo se pueden renombrar carpetas. Renombrar archivos subidos y documentos, notas y formatos necesita un endpoint nuevo en el backend: el prompt está en `docs/prompt-backend-renombrar-archivos.md` (`PUT /repository/nodes/{nodeId}/rename`). Cuando exista, conectar el campo de nombre en «Propiedades del archivo» (hoy solo lectura) y agregar el aviso «Guardamos tu archivo».
+
 ## 4f. Avisos: migrar de sileo a Alert (frontend)
 
 El componente `Alert` de shadcn ya está en `packages/ui` y hay un sistema de avisos abajo al centro (`notify` en `store/alert-store.ts`, `AlertViewport` en el layout). Lo usa la subida de archivos; el resto sigue en sileo. Quedan unos 125 archivos con ~500 llamadas a `sileo` (avisos flotantes). Alert es un aviso dentro de la pantalla, no flotante: antes de migrar hay que decidir dónde se muestran (dentro del modal o formulario, arriba de la página, o un contenedor fijo). Se migra por pantallas, no de golpe, y solo las de clases por ahora: al entrar a cada pantalla se hace el inventario de sus `sileo` (componentes y hooks que usa) para que no se escape ninguno. Ya migrado: Archivos de la clase (subida, carpeta creada, papelera, compartir, copiar enlace, descargar, vista previa y crear documentos) y eliminar, archivar y restaurar clase. Por migrar en clases: asistencia, evaluaciones (incluido `delete-evaluation-node-dialog`, que además debe pasar a `ConfirmDialog`), tareas, planeación, estudiantes, ajustes (generales, calificación, periodos), herramientas y compartir. Tono de los textos Tono de los textos: cercano, corto y de persona a persona («Se creó tu carpeta», «No pudimos crear tu carpeta»). Cada aviso lleva el ícono de lo que se hizo (carpeta con su color, tipo de archivo).
