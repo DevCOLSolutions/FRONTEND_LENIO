@@ -18,6 +18,9 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] El modal dice cuánto espacio te queda de tu plan. Si los archivos elegidos no caben, sale un aviso (Alert) y el botón de subir se desactiva hasta quitar archivos.
 - [ ] Al confirmar en «Subir», el modal se cierra de inmediato y el avance sale como aviso abajo al centro («Subiendo 2 de 5 archivos» con barra). Al terminar sale un aviso de éxito; si alguno falla, un aviso de error con botón «Reintentar» que vuelve a subir solo los fallidos.
 - [ ] Soltar archivos sobre el Repositorio también muestra el avance en ese aviso abajo al centro.
+- [ ] Al crear una carpeta sale «Se creó tu carpeta» con el ícono de la carpeta en su color, y dice dónde quedó. Si el nombre ya existía, dice «quedó como Talleres (1)» (requiere el backend de `docs/prompt-backend-carpeta-repetida.md`; mientras tanto sale «No pudimos crear tu carpeta»).
+- [ ] Los avisos de subida dicen a qué carpeta se subió; con un archivo llevan el ícono de su tipo, con varios el de la carpeta. Subir al nivel raíz dice «tu repositorio».
+- [ ] La zona de soltar del modal de subir muestra la mano (cursor pointer).
 - [ ] Los avisos nuevos (Alert) salen abajo al centro, con botón de cerrar, y se van solos.
 - [ ] La casilla de los pasos de «Configura tu clase» es la de shadcn (cuadrada con esquinas suaves), no un círculo.
 - [ ] Un archivo de más de 25 MB (por ejemplo, uno de 40 MB) se sube sin error.
