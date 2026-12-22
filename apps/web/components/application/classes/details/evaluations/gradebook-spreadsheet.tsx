@@ -1350,6 +1350,8 @@ export function GradebookSpreadsheet({
                 open={isEditDialogOpen}
                 onOpenChange={setIsEditDialogOpen}
                 group={editingGroup}
+                columns={gridData.columns || []}
+                grades={localGrades}
                 schemeId={gridData.schemeId || undefined}
                 classId={gridData.classId || undefined}
                 onSave={(updated) => {

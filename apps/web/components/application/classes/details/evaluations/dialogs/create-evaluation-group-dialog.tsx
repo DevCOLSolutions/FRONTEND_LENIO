@@ -20,7 +20,7 @@ import { notify } from "@/store/alert-store"
 import { lenioPalette } from "@/lib/palette"
 import { Copy, Loader2, X } from "lucide-react"
 import { ActividadIcon, EjeIcon, InstrumentoIcon } from "../evaluation-icons"
-import { ColorDot, NodeDialogHeader, nodeDialogClass } from "./node-dialog-parts"
+import { ColorDot, NodeDialogHeader, PercentInput, nodeDialogClass, nodeHelp } from "./node-dialog-parts"
 
 const getPaletteColor = (index: number) => lenioPalette[index % lenioPalette.length]?.hex || "#3E8B76"
 
@@ -490,12 +490,7 @@ export function CreateEvaluationGroupDialog({
     const isCopying = creationMode === "copy"
     const NounIcon = isSubGroup ? InstrumentoIcon : EjeIcon
 
-    const percentInput = (value: number, onChange: (value: number) => void, label: string) => (
-        <div className="relative w-24 shrink-0">
-            <Input type="number" min="1" max="100" step="any" value={value || ""} placeholder="0" onChange={(e) => onChange(Number(e.target.value))} aria-label={label} className="pr-7 text-right tabular-nums" />
-            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">%</span>
-        </div>
-    )
+    const percentInput = (value: number, onChange: (value: number) => void, label: string) => <PercentInput value={value} onChange={onChange} label={label} />
 
     const parentSelect = isSubGroup && availableParentGroups.length > 1 && (
         <div className="flex items-center gap-3">
@@ -525,8 +520,8 @@ export function CreateEvaluationGroupDialog({
                         isCopying
                             ? undefined
                             : isSubGroup
-                              ? "Un instrumento agrupa actividades del mismo tipo dentro de un eje, como talleres, tareas, evaluaciones, proyectos o autoevaluación. Cada uno pesa un porcentaje del eje."
-                              : "Un eje es el gran criterio desde el que valoras el aprendizaje en el periodo. Cada uno pesa un porcentaje de la nota. Puede ser una dimensión (Saber, Hacer, Ser), una competencia, un desempeño o un solo eje que reúna todo."
+                              ? nodeHelp.instrumento
+                              : nodeHelp.eje
                     }
                 />
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { Check, CircleHelp } from "lucide-react"
+import { Input } from "@workspace/ui/components/input"
 import { DialogDescription, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
@@ -9,6 +10,11 @@ import { lenioPalette } from "@/lib/palette"
 
 /** Piezas comunes de los modales de ejes, instrumentos y actividades */
 export const nodeDialogClass = "flex flex-col gap-4 overflow-hidden rounded-2xl bg-popover"
+
+export const nodeHelp = {
+    eje: "Un eje es el gran criterio desde el que valoras el aprendizaje en el periodo. Cada uno pesa un porcentaje de la nota. Puede ser una dimensión (Saber, Hacer, Ser), una competencia, un desempeño o un solo eje que reúna todo.",
+    instrumento: "Un instrumento agrupa actividades del mismo tipo dentro de un eje, como talleres, tareas, evaluaciones, proyectos o autoevaluación. Cada uno pesa un porcentaje del eje.",
+}
 
 /** `help` es una explicación larga: se muestra al pasar por el (?) junto al título */
 export function NodeDialogHeader({ tag, title, help }: { tag: string; title: string; help?: string }) {
@@ -72,5 +78,14 @@ export function ColorDot({ value, onChange }: { value: string; onChange: (hex: s
                 <ColorSwatches value={value} onChange={onChange} />
             </PopoverContent>
         </Popover>
+    )
+}
+
+export function PercentInput({ value, onChange, label }: { value: number; onChange: (value: number) => void; label: string }) {
+    return (
+        <div className="relative w-24 shrink-0">
+            <Input type="number" min="1" max="100" step="any" value={value || ""} placeholder="0" onChange={(e) => onChange(Number(e.target.value))} aria-label={label} className="pr-7 text-right tabular-nums" />
+            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+        </div>
     )
 }
