@@ -10,6 +10,7 @@ import {
     Plus,
     Search,
     Lock,
+    Unlock,
     BookTemplate,
     Download,
     Layers,
@@ -38,6 +39,7 @@ interface GradebookToolbarProps {
     onAddComponent: () => void
     onOpenConsolidatedDialog: () => void
     onClosePeriod: () => void
+    onReopenPeriod: () => void
     onOpenDescriptorsDialog?: () => void
     onExportCsv?: () => void
     isEditMode?: boolean
@@ -65,6 +67,7 @@ export function GradebookToolbar({
     onAddComponent,
     onOpenConsolidatedDialog,
     onClosePeriod,
+    onReopenPeriod,
     onOpenDescriptorsDialog,
     onExportCsv,
     isEditMode = false,
@@ -253,10 +256,16 @@ export function GradebookToolbar({
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-max">
                                 {isCurrentClosed ? (
-                                    <DropdownMenuItem onSelect={onOpenConsolidatedDialog}>
-                                        <ClipboardList className="size-4" />
-                                        Ver consolidado
-                                    </DropdownMenuItem>
+                                    <>
+                                        <DropdownMenuItem onSelect={onOpenConsolidatedDialog}>
+                                            <ClipboardList className="size-4" />
+                                            Ver consolidado
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onSelect={onReopenPeriod}>
+                                            <Unlock className="size-4" />
+                                            Reabrir periodo
+                                        </DropdownMenuItem>
+                                    </>
                                 ) : (
                                     <DropdownMenuItem onSelect={onClosePeriod}>
                                         <Lock className="size-4" />

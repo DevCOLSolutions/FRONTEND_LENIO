@@ -59,7 +59,9 @@ const PeriodDescriptorsDialog = dynamic(
     () => import("./dialogs/period-descriptors-dialog").then((m) => m.PeriodDescriptorsDialog),
     { ssr: false }
 )
-import { Copy, BookTemplate, Undo2, PencilLine, Layers } from "lucide-react"
+import { Copy, BookTemplate, Undo2, PencilLine, Layers, Unlock } from "lucide-react"
+import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
+import { useReopenAcademicPeriod } from "@/hooks/evaluations/use-academic-period-actions"
 import { notify } from "@/store/alert-store"
 import { findCurrentAcademicPeriod, isPeriodActiveDate } from "@/lib/academic-periods"
 import { useRouter } from "next/navigation"
@@ -104,6 +106,8 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const [addGroupParentId, setAddGroupParentId] = useState<string | null>(null)
 
     const [isClosePeriodOpen, setIsClosePeriodOpen] = useState(false)
+    const [isReopenOpen, setIsReopenOpen] = useState(false)
+    const reopenPeriod = useReopenAcademicPeriod(classId)
     const [isConsolidatedOpen, setIsConsolidatedOpen] = useState(false)
     const [isDescriptorsOpen, setIsDescriptorsOpen] = useState(false)
     const [isWizardOpen, setIsWizardOpen] = useState(false)
@@ -360,6 +364,17 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         setIsAddGroupOpen(true)
     }
 
+    const handleReopenPeriod = async () => {
+        if (!currentPeriod?.id) return
+        try {
+            await reopenPeriod.mutateAsync({ periodId: currentPeriod.id })
+            notify.success("Reabrimos el periodo", `Ya puedes editar las notas de ${currentPeriod.name}.`, { icon: <Unlock className="size-5 text-primary" /> })
+        } catch (err) {
+            notify.error("No pudimos reabrir el periodo", getApiErrorMessage(err, "Intenta de nuevo."))
+        }
+        setIsReopenOpen(false)
+    }
+
     // Exportar a CSV
     const { data: annualData } = useAnnualGradebook(classId)
 
@@ -470,6 +485,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     onAddComponent={() => handleOpenAddComponent()}
                     onOpenConsolidatedDialog={() => setIsConsolidatedOpen(true)}
                     onClosePeriod={() => setIsClosePeriodOpen(true)}
+                    onReopenPeriod={() => setIsReopenOpen(true)}
                     onOpenDescriptorsDialog={() => setIsDescriptorsOpen(true)}
                     onExportCsv={handleExportCsv}
                     isEditMode={isEditMode}
@@ -595,6 +611,16 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 />
             )}
 
+            <ConfirmDialog
+                open={isReopenOpen}
+                onOpenChange={setIsReopenOpen}
+                tag="Valoraciones"
+                title={`¿Reabrir ${currentPeriod?.name ?? "el periodo"}?`}
+                description="Las notas vuelven a poder editarse. Las definitivas se fijan de nuevo cuando lo cierres."
+                confirmLabel="Reabrir periodo"
+                isPending={reopenPeriod.isPending}
+                onConfirm={handleReopenPeriod}
+            />
             <ClosePeriodDialog
                 open={isClosePeriodOpen}
                 onOpenChange={setIsClosePeriodOpen}
