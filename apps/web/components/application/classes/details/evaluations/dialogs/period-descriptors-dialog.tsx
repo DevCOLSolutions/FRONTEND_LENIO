@@ -82,7 +82,7 @@ export function PeriodDescriptorsDialog({
                 <DialogHeader className="space-y-2 px-2 pt-2 text-left">
                     {periodName && <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{periodName}</span>}
                     <DialogTitle className="font-heading text-xl font-medium tracking-tight text-foreground">Descriptores de desempeño</DialogTitle>
-                    <DialogDescription className="text-sm text-muted-foreground">El juicio que acompaña la nota en cada nivel.</DialogDescription>
+                    <DialogDescription className="text-sm text-muted-foreground">Describe lo que un estudiante demuestra saber y saber hacer en cada nivel de desempeño.</DialogDescription>
                 </DialogHeader>
 
                 <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-2 py-1">
