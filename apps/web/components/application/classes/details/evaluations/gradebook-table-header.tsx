@@ -58,13 +58,13 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                         className="sticky left-0 z-40 p-2.5 text-xs text-foreground bg-muted align-middle border-b border-r border-border overflow-hidden"
                         style={{ width: "var(--student-col)", minWidth: "var(--student-col)", maxWidth: "var(--student-col)" }}
                     >
-                        <div className="flex flex-col gap-2">
+                        <div className="flex items-center justify-between gap-2">
                             <span className="text-sm font-medium">Estudiantes ({filteredStudents.length})</span>
-                            <div className="flex flex-wrap items-center gap-1">
+                            <div className="flex shrink-0 flex-col items-end gap-1">
                                 {hasRootGroups && !isPeriodClosed && onAddRootGroup && (
-                                    <Button type="button" variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs font-normal" onClick={onAddRootGroup}>
-                                        <EjeIcon className="size-3.5" />
-                                        Agregar eje
+                                    <Button type="button" variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs font-normal" onClick={onAddRootGroup} title="Nuevo eje de evaluación">
+                                        <Plus className="size-3.5" />
+                                        Eje
                                     </Button>
                                 )}
                                 {hasAnySubgroups && (
