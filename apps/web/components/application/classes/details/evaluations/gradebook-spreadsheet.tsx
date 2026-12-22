@@ -21,7 +21,7 @@ import { EjeIcon, InstrumentoIcon, ActividadIcon } from "./evaluation-icons"
 import { StudentObservationDialog } from "./dialogs/student-observation-dialog"
 import { usePeriodObservations } from "@/hooks/evaluations/use-period-observations"
 import { usePeriodDescriptors } from "@/hooks/evaluations/use-period-descriptors"
-import { notify } from "@/store/alert-store"
+import { notify, useAlertStore } from "@/store/alert-store"
 import { cn } from "@workspace/ui/lib/utils"
 import { TableBody, TableFooter, TableRow, TableCell } from "@workspace/ui/components/table"
 
@@ -36,6 +36,12 @@ interface GradebookSpreadsheetProps {
     onAddRootGroup?: () => void
     /** Lleva a la pestaña de estudiantes cuando la clase aún no tiene ninguno. */
     onAddStudents?: () => void
+}
+
+/** Con un id fijo, el aviso nuevo reemplaza al anterior en vez de apilarse */
+function announceSummaries(hidden: boolean, title: string, description: string) {
+    const Icon = hidden ? EyeOff : Eye
+    useAlertStore.getState().push("info", { title, description, icon: <Icon className={hidden ? "size-5 text-muted-foreground" : "size-5 text-primary"} /> }, "gradebook-summaries")
 }
 
 /** Fila vacía que ocupa el alto de las filas que no se pintan (virtualización) */
@@ -146,23 +152,16 @@ export function GradebookSpreadsheet({
     const [showInstrumentTotals, setShowInstrumentTotals] = useState(false)
 
     const toggleHideSummary = useCallback((nodeId: string, nodeName?: string) => {
+        const hide = !hiddenSummaryNodeIds.has(nodeId)
         setHiddenSummaryNodeIds((prev) => {
             const next = new Set(prev)
-            const isNowHidden = !next.has(nodeId)
-            if (isNowHidden) {
-                next.add(nodeId)
-                notify.info("Ocultamos la columna", nodeName
-                        ? `Se ocultó la columna de aportes de "${nodeName}".`
-                        : "Se ocultó la columna de aportes.", { icon: <EyeOff className="size-5 text-muted-foreground" /> })
-            } else {
-                next.delete(nodeId)
-                notify.info("Mostramos la columna", nodeName
-                        ? `Se volvió a mostrar la columna de aportes de "${nodeName}".`
-                        : "Se volvió a mostrar la columna de aportes.", { icon: <Eye className="size-5 text-primary" /> })
-            }
+            if (hide) next.add(nodeId)
+            else next.delete(nodeId)
             return next
         })
-    }, [])
+        const column = nodeName ? `la columna de aportes de ${nodeName}` : "la columna de aportes"
+        announceSummaries(hide, hide ? "Ocultamos la columna" : "Mostramos la columna", hide ? `Se ocultó ${column}.` : `Se volvió a mostrar ${column}.`)
+    }, [hiddenSummaryNodeIds])
 
     // Filtrar columnas según el periodo seleccionado
     const filteredColumns = useMemo(() => {
@@ -204,21 +203,16 @@ export function GradebookSpreadsheet({
     }, [allSummaryNodeIds, hiddenSummaryNodeIds])
 
     const toggleHideAllSummaries = useCallback(() => {
+        const hide = !areAllSummariesHidden
         setHiddenSummaryNodeIds((prev) => {
             const next = new Set(prev)
-            if (areAllSummariesHidden) {
-                for (const id of allSummaryNodeIds) {
-                    next.delete(id)
-                }
-                notify.info("Mostramos las columnas", "Se volvieron a mostrar todas las columnas de aportes en la planilla.", { icon: <Eye className="size-5 text-primary" /> })
-            } else {
-                for (const id of allSummaryNodeIds) {
-                    next.add(id)
-                }
-                notify.info("Ocultamos las columnas", "Se ocultaron todas las columnas de aportes de todos los ejes e instrumentos.", { icon: <EyeOff className="size-5 text-muted-foreground" /> })
+            for (const id of allSummaryNodeIds) {
+                if (hide) next.add(id)
+                else next.delete(id)
             }
             return next
         })
+        announceSummaries(hide, hide ? "Ocultamos las columnas" : "Mostramos las columnas", hide ? "Se ocultaron todas las columnas de aportes." : "Se volvieron a mostrar todas las columnas de aportes.")
     }, [allSummaryNodeIds, areAllSummariesHidden])
 
     // Filtrar estudiantes por búsqueda
@@ -1014,16 +1008,16 @@ export function GradebookSpreadsheet({
     })
 
     const ejeActions = (rootGroup: GradebookColumn): NodeAction[] => [
-        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 0, icon: InstrumentoIcon, label: "Agregar instrumento", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
-        { ...editAction(rootGroup, "Editar eje de evaluación"), group: 1 },
+        editAction(rootGroup, "Editar eje de evaluación"),
+        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 1, icon: InstrumentoIcon, label: "Agregar instrumento", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
         ...summaryActions(rootGroup).map((a) => ({ ...a, group: 2 })),
         { key: "delete", group: 3, icon: Trash2, label: "Eliminar eje de evaluación", destructive: true, onSelect: () => handleDeleteColumn(rootGroup) },
     ]
 
     const instrumentoActions = (rootGroup: GradebookColumn, subgroup: GradebookColumn): NodeAction[] => [
-        ...(onAddActivityInGroup ? [{ key: "add-actividad", group: 0, icon: ActividadIcon, label: "Agregar actividad", onSelect: () => onAddActivityInGroup(subgroup.id, subgroup.colorHex || getNodeColorTheme(subgroup.colorHex).hex) }] : []),
-        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 0, icon: InstrumentoIcon, label: "Agregar otro instrumento al eje", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
-        { ...editAction(subgroup, "Editar instrumento de evaluación"), group: 1 },
+        editAction(subgroup, "Editar instrumento de evaluación"),
+        ...(onAddActivityInGroup ? [{ key: "add-actividad", group: 1, icon: ActividadIcon, label: "Agregar actividad", onSelect: () => onAddActivityInGroup(subgroup.id, subgroup.colorHex || getNodeColorTheme(subgroup.colorHex).hex) }] : []),
+        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 1, icon: InstrumentoIcon, label: "Agregar otro instrumento al eje", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
         ...summaryActions(subgroup).map((a) => ({ ...a, group: 2 })),
         { key: "delete", group: 3, icon: Trash2, label: "Eliminar instrumento de evaluación", destructive: true, onSelect: () => handleDeleteColumn(subgroup) },
     ]
