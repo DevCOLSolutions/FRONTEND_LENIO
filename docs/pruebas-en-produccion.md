@@ -18,6 +18,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] En un periodo cerrado, «…» ofrece «Reabrir periodo», pide confirmación y deja editar otra vez.
 - [ ] Descriptores: cada nivel muestra su rango con los decimales de la clase, el juicio a la vista y «Recomendación» en un desplegable; al guardar y volver a abrir siguen ahí.
 - [ ] Crear eje, instrumento (también copiando de otro eje) y actividad; editar nombre y color; eliminar sin notas pide solo confirmar y con notas pide escribir el nombre.
+- [ ] «Agregar eje» está en la cabecera de estudiantes (no en el menú de cada eje) y no aparece en periodos cerrados.
 - [ ] Los avisos de Valoraciones salen abajo al centro, con textos cortos e ícono.
 
 ### Ajustes de interfaz: hero, barra de IA y sidebar

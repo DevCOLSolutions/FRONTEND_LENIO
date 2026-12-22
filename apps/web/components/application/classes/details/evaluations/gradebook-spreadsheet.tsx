@@ -1015,7 +1015,6 @@ export function GradebookSpreadsheet({
 
     const ejeActions = (rootGroup: GradebookColumn): NodeAction[] => [
         ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 0, icon: InstrumentoIcon, label: "Agregar instrumento", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
-        ...(onAddRootGroup ? [{ key: "add-eje", group: 0, icon: EjeIcon, label: "Agregar otro eje", onSelect: onAddRootGroup }] : []),
         { ...editAction(rootGroup, "Editar eje de evaluación"), group: 1 },
         ...summaryActions(rootGroup).map((a) => ({ ...a, group: 2 })),
         { key: "delete", group: 3, icon: Trash2, label: "Eliminar eje de evaluación", destructive: true, onSelect: () => handleDeleteColumn(rootGroup) },

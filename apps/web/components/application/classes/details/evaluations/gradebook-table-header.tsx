@@ -58,22 +58,30 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                         className="sticky left-0 z-40 p-2.5 text-xs text-foreground bg-muted align-middle border-b border-r border-border overflow-hidden"
                         style={{ width: "var(--student-col)", minWidth: "var(--student-col)", maxWidth: "var(--student-col)" }}
                     >
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-col gap-2">
                             <span className="text-sm font-medium">Estudiantes ({filteredStudents.length})</span>
-                            {hasAnySubgroups && (
-                                <Button
-                                    type="button"
-                                    variant={showInstrumentTotals ? "secondary" : "ghost"}
-                                    size="sm"
-                                    className="h-7 gap-1 px-2 text-xs font-normal text-muted-foreground"
-                                    onClick={() => setShowInstrumentTotals((v) => !v)}
-                                    title={showInstrumentTotals ? "Ocultar el total de cada instrumento" : "Mostrar el total de cada instrumento"}
-                                    aria-pressed={showInstrumentTotals}
-                                >
-                                    {showInstrumentTotals ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-                                    Totales
-                                </Button>
-                            )}
+                            <div className="flex flex-wrap items-center gap-1">
+                                {hasRootGroups && !isPeriodClosed && onAddRootGroup && (
+                                    <Button type="button" variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs font-normal" onClick={onAddRootGroup}>
+                                        <EjeIcon className="size-3.5" />
+                                        Agregar eje
+                                    </Button>
+                                )}
+                                {hasAnySubgroups && (
+                                    <Button
+                                        type="button"
+                                        variant={showInstrumentTotals ? "secondary" : "ghost"}
+                                        size="sm"
+                                        className="h-7 gap-1 px-2 text-xs font-normal text-muted-foreground"
+                                        onClick={() => setShowInstrumentTotals((v) => !v)}
+                                        title={showInstrumentTotals ? "Ocultar el total de cada instrumento" : "Mostrar el total de cada instrumento"}
+                                        aria-pressed={showInstrumentTotals}
+                                    >
+                                        {showInstrumentTotals ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                                        Totales
+                                    </Button>
+                                )}
+                            </div>
                         </div>
                     </TableHead>
 
