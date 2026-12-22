@@ -59,7 +59,9 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
     const [base, setBase] = useState<TareaBase | null>(null)
     const { data: clasesData } = useClases()
     const otherClasses = (clasesData?.items ?? []).filter((c) => !c.isArchived && c.id !== clase.id && c.nanoId !== clase.id)
+    const [editing, setEditing] = useState<Tarea | null>(null)
     const openBlank = () => {
+        setEditing(null)
         setBase(null)
         setShowNew(true)
     }
@@ -85,7 +87,10 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
             ]
         }
         const trash: TareaCardAction = { label: "Mover a la papelera", destructive: true, onSelect: () => setToTrash(tarea) }
-        const base = baseActionsOf(tarea)
+        const edit: TareaCardAction[] = ["draft", "scheduled", "published"].includes(tarea.estado)
+            ? [{ label: "Editar", onSelect: () => { setBase(null); setEditing(tarea); setShowNew(true) } }]
+            : []
+        const base = [...edit, ...baseActionsOf(tarea)]
         // Un borrador, además, puede eliminarse de forma definitiva sin pasar por la papelera
         return tarea.estado === "draft"
             ? [...base, trash, { label: "Eliminar definitivamente", destructive: true, onSelect: () => setToPurge(tarea) }]
@@ -246,12 +251,13 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
             </div>
 
             {/* Contenido: al pulsar "+" la lista (o el estado vacío) se convierte en el formulario */}
-            <NewHomeworkWizard key={String(showNew)} open={showNew} claseId={clase.id} clase={clase} base={base} onClose={() => setShowNew(false)} />
+            <NewHomeworkWizard key={`${showNew}-${editing?.id ?? ""}`} open={showNew} claseId={clase.id} clase={clase} base={base} editing={editing} onClose={() => setShowNew(false)} />
             <CopyFromClassDialog
                 open={copying}
                 onOpenChange={setCopying}
                 classes={otherClasses}
                 onCopy={(copied) => {
+                    setEditing(null)
                     setBase(copied)
                     setShowNew(true)
                 }}

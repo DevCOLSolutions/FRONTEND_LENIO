@@ -13,6 +13,9 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] El filtro dice «Borradores».
 - [ ] Propietario y administradores ya no ven «Papelera» en el filtro (restauran desde la papelera general); los demás sí.
 - [ ] El «+» ofrece «Tarea en blanco» y «Copiar de otra clase»; al copiar, el asistente abre con título, instrucciones, forma de entrega, fecha de entrega, color y archivos (que se pueden descargar después).
+- [ ] «Editar» aparece en borradores, programadas y publicadas; al guardar, la tarjeta dice «Editada el … por …». Editar no borra la fecha, la nota máxima ni el vínculo a la planilla.
+- [ ] Editar una tarea con copias pregunta «Solo esta / Esta y sus copias»; a las copias llega solo lo cambiado.
+- [ ] «De tu repositorio» deja navegar carpetas, marcar solo archivos y adjuntarlos; el adjunto sigue aunque se borre el original.
 - [ ] El resumen del último paso muestra el nombre de cada archivo.
 - [ ] «Copiar a otras clases» crea la tarea también en las elegidas, con sus adjuntos y sin vincularla a la planilla; no aparece si es para estudiantes concretos.
 - [ ] En «Nueva tarea», al adjuntar un archivo queda de primero y debajo solo «Agregar más archivos»; se puede seguir arrastrando.

@@ -5,8 +5,8 @@ import dynamic from "next/dynamic"
 import { useMemo, useRef, useState } from "react"
 import { useToday } from "@/hooks/use-today"
 import { getPeriodStatus, suggestPeriod } from "@/lib/current-period"
-import { Dialog, DialogContent, DialogTitle } from "@workspace/ui/components/dialog"
-import { ArrowLeft, ArrowRight, BarChart3, ChevronDown, CircleHelp, CalendarClock, CalendarPlus, Check, FileText, Paperclip, Plus, Send, Shuffle, Trash2, Upload, Users, X } from "lucide-react"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
+import { ArrowLeft, ArrowRight, BarChart3, ChevronDown, CircleHelp, CalendarClock, CalendarPlus, Check, FileText, Folder, Paperclip, Plus, Send, Shuffle, Trash2, Upload, Users, X } from "lucide-react"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
@@ -23,14 +23,16 @@ import { lenioPalette } from "@/lib/palette"
 import { useAuthStore } from "@/store/auth-store"
 import { useEstudiantes } from "@/hooks/classes/use-students"
 import { useClases } from "@/hooks/classes/use-clases"
-import { useCreateTarea } from "@/hooks/homeworks/use-homeworks"
+import { useCreateTarea, useTareaCopies, useUpdateTarea } from "@/hooks/homeworks/use-homeworks"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { useGradebookGrid } from "@/hooks/evaluations/use-gradebook-grid"
-import { AUDIENCIA_TO_API, TIPO_TO_API, toDateTimeInput } from "@/lib/homeworks"
+import { AUDIENCIA_TO_API, TIPO_TO_API, toDateTimeInput, copyProblems } from "@/lib/homeworks"
 import type { Clase } from "@/types/classes"
 import { AmpliacionTarea, CreateAssignmentPayload, EstadoTarea, Tarea, TipoEntrega } from "@/types/homeworks"
 import { ColorPicker } from "../../../color-picker"
 import { StudentPicker, studentIdOf } from "./homework-student-picker"
+import { getApiErrorMessage } from "@/lib/api/translator"
+import { RepositoryPickerDialog, type RepositoryFile } from "./repository-picker-dialog"
 import type { TareaBase } from "./copy-from-class-dialog"
 import { HomeworkCopyPicker, classKey } from "./homework-copy-picker"
 import { TIPO_ENTREGA_LABEL, TareaCard } from "./class-homework-card"
@@ -75,6 +77,8 @@ interface NewHomeworkWizardProps {
     clase: Clase
     /** Tarea de la que se parte, al copiar de otra clase */
     base?: TareaBase | null
+    /** Tarea que se está corrigiendo; sin ella se crea una nueva */
+    editing?: Tarea | null
     /** Vuelve a la lista (al cancelar o al terminar) */
     onClose: () => void
 }
@@ -119,11 +123,20 @@ function SummaryItem({ label, children }: { label: string; children: React.React
     )
 }
 
-export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHomeworkWizardProps) {
+export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose }: NewHomeworkWizardProps) {
     const user = useAuthStore((s) => s.user)
     const { data } = useEstudiantes(claseId)
     const students = useMemo(() => data?.items ?? [], [data])
     const createTarea = useCreateTarea(claseId)
+    const updateTarea = useUpdateTarea(claseId)
+    const { data: copies = [], isLoading: loadingCopies } = useTareaCopies(claseId, editing?.id)
+    const [askScope, setAskScope] = useState(false)
+    const [picking, setPicking] = useState(false)
+    const [repoFiles, setRepoFiles] = useState<RepositoryFile[]>([])
+    const [removedIds, setRemovedIds] = useState<string[]>([])
+    const existing = (editing?.adjuntos ?? []).filter((a) => !removedIds.includes(a.id))
+    // De qué tarea salen los valores iniciales
+    const from = editing ?? base?.tarea
 
     const fileInputRef = useRef<HTMLInputElement>(null)
     const [isDragOver, setIsDragOver] = useState(false)
@@ -131,14 +144,14 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
     const [showErrors, setShowErrors] = useState(false)
 
     // Paso 1
-    const [titulo, setTitulo] = useState(base?.tarea.titulo ?? "")
-    const [descripcion, setDescripcion] = useState(base?.tarea.descripcion ?? "")
+    const [titulo, setTitulo] = useState(from?.titulo ?? "")
+    const [descripcion, setDescripcion] = useState(from?.descripcion ?? "")
     const [files, setFiles] = useState<File[]>(base?.files ?? [])
-    const [tipoEntrega, setTipoEntrega] = useState<TipoEntrega>(base?.tarea.tipoEntrega ?? "archivo")
-    const [entregaOtra, setEntregaOtra] = useState(base?.tarea.entregaOtra ?? "")
+    const [tipoEntrega, setTipoEntrega] = useState<TipoEntrega>(from?.tipoEntrega ?? "archivo")
+    const [entregaOtra, setEntregaOtra] = useState(from?.entregaOtra ?? "")
     // Paso 2
-    const [fechaLimite, setFechaLimite] = useState(() => toDateTimeInput(base?.tarea.fechaLimite))
-    const [permitirTardias, setPermitirTardias] = useState(base?.tarea.permitirTardias ?? false)
+    const [fechaLimite, setFechaLimite] = useState(() => toDateTimeInput(from?.fechaLimite))
+    const [permitirTardias, setPermitirTardias] = useState(from?.permitirTardias ?? false)
     // De la tarea copiada solo pasan las ampliaciones para todo el curso: los estudiantes son otros
     const [ampliaciones, setAmpliaciones] = useState<AmpliacionTarea[]>(() =>
         (base?.tarea.ampliaciones ?? []).filter((a) => a.para === "todos").map((a) => ({ ...a, hasta: toDateTimeInput(a.hasta) }))
@@ -147,10 +160,11 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
     const [extHasta, setExtHasta] = useState("")
     const [extIds, setExtIds] = useState<string[]>([])
     // Paso 3
-    const [asignadaA, setAsignadaA] = useState<Destinatarios>("todos")
-    const [estudiantesIds, setEstudiantesIds] = useState<string[]>([])
+    const [asignadaA, setAsignadaA] = useState<Destinatarios>(editing?.asignadaA ?? "todos")
+    const [estudiantesIds, setEstudiantesIds] = useState<string[]>(editing?.estudiantesIds ?? [])
     // Paso 4: planilla de valoraciones
     const [enPlanilla, setEnPlanilla] = useState(false)
+    const linked = Boolean(editing?.valoracionId)
     const [periodoId, setPeriodoId] = useState("")
     const [nodoId, setNodoId] = useState("")
     const [creandoEstructura, setCreandoEstructura] = useState(false)
@@ -158,7 +172,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
     const [publicacion, setPublicacion] = useState<Publicacion>("now")
     const [scheduledAt, setScheduledAt] = useState("")
     const randomColor = () => lenioPalette[Math.floor(Math.random() * lenioPalette.length)]?.id ?? ""
-    const [paletteId, setPaletteId] = useState<string>(() => base?.tarea.paletteId ?? randomColor())
+    const [paletteId, setPaletteId] = useState<string>(() => from?.paletteId ?? randomColor())
     const [copyTo, setCopyTo] = useState<string[]>([])
     const { data: clasesData } = useClases()
     const otherClasses = useMemo(
@@ -269,7 +283,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
         return s ? `${s.apellido} ${s.nombre}` : id
     }
 
-    const estado: EstadoTarea = publicacion === "draft" ? "draft" : publicacion === "schedule" ? "scheduled" : "published"
+    const estado: EstadoTarea = editing ? editing.estado : publicacion === "draft" ? "draft" : publicacion === "schedule" ? "scheduled" : "published"
 
     const buildTarea = (): Tarea => {
         const now = new Date().toISOString()
@@ -280,16 +294,16 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
             descripcion: descripcion.trim() || undefined,
             fechaLimite: fechaLimite ? new Date(fechaLimite).toISOString() : undefined,
             fechaPublicacion: now,
-            scheduledAt: publicacion === "schedule" && scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
+            scheduledAt: editing ? editing.scheduledAt : publicacion === "schedule" && scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
             tipoEntrega,
             entregaOtra: tipoEntrega === "otra" ? entregaOtra.trim() : undefined,
             asignadaA: audiencia,
             estudiantesIds: audiencia === "especificos" ? estudiantesIds : undefined,
-            adjuntos: files.map((f) => ({ id: crypto.randomUUID(), nombre: f.name, tamano: f.size })),
+            adjuntos: [...existing, ...files.map((f) => ({ id: f.name, nombre: f.name, tamano: f.size })), ...repoFiles],
             permitirTardias,
             ampliaciones,
             paletteId,
-            valoracionId: enPlanilla ? nodoEfectivo || "pendiente" : undefined,
+            valoracionId: linked ? editing?.valoracionId : enPlanilla ? nodoEfectivo || "pendiente" : undefined,
             estado,
             claseId,
             creadoEn: now,
@@ -298,6 +312,51 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
             creadoPorNombre: user?.name,
         }
     }
+
+    const save = (applyToCopies: boolean) => {
+        const failing = STEPS.findIndex((_, i) => stepHasError(i))
+        if (failing >= 0) {
+            setStep(failing)
+            setShowErrors(true)
+            return
+        }
+        updateTarea.mutate(
+            {
+                id: editing!.id,
+                payload: {
+                    title: titulo.trim(),
+                    description: descripcion.trim() || undefined,
+                    dueAtUtc: fechaLimite ? new Date(fechaLimite).toISOString() : undefined,
+                    maxScore: editing!.notaMaxima,
+                    submissionType: TIPO_TO_API[tipoEntrega],
+                    submissionOtherDescription: tipoEntrega === "otra" ? entregaOtra.trim() : undefined,
+                    allowLateSubmissions: permitirTardias,
+                    assignedTo: AUDIENCIA_TO_API[audiencia],
+                    studentIds: audiencia === "especificos" ? estudiantesIds : undefined,
+                    paletteId,
+                    // Ya vinculada: hay que reenviar el vínculo o el servidor lo quita
+                    academicPeriodPublicId: !linked && enPlanilla ? periodoEfectivo : undefined,
+                    gradebookParentNodeId: linked ? editing!.valoracionId : enPlanilla ? nodoEfectivo : undefined,
+                },
+                files,
+                repositoryIds: repoFiles.map((f) => f.id),
+                removedIds,
+                applyToCopies,
+            },
+            {
+                onSuccess: ({ results, attachmentsError }) => {
+                    sileo.success({ title: applyToCopies ? "Guardamos la tarea y sus copias" : "Guardamos los cambios", description: titulo.trim() })
+                    const problems = copyProblems(results)
+                    if (problems) sileo.warning({ title: "Algunas copias no cambiaron", description: problems, duration: 15000 })
+                    if (attachmentsError) sileo.warning({ title: "Revisa los adjuntos", description: attachmentsError, duration: 15000 })
+                    onClose()
+                },
+                onError: (err) => sileo.error({ title: "No pudimos guardar", description: getApiErrorMessage(err, "Inténtalo de nuevo.") }),
+            }
+        )
+    }
+    // Con copias, primero se pregunta a cuáles aplicar
+    const requestSave = () => (copies.length > 0 ? setAskScope(true) : save(false))
 
     const handleSubmit = () => {
         if (stepHasError(3) || stepHasError(4)) {
@@ -324,11 +383,12 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
             paletteId,
             academicPeriodPublicId: enPlanilla ? periodoEfectivo : undefined,
             gradebookParentNodeId: enPlanilla ? nodoEfectivo : undefined,
+            copiedFrom: base ? { classId: base.classId, assignmentId: base.tarea.id } : undefined,
         }
         // Si la tarea es para estudiantes concretos no se copia: en otra clase no existen
         const copies = audiencia === "todos" ? copyTo : []
         createTarea.mutate(
-            { payload, files, copyTo: copies },
+            { payload, files, repositoryIds: repoFiles.map((f) => f.id), copyTo: copies },
             {
                 onSuccess: ({ tarea, attachmentsError, failedCopies }) => {
                     const copied = copies.length - failedCopies.length
@@ -354,8 +414,15 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
     const preview = buildTarea()
     const progress = ((step + 1) / STEPS.length) * 100
 
+    // Todo lo que va adjunto, venga de donde venga, con cómo quitarlo
+    const attached = [
+        ...existing.map((a) => ({ key: a.id, name: a.nombre, size: a.tamano, remove: () => setRemovedIds((ids) => [...ids, a.id]) })),
+        ...files.map((f, i) => ({ key: `${f.name}-${i}`, name: f.name, size: f.size, remove: () => setFiles((prev) => prev.filter((_, idx) => idx !== i)) })),
+        ...repoFiles.map((r) => ({ key: r.id, name: r.nombre, size: r.tamano, remove: () => setRepoFiles((prev) => prev.filter((x) => x.id !== r.id)) })),
+    ]
+
     const summaries = [
-        [titulo.trim() || "Sin título", TIPO_ENTREGA_LABEL[tipoEntrega], files.length > 0 ? `${files.length} ${files.length === 1 ? "adjunto" : "adjuntos"}` : null].filter(Boolean).join(" · "),
+        [titulo.trim() || "Sin título", TIPO_ENTREGA_LABEL[tipoEntrega], attached.length > 0 ? `${attached.length} ${attached.length === 1 ? "adjunto" : "adjuntos"}` : null].filter(Boolean).join(" · "),
         [fechaLimite ? formatDate(new Date(fechaLimite).toISOString()) : "Sin fecha de entrega", permitirTardias ? "acepta entregas tardías" : null, ampliaciones.length > 0 ? `${ampliaciones.length} ${ampliaciones.length === 1 ? "ampliación" : "ampliaciones"}` : null].filter(Boolean).join(" · "),
         audiencia === "todos" ? `Todo el curso (${students.length})` : `${estudiantesIds.length} estudiantes`,
         enPlanilla ? (destinos.find((d) => d.id === nodoEfectivo)?.label ?? "Vinculada a la planilla") : "No se vincula a la planilla",
@@ -404,33 +471,45 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
                             onDrop={(e) => { e.preventDefault(); setIsDragOver(false); addFiles(e.dataTransfer.files) }}
                             className="space-y-2"
                         >
-                            {files.length === 0 ? (
+                            {attached.length === 0 ? (
                                 <div className={cn("flex flex-col items-center gap-2 rounded-lg border border-dashed p-6 text-center transition-colors", isDragOver ? "border-primary bg-primary/5" : "border-border")}>
                                     <Upload className="size-5 text-muted-foreground" />
                                     <p className="text-xs text-muted-foreground">Arrastra archivos aquí o</p>
-                                    <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
-                                        <Paperclip className="size-4" />
-                                        Elegir archivos
-                                    </Button>
+                                    <div className="flex flex-wrap justify-center gap-2">
+                                        <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+                                            <Paperclip className="size-4" />
+                                            Desde tu computador
+                                        </Button>
+                                        <Button type="button" variant="outline" size="sm" onClick={() => setPicking(true)}>
+                                            <Folder className="size-4" />
+                                            De tu repositorio
+                                        </Button>
+                                    </div>
                                 </div>
                             ) : (
                                 <>
                                     <ul className="divide-y divide-border rounded-lg border border-border">
-                                        {files.map((f, i) => (
-                                            <li key={`${f.name}-${i}`} className="flex items-center gap-3 px-3 py-2 text-sm">
+                                        {attached.map((f) => (
+                                            <li key={f.key} className="flex items-center gap-3 px-3 py-2 text-sm">
                                                 <FileText className="size-4 shrink-0 text-muted-foreground" />
-                                                <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                                                <span className="min-w-0 flex-1 truncate" title={f.name}>{f.name}</span>
                                                 <span className="shrink-0 text-xs text-muted-foreground">{formatBytes(f.size)}</span>
-                                                <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" aria-label={`Quitar ${f.name}`} onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}>
+                                                <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" aria-label={`Quitar ${f.name}`} onClick={f.remove}>
                                                     <Trash2 className="size-4" />
                                                 </Button>
                                             </li>
                                         ))}
                                     </ul>
-                                    <Button type="button" variant="ghost" size="sm" className={cn("gap-1.5 text-muted-foreground", isDragOver && "bg-primary/5 text-primary")} onClick={() => fileInputRef.current?.click()}>
-                                        <Plus className="size-4" />
-                                        Agregar más archivos
-                                    </Button>
+                                    <div className="flex flex-wrap gap-1">
+                                        <Button type="button" variant="ghost" size="sm" className={cn("gap-1.5 text-muted-foreground", isDragOver && "bg-primary/5 text-primary")} onClick={() => fileInputRef.current?.click()}>
+                                            <Plus className="size-4" />
+                                            Agregar más archivos
+                                        </Button>
+                                        <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => setPicking(true)}>
+                                            <Folder className="size-4" />
+                                            De tu repositorio
+                                        </Button>
+                                    </div>
                                 </>
                             )}
                             <input ref={fileInputRef} type="file" multiple className="hidden" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = "" }} />
@@ -456,6 +535,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
                                                     <Switch checked={permitirTardias} onCheckedChange={setPermitirTardias} />
                                                 </label>
                                             </Block>
+                    {!editing && (
                     <Block title="Ampliar plazo" hint="Opcional. Da más tiempo a todo el curso o a estudiantes específicos">
                                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                                     <div className="space-y-1.5">
@@ -498,6 +578,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
                                                     </ul>
                                                 )}
                                             </Block>
+                    )}
                 </div>
             ),
         },
@@ -524,7 +605,11 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
         },
         {
             title: STEPS[3],
-            body: (
+            body: linked ? (
+                <Block title="Planilla de valoraciones de la clase">
+                    <p className="rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">Esta tarea ya está en tu planilla. Su nombre se actualiza allí al guardar.</p>
+                </Block>
+            ) : (
                 <Block title="Planilla de valoraciones de la clase" help="La actividad se crea en la planilla de valoraciones de esta clase (pestaña Valoraciones), no en una planilla general ni en la de otras clases." hint="Puedes vincular esta tarea como una actividad en tu planilla de calificaciones. Esto no es obligatorio: si no la vinculas, la tarea funciona igual, solo que no aparecerá en la planilla.">
                     <label className="flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
                         <div className="min-w-0">
@@ -620,12 +705,12 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
                                 {tipoEntrega === "otra" && entregaOtra.trim() ? entregaOtra.trim() : TIPO_RESUMEN[tipoEntrega]}
                             </SummaryItem>
                             <SummaryItem label="Documentos adjuntos">
-                                {files.length === 0 ? (
+                                {attached.length === 0 ? (
                                     "Ninguno"
                                 ) : (
                                     <ul className="space-y-1">
-                                        {files.map((f, i) => (
-                                            <li key={`${f.name}-${i}`} className="flex items-center gap-1.5">
+                                        {attached.map((f) => (
+                                            <li key={f.key} className="flex items-center gap-1.5">
                                                 <FileText className="size-3.5 shrink-0 text-muted-foreground" />
                                                 <span className="min-w-0 truncate" title={f.name}>{f.name}</span>
                                             </li>
@@ -637,10 +722,11 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
                             <SummaryItem label="Entregas tardías">{permitirTardias ? "Se aceptan" : "No se aceptan"}</SummaryItem>
                             {ampliaciones.length > 0 && <SummaryItem label="Ampliaciones">{ampliaciones.length}</SummaryItem>}
                             <SummaryItem label="Asignada a">{audiencia === "todos" ? `Todo el curso (${students.length})` : `${estudiantesIds.length} estudiantes`}</SummaryItem>
-                            <SummaryItem label="Planilla de la clase">{enPlanilla ? (destinos.find((d) => d.id === nodoEfectivo)?.label ?? "Sin elegir") : "No se vincula"}</SummaryItem>
+                            <SummaryItem label="Planilla de la clase">{linked ? "Ya vinculada" : enPlanilla ? (destinos.find((d) => d.id === nodoEfectivo)?.label ?? "Sin elegir") : "No se vincula"}</SummaryItem>
                         </dl>
                     </section>
 
+                    {!editing && (
                     <section className="space-y-3">
                         <h4 className="text-sm font-medium text-foreground">Publicación</h4>
                         <Select value={publicacion} onValueChange={(v) => setPublicacion(v as Publicacion)}>
@@ -659,8 +745,12 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
                             </div>
                         )}
                     </section>
+                    )}
+                    {editing && copies.length > 0 && (
+                        <p className="text-sm text-muted-foreground">Tiene copias en {[...new Set(copies.map((c) => c.className))].join(", ")}. Al guardar eliges si cambian también.</p>
+                    )}
 
-                    {otherClasses.length > 0 && (
+                    {!editing && otherClasses.length > 0 && (
                         <section className="space-y-3">
                             <div>
                                 <h4 className="text-sm font-medium text-foreground">Copiar a otras clases</h4>
@@ -689,7 +779,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
                 onInteractOutside={(e) => e.preventDefault()}
                 className="flex h-[min(46rem,calc(100svh-2rem))] w-[calc(100%-2rem)] max-w-none flex-row gap-0 overflow-hidden p-0 select-text sm:max-w-4xl"
             >
-                <DialogTitle className="sr-only">Crear tarea</DialogTitle>
+                <DialogTitle className="sr-only">{editing ? "Editar tarea" : "Crear tarea"}</DialogTitle>
 
                 {/* Barra lateral: marca, título y pasos */}
                 <aside className="hidden w-64 shrink-0 flex-col gap-8 border-r border-border/60 bg-muted/30 p-6 md:flex">
@@ -698,8 +788,8 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
                         <span className="font-heading text-lg font-semibold">Lenio</span>
                     </div>
                     <div className="space-y-1.5">
-                        <h2 className="font-heading text-2xl leading-tight font-medium tracking-tight">Creemos tu tarea</h2>
-                        <p className="text-sm text-muted-foreground">Completa estos pasos para asignarla.</p>
+                        <h2 className="font-heading text-2xl leading-tight font-medium tracking-tight">{editing ? "Editemos tu tarea" : "Creemos tu tarea"}</h2>
+                        <p className="text-sm text-muted-foreground">{editing ? "Corrige lo que haga falta y guarda." : "Completa estos pasos para asignarla."}</p>
                     </div>
                     <nav aria-label="Progreso del asistente">
                         <ol className="flex flex-col">
@@ -762,19 +852,55 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
                             <ArrowLeft className="size-4" />
                             {step === 0 ? "Cancelar" : "Volver"}
                         </Button>
-                        {lastStep ? (
-                            <Button type="button" onClick={handleSubmit} disabled={createTarea.isPending || STEPS.some((_, i) => stepHasError(i))}>
-                                {publicacion === "draft" ? "Guardar borrador" : publicacion === "schedule" ? "Programar" : "Crear tarea"}
-                            </Button>
+                        {editing ? (
+                            <div className="flex gap-2">
+                                {!lastStep && (
+                                    <Button type="button" variant="ghost" onClick={goNext}>
+                                        Continuar
+                                        <ArrowRight className="size-4" />
+                                    </Button>
+                                )}
+                                <Button type="button" onClick={requestSave} disabled={updateTarea.isPending || loadingCopies}>
+                                    Guardar
+                                </Button>
+                            </div>
                         ) : (
-                            <Button type="button" onClick={goNext} disabled={stepHasError(step)}>
-                                Continuar
-                                <ArrowRight className="size-4" />
-                            </Button>
+                            <>
+                            {lastStep ? (
+                                <Button type="button" onClick={handleSubmit} disabled={createTarea.isPending || STEPS.some((_, i) => stepHasError(i))}>
+                                    {publicacion === "draft" ? "Guardar borrador" : publicacion === "schedule" ? "Programar" : "Crear tarea"}
+                                </Button>
+                            ) : (
+                                <Button type="button" onClick={goNext} disabled={stepHasError(step)}>
+                                    Continuar
+                                    <ArrowRight className="size-4" />
+                                </Button>
+                            )}
+                            </>
                         )}
                     </footer>
                 </div>
             </DialogContent>
+            <RepositoryPickerDialog
+                open={picking}
+                onOpenChange={setPicking}
+                onPick={(picked) => setRepoFiles((prev) => [...prev, ...picked.filter((p) => !prev.some((x) => x.id === p.id))])}
+            />
+            <Dialog open={askScope} onOpenChange={setAskScope}>
+                <DialogContent className="gap-4 rounded-2xl bg-popover sm:max-w-md">
+                    <DialogHeader className="space-y-2 px-2 pt-2 text-left">
+                        <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Tareas</span>
+                        <DialogTitle className="font-heading text-xl font-medium tracking-tight text-foreground">¿Dónde guardamos el cambio?</DialogTitle>
+                        <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
+                            Tiene copias en {[...new Set(copies.map((c) => c.className))].join(", ")}. A ellas llega solo lo que cambiaste en título, instrucciones, forma de entrega y archivos.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => { setAskScope(false); save(false) }}>Solo esta</Button>
+                        <Button type="button" onClick={() => { setAskScope(false); save(true) }}>Esta y sus copias</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
             <GradingStructureWizard
                 open={creandoEstructura}
                 onOpenChange={setCreandoEstructura}

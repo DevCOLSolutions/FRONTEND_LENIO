@@ -2,6 +2,7 @@ import type {
     AssignmentAudienceApi,
     AssignmentDto,
     AssignmentSubmissionTypeApi,
+    CopyResultDto,
     CreateAssignmentPayload,
     Tarea,
     TipoEntrega,
@@ -65,11 +66,32 @@ export function mapAssignmentToTarea(dto: AssignmentDto, claseId: string): Tarea
         creadoEn: dto.createdAtUtc,
         modificadoEn: dto.lastModifiedAtUtc ?? dto.createdAtUtc,
         creadoPor: "",
+        notaMaxima: dto.maxScore ?? undefined,
+        editadaEn: dto.editedAtUtc ?? undefined,
+        editadaPor: dto.editedByName ?? undefined,
         eliminadaEn: dto.deletedAtUtc ?? undefined,
         purgaEn: dto.purgeAtUtc ?? undefined,
         entregas: dto.submissionsCount,
         calificadas: dto.gradedCount,
     }
+}
+
+const COPY_SKIP_REASON: Record<string, string> = {
+    notAllowed: "no la administras",
+    classArchived: "la clase está archivada",
+    inTrash: "está en la papelera",
+    closed: "está cerrada",
+    archived: "está archivada",
+    quotaExceeded: "no hay espacio",
+}
+
+/** Copias que no recibieron el cambio, con el porqué. Vacío si todo llegó. */
+export function copyProblems(results: CopyResultDto[]) {
+    const problems = results
+        // Que una copia no tuviera el archivo borrado no es un problema
+        .filter((r) => !r.updated && r.reason !== "noMatchingAttachment")
+        .map((r) => `${r.className} (${COPY_SKIP_REASON[r.reason ?? ""] ?? "no se pudo"})`)
+    return [...new Set(problems)].join(", ")
 }
 
 /** Fecha del servidor en el formato de un campo `datetime-local` (hora local). Vacío si no hay. */

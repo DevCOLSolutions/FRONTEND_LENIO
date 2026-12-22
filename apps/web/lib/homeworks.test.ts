@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest"
-import { toCopyPayload } from "./homeworks"
+import { copyProblems, toCopyPayload } from "./homeworks"
+
+describe("copyProblems", () => {
+    it("nombra solo las copias que se quedaron sin el cambio", () => {
+        const base = { classId: "c", assignmentId: "a" }
+        expect(
+            copyProblems([
+                { ...base, className: "6B", updated: true, reason: null },
+                { ...base, className: "6C", updated: false, reason: "closed" },
+                { ...base, className: "6D", updated: false, reason: "noMatchingAttachment" },
+            ])
+        ).toBe("6C (está cerrada)")
+    })
+})
 
 describe("toCopyPayload", () => {
     it("no lleva la planilla ni nada de estudiantes concretos", () => {

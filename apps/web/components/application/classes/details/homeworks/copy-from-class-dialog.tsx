@@ -22,6 +22,8 @@ import { classKey } from "./homework-copy-picker"
 export interface TareaBase {
     tarea: Tarea
     files: File[]
+    /** Clase de la que viene, para dejarlas conectadas */
+    classId: string
 }
 
 interface CopyFromClassDialogProps {
@@ -55,7 +57,7 @@ export function CopyFromClassDialog({ open, onOpenChange, classes, onCopy }: Cop
                     return new File([blob], a.nombre, { type: blob.type })
                 })
             )
-            return { tarea, files }
+            return { tarea, files, classId }
         },
         onSuccess: (base) => {
             change(false)

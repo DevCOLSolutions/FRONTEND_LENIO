@@ -149,6 +149,12 @@ export function TareaCard({ tarea, actions = [], clase, showEstado = true, previ
                     {tarea.titulo || "Sin título"}
                 </h3>
                 <p className="line-clamp-2 min-h-10 text-xs text-muted-foreground">{tarea.descripcion || "Sin instrucciones"}</p>
+                {tarea.editadaEn && !preview && (
+                    <p className="text-xs text-muted-foreground">
+                        Editada el {formatDateTime(tarea.editadaEn)}
+                        {tarea.editadaPor ? ` por ${tarea.editadaPor}` : ""}
+                    </p>
+                )}
             </div>
 
             {/* Datos relevantes */}
