@@ -20,6 +20,8 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Un periodo cerrado queda en solo lectura; si no tenía planeación dice «Cerrado sin planeación».
 - [ ] Un periodo sin comenzar muestra el estado vacío de Lenio (borde a trazos) con «Comenzar».
 - [ ] Arriba se ve «Guardado a las…» con la hora (o la fecha, si no fue hoy).
+- [ ] Menú «…»: «Vaciar hoja» deja la planeación en blanco y «Eliminar planeación» la quita; con contenido piden escribir el nombre del periodo.
+- [ ] Un formato con planeaciones no se puede eliminar desde Lenio Lab (se archiva).
 - [ ] En las tablas de la hoja el texto largo baja de línea dentro de su celda.
 - [ ] Una clase sin periodos lleva a definirlos.
 

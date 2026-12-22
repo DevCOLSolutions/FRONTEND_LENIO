@@ -39,6 +39,8 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
 
     const [chooseOpen, setChooseOpen] = useState(false)
     const [selected, setSelected] = useState<string | null>(null)
+    // Sube al eliminar, para que la hoja del periodo en curso vuelva a montarse en blanco
+    const [removed, setRemoved] = useState(0)
     const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null)
 
     const periods = (gradingSetup?.academicPeriods ?? []).filter((p): p is typeof p & { id: string } => Boolean(p.id))
@@ -134,12 +136,13 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
             ) : (
                 <PlanSheet
                     // Cada periodo tiene su hoja; al cambiar de formato, las que no se han escrito toman el nuevo
-                    key={`${period.id}-${template?.id ?? ""}`}
+                    key={`${period.id}-${template?.id ?? ""}-${removed}`}
                     classId={classId}
                     templateId={template?.id ?? null}
                     period={period}
                     plan={plan}
                     actionsSlot={actionsSlot}
+                    onDeleted={() => setRemoved((n) => n + 1)}
                 />
             )}
 

@@ -3,8 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Check, Loader2, Printer } from "lucide-react"
+import { Check, Eraser, Loader2, MoreHorizontal, Printer, Trash2 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
+import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
 import { FillContext, type FillContextValue } from "@/components/application/builderTemplates/renderer/fill-context"
 import TemplatePaper from "@/components/application/builderTemplates/renderer/template-paper"
 import { LenioLoader } from "@/components/application/icons/lenio-loader"
@@ -14,6 +21,7 @@ import { useToday } from "@/hooks/use-today"
 import { planApi } from "@/lib/builderTemplate/document-api"
 import { formatDate, formatSavedAt } from "@/lib/dateFormat"
 import { planningNotices } from "@/lib/planning-notices"
+import { hasPlanContent } from "@/lib/plan-content"
 import { useAuthStore } from "@/store/auth-store"
 import { useClaseStore } from "@/store/class-store"
 import { useWorkspaceStore } from "@/store/workspace-store"
@@ -61,13 +69,15 @@ interface PlanSheetProps {
     plan: ClassPlan | null
     /** Lugar de la fila de arriba donde van el estado de guardado e Imprimir. */
     actionsSlot: HTMLElement | null
+    /** Para volver a montar la hoja en blanco. */
+    onDeleted: () => void
 }
 
 /**
  * La hoja de la planeación de un periodo, lista para llenar. No se crea nada hasta que se escribe.
  * Se monta una vez por periodo (key), así que lo que había al entrar no cambia mientras se escribe.
  */
-export function PlanSheet({ classId, templateId, period, plan, actionsSlot }: PlanSheetProps) {
+export function PlanSheet({ classId, templateId, period, plan, actionsSlot, onDeleted }: PlanSheetProps) {
     const [initial] = useState(plan)
     const { data: saved, isLoading } = usePlan(classId, initial?.id ?? "")
     const formatId = initial?.templateId ?? templateId ?? ""
@@ -91,6 +101,7 @@ export function PlanSheet({ classId, templateId, period, plan, actionsSlot }: Pl
             initialValues={saved?.values ?? initial?.values ?? {}}
             version={version}
             actionsSlot={actionsSlot}
+            onDeleted={onDeleted}
         />
     )
 }
@@ -108,9 +119,10 @@ interface SheetProps {
     initialValues: Record<string, TemplateFieldValueData>
     version: NonNullable<ReturnType<typeof useTemplateVersions>["data"]>["items"][number]
     actionsSlot: HTMLElement | null
+    onDeleted: () => void
 }
 
-function Sheet({ classId, templateId, period, planId, lastSavedAt, initialValues, version, actionsSlot }: SheetProps) {
+function Sheet({ classId, templateId, period, planId, lastSavedAt, initialValues, version, actionsSlot, onDeleted }: SheetProps) {
     const queryClient = useQueryClient()
     const clase = useClaseStore((s) => s.active)
     const user = useAuthStore((s) => s.user)
@@ -198,6 +210,37 @@ function Sheet({ classId, templateId, period, planId, lastSavedAt, initialValues
         [values, setValue, readOnly, version, user, clase, workspace, period.name, today]
     )
 
+    const [confirm, setConfirm] = useState<"clear" | "delete" | null>(null)
+    const written = hasPlanContent(values)
+
+    /** Lo que estaba por guardarse ya no interesa. */
+    const discardPending = () => {
+        if (timer.current) clearTimeout(timer.current)
+        timer.current = null
+        pending.current = null
+        setDirty(false)
+    }
+
+    const clear = () => {
+        discardPending()
+        // El servidor combina los valores: para borrar hay que mandar cada campo vacío
+        const empty = Object.fromEntries(Object.keys(values).map((key) => [key, null])) as unknown as Record<string, TemplateFieldValueData>
+        setValues({})
+        mutate(empty, { onSuccess: () => planningNotices.cleared(period.name) })
+        setConfirm(null)
+    }
+
+    const remove = useMutation({
+        mutationFn: () => planApi.remove(classId, id.current!),
+        onSuccess: () => {
+            queryClient.setQueryData<ClassPlan[]>(["planning", "plans", classId], (plans = []) => plans.filter((p) => p.id !== id.current))
+            setConfirm(null)
+            planningNotices.deleted(period.name)
+            onDeleted()
+        },
+        onError: (err) => planningNotices.deleteFailed(err),
+    })
+
     const saving = dirty || save.isPending
     const savedAt = save.data?.updatedAt ?? lastSavedAt
     const status = readOnly
@@ -223,9 +266,50 @@ function Sheet({ classId, templateId, period, planId, lastSavedAt, initialValues
                             <Printer className="size-3.5" />
                             Imprimir
                         </Button>
+                        {!readOnly && savedAt && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button type="button" variant="ghost" size="icon-sm" className="cursor-pointer text-muted-foreground" aria-label="Más opciones">
+                                        <MoreHorizontal className="size-4" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem disabled={!written} onSelect={() => setConfirm("clear")}>
+                                        <Eraser className="size-4" />
+                                        Vaciar hoja
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem variant="destructive" onSelect={() => setConfirm("delete")}>
+                                        <Trash2 className="size-4" />
+                                        Eliminar planeación
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        )}
                     </>,
                     actionsSlot
                 )}
+            <ConfirmDialog
+                open={confirm !== null}
+                onOpenChange={(open) => !open && setConfirm(null)}
+                variant="destructive"
+                tag="Planeación"
+                title={confirm === "clear" ? `¿Vaciar la hoja de ${period.name}?` : `¿Eliminar la planeación de ${period.name}?`}
+                description={
+                    confirm === "clear"
+                        ? "Se borra todo lo que escribiste y la hoja queda en blanco. No se puede deshacer."
+                        : written
+                          ? "Se va con todo lo que escribiste. No se puede deshacer."
+                          : "Aún no has escrito nada en ella."
+                }
+                confirmText={written ? period.name : undefined}
+                confirmLabel={confirm === "clear" ? "Vaciar" : "Eliminar"}
+                isPending={remove.isPending}
+                onConfirm={() => {
+                    if (confirm === "clear") return clear()
+                    discardPending()
+                    remove.mutate()
+                }}
+            />
             <div data-print-area className="overflow-x-auto rounded-lg bg-muted/40 p-4 sm:p-8 print:overflow-visible print:bg-white print:p-0">
                 <FillContext.Provider value={fill}>
                     {/* w-max + mx-auto: se centra cuando cabe y, si no, se puede desplazar sin recortar el borde izquierdo. */}
