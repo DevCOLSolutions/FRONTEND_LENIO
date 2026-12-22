@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useEffect } from "react"
-import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
@@ -9,13 +8,14 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
-import { EllipsisIcon, Plus, Check, Trash2, Loader2, X, Eye, Pencil, Settings2, ArrowRightLeft } from "lucide-react"
+import { EllipsisIcon, Plus, Check, Trash2, X, Eye, Pencil, Settings2, ArrowRightLeft } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { DesempenoAcademico, Estudiante, getStudentStatusInfo } from "@/types/student"
 import { desempenoConfig, sinNotasConfig } from "./student-performance-config"
 import ClassStudentsDetailStudent from "./class-students-detail-student"
 import { EditStudentModal } from "./edit-student-modal"
+import { RemoveStudentsDialog } from "./remove-students-dialog"
 import { TransferStudentsDialog } from "./transfer-students-dialog"
 import { StudentAvatar } from "./student-avatar"
 import { getStudentPhotoSource } from "@/hooks/classes/use-student-photo"
@@ -26,7 +26,6 @@ export { desempenoConfig }
 
 interface ClassStudentsListProps {
     items: Estudiante[]
-    isLoading: boolean
     className: string
     claseId?: string
     periodName?: string
@@ -61,7 +60,6 @@ const COLUMNS_STORAGE_KEY = "lenio:class-students:columns"
 
 export function ClassStudentsList({
     items,
-    isLoading,
     className,
     claseId,
     periodName,
@@ -141,13 +139,10 @@ export function ClassStudentsList({
         try {
             await bulkRemoveMutation.mutateAsync(ids)
             clearSelection()
+            setIsConfirmingBatchDelete(false)
         } catch {
             // El aviso de error lo pone el hook
         }
-    }
-
-    if (isLoading) {
-        return <LenioLoader area="students" />
     }
 
     if (items.length === 0) {
@@ -203,8 +198,6 @@ export function ClassStudentsList({
                             {selectedIds.size} de {items.length} {items.length === 1 ? "seleccionado" : "seleccionados"}
                         </span>
                     </div>
-
-                    {!isConfirmingBatchDelete ? (
                         <div className="flex items-center gap-2">
                             <Button variant="outline" size="sm" onClick={() => setIsTransferOpen(true)}>
                                 <ArrowRightLeft className="size-4" />
@@ -215,37 +208,6 @@ export function ClassStudentsList({
                                 Eliminar{selectedIds.size > 1 ? ` (${selectedIds.size})` : ""}
                             </Button>
                         </div>
-                    ) : (
-                        <div className="flex items-center gap-2">
-                            <span className="hidden text-sm text-destructive sm:inline">¿Eliminar de la clase?</span>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                disabled={bulkRemoveMutation.isPending}
-                                onClick={() => setIsConfirmingBatchDelete(false)}
-                            >
-                                Cancelar
-                            </Button>
-                            <Button
-                                variant="destructive"
-                                size="sm"
-                                disabled={bulkRemoveMutation.isPending}
-                                onClick={handleBulkRemove}
-                            >
-                                {bulkRemoveMutation.isPending ? (
-                                    <>
-                                        <Loader2 className="size-4 animate-spin" />
-                                        Eliminando…
-                                    </>
-                                ) : (
-                                    <>
-                                        <Trash2 className="size-4" />
-                                        Sí, eliminar
-                                    </>
-                                )}
-                            </Button>
-                        </div>
-                    )}
                 </div>
             )}
 
@@ -448,6 +410,17 @@ export function ClassStudentsList({
                     })}
                 </ul>
             </div>
+
+            <RemoveStudentsDialog
+                open={isConfirmingBatchDelete}
+                onOpenChange={setIsConfirmingBatchDelete}
+                claseId={claseId ?? ""}
+                students={items
+                    .map((s, idx) => ({ id: s.id || s.studentId || s.nanoId || String(idx), name: `${s.nombre} ${s.apellido}` }))
+                    .filter((s) => selectedIds.has(s.id))}
+                isPending={bulkRemoveMutation.isPending}
+                onConfirm={handleBulkRemove}
+            />
 
             {/* Traslado de los estudiantes seleccionados (solo interfaz por ahora) */}
             <TransferStudentsDialog

@@ -27,6 +27,8 @@ export interface ConfirmDialogProps {
   cancelLabel?: string
   variant?: "default" | "destructive"
   isPending?: boolean
+  /** Deja la acción apagada mientras falta algo (por ejemplo, revisar un dato), sin bloquear Cancelar. */
+  confirmDisabled?: boolean
   onConfirm: () => void | Promise<void>
 }
 
@@ -46,13 +48,14 @@ export function ConfirmDialog({
   cancelLabel = "Cancelar",
   variant = "default",
   isPending = false,
+  confirmDisabled = false,
   onConfirm,
 }: ConfirmDialogProps) {
   const destructive = variant === "destructive"
   const label = tag ?? (destructive ? "Eliminar" : undefined)
   const [typed, setTyped] = React.useState("")
   const [copied, setCopied] = React.useState(false)
-  const confirmed = !confirmText || typed.trim().toLowerCase() === confirmText.trim().toLowerCase()
+  const confirmed = !confirmDisabled && (!confirmText || typed.trim().toLowerCase() === confirmText.trim().toLowerCase())
 
   // Al abrir de nuevo, el campo empieza vacío
   React.useEffect(() => {

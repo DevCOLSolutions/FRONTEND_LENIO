@@ -6,6 +6,7 @@ import { normalizeText } from "@/lib/normalizeText"
 import { useEstudiantes } from "@/hooks/classes/use-students"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { ClassStudentsList } from "./class-students-list"
+import { ClassStudentsSkeleton } from "./class-students-skeleton"
 import ClassStudentsToolbar from "./class-students-toolbar"
 import { ClassStudentsEmptyState } from "./class-students-empty-state"
 import {
@@ -28,7 +29,9 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
     const [sortBy, setSortBy] = useState<SortOption>("name-asc")
     const [selectedPeriodId, setSelectedPeriodId] = useState<string>("")
 
-    const { data, isLoading } = useEstudiantes(classId, selectedPeriodId)
+    const { data, isLoading, isFetching } = useEstudiantes(classId, selectedPeriodId)
+    // Recién registrados: mientras llega la lista se muestra la tabla cargando en vez de saltar.
+    const [isArriving, setIsArriving] = useState(false)
 
     const items = data?.items ?? []
 
@@ -59,6 +62,13 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
             }
         }
     }, [periods, selectedPeriodId])
+
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- ya llegaron, o el servidor no trajo nada
+        if (isArriving && !isFetching) setIsArriving(false)
+    }, [isArriving, isFetching])
+
+    const showSkeleton = isLoading || (isArriving && items.length === 0)
 
     const activePeriod = periods.find((p) => p.id === selectedPeriodId)
     const activePeriodName = selectedPeriodId === "all"
@@ -157,14 +167,15 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
                 />
             )}
 
-            {/* Lista o Empty State con importador de Excel */}
+            {/* Lista, tabla cargando o pantalla para pegar la lista */}
             <div className="min-h-0 flex-1 overflow-y-auto">
-                {items.length === 0 && !isLoading ? (
-                    <ClassStudentsEmptyState claseId={classId} className={clase.nombre} />
+                {showSkeleton ? (
+                    <ClassStudentsSkeleton withToolbar={items.length === 0} />
+                ) : items.length === 0 ? (
+                    <ClassStudentsEmptyState claseId={classId} className={clase.nombre} onRegistered={() => setIsArriving(true)} />
                 ) : (
                     <ClassStudentsList
                         items={filtered}
-                        isLoading={isLoading}
                         className={clase.nombre}
                         claseId={classId}
                         periodName={activePeriodName}

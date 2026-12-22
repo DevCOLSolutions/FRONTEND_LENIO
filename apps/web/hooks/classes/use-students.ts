@@ -44,6 +44,8 @@ export function useEstudiantes(claseId?: string, periodId?: string | null) {
             }
         },
         enabled: Boolean(claseId),
+        // Al cambiar de periodo se ven los de antes mientras llegan los nuevos, sin parpadeo; nunca los de otra clase.
+        placeholderData: (previous: EstudiantesResponse | undefined, query) => (query?.queryKey[1] === claseId ? previous : undefined),
         retry: false,
     })
 }

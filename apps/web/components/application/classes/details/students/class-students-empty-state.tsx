@@ -38,6 +38,8 @@ import {
 interface ClassStudentsEmptyStateProps {
     claseId: string
     className: string
+    /** Avisa que se registraron, para mostrar la tabla cargando. */
+    onRegistered?: () => void
 }
 
 interface ParsedStudentRow extends BatchStudentItemDto {
@@ -53,7 +55,7 @@ Pérez López\tCarlos Mario\t103\tcarlos.perez@colegio.edu.co
 García Rodríguez\tValentina\t104\tvalentina.garcia@colegio.edu.co
 Martínez Castro\tSantiago\t105\tsantiago.martinez@colegio.edu.co`
 
-export function ClassStudentsEmptyState({ claseId, className }: ClassStudentsEmptyStateProps) {
+export function ClassStudentsEmptyState({ claseId, className, onRegistered }: ClassStudentsEmptyStateProps) {
     const [rawText, setRawText] = useState("")
     const [mode, setMode] = useState<"excel" | "manual">("excel")
     const [nameOrder, setNameOrder] = useState<NameOrder>("last_first") // Default: 2 primeros apellidos, restantes nombres
@@ -342,6 +344,7 @@ export function ClassStudentsEmptyState({ claseId, className }: ClassStudentsEmp
             await enrollMutation.mutateAsync(payload)
 
             studentNotices.enrolled(payload.length, className)
+            onRegistered?.()
 
             handleClear()
         } catch (err) {

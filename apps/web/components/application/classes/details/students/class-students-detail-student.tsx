@@ -10,7 +10,7 @@ import {
 } from '@workspace/ui/components/sheet'
 import React, { useState, useRef } from 'react'
 import { DesempenoAcademico, Estudiante, getStudentStatusInfo } from '@/types/student'
-import { Trash2, AlertTriangle, Loader2, Camera, Pencil, ChevronDown, ArrowRightLeft, Eye } from 'lucide-react'
+import { Trash2, Loader2, Camera, Pencil, ChevronDown, ArrowRightLeft, Eye } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@workspace/ui/components/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@workspace/ui/components/dropdown-menu'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@workspace/ui/components/collapsible'
@@ -19,6 +19,7 @@ import { formatDate } from '@/lib/dateFormat'
 import { Avatar, AvatarFallback, AvatarImage } from '@workspace/ui/components/avatar'
 import { desempenoConfig, sinNotasConfig } from './student-performance-config'
 import { cn } from '@workspace/ui/lib/utils'
+import { RemoveStudentsDialog } from './remove-students-dialog'
 import { useRemoveStudentFromClass } from '@/hooks/classes/use-remove-student-from-class'
 import { useUploadStudentPhoto, useDeleteStudentPhoto, useStudentPhotoUrl, getStudentPhotoSource } from '@/hooks/classes/use-student-photo'
 import { EditStudentModal, DOCUMENT_TYPES } from './edit-student-modal'
@@ -376,64 +377,33 @@ const ClassStudentsDetailStudent = ({
                     </div>
 
                     <SheetFooter className="border-t border-border p-4">
-                        {!isConfirmingDelete ? (
-                            <div className="flex w-full items-center justify-between gap-2">
-                                <Button type="button" variant="destructive" onClick={() => setIsConfirmingDelete(true)}>
-                                    <Trash2 className="size-4" />
-                                    Eliminar de la clase
+                        <div className="flex w-full items-center justify-between gap-2">
+                            <Button type="button" variant="destructive" onClick={() => setIsConfirmingDelete(true)}>
+                                <Trash2 className="size-4" />
+                                Eliminar de la clase
+                            </Button>
+                            <div className="flex items-center gap-2">
+                                <Button type="button" variant="outline" onClick={() => setIsTransferOpen(true)}>
+                                    <ArrowRightLeft className="size-4" />
+                                    Trasladar de curso
                                 </Button>
-                                <div className="flex items-center gap-2">
-                                    <Button type="button" variant="outline" onClick={() => setIsTransferOpen(true)}>
-                                        <ArrowRightLeft className="size-4" />
-                                        Trasladar de curso
-                                    </Button>
-                                    <SheetClose asChild>
-                                        <Button variant="outline">Cerrar</Button>
-                                    </SheetClose>
-                                </div>
+                                <SheetClose asChild>
+                                    <Button variant="outline">Cerrar</Button>
+                                </SheetClose>
                             </div>
-                        ) : (
-                            <div className="w-full space-y-3 rounded-lg border border-destructive/30 bg-destructive-subtle p-3">
-                                <p className="flex items-center gap-2 text-sm font-medium text-destructive">
-                                    <AlertTriangle className="size-4 shrink-0" />
-                                    ¿Eliminar a {estudiante.nombre} {estudiante.apellido} de la clase?
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                    Esta acción removerá al estudiante de esta clase.
-                                </p>
-                                <div className="flex items-center justify-end gap-2">
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        disabled={removeMutation.isPending}
-                                        onClick={() => setIsConfirmingDelete(false)}
-                                    >
-                                        Cancelar
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="destructive"
-                                        disabled={removeMutation.isPending}
-                                        onClick={handleRemove}
-                                    >
-                                        {removeMutation.isPending ? (
-                                            <>
-                                                <Loader2 className="size-4 animate-spin" />
-                                                Eliminando…
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Trash2 className="size-4" />
-                                                Sí, eliminar
-                                            </>
-                                        )}
-                                    </Button>
-                                </div>
-                            </div>
-                        )}
+                        </div>
                     </SheetFooter>
                 </SheetContent>
             </Sheet>
+
+            <RemoveStudentsDialog
+                open={isConfirmingDelete}
+                onOpenChange={setIsConfirmingDelete}
+                claseId={estudiante.claseId}
+                students={[{ id: estudiante.id || estudiante.studentId || estudiante.nanoId || "", name: `${estudiante.nombre} ${estudiante.apellido}` }]}
+                isPending={removeMutation.isPending}
+                onConfirm={handleRemove}
+            />
 
             {/* Foto en grande sobre un fondo oscurecido */}
             <Dialog open={isPhotoViewOpen} onOpenChange={setIsPhotoViewOpen}>
