@@ -6,6 +6,25 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
+### Planeación de la clase: elegir formato
+
+*Estado: probada en local y cerrada el 2026-12-22; rama `feat/planeaciones-clase` (solo frontend), falta publicar y revisar en producción.*
+
+- [ ] Sin formatos: ilustración de Lenio y «Crear mi formato».
+- [ ] Crear un formato en Lenio Lab, guardar y volver: aparece en la clase para elegirlo, aunque no se haya publicado.
+- [ ] Al elegir un formato sin publicar, se publica solo, sale el aviso y se puede crear una planeación.
+- [ ] «Cambiar» abre la lista con el formato actual marcado.
+- [ ] La pestaña abre la hoja del periodo en curso, sin crear nada hasta escribir. Los demás periodos muestran «Comenzar», que crea su planeación.
+- [ ] Si ningún periodo está en curso (año en planeación), salen todos los periodos con «Comenzar», y «Abrir» en los ya comenzados.
+- [ ] Escribir guarda solo («Guardando…», «Guardado»); al cambiar de periodo y volver, o recargar, sigue ahí, y los periodos no se mezclan.
+- [ ] Un periodo cerrado queda en solo lectura; si no tenía planeación dice «Cerrado sin planeación».
+- [ ] Un periodo sin comenzar muestra el estado vacío de Lenio (borde a trazos) con «Comenzar».
+- [ ] Arriba se ve «Guardado a las…» con la hora (o la fecha, si no fue hoy).
+- [ ] Menú «…»: «Vaciar hoja» deja la planeación en blanco y «Eliminar planeación» la quita; con contenido piden escribir el nombre del periodo.
+- [ ] Eliminar en Lenio Lab un formato con planeaciones abre «Documento en uso»: explica qué hacer y ofrece «Archivar»; no archiva sin preguntar.
+- [ ] En las tablas de la hoja el texto largo baja de línea dentro de su celda.
+- [ ] Una clase sin periodos lleva a definirlos.
+
 ### Ajustes de interfaz: hero, barra de IA y sidebar
 
 *Estado: en la rama `feat/ajustes-ui-hero-y-sidebar` (solo frontend), sin publicar.*

@@ -1,23 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { planApi } from "@/lib/builderTemplate/document-api"
+import { documentApi, planApi, type DocumentSummary } from "@/lib/builderTemplate/document-api"
+import { planningFormats } from "@/lib/planning-formats"
+import type { ClassPlan } from "@/types/planning"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
-import type { Template } from "@/types/builderTemplate/template"
-import type { TemplateInstanceStatus, TemplateFieldValueData } from "@/types/builderTemplate/template-instance"
 
-export interface PlanningFormat {
-    template: Template
-    isPublished: boolean
-}
-
-/** Documentos del espacio que se pueden usar como formato de planeación: solo los que ya tienen versión publicada. */
+/** Formatos del docente para planear, incluidos los que aún no se han publicado. */
 export function usePlanningFormats() {
     const query = useTemplates()
-    return {
-        ...query,
-        data: (query.data ?? [])
-            .filter((t) => t.tienePublicada)
-            .map((template): PlanningFormat => ({ template, isPublished: true })),
-    }
+    return { ...query, data: planningFormats(query.data ?? []) }
 }
 
 export function useClassPlanningTemplate(classId: string) {
@@ -31,8 +21,18 @@ export function useClassPlanningTemplate(classId: string) {
 export function useSetClassPlanningTemplate(classId: string) {
     const queryClient = useQueryClient()
     return useMutation({
-        mutationFn: (templateId: string | null) => planApi.setTemplate(classId, templateId),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["planning", "class-template", classId] }),
+        mutationFn: async (format: DocumentSummary) => {
+            // La clase necesita una versión publicada: si solo hay borrador, se publica al elegirlo.
+            if (!format.tienePublicada) {
+                const draft = (await documentApi.versions(format.id)).find((v) => v.status === "draft")
+                if (draft) await documentApi.publish(format.id, draft.id)
+            }
+            return planApi.setTemplate(classId, format.id)
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["planning", "class-template", classId] })
+            queryClient.invalidateQueries({ queryKey: ["templates"] })
+        },
     })
 }
 
@@ -52,30 +52,14 @@ export function usePlan(classId: string, planId: string) {
     })
 }
 
-export function useCreatePlan(classId: string) {
+/** Crea la planeación de un periodo antes de escribir en ella («Comenzar»). */
+export function useStartPlan(classId: string) {
     const queryClient = useQueryClient()
     return useMutation({
-        mutationFn: (input: { templateId: string; title: string; periodId: string | null }) => planApi.create(classId, input),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["planning", "plans", classId] }),
-    })
-}
-
-export function useUpdatePlan(classId: string, planId: string) {
-    const queryClient = useQueryClient()
-    return useMutation({
-        mutationFn: (changes: { values?: Record<string, TemplateFieldValueData>; title?: string; status?: TemplateInstanceStatus }) =>
-            planApi.update(classId, planId, changes),
+        mutationFn: (input: { templateId: string; title: string; periodId: string }) => planApi.create(classId, input),
         onSuccess: (plan) => {
-            queryClient.setQueryData(["planning", "plan", planId], plan)
-            queryClient.invalidateQueries({ queryKey: ["planning", "plans", classId] })
+            queryClient.setQueryData(["planning", "plan", plan.id], plan)
+            queryClient.setQueryData<ClassPlan[]>(["planning", "plans", classId], (plans = []) => [plan, ...plans])
         },
-    })
-}
-
-export function useDeletePlan(classId: string) {
-    const queryClient = useQueryClient()
-    return useMutation({
-        mutationFn: (planId: string) => planApi.remove(classId, planId),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["planning", "plans", classId] }),
     })
 }

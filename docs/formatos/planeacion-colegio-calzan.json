@@ -1,0 +1,351 @@
+{
+  "name": "Planeación de clase · Colegio Calzan Bogotá",
+  "description": "Planeación por periodo: semana, recursos, actividades, tareas y novedades.",
+  "category": "institucional",
+  "kind": "Formato",
+  "generationStrategy": "Periodico",
+  "content": {
+    "id": "raiz",
+    "type": "section",
+    "placement": {
+      "row": 1,
+      "column": 1,
+      "rowSpan": 1,
+      "colSpan": 12
+    },
+    "style": {},
+    "props": {},
+    "children": [
+      {
+        "id": "fila-colegio",
+        "type": "section",
+        "placement": {
+          "row": 1,
+          "column": 1,
+          "rowSpan": 1,
+          "colSpan": 12
+        },
+        "style": {},
+        "props": {
+          "layout": "row"
+        },
+        "children": [
+          {
+            "id": "col-colegio",
+            "type": "section",
+            "placement": {
+              "row": 1,
+              "column": 1,
+              "rowSpan": 1,
+              "colSpan": 12
+            },
+            "style": {},
+            "props": {
+              "layout": "cell"
+            },
+            "children": [
+              {
+                "id": "colegio",
+                "type": "title",
+                "placement": {
+                  "row": 1,
+                  "column": 1,
+                  "rowSpan": 1,
+                  "colSpan": 12
+                },
+                "style": {
+                  "fontSize": 18,
+                  "bold": true,
+                  "align": "center"
+                },
+                "props": {
+                  "value": "Colegio Calzan Bogotá",
+                  "level": 1,
+                  "align": "center"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "fila-titulo",
+        "type": "section",
+        "placement": {
+          "row": 1,
+          "column": 1,
+          "rowSpan": 1,
+          "colSpan": 12
+        },
+        "style": {},
+        "props": {
+          "layout": "row"
+        },
+        "children": [
+          {
+            "id": "col-titulo",
+            "type": "section",
+            "placement": {
+              "row": 1,
+              "column": 1,
+              "rowSpan": 1,
+              "colSpan": 12
+            },
+            "style": {},
+            "props": {
+              "layout": "cell"
+            },
+            "children": [
+              {
+                "id": "titulo",
+                "type": "subtitle",
+                "placement": {
+                  "row": 1,
+                  "column": 1,
+                  "rowSpan": 1,
+                  "colSpan": 12
+                },
+                "style": {
+                  "fontSize": 13,
+                  "align": "center"
+                },
+                "props": {
+                  "value": "Planeación de clase",
+                  "level": 2,
+                  "align": "center"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "fila-datos",
+        "type": "section",
+        "placement": {
+          "row": 1,
+          "column": 1,
+          "rowSpan": 1,
+          "colSpan": 12
+        },
+        "style": {},
+        "props": {
+          "layout": "row"
+        },
+        "children": [
+          {
+            "id": "col-docente",
+            "type": "section",
+            "placement": {
+              "row": 1,
+              "column": 1,
+              "rowSpan": 1,
+              "colSpan": 4
+            },
+            "style": {},
+            "props": {
+              "layout": "cell"
+            },
+            "children": [
+              {
+                "id": "docente",
+                "type": "text",
+                "placement": {
+                  "row": 1,
+                  "column": 1,
+                  "rowSpan": 1,
+                  "colSpan": 4
+                },
+                "style": {
+                  "fontSize": 11
+                },
+                "props": {
+                  "value": "<b>Docente:</b> {{docente}}",
+                  "align": "left"
+                }
+              }
+            ]
+          },
+          {
+            "id": "col-curso",
+            "type": "section",
+            "placement": {
+              "row": 1,
+              "column": 1,
+              "rowSpan": 1,
+              "colSpan": 4
+            },
+            "style": {},
+            "props": {
+              "layout": "cell"
+            },
+            "children": [
+              {
+                "id": "curso",
+                "type": "text",
+                "placement": {
+                  "row": 1,
+                  "column": 1,
+                  "rowSpan": 1,
+                  "colSpan": 4
+                },
+                "style": {
+                  "fontSize": 11
+                },
+                "props": {
+                  "value": "<b>Clase:</b> {{curso}}",
+                  "align": "left"
+                }
+              }
+            ]
+          },
+          {
+            "id": "col-periodo",
+            "type": "section",
+            "placement": {
+              "row": 1,
+              "column": 1,
+              "rowSpan": 1,
+              "colSpan": 4
+            },
+            "style": {},
+            "props": {
+              "layout": "cell"
+            },
+            "children": [
+              {
+                "id": "periodo",
+                "type": "text",
+                "placement": {
+                  "row": 1,
+                  "column": 1,
+                  "rowSpan": 1,
+                  "colSpan": 4
+                },
+                "style": {
+                  "fontSize": 11
+                },
+                "props": {
+                  "value": "<b>Periodo:</b> {{periodo}}",
+                  "align": "left"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "fila-tabla",
+        "type": "section",
+        "placement": {
+          "row": 1,
+          "column": 1,
+          "rowSpan": 1,
+          "colSpan": 12
+        },
+        "style": {},
+        "props": {
+          "layout": "row"
+        },
+        "children": [
+          {
+            "id": "col-tabla",
+            "type": "section",
+            "placement": {
+              "row": 1,
+              "column": 1,
+              "rowSpan": 1,
+              "colSpan": 12
+            },
+            "style": {},
+            "props": {
+              "layout": "cell"
+            },
+            "children": [
+              {
+                "id": "tabla",
+                "type": "table",
+                "placement": {
+                  "row": 1,
+                  "column": 1,
+                  "rowSpan": 1,
+                  "colSpan": 12
+                },
+                "style": {
+                  "fontSize": 11
+                },
+                "props": {
+                  "columns": [
+                    {
+                      "id": "semana",
+                      "label": "Semana",
+                      "width": 1
+                    },
+                    {
+                      "id": "recursos",
+                      "label": "Recursos",
+                      "width": 2
+                    },
+                    {
+                      "id": "actividades",
+                      "label": "Actividades",
+                      "width": 3
+                    },
+                    {
+                      "id": "tareas",
+                      "label": "Tareas",
+                      "width": 2
+                    },
+                    {
+                      "id": "novedades",
+                      "label": "Novedades",
+                      "width": 2
+                    }
+                  ],
+                  "mostrarEncabezado": true,
+                  "mostrarPie": false,
+                  "filasIniciales": 4,
+                  "permitirAgregarFilas": true
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "canvas": {
+    "layout": "flow",
+    "page": {
+      "tamano": "carta",
+      "orientacion": "landscape",
+      "margenes": {
+        "top": 15,
+        "bottom": 15,
+        "left": 15,
+        "right": 15
+      }
+    },
+    "grid": {
+      "columns": 12,
+      "rowHeightMm": 5
+    }
+  },
+  "variables": [
+    {
+      "key": "docente",
+      "label": "Docente",
+      "fuente": "docente"
+    },
+    {
+      "key": "curso",
+      "label": "Clase",
+      "fuente": "curso"
+    },
+    {
+      "key": "periodo",
+      "label": "Periodo",
+      "fuente": "periodo"
+    }
+  ]
+}

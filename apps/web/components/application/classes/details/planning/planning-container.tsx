@@ -1,232 +1,157 @@
 "use client"
 
-import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import { useState } from "react"
-import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
-import { Plus, Trash2 } from "lucide-react"
-import { PlanningIcon } from "@/components/application/icons/planning-icon"
-import { sileo } from "sileo"
+import { useParams } from "next/navigation"
 import { Button } from "@workspace/ui/components/button"
-import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
+import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
+import { LenioLoader } from "@/components/application/icons/lenio-loader"
+import { PlanningIcon } from "@/components/application/icons/planning-icon"
 import { ListEmptyState } from "@/components/application/layouts"
-import { Clase } from "@/types/classes"
-import type { ClassPlan } from "@/types/planning"
-import { formatDate } from "@/lib/dateFormat"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import {
     useClassPlanningTemplate,
     useClassPlans,
-    useCreatePlan,
-    useDeletePlan,
     usePlanningFormats,
     useSetClassPlanningTemplate,
+    useStartPlan,
 } from "@/hooks/planning/use-class-planning"
+import { isPeriodActiveDate } from "@/lib/academic-periods"
+import type { DocumentSummary } from "@/lib/builderTemplate/document-api"
+import { planningNotices } from "@/lib/planning-notices"
+import type { Clase } from "@/types/classes"
 import { ChooseFormatDialog } from "./choose-format-dialog"
-import { NewPlanDialog } from "./new-plan-dialog"
-import { PlanStatusBadge } from "./plan-status-badge"
+import { PlanSheet } from "./plan-sheet"
+import { PeriodStart, type PlanningPeriod } from "./period-start"
+import { PlanningStart } from "./planning-start"
 
-/** Pestaña Planeación: el formato de planeación de la clase y las planeaciones que se han diligenciado con él. */
+/** Pestaña Planeación: una hoja por periodo, con el formato de la clase, siempre lista para llenar. */
 export function PlanningContainer({ clase }: { clase: Clase }) {
     const { nanoId, claseId } = useParams<{ nanoId: string; claseId: string }>()
-    const router = useRouter()
     const classId = clase.id || clase.nanoId
-    const base = `/w/${nanoId}/classes/${claseId}/planning`
 
     const { data: formats = [], isLoading: loadingFormats } = usePlanningFormats()
     const { data: template, isLoading: loadingTemplate } = useClassPlanningTemplate(classId)
     const { data: plans = [], isLoading: loadingPlans } = useClassPlans(classId)
-    const { data: gradingSetup } = useClassGradingSetup(classId)
+    const { data: gradingSetup, isLoading: loadingSetup } = useClassGradingSetup(classId)
     const setTemplate = useSetClassPlanningTemplate(classId)
-    const createPlan = useCreatePlan(classId)
-    const deletePlan = useDeletePlan(classId)
+    const startPlan = useStartPlan(classId)
 
     const [chooseOpen, setChooseOpen] = useState(false)
-    const [newOpen, setNewOpen] = useState(false)
-    const [toDelete, setToDelete] = useState<ClassPlan | null>(null)
+    const [selected, setSelected] = useState<string | null>(null)
+    // Recién eliminadas: aunque sea el periodo en curso, se muestra el estado vacío y no la hoja en blanco
+    const [deleted, setDeleted] = useState<string[]>([])
+    const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null)
 
-    const periods = (gradingSetup?.academicPeriods ?? [])
-        .filter((p): p is typeof p & { id: string } => Boolean(p.id))
-        .map((p) => ({ id: p.id, name: p.name }))
+    const periods = (gradingSetup?.academicPeriods ?? []).filter((p): p is typeof p & { id: string } => Boolean(p.id))
+    // En curso: hoy cae en sus fechas y no está cerrado. Es el único que se abre solo.
+    const current = periods.find((p) => !p.isClosed && isPeriodActiveDate(p))
+    const period = periods.find((p) => p.id === selected) ?? current
 
-    if (loadingFormats || loadingTemplate || loadingPlans) {
+    if (loadingFormats || loadingTemplate || loadingPlans || loadingSetup) {
         return <LenioLoader area="planning" />
     }
 
-    // Las planeaciones ya hechas se muestran siempre; los estados vacíos solo aplican si aún no hay ninguna.
-    if (formats.length === 0 && plans.length === 0) {
+    const chooseFormat = async (format: DocumentSummary) => {
+        try {
+            await setTemplate.mutateAsync(format)
+            setChooseOpen(false)
+            planningNotices.formatChosen(format.nombre)
+        } catch (err) {
+            planningNotices.formatFailed(err)
+        }
+    }
+    const pendingId = setTemplate.isPending ? setTemplate.variables?.id : null
+
+    // Las planeaciones ya escritas se muestran siempre; elegir formato es el primer paso cuando no hay ninguna.
+    if (!template && plans.length === 0) {
+        return <PlanningStart formats={formats} pendingId={pendingId} onChoose={chooseFormat} createHref={`/w/${nanoId}/lab?crear=1`} />
+    }
+
+    if (periods.length === 0) {
         return (
             <ListEmptyState
                 illustration={<PlanningIcon />}
-                title="Primero, crea tu formato de planeación"
-                description="Diséñalo una vez en Lenio Lab. Después lo eliges aquí y lo diligencias cuando quieras."
+                title="Primero, define los periodos de la clase"
+                description="Cada periodo tiene su propia planeación."
                 action={
                     <Button asChild className="h-10 px-5 text-sm">
-                        <Link href={`/w/${nanoId}/lab?crear=1`}>Crear formato</Link>
+                        <Link href={`/w/${nanoId}/classes/${claseId}/settings?seccion=periods`}>Definir periodos</Link>
                     </Button>
                 }
             />
         )
     }
 
-    const chooseDialog = (
-        <ChooseFormatDialog
-            open={chooseOpen}
-            onOpenChange={setChooseOpen}
-            currentTemplateId={template?.id ?? null}
-            isPending={setTemplate.isPending}
-            onChoose={async (templateId) => {
-                await setTemplate.mutateAsync(templateId)
-                setChooseOpen(false)
-            }}
-        />
-    )
-
-    if (!template && plans.length === 0) {
-        return (
-            <>
-                <ListEmptyState
-                    illustration={<PlanningIcon />}
-                    title="Elige el formato de planeación de esta clase"
-                    description="Con él vas a crear todas las planeaciones de la clase. Puedes cambiarlo cuando quieras."
-                    action={
-                        <Button className="h-10 px-5 text-sm" onClick={() => setChooseOpen(true)}>
-                            Elegir formato
-                        </Button>
-                    }
-                />
-                {chooseDialog}
-            </>
-        )
-    }
-
-    // Una planeación nueva necesita un formato elegido, publicado y no archivado.
-    const formatIssue = !template
-        ? "Esta clase no tiene un formato elegido."
-        : template.archivado
-          ? "El formato de esta clase está archivado."
-          : !template.tienePublicada
-            ? "El formato de esta clase no tiene una versión publicada."
-            : null
-    const canCreate = formatIssue === null
-
-    const handleCreate = async (input: { title: string; periodId: string | null }) => {
+    const startedIds = new Set(plans.flatMap((p) => (p.periodId ? [p.periodId] : [])))
+    const start = async (target: PlanningPeriod) => {
         if (!template) return
         try {
-            const plan = await createPlan.mutateAsync({ templateId: template.id, ...input })
-            setNewOpen(false)
-            router.push(`${base}/${plan.id}`)
-        } catch {
-            sileo.error({ title: "No se pudo crear la planeación", description: "Intenta nuevamente." })
+            await startPlan.mutateAsync({ templateId: template.id, title: target.name, periodId: target.id })
+            setSelected(target.id)
+        } catch (err) {
+            planningNotices.startFailed(err)
         }
     }
-
-    const handleDelete = async () => {
-        if (!toDelete) return
-        await deletePlan.mutateAsync(toDelete.id)
-        setToDelete(null)
-        sileo.success({ title: "Planeación eliminada" })
-    }
+    const periodStart = (list: PlanningPeriod[]) => (
+        <PeriodStart
+            periods={list}
+            startedIds={startedIds}
+            pendingId={startPlan.isPending ? startPlan.variables?.periodId : null}
+            canStart={Boolean(template)}
+            onStart={start}
+            onOpen={(target) => setSelected(target.id)}
+        />
+    )
+    const plan = plans.find((p) => p.periodId === period?.id) ?? null
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                    <p className="text-sm text-muted-foreground">
-                        Formato: <span className="font-medium text-foreground">{template ? template.nombre : "Sin elegir"}</span>
-                        {formats.length > 0 && (
-                            <button
-                                type="button"
-                                onClick={() => setChooseOpen(true)}
-                                className="ml-3 text-primary underline-offset-4 hover:underline"
-                            >
-                                {template ? "Cambiar" : "Elegir formato"}
-                            </button>
-                        )}
+        <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+                <Tabs value={period?.id ?? ""} onValueChange={setSelected}>
+                    <TabsList className="h-10">
+                        {periods.map((p) => (
+                            <TabsTrigger key={p.id} value={p.id} className="px-4 text-sm">
+                                {p.name}
+                            </TabsTrigger>
+                        ))}
+                    </TabsList>
+                </Tabs>
+                <div className="flex flex-wrap items-center gap-4">
+                    <div ref={setActionsSlot} className="flex items-center gap-3" />
+                    <p className="text-xs text-muted-foreground">
+                        Formato: {template?.nombre ?? "sin elegir"}
+                        <button type="button" onClick={() => setChooseOpen(true)} className="ml-2 cursor-pointer text-primary underline-offset-4 hover:underline">
+                            Cambiar
+                        </button>
                     </p>
-                    {formatIssue && <p className="text-xs text-muted-foreground">{formatIssue} Tus planeaciones siguen disponibles; para crear una nueva elige otro formato.</p>}
                 </div>
-                <Button className="h-10 gap-2 px-4 text-sm" disabled={!canCreate} onClick={() => setNewOpen(true)}>
-                    <Plus className="size-4" />
-                    Nueva planeación
-                </Button>
             </div>
 
-            {plans.length === 0 ? (
-                <ListEmptyState
-                    illustration={<PlanningIcon />}
-                    title="Aún no hay planeaciones"
-                    description="Crea la primera y diligénciala con el formato de la clase."
-                    action={
-                        <Button className="h-10 px-5 text-sm" disabled={!canCreate} onClick={() => setNewOpen(true)}>
-                            Crear la primera planeación
-                        </Button>
-                    }
-                />
+            {!period ? (
+                // Aún no empieza ningún periodo: se muestran todos para comenzar el que se quiera
+                periodStart(periods)
+            ) : !plan && (period.id !== current?.id || deleted.includes(period.id)) ? (
+                periodStart([period])
             ) : (
-                <div className="overflow-hidden rounded-lg border border-border bg-card">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="pl-5">Planeación</TableHead>
-                                <TableHead>Periodo</TableHead>
-                                <TableHead>Estado</TableHead>
-                                <TableHead>Actualizada</TableHead>
-                                <TableHead className="w-12 pr-5" />
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {plans.map((plan) => (
-                                <TableRow key={plan.id} onClick={() => router.push(`${base}/${plan.id}`)} className="cursor-pointer">
-                                    <TableCell className="py-4 pl-5 font-medium text-foreground">{plan.title}</TableCell>
-                                    <TableCell className="text-muted-foreground">{periods.find((p) => p.id === plan.periodId)?.name ?? "–"}</TableCell>
-                                    <TableCell>
-                                        <PlanStatusBadge status={plan.status} />
-                                    </TableCell>
-                                    <TableCell className="text-muted-foreground">{formatDate(plan.updatedAt)}</TableCell>
-                                    <TableCell className="pr-5" onClick={(e) => e.stopPropagation()}>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon-sm"
-                                            aria-label={`Eliminar ${plan.title}`}
-                                            title="Eliminar planeación"
-                                            className="text-muted-foreground"
-                                            onClick={() => setToDelete(plan)}
-                                        >
-                                            <Trash2 className="size-4" />
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
+                <PlanSheet
+                    // Cada periodo tiene su hoja; al cambiar de formato, las que no se han escrito toman el nuevo
+                    key={`${period.id}-${template?.id ?? ""}`}
+                    classId={classId}
+                    templateId={template?.id ?? null}
+                    period={period}
+                    plan={plan}
+                    actionsSlot={actionsSlot}
+                    onDeleted={() => setDeleted((ids) => [...ids, period.id])}
+                />
             )}
 
-            {chooseDialog}
-            <NewPlanDialog
-                open={newOpen}
-                onOpenChange={setNewOpen}
-                periods={periods}
-                suggestedTitle={`Planeación ${plans.length + 1}`}
-                isPending={createPlan.isPending}
-                onCreate={handleCreate}
-            />
-            <ConfirmDialog
-                open={toDelete !== null}
-                onOpenChange={(open) => !open && setToDelete(null)}
-                title="¿Eliminar la planeación?"
-                description={
-                    <>
-                        Vas a eliminar <strong>{toDelete?.title}</strong> con todo lo que escribiste. No se puede deshacer.
-                    </>
-                }
-                confirmLabel="Sí, eliminar"
-                variant="destructive"
-                isPending={deletePlan.isPending}
-                onConfirm={handleDelete}
+            <ChooseFormatDialog
+                open={chooseOpen}
+                onOpenChange={setChooseOpen}
+                currentTemplateId={template?.id ?? null}
+                pendingId={pendingId}
+                onChoose={chooseFormat}
             />
         </div>
     )
