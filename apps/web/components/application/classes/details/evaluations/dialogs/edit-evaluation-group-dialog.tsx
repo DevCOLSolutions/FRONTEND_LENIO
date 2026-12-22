@@ -123,7 +123,7 @@ export function EditEvaluationGroupDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className={`${nodeDialogClass} sm:max-w-sm`}>
-                <NodeDialogHeader tag="Valoraciones" title={`Editar ${noun}`} />
+                <NodeDialogHeader tag="Estructura de evaluación" title={`Editar ${noun}`} />
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     <div className="space-y-4 px-2">
                         <div className="space-y-1.5">

@@ -60,7 +60,7 @@ export function DeleteEvaluationNodeDialog({
             open={open}
             onOpenChange={onOpenChange}
             variant="destructive"
-            tag={`Eliminar ${noun}`}
+            tag="Estructura de evaluación"
             title={`¿Eliminar ${nodeToDelete.name}?`}
             description={lost ? `También se borran ${lost}. No se puede deshacer.` : "No se puede deshacer."}
             confirmText={gradeCount > 0 ? nodeToDelete.name : undefined}

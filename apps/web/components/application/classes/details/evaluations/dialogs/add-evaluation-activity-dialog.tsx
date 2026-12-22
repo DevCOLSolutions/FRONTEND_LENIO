@@ -172,7 +172,7 @@ export function AddEvaluationActivityDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className={`${nodeDialogClass} sm:max-w-md`}>
-                <NodeDialogHeader tag={selectedGroupObj?.name ?? "Valoraciones"} title="Nueva actividad" />
+                <NodeDialogHeader tag="Estructura de evaluación" title="Nueva actividad" />
 
                 {availableGroups.length === 0 ? (
                     <>
