@@ -1,4 +1,4 @@
-import { formatDate } from "@/lib/dateFormat"
+import { formatDateTime } from "@/lib/dateFormat"
 import type { StudentTransfer } from "@/hooks/classes/use-student-transfers"
 
 /** De dónde viene un estudiante: las definitivas y la asistencia que traía en cada traslado. */
@@ -13,7 +13,8 @@ export function StudentTransferHistory({ transfers }: { transfers: StudentTransf
                         </p>
                         <p className="text-xs text-muted-foreground">
                             {[
-                                formatDate(t.transferredAtUtc),
+                                formatDateTime(t.transferredAtUtc),
+                                t.transferredByName ? `por ${t.transferredByName}` : null,
                                 t.sourceAttendancePercentage != null ? `traía ${Math.round(t.sourceAttendancePercentage)}% de asistencia` : null,
                             ].filter(Boolean).join(" · ")}
                         </p>

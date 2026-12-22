@@ -19,6 +19,7 @@ export interface StudentTransfer {
     transferredAtUtc: string
     sourceClassName: string
     targetClassName: string
+    transferredByName?: string | null
     sourceAttendancePercentage: number | null
     periodGrades: TransferPeriodGrade[]
 }

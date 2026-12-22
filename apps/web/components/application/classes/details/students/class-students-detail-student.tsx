@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@workspac
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@workspace/ui/components/dropdown-menu'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@workspace/ui/components/collapsible'
 import { TransferStudentsDialog } from './transfer-students-dialog'
-import { formatDate } from '@/lib/dateFormat'
+import { formatDate, formatDateTime } from '@/lib/dateFormat'
 import { Avatar, AvatarFallback, AvatarImage } from '@workspace/ui/components/avatar'
 import { desempenoConfig, sinNotasConfig } from './student-performance-config'
 import { cn } from '@workspace/ui/lib/utils'
@@ -332,7 +332,7 @@ const ClassStudentsDetailStudent = ({
                     <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-6">
                         {withdrawn && (
                             <p className="rounded-lg border border-border px-4 py-3 text-sm text-muted-foreground">
-                                {[estudiante.leftAtUtc ? `Retirado el ${formatDate(estudiante.leftAtUtc)}` : "Retirado", estudiante.leftReason].filter(Boolean).join(" · ")}
+                                {[estudiante.leftAtUtc ? `Retirado el ${formatDateTime(estudiante.leftAtUtc)}` : "Retirado", estudiante.leftReason].filter(Boolean).join(" · ")}
                             </p>
                         )}
                         {!transferred && (
