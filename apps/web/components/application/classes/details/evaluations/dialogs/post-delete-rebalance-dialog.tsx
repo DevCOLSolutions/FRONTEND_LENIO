@@ -1,29 +1,21 @@
 "use client"
 
-import React, { useState, useEffect, useMemo } from "react"
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from "@workspace/ui/components/dialog"
+import React, { useState, useEffect } from "react"
+import { Dialog, DialogContent, DialogFooter } from "@workspace/ui/components/dialog"
 import { Button } from "@workspace/ui/components/button"
-import { Input } from "@workspace/ui/components/input"
-import { Badge } from "@workspace/ui/components/badge"
-import { Label } from "@workspace/ui/components/label"
 import { useUpdateNodeWeight } from "@/hooks/evaluations/use-evaluation-nodes"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
-import { CheckCircle2, AlertTriangle, Equal, Loader2, Check, Percent } from "lucide-react"
-import { EjeIcon } from "../evaluation-icons"
+import { Loader2, Percent } from "lucide-react"
+import { NodeDialogHeader, PercentInput, nodeDialogClass } from "./node-dialog-parts"
 
 interface RebalanceNodeItem {
     id: string
     name: string
     localWeightPercentage?: number
     weightBps?: number
+    color?: string | null
+    colorHex?: string
 }
 
 interface PostDeleteRebalanceDialogProps {
@@ -32,6 +24,7 @@ interface PostDeleteRebalanceDialogProps {
     classId: string
     schemeId: string
     deletedNodeName?: string
+    /** Eje al que pertenecían, si lo eliminado fue un instrumento */
     parentName?: string
     nodes: RebalanceNodeItem[]
 }
@@ -39,131 +32,54 @@ interface PostDeleteRebalanceDialogProps {
 interface WeightDraft {
     id: string
     name: string
-    weightPercentage: number
+    color?: string
+    weight: number
 }
 
-export function PostDeleteRebalanceDialog({
-    open,
-    onOpenChange,
-    classId,
-    schemeId,
-    deletedNodeName,
-    parentName,
-    nodes = [],
-}: PostDeleteRebalanceDialogProps) {
-    const updateNodeWeight = useUpdateNodeWeight(classId)
+/** Igual que el servidor al eliminar: los que quedan crecen en proporción a lo que pesaban, hasta sumar 100 */
+function proportional(nodes: RebalanceNodeItem[]): WeightDraft[] {
+    const weights = nodes.map((n) => n.localWeightPercentage ?? (n.weightBps ? n.weightBps / 100 : 0))
+    const sum = weights.reduce((total, w) => total + w, 0)
+    const scaled = weights.map((w) => Number((sum > 0 ? (w * 100) / sum : 100 / nodes.length).toFixed(2)))
+    if (scaled.length > 0) scaled[scaled.length - 1] = Number((100 - scaled.slice(0, -1).reduce((total, w) => total + w, 0)).toFixed(2))
+    return nodes.map((n, i) => ({ id: n.id, name: n.name, color: n.colorHex || n.color || undefined, weight: scaled[i]! }))
+}
 
+export function PostDeleteRebalanceDialog({ open, onOpenChange, classId, schemeId, deletedNodeName, parentName, nodes = [] }: PostDeleteRebalanceDialogProps) {
+    const updateNodeWeight = useUpdateNodeWeight(classId)
     const [drafts, setDrafts] = useState<WeightDraft[]>([])
     const [isSaving, setIsSaving] = useState(false)
 
-    // Inicializar borrador con los nodos restantes
     useEffect(() => {
-        if (open && nodes.length > 0) {
-            const count = nodes.length
-            const basePct = Math.floor(100 / count)
-            const remainder = Number((100 - basePct * count).toFixed(2))
-
-            const initialDrafts: WeightDraft[] = nodes.map((n, idx) => {
-                const currentPct =
-                    n.localWeightPercentage !== undefined && n.localWeightPercentage > 0
-                        ? n.localWeightPercentage
-                        : n.weightBps
-                            ? n.weightBps / 100
-                            : idx === count - 1
-                                ? basePct + remainder
-                                : basePct
-
-                return {
-                    id: n.id,
-                    name: n.name,
-                    weightPercentage: Number(currentPct.toFixed(1)),
-                }
-            })
-
-            // Si la suma no da 100% de entrada, repartir equitativamente
-            const initialSum = initialDrafts.reduce((acc, curr) => acc + curr.weightPercentage, 0)
-            if (Math.abs(initialSum - 100) > 0.5) {
-                const autoEquitable = initialDrafts.map((item, idx) => ({
-                    ...item,
-                    weightPercentage: idx === count - 1 ? basePct + remainder : basePct,
-                }))
-                setDrafts(autoEquitable)
-            } else {
-                setDrafts(initialDrafts)
-            }
-        }
+        if (open) setDrafts(proportional(nodes))
     }, [open, nodes])
 
-    const handleWeightChange = (id: string, val: number) => {
-        setDrafts((prev) =>
-            prev.map((d) => (d.id === id ? { ...d, weightPercentage: val } : d))
-        )
+    const total = Number(drafts.reduce((sum, d) => sum + d.weight, 0).toFixed(2))
+    const isSum100 = Math.abs(total - 100) < 0.1
+    const canSave = drafts.length > 0 && isSum100 && drafts.every((d) => d.weight > 0)
+
+    const shareEqually = () => {
+        const base = Math.floor(100 / drafts.length)
+        setDrafts((prev) => prev.map((d, i) => ({ ...d, weight: i === prev.length - 1 ? 100 - base * (prev.length - 1) : base })))
     }
 
-    const handleDistributeEqually = () => {
-        if (drafts.length === 0) return
-        const count = drafts.length
-        const base = Math.floor(100 / count)
-        const remainder = Number((100 - base * count).toFixed(2))
-
-        setDrafts((prev) =>
-            prev.map((d, idx) => ({
-                ...d,
-                weightPercentage: idx === count - 1 ? base + remainder : base,
-            }))
-        )
-
-        notify.info("Repartimos por igual", `Se distribuyó el 100% en partes iguales entre los ${count} elementos.`, { icon: <Percent className="size-5 text-primary" /> })
-    }
-
-    const totalSum = useMemo(() => {
-        const sum = drafts.reduce((acc, curr) => acc + (Number(curr.weightPercentage) || 0), 0)
-        return Number(sum.toFixed(2))
-    }, [drafts])
-
-    const isSum100 = Math.abs(totalSum - 100) < 0.1
-    const isSumOver = totalSum > 100.05
-    const isSumUnder = totalSum < 99.95
-
-    const handleSaveWeights = async () => {
-        if (!schemeId || drafts.length === 0) return
-
-        if (!isSum100) {
-            notify.error("Los porcentajes no suman 100", `Los porcentajes deben sumar exactamente 100.0%. Actualmente suman ${totalSum}%.`)
-            return
-        }
-
+    const handleSave = async (e: React.FormEvent) => {
+        e.preventDefault()
+        if (!schemeId || !canSave) return
         setIsSaving(true)
-
         try {
-            const first = drafts[0]!
-            const firstBps = Math.round(first.weightPercentage * 100)
-
-            const siblingsAdjustments = drafts.slice(1).map((w, idx) => {
-                const isLast = idx === drafts.slice(1).length - 1
-                const bps = isLast
-                    ? Math.max(1, 10000 - firstBps - drafts.slice(1, -1).reduce((acc, x) => acc + Math.round(x.weightPercentage * 100), 0))
-                    : Math.round(w.weightPercentage * 100)
-
-                return {
-                    nodeId: w.id,
-                    weightBps: bps,
-                }
-            })
-
+            // El servidor exige que sumen exactamente 10000: lo que sobre del redondeo va al mayor
+            const bps = drafts.map((d) => Math.round(d.weight * 100))
+            const largest = bps.indexOf(Math.max(...bps))
+            bps[largest]! += 10000 - bps.reduce((sum, v) => sum + v, 0)
             await updateNodeWeight.mutateAsync({
                 schemeId,
-                nodeId: first.id,
-                payload: {
-                    newWeightBps: firstBps,
-                    siblingWeightAdjustments: siblingsAdjustments,
-                },
+                nodeId: drafts[0]!.id,
+                payload: { newWeightBps: bps[0]!, siblingWeightAdjustments: drafts.slice(1).map((d, i) => ({ nodeId: d.id, weightBps: bps[i + 1]! })) },
             })
-
-            notify.success("Actualizamos los porcentajes", `Se reajustaron los pesos de los ${drafts.length} elementos al 100.0% con éxito.`, { icon: <Percent className="size-5 text-primary" /> })
+            notify.success("Actualizamos los porcentajes", drafts.map((d) => `${d.name} ${d.weight} %`).join(", "), { icon: <Percent className="size-5 text-primary" /> })
             onOpenChange(false)
-        } catch (err: any) {
-            console.error("[PostDeleteRebalance Error]", err)
+        } catch (err) {
             notify.error("No pudimos guardar los porcentajes", getApiErrorMessage(err, "Intenta de nuevo."))
         } finally {
             setIsSaving(false)
@@ -174,143 +90,42 @@ export function PostDeleteRebalanceDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-lg shadow-2xl">
-                <DialogHeader className="">
-
-                    <DialogTitle className="">
-                        ¿Quieres reajustar los pesos porcentuales?
-                    </DialogTitle>
-                    <DialogDescription className="">
-                        Observamos que eliminaste{" "}
-                        <span className="">
-                            "{deletedNodeName || "un elemento"}"
-                        </span>
-                        . Aquí puedes personalizar los porcentajes de los {drafts.length} elementos restantes para que sumen el 100%.
-                    </DialogDescription>
-                </DialogHeader>
-
-                <div className="space-y-3.5 pt-1">
-                    {/* ENCABEZADO DE HERMANOS */}
-                    <div className="flex items-center justify-between">
-                        <Label className="">
-                            {parentName ? `Elementos en "${parentName}"` : "Elementos restantes"}
-                        </Label>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={handleDistributeEqually}
-                            className="h-7 text-[11px]  cursor-pointer gap-1"
-                        >
-                            <Equal className="size-3" />
-                            <span>Repartir igual</span>
-                        </Button>
-                    </div>
-
-                    {/* LISTA DE NODOS CON INPUTS */}
-                    <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                        {drafts.map((item) => (
-                            <div
-                                key={item.id}
-                                className="flex items-center justify-between gap-3 p-2.5 bg-muted rounded-lg border border-slate-200/80 dark:border-slate-800"
-                            >
-                                <div className="flex items-center gap-2 min-w-0 flex-1">
-                                    <EjeIcon className="size-3.5  shrink-0" />
-                                    <span
-                                        className="text-xs  truncate"
-                                        title={item.name}
-                                    >
-                                        {item.name}
-                                    </span>
-                                </div>
-
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                    <Input
-                                        type="number"
-                                        step="1"
-                                        min="1"
-                                        max="100"
-                                        value={item.weightPercentage}
-                                        onChange={(e) =>
-                                            handleWeightChange(item.id, Number(e.target.value))
-                                        }
-                                        className="rounded-lg bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700"
-                                    />
-                                    <span className="text-xs font-black text-slate-500">%</span>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* BARRA DE VALIDACIÓN 100% */}
-                    <div
-                        className={`p-2.5 rounded-lg border flex items-center justify-between text-xs ${isSum100
-                            ? "bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
-                            : isSumOver
-                                ? "bg-red-50 border-red-200 text-red-900 dark:bg-red-950/40 dark:border-red-800 dark:text-red-200"
-                                : "bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-200"
-                            }`}
-                    >
-                        <div className="flex items-center gap-2">
-                            {isSum100 ? (
-                                <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
-                            ) : (
-                                <AlertTriangle
-                                    className={`size-4 ${isSumOver ? "text-red-600" : "text-amber-600"
-                                        }`}
-                                />
-                            )}
-                            <span>
-                                {isSum100
-                                    ? "Suma exacta: 100.0%"
-                                    : isSumOver
-                                        ? `Excede el 100% (${totalSum}%)`
-                                        : `Faltan ${Number((100 - totalSum).toFixed(1))}% (${totalSum}%)`}
-                            </span>
+            <DialogContent className={`${nodeDialogClass} max-h-[calc(100svh-2rem)] sm:max-w-md`}>
+                <NodeDialogHeader tag="Estructura de evaluación" title="Ajustar porcentajes" />
+                <form onSubmit={handleSave} className="flex min-h-0 flex-1 flex-col gap-4">
+                    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-2 py-1">
+                        <p className="text-sm text-muted-foreground">
+                            Eliminaste {deletedNodeName}. Así quedó repartido {parentName ? `en ${parentName}` : "lo que queda"}; cámbialo si quieres.
+                        </p>
+                        <ul className="divide-y divide-border">
+                            {drafts.map((d) => (
+                                <li key={d.id} className="flex items-center gap-3 py-1.5">
+                                    <span className="size-2.5 shrink-0 rounded-full bg-primary" style={{ backgroundColor: d.color }} />
+                                    <span className="min-w-0 flex-1 text-sm break-words text-foreground">{d.name}</span>
+                                    <PercentInput value={d.weight} onChange={(weight) => setDrafts((prev) => prev.map((x) => (x.id === d.id ? { ...x, weight } : x)))} label={`Porcentaje de ${d.name}`} />
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+                            <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={shareEqually}>
+                                Repartir por igual
+                            </Button>
+                            <p className={`text-sm tabular-nums ${isSum100 ? "text-muted-foreground" : "text-destructive"}`} aria-live="polite">
+                                {isSum100 ? "Total" : total > 100 ? `Sobra ${Number((total - 100).toFixed(2))} % · Total` : `Falta ${Number((100 - total).toFixed(2))} % · Total`}{" "}
+                                <span className="font-medium">{total} %</span>
+                            </p>
                         </div>
-
-                        <Badge
-                            className={`text-[10px]  px-2 py-0.5 rounded-lg ${isSum100
-                                ? "bg-emerald-600 text-white"
-                                : isSumOver
-                                    ? "bg-red-600 text-white"
-                                    : "bg-amber-600 text-white"
-                                }`}
-                        >
-                            {totalSum}%
-                        </Badge>
                     </div>
-                </div>
-
-                <DialogFooter className="pt-3 gap-2 flex-col sm:flex-row">
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => onOpenChange(false)}
-                        disabled={isSaving}
-                        className=""
-                    >
-                        Conservar así y cerrar
-                    </Button>
-                    <Button
-                        type="button"
-                        onClick={handleSaveWeights}
-                        disabled={isSaving || !isSum100}
-                        className="bg-gradient-to-r from-[#19303E] to-[#1D5969] text-white cursor-pointer disabled:opacity-50"
-                    >
-                        {isSaving ? (
-                            <>
-                                <Loader2 className="size-3.5 animate-spin" />
-                                <span>Guardando...</span>
-                            </>
-                        ) : (
-                            <>
-                                <Check className="size-3.5" />
-                                <span>Guardar Porcentajes</span>
-                            </>
-                        )}
-                    </Button>
-                </DialogFooter>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
+                            Dejar así
+                        </Button>
+                        <Button type="submit" disabled={isSaving || !canSave}>
+                            {isSaving && <Loader2 className="size-4 animate-spin" />}
+                            Guardar
+                        </Button>
+                    </DialogFooter>
+                </form>
             </DialogContent>
         </Dialog>
     )
