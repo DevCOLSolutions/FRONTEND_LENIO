@@ -69,6 +69,11 @@ Que Lenio proponga un borrador de la planeación del periodo según la asignatur
 - **Escribir en las tablas es incómodo.** Solo se escribe sobre la línea de texto de la celda. Un clic en cualquier parte de la celda debe dejar escribir.
 - **«Imprimir» de la planeación sale mal.** Revisar cómo se ve la hoja horizontal en papel.
 
+## 3i. Lenio Lab: categorías de los documentos (al retocar el Lab)
+
+- **Más categorías y etiquetas.** Hoy hay Formato, Guía, Taller y Tarea, y se cambian en el constructor. Falta «Evaluación» y etiquetas libres para clasificar.
+- **El aviso de «Documento en uso» según lo vinculado.** Hoy solo las planeaciones impiden eliminar. Cuando otras cosas usen documentos, el servidor debe decir qué y cuántas, y el modal mostrarlo («lo usan 2 planeaciones», «lo usa 1 evaluación»).
+
 ## 4. Decisiones abiertas
 
 - **Texto legal de la IA** (consentimiento y redacción): al final, cuando terminen de revisar los abogados.
