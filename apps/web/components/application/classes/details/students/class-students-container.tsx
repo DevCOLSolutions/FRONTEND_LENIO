@@ -3,6 +3,7 @@
 import { Clase } from "@/types/classes"
 import { useState, useMemo, useEffect } from "react"
 import { normalizeText } from "@/lib/normalizeText"
+import { isStudentActive } from "@/lib/student-active"
 import { useEstudiantes } from "@/hooks/classes/use-students"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { ClassStudentsList } from "./class-students-list"
@@ -12,6 +13,7 @@ import { ClassStudentsEmptyState } from "./class-students-empty-state"
 import {
     AcademicPeriodOption,
     SortOption,
+    StatusFilter,
     findCurrentAcademicPeriod,
 } from "./class-students-filters"
 
@@ -26,7 +28,8 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
     // Estados de filtros
     const [search, setSearch] = useState("")
     const [desempeno, setDesempeno] = useState("todos")
-    const [sortBy, setSortBy] = useState<SortOption>("name-asc")
+    const [sortBy, setSortBy] = useState<SortOption>("apellido-asc")
+    const [estado, setEstado] = useState<StatusFilter>("todos")
     const [selectedPeriodId, setSelectedPeriodId] = useState<string>("")
 
     const { data, isLoading, isFetching } = useEstudiantes(classId, selectedPeriodId)
@@ -78,13 +81,15 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
     const hasActiveFilters = Boolean(
         search.trim() ||
         (desempeno && desempeno.toLowerCase() !== "todos") ||
-        sortBy !== "name-asc"
+        estado !== "todos" ||
+        sortBy !== "apellido-asc"
     )
 
     const handleResetFilters = () => {
         setSearch("")
         setDesempeno("todos")
-        setSortBy("name-asc")
+        setSortBy("apellido-asc")
+        setEstado("todos")
     }
 
     // Filtrar y ordenar la lista de estudiantes
@@ -121,11 +126,15 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
             })
         }
 
+        if (estado !== "todos") {
+            result = result.filter((e) => isStudentActive(e) === (estado === "activos"))
+        }
+
         // 3. Ordenamiento
         result.sort((a, b) => {
             switch (sortBy) {
                 case "name-asc":
-                    return (a.nombre || "").localeCompare(a.nombre || "", "es", { sensitivity: "base" })
+                    return (a.nombre || "").localeCompare(b.nombre || "", "es", { sensitivity: "base" })
                 case "name-desc":
                     return (b.nombre || "").localeCompare(a.nombre || "", "es", { sensitivity: "base" })
                 case "apellido-asc":
@@ -143,7 +152,7 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
         })
 
         return result
-    }, [items, search, desempeno, sortBy])
+    }, [items, search, desempeno, estado, sortBy])
 
     return (
         <div className="@container flex h-full flex-col overflow-hidden">
@@ -159,6 +168,8 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
                     setDesempeno={setDesempeno}
                     sortBy={sortBy}
                     setSortBy={setSortBy}
+                    estado={estado}
+                    setEstado={setEstado}
                     selectedPeriodId={selectedPeriodId}
                     setSelectedPeriodId={setSelectedPeriodId}
                     periods={periods}

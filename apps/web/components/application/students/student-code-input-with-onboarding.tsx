@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react"
 import { Wand2, Sparkles, AlertCircle, Loader2, Check } from "lucide-react"
 import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
+import { uppercaseInput } from "@/lib/uppercase-input"
 import { Input } from "@workspace/ui/components/input"
 import { Button } from "@workspace/ui/components/button"
 import { Label } from "@workspace/ui/components/label"
@@ -205,7 +206,7 @@ export function StudentCodeInputWithOnboarding({
                     id={id}
                     value={value}
                     onChange={(e) => {
-                        onChange(e.target.value.toUpperCase())
+                        onChange(uppercaseInput(e.target))
                         if (error) onErrorClear?.()
                     }}
                     placeholder="Código del colegio"

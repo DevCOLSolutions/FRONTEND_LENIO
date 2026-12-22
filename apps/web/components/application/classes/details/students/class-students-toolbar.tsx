@@ -8,7 +8,7 @@ import {
 } from '@workspace/ui/components/dropdown-menu'
 import { Plus, Dices, Users, Sparkles } from 'lucide-react'
 import ClassStudentsToolbarDownloads from './class-students-toolbar-downloads'
-import ClassStudentsFilters, { AcademicPeriodOption, SortOption } from './class-students-filters'
+import ClassStudentsFilters, { AcademicPeriodOption, SortOption, StatusFilter } from './class-students-filters'
 import { useModalStore } from '@/store/modal-store'
 import { Estudiante } from '@/types/student'
 import { RandomGroupsDialog } from '../tools/random-groups-dialog'
@@ -30,6 +30,8 @@ interface ClassStudentsToolbarProps {
     setDesempeno: (desempeno: string) => void
     sortBy: SortOption
     setSortBy: (sortBy: SortOption) => void
+    estado: StatusFilter
+    setEstado: (estado: StatusFilter) => void
     selectedPeriodId: string
     setSelectedPeriodId: (periodId: string) => void
     periods: AcademicPeriodOption[]
@@ -49,6 +51,8 @@ const ClassStudentsToolbar = ({
     setDesempeno,
     sortBy,
     setSortBy,
+    estado,
+    setEstado,
     selectedPeriodId,
     setSelectedPeriodId,
     periods = [],
@@ -87,6 +91,8 @@ const ClassStudentsToolbar = ({
                     setDesempeno={setDesempeno}
                     sortBy={sortBy}
                     setSortBy={setSortBy}
+                    estado={estado}
+                    setEstado={setEstado}
                     selectedPeriodId={selectedPeriodId}
                     setSelectedPeriodId={setSelectedPeriodId}
                     periods={periods}

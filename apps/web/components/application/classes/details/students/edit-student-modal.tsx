@@ -25,6 +25,7 @@ import { Estudiante, UpdateStudentPayload } from "@/types/student"
 import { useUpdateStudent } from "@/hooks/students/use-update-student"
 import { getNextStudentCode } from "@/hooks/students/use-next-student-code"
 import { User, CreditCard, ShieldAlert, HeartPulse, Loader2, Sparkles, Wand2, AlertCircle } from "lucide-react"
+import { uppercaseInput } from "@/lib/uppercase-input"
 import { studentNotices } from "@/lib/student-notices"
 import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 
@@ -89,8 +90,8 @@ export function EditStudentModal({
     useEffect(() => {
         if (!estudiante) return
 
-        setFirstName(estudiante.nombre || "")
-        setLastName(estudiante.apellido || "")
+        setFirstName((estudiante.nombre || "").toUpperCase())
+        setLastName((estudiante.apellido || "").toUpperCase())
         setStudentCode(estudiante.codigo || "")
         setEmail(estudiante.email || "")
         setGender(estudiante.gender || "M")
@@ -296,7 +297,7 @@ export function EditStudentModal({
                                         <Input
                                             id="firstName"
                                             value={firstName}
-                                            onChange={(e) => setFirstName(e.target.value)}
+                                            onChange={(e) => setFirstName(uppercaseInput(e.target))}
                                             placeholder="Ej. Juan Carlos"
                                             className={errors.firstName ? "border-destructive" : ""}
                                         />
@@ -312,7 +313,7 @@ export function EditStudentModal({
                                         <Input
                                             id="lastName"
                                             value={lastName}
-                                            onChange={(e) => setLastName(e.target.value)}
+                                            onChange={(e) => setLastName(uppercaseInput(e.target))}
                                             placeholder="Ej. Pérez Gómez"
                                             className={errors.lastName ? "border-destructive" : ""}
                                         />
@@ -349,7 +350,7 @@ export function EditStudentModal({
                                                     id="studentCode"
                                                     value={studentCode}
                                                     onChange={(e) => {
-                                                        const val = e.target.value.toUpperCase()
+                                                        const val = uppercaseInput(e.target)
                                                         setStudentCode(val)
                                                         if (!val.trim()) {
                                                             setErrors((prev) => ({

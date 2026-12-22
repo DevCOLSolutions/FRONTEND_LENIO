@@ -16,6 +16,7 @@ import { desempenoConfig, sinNotasConfig } from "./student-performance-config"
 import ClassStudentsDetailStudent from "./class-students-detail-student"
 import { EditStudentModal } from "./edit-student-modal"
 import { RemoveStudentsDialog } from "./remove-students-dialog"
+import { isStudentActive } from "@/lib/student-active"
 import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import { TransferStudentsDialog } from "./transfer-students-dialog"
 import { StudentAvatar } from "./student-avatar"
@@ -39,15 +40,17 @@ const COL_CODE = "w-28"
 const COL_GRADE = "w-16 text-right"
 const COL_PERFORMANCE = "w-28"
 const COL_ATTENDANCE = "w-32"
+const COL_STATUS = "w-20"
 
 // Columnas opcionales: el usuario decide cuáles ver desde el ícono de ajustes de la cabecera
-type ColumnKey = "code" | "grade" | "performance" | "attendance"
+type ColumnKey = "code" | "grade" | "performance" | "attendance" | "status"
 
 const COLUMN_OPTIONS: { key: ColumnKey; label: string }[] = [
     { key: "code", label: "Código" },
     { key: "grade", label: "Nota" },
     { key: "performance", label: "Desempeño" },
     { key: "attendance", label: "Asistencia" },
+    { key: "status", label: "Estado" },
 ]
 
 const DEFAULT_COLUMNS: Record<ColumnKey, boolean> = {
@@ -55,6 +58,7 @@ const DEFAULT_COLUMNS: Record<ColumnKey, boolean> = {
     grade: true,
     performance: true,
     attendance: true,
+    status: true,
 }
 
 const COLUMNS_STORAGE_KEY = "lenio:class-students:columns"
@@ -233,6 +237,7 @@ export function ClassStudentsList({
                     {columns.grade && <span className={cn("shrink-0", COL_GRADE)}>Nota</span>}
                     {columns.performance && <span className={cn("shrink-0", COL_PERFORMANCE)}>Desempeño</span>}
                     {columns.attendance && <span className={cn("shrink-0", COL_ATTENDANCE)}>Asistencia</span>}
+                    {columns.status && <span className={cn("shrink-0", COL_STATUS)}>Estado</span>}
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button
@@ -279,13 +284,15 @@ export function ClassStudentsList({
                         const performanceLabel = hasGrade ? (estudiante.performanceLevel || desempeno.label) : sinNotasConfig.label
                         const isReprobando = estudiante.isPassing === false && hasGrade
                         const isEnRiesgo = isReprobando || estudiante.estado === "en-riesgo"
-                        const statusInfo = getStudentStatusInfo(estudiante.status ?? estudiante.isActive)
-                        // "Activo" es lo normal: solo se avisa cuando el estado es otro
-                        const showStatus = statusInfo.label !== getStudentStatusInfo(true).label
+                        const isActive = isStudentActive(estudiante)
+                        const statusLabel = isActive
+                            ? getStudentStatusInfo(true).label
+                            : getStudentStatusInfo(estudiante.isActive === false ? false : estudiante.status).label
                         const attendance = typeof estudiante.asistencia === "number" ? estudiante.asistencia : 0
 
                         const subtitle = [
-                            showStatus ? statusInfo.label : null,
+                            // "Activo" es lo normal: bajo el nombre solo se avisa otro estado cuando su columna está oculta
+                            !isActive && !columns.status ? statusLabel : null,
                             isReprobando ? "Reprobando" : isEnRiesgo ? "En riesgo" : null,
                         ].filter(Boolean)
 
@@ -385,6 +392,14 @@ export function ClassStudentsList({
                                     </span>
                                     <span className="text-sm tabular-nums text-foreground">{attendance}%</span>
                                 </span>
+                                )}
+
+                                {columns.status && (
+                                    <span className={cn("hidden shrink-0 @2xl:block", COL_STATUS)} title="Estado">
+                                        <span className={cn("inline-flex rounded-md px-2 py-0.5 text-xs font-medium", isActive ? "bg-muted text-muted-foreground" : "bg-warning/15 text-foreground")}>
+                                            {statusLabel}
+                                        </span>
+                                    </span>
                                 )}
 
                                 <div className="flex shrink-0 items-center" onClick={(e) => e.stopPropagation()}>

@@ -27,6 +27,7 @@ import {
     MapPin,
     ShieldAlert,
 } from "lucide-react"
+import { uppercaseInput } from "@/lib/uppercase-input"
 import { studentNotices } from "@/lib/student-notices"
 import { ClassStudentsEmptyState } from "@/components/application/classes/details/students/class-students-empty-state"
 import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
@@ -252,7 +253,7 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                             <Input
                                 placeholder="Ej. Juan Andrés"
                                 value={form.firstName}
-                                onChange={(e) => handleChange("firstName", e.target.value)}
+                                onChange={(e) => handleChange("firstName", uppercaseInput(e.target))}
                                 className={errors.firstName ? "border-red-500 focus-visible:ring-red-500" : ""}
                                 autoFocus
                             />
@@ -268,7 +269,7 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                             <Input
                                 placeholder="Ej. Gómez Pérez"
                                 value={form.lastName}
-                                onChange={(e) => handleChange("lastName", e.target.value)}
+                                onChange={(e) => handleChange("lastName", uppercaseInput(e.target))}
                                 className={errors.lastName ? "border-red-500 focus-visible:ring-red-500" : ""}
                             />
                             {errors.lastName && (
