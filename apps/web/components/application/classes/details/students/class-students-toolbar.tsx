@@ -14,6 +14,7 @@ import { Estudiante } from '@/types/student'
 import { RandomGroupsDialog } from '../tools/random-groups-dialog'
 import { RouletteDialog } from '../tools/roulette-dialog'
 import { lenioPalette } from '@/lib/palette'
+import { isTransferred } from '@/lib/student-active'
 
 /** Difuminado de Lenio (verde, amarillo y azul de la paleta) para la esquina superior derecha del botón */
 const GLOW_COLORS = ['sage', 'sand', 'sky']
@@ -68,6 +69,8 @@ const ClassStudentsToolbar = ({
     const studentsToDownload = hasActiveFilters && filteredStudents ? filteredStudents : students
 
     const total = students.length
+    // Las dinámicas son de quienes siguen en la clase
+    const enrolled = students.filter((s) => !isTransferred(s))
     const shown = hasActiveFilters && filteredStudents ? filteredStudents.length : total
 
     return (
@@ -149,7 +152,7 @@ const ClassStudentsToolbar = ({
                 open={showRandomGroups}
                 onOpenChange={setShowRandomGroups}
                 claseId={claseId}
-                students={students}
+                students={enrolled}
                 className={className}
             />
 
@@ -157,7 +160,7 @@ const ClassStudentsToolbar = ({
                 open={showRoulette}
                 onOpenChange={setShowRoulette}
                 claseId={claseId}
-                students={students}
+                students={enrolled}
                 className={className}
             />
         </>

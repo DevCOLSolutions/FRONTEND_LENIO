@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react"
 import { CircleHelp } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
-import { studentNotices } from "@/lib/student-notices"
+import { useTransferStudents } from "@/hooks/classes/use-transfer-students"
 import {
     Dialog,
     DialogContent,
@@ -25,19 +25,19 @@ interface TransferStudentsDialogProps {
     /** Clase de la que salen los estudiantes: no se ofrece como destino. */
     currentClaseId?: string
     currentClassName?: string
+    onTransferred?: () => void
 }
 
-/**
- * Traslado de estudiantes a otro curso.
- * Por ahora solo es la interfaz: el traslado se conectará al backend cuando exista el endpoint.
- */
+/** Traslado de estudiantes a otra clase del mismo grado, asignatura y año. */
 export function TransferStudentsDialog({
     open,
     onOpenChange,
     students,
     currentClaseId,
     currentClassName,
+    onTransferred,
 }: TransferStudentsDialogProps) {
+    const transfer = useTransferStudents()
     const { data, isLoading } = useClases()
     const [targetId, setTargetId] = useState("")
 
@@ -53,15 +53,24 @@ export function TransferStudentsDialog({
         ? `${students[0]?.apellido ?? ""} ${students[0]?.nombre ?? ""}`.trim()
         : `${count} estudiantes`
 
-    const handleConfirm = () => {
-        if (!target) return
-        // Pendiente de conectar: aquí irá la llamada al backend cuando el endpoint esté disponible
-        studentNotices.transferSoon()
-        onOpenChange(false)
+    const handleConfirm = async () => {
+        if (!target || !currentClaseId) return
+        try {
+            await transfer.mutateAsync({
+                sourceClaseId: currentClaseId,
+                targetClaseId: target.id || target.nanoId,
+                targetName: target.nombre,
+                studentIds: students.map((s) => s.id || s.studentId || s.nanoId || "").filter(Boolean),
+            })
+            onOpenChange(false)
+            onTransferred?.()
+        } catch {
+            // El aviso lo da el hook; el diálogo se queda abierto para reintentar
+        }
     }
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={(next) => !transfer.isPending && onOpenChange(next)}>
             <DialogContent className="gap-4 rounded-2xl bg-popover sm:max-w-md">
                 <DialogHeader className="space-y-2 px-2 pt-2 text-left">
                     <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Estudiantes</span>
@@ -117,11 +126,11 @@ export function TransferStudentsDialog({
                 </div>
 
                 <DialogFooter>
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>
+                    <Button variant="outline" onClick={() => onOpenChange(false)} disabled={transfer.isPending}>
                         Cancelar
                     </Button>
-                    <Button onClick={handleConfirm} disabled={!target}>
-                        Trasladar
+                    <Button onClick={handleConfirm} disabled={!target || transfer.isPending}>
+                        {transfer.isPending ? "Trasladando…" : "Trasladar"}
                     </Button>
                 </DialogFooter>
             </DialogContent>

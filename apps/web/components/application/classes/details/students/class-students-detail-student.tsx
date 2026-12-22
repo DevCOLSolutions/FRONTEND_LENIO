@@ -20,6 +20,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@workspace/ui/components/av
 import { desempenoConfig, sinNotasConfig } from './student-performance-config'
 import { cn } from '@workspace/ui/lib/utils'
 import { studentColor } from '@/lib/student-color'
+import { StudentTransferHistory } from './student-transfer-history'
+import { useStudentTransfers } from '@/hooks/classes/use-student-transfers'
+import { isTransferred } from '@/lib/student-active'
 import { RemoveStudentsDialog } from './remove-students-dialog'
 import { useRemoveStudentFromClass } from '@/hooks/classes/use-remove-student-from-class'
 import { useUploadStudentPhoto, useDeleteStudentPhoto, useStudentPhotoUrl, getStudentPhotoSource } from '@/hooks/classes/use-student-photo'
@@ -100,6 +103,10 @@ const ClassStudentsDetailStudent = ({
     // Solo una sección abierta a la vez; Rendimiento es la que se ve al entrar
     const [openSection, setOpenSection] = useState<string | null>("rendimiento")
     const fileInputRef = useRef<HTMLInputElement>(null)
+    const { data: transfers = [] } = useStudentTransfers(
+        estudiante?.id || estudiante?.studentId || estudiante?.nanoId,
+        controlledOpen ?? internalOpen
+    )
 
     const removeMutation = useRemoveStudentFromClass(estudiante?.claseId)
     const uploadPhotoMutation = useUploadStudentPhoto(estudiante?.claseId)
@@ -124,6 +131,8 @@ const ClassStudentsDetailStudent = ({
     }
 
     if (!estudiante) return null
+
+    const transferred = isTransferred(estudiante)
 
     const rawDesempeno = (estudiante.desempeno || "").toLowerCase()
     const hasGrade = (typeof estudiante.finalGrade === "number" ? estudiante.finalGrade : (typeof estudiante.promedio === "number" ? estudiante.promedio : 0)) > 0
@@ -285,10 +294,12 @@ const ClassStudentsDetailStudent = ({
                                         <Pencil className="size-4" />
                                         Modificar información
                                     </Button>
-                                    <Button type="button" variant="outline" onClick={() => setIsTransferOpen(true)}>
-                                        <ArrowRightLeft className="size-4" />
-                                        Trasladar
-                                    </Button>
+                                    {!transferred && (
+                                        <Button type="button" variant="outline" onClick={() => setIsTransferOpen(true)}>
+                                            <ArrowRightLeft className="size-4" />
+                                            Trasladar
+                                        </Button>
+                                    )}
                                     <Button type="button" variant="destructive" onClick={() => setIsConfirmingDelete(true)}>
                                         <Trash2 className="size-4" />
                                         Eliminar
@@ -305,6 +316,9 @@ const ClassStudentsDetailStudent = ({
                             open={openSection === "rendimiento"}
                             onOpenChange={(o) => setOpenSection(o ? "rendimiento" : null)}
                         >
+                            {estudiante.isTransferredGrade && estudiante.transferredFromClassName && (
+                                <p className="py-3 text-xs text-muted-foreground">La definitiva de este periodo viene de {estudiante.transferredFromClassName}.</p>
+                            )}
                             <DataRow label="Nota final">
                                 <span className={cn("tabular-nums", isPassing === false && hasGrade && "text-destructive")}>
                                     {hasGrade ? finalGrade.toFixed(1) : "—"}
@@ -395,6 +409,15 @@ const ClassStudentsDetailStudent = ({
                             )}
                             <TextRow label="Observaciones generales">{val(estudiante.generalObservations)}</TextRow>
                         </Section>
+                        {transfers.length > 0 && (
+                            <Section
+                                title="Historial de traslados"
+                                open={openSection === "traslados"}
+                                onOpenChange={(o) => setOpenSection(o ? "traslados" : null)}
+                            >
+                                <StudentTransferHistory transfers={transfers} />
+                            </Section>
+                        )}
                     </div>
 
                     <SheetFooter className="border-t border-border p-4">
@@ -433,12 +456,13 @@ const ClassStudentsDetailStudent = ({
                 </DialogContent>
             </Dialog>
 
-            {/* Traslado a otro curso (solo interfaz por ahora) */}
+            {/* Traslado a otra clase */}
             <TransferStudentsDialog
                 open={isTransferOpen}
                 onOpenChange={setIsTransferOpen}
                 students={[estudiante]}
                 currentClaseId={estudiante.claseId}
+                onTransferred={() => setOpen(false)}
             />
 
             {/* Modal de edición completa del estudiante */}

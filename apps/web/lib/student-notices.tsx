@@ -1,4 +1,4 @@
-import { Camera, ClipboardPaste, Copy, Download, Hash, ImageOff, PencilLine, UserMinus, UserPlus } from "lucide-react"
+import { Camera, ClipboardPaste, Copy, ArrowRightLeft, Download, Hash, ImageOff, PencilLine, UserMinus, UserPlus } from "lucide-react"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
 
@@ -94,7 +94,10 @@ export const studentNotices = {
     exportFailed() {
         notify.error("No pudimos crear el archivo", RETRY)
     },
-    transferSoon() {
-        notify.info("El traslado llega pronto", "Todavía no se puede pasar estudiantes a otra clase.")
+    transferred(count: number, className: string) {
+        notify.success(count === 1 ? "Trasladamos al estudiante" : `Trasladamos ${count} estudiantes`, `Ahora en ${className}.`, primary(ArrowRightLeft))
+    },
+    transferFailed(message: string) {
+        notify.error("No pudimos trasladar", message)
     },
 }

@@ -3,12 +3,16 @@ import { useQuery } from "@tanstack/react-query"
 import { apiClient, ENDPOINTS } from "@/lib/api"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { useParams } from "next/navigation"
+import { isTransferred } from "@/lib/student-active"
 
 export interface EstudiantesResponse {
     items: Estudiante[]
 }
 
-export function useEstudiantes(claseId?: string, periodId?: string | null) {
+/** Fuera del componente para que TanStack Query no recalcule en cada render. */
+const withoutTransferred = (data: EstudiantesResponse) => ({ items: data.items.filter((s) => !isTransferred(s)) })
+
+export function useEstudiantes(claseId?: string, periodId?: string | null, { includeTransferred = false } = {}) {
     const routeParams = useParams<{ nanoId: string }>()
     const activeWorkspace = useWorkspaceStore((s) => s.active)
     const workspaceId = routeParams?.nanoId ?? activeWorkspace?.publicId ?? activeWorkspace?.nanoId
@@ -44,6 +48,8 @@ export function useEstudiantes(claseId?: string, periodId?: string | null) {
             }
         },
         enabled: Boolean(claseId),
+        // Quien se trasladó ya no cuenta en asistencia, planilla, tareas ni dinámicas
+        select: includeTransferred ? undefined : withoutTransferred,
         // Al cambiar de periodo se ven los de antes mientras llegan los nuevos, sin parpadeo; nunca los de otra clase.
         placeholderData: (previous: EstudiantesResponse | undefined, query) => (query?.queryKey[1] === claseId ? previous : undefined),
         retry: false,

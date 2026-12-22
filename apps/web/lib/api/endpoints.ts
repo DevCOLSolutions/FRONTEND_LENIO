@@ -63,6 +63,7 @@ export const ENDPOINTS = {
             const query = params.toString()
             return query ? `/classes/${claseId}/students?${query}` : `/classes/${claseId}/students`
         },
+        transferStudents: (claseId: string) => `/classes/${claseId}/students/transfer`,
         student: (claseId: string, estudianteId: string) => `/classes/${claseId}/students/${estudianteId}`,
         studentPhoto: (classId: string, studentId: string) => `/classes/${classId}/students/${studentId}/photo`,
         attendance: (classId: string) => `/classes/${classId}/attendance`,
@@ -173,6 +174,7 @@ export const ENDPOINTS = {
         create: "/students",
         byId: (studentId: string) => `/students/${studentId}`,
         update: (studentId: string) => `/students/${studentId}`,
+        transfers: (studentId: string) => `/students/${studentId}/transfers`,
         enrollAcademicYear: (studentId: string) => `/students/${studentId}/academic-enrollment`,
         nextCode: "/api/v1/students/next-code",
         codeSettings: "/api/v1/students/code-settings",

@@ -112,6 +112,8 @@ export function getStudentStatusInfo(rawStatus?: string | number | boolean | nul
  * DTO devuelto por la API: GET /api/v1/classes/{classId}/students
  */
 export interface ClassStudentDto {
+    transferredFromClassName?: string | null
+    isTransferredGrade?: boolean
     studentId: string
     firstName: string
     lastName: string
@@ -310,6 +312,9 @@ export interface StudentResponse {
 }
 
 export interface Estudiante {
+    /** La definitiva del periodo llegó con un traslado desde esta clase. */
+    transferredFromClassName?: string | null
+    isTransferredGrade?: boolean
     // Identidad
     id: string
     studentId?: string
@@ -368,6 +373,8 @@ export interface Estudiante {
  * (snake_case, nombres legacy) presentes en respuestas antiguas de la API.
  */
 interface StudentDtoLegacy {
+    transferredFromClassName?: string | null
+    isTransferredGrade?: boolean
     studentId?: string
     id?: string
     nanoId?: string
@@ -500,6 +507,8 @@ export function mapStudentDtoToEstudiante(dto: StudentDtoLegacy, claseId: string
         isPassing: isPassing,
         performanceLevel: officialPerformanceLevel,
         periodId: dto.periodId || null,
+        transferredFromClassName: dto.transferredFromClassName || null,
+        isTransferredGrade: Boolean(dto.isTransferredGrade),
         asistencia: typeof dto.asistencia === "number" ? dto.asistencia : 0,
         desempeno: normalizedDesempeno,
         estado: dto.estado || (!isPassing && finalScore > 0 ? "en-riesgo" : (isActive ? "al-dia" : "en-riesgo")),

@@ -32,7 +32,7 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
     const [estado, setEstado] = useState<StatusFilter>("todos")
     const [selectedPeriodId, setSelectedPeriodId] = useState<string>("")
 
-    const { data, isLoading, isFetching } = useEstudiantes(classId, selectedPeriodId)
+    const { data, isLoading, isFetching } = useEstudiantes(classId, selectedPeriodId, { includeTransferred: true })
     // Recién registrados: mientras llega la lista se muestra la tabla cargando en vez de saltar.
     const [isArriving, setIsArriving] = useState(false)
 
