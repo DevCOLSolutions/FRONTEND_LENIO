@@ -8,7 +8,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ### Planeación de la clase: elegir formato
 
-*Estado: en la rama `feat/planeaciones-clase` (solo frontend), sin publicar.*
+*Estado: probada en local y cerrada el 2026-12-22; rama `feat/planeaciones-clase` (solo frontend), falta publicar y revisar en producción.*
 
 - [ ] Sin formatos: ilustración de Lenio y «Crear mi formato».
 - [ ] Crear un formato en Lenio Lab, guardar y volver: aparece en la clase para elegirlo, aunque no se haya publicado.
