@@ -63,6 +63,8 @@ export const ENDPOINTS = {
             const query = params.toString()
             return query ? `/classes/${claseId}/students?${query}` : `/classes/${claseId}/students`
         },
+        withdrawStudents: (claseId: string) => `/classes/${claseId}/students/withdraw`,
+        reactivateStudents: (claseId: string) => `/classes/${claseId}/students/reactivate`,
         transferStudents: (claseId: string) => `/classes/${claseId}/students/transfer`,
         student: (claseId: string, estudianteId: string) => `/classes/${claseId}/students/${estudianteId}`,
         studentPhoto: (classId: string, studentId: string) => `/classes/${classId}/students/${studentId}/photo`,

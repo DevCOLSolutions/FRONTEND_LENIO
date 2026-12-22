@@ -1,4 +1,4 @@
-import { Camera, ClipboardPaste, Copy, ArrowRightLeft, Download, Hash, ImageOff, PencilLine, UserMinus, UserPlus } from "lucide-react"
+import { Camera, ClipboardPaste, Copy, ArrowRightLeft, UserMinus, UserCheck, Download, Hash, ImageOff, PencilLine, UserPlus } from "lucide-react"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
 
@@ -93,6 +93,18 @@ export const studentNotices = {
     },
     exportFailed() {
         notify.error("No pudimos crear el archivo", RETRY)
+    },
+    withdrawn(count: number) {
+        notify.success(count === 1 ? "Retiramos al estudiante" : `Retiramos ${count} estudiantes`, "Sus notas y asistencia quedan guardadas.", primary(UserMinus))
+    },
+    withdrawFailed(message: string) {
+        notify.error("No pudimos retirar", message)
+    },
+    reactivated(count: number) {
+        notify.success(count === 1 ? "Volvió a la clase" : `${count} volvieron a la clase`, "Con sus datos de antes.", primary(UserCheck))
+    },
+    reactivateFailed(message: string) {
+        notify.error("No pudimos reincorporar", message)
     },
     transferred(count: number, className: string) {
         notify.success(count === 1 ? "Trasladamos al estudiante" : `Trasladamos ${count} estudiantes`, `Ahora en ${className}.`, primary(ArrowRightLeft))

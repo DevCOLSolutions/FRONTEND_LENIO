@@ -81,7 +81,6 @@ export function EditStudentModal({
     const [bloodType, setBloodType] = useState("O+")
     const [medicalNotes, setMedicalNotes] = useState("")
     const [generalObservations, setGeneralObservations] = useState("")
-    const [isActive, setIsActive] = useState(true)
     const [isFetchingNextCode, setIsFetchingNextCode] = useState(false)
 
     const [errors, setErrors] = useState<Record<string, string>>({})
@@ -114,7 +113,6 @@ export function EditStudentModal({
         setBloodType(estudiante.bloodType || "O+")
         setMedicalNotes(estudiante.medicalNotes || "")
         setGeneralObservations(estudiante.generalObservations || estudiante.classObservations || "")
-        setIsActive(estudiante.isActive !== undefined ? estudiante.isActive : estudiante.status !== "Inactive")
         setErrors({})
         setActiveTab("personal")
     }, [estudiante, open])
@@ -184,7 +182,6 @@ export function EditStudentModal({
             bloodType: bloodType || null,
             medicalNotes: medicalNotes.trim() || null,
             generalObservations: generalObservations.trim() || null,
-            isActive: isActive,
         }
 
         // Lo que no se muestra se devuelve tal como estaba, sin rellenarlo con valores por defecto
@@ -649,21 +646,6 @@ export function EditStudentModal({
                                     />
                                 </div>
                             </TabsContent>
-                            {activeTab === "personal" && (
-                                <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-3">
-                                    <div>
-                                        <p className="text-sm font-medium">Estado</p>
-                                        <p className="text-xs text-muted-foreground">Un inactivo sigue en la clase y conserva sus notas.</p>
-                                    </div>
-                                    {/* Selector y no interruptor: el Switch dentro de un formulario dispara "flushSync" al cambiar */}
-                                    <Tabs value={isActive ? "active" : "inactive"} onValueChange={(v) => setIsActive(v === "active")}>
-                                        <TabsList aria-label="Estado del estudiante">
-                                            <TabsTrigger value="active">Activo</TabsTrigger>
-                                            <TabsTrigger value="inactive">Inactivo</TabsTrigger>
-                                        </TabsList>
-                                    </Tabs>
-                                </div>
-                            )}
                         </div>
                     </Tabs>
 

@@ -20,7 +20,7 @@ import {
 } from '@workspace/ui/components/select'
 
 export type SortOption = "name-asc" | "name-desc" | "apellido-asc" | "promedio" | "asistencia"
-export type StatusFilter = "todos" | "activos" | "inactivos" | "trasladados"
+export type StatusFilter = "enClase" | "retirados" | "trasladados"
 
 import {
     isPeriodActiveDate,
@@ -56,9 +56,8 @@ const desempenoOptions: { key: string; label: string; dotColor?: string }[] = [
 ]
 
 const estadoOptions: { value: StatusFilter; label: string }[] = [
-    { value: "todos", label: "Todos" },
-    { value: "activos", label: "Solo activos" },
-    { value: "inactivos", label: "Solo inactivos" },
+    { value: "enClase", label: "En la clase" },
+    { value: "retirados", label: "Retirados" },
     { value: "trasladados", label: "Trasladados" },
 ]
 
@@ -85,7 +84,7 @@ const ClassStudentsFilters = ({
     onResetFilters,
 }: ClassStudentsFiltersProps) => {
     // Cuántos filtros están cambiados, para que se note sin abrir el menú
-    const count = [estado !== "todos", (desempeno || "todos").toLowerCase() !== "todos", sortBy !== "apellido-asc"].filter(Boolean).length
+    const count = [estado !== "enClase", (desempeno || "todos").toLowerCase() !== "todos", sortBy !== "apellido-asc"].filter(Boolean).length
 
     return (
         <>

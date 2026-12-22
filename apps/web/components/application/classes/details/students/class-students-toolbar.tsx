@@ -102,8 +102,8 @@ const ClassStudentsToolbar = ({
 
                 <div className="ml-auto flex items-center gap-2">
                     <span className="hidden text-sm text-muted-foreground @3xl:inline">
-                        {estado === "trasladados"
-                            ? `${shown} ${shown === 1 ? "trasladado" : "trasladados"}`
+                        {estado !== "enClase"
+                            ? `${shown} ${estado === "retirados" ? (shown === 1 ? "retirado" : "retirados") : shown === 1 ? "trasladado" : "trasladados"}`
                             : `${hasActiveFilters ? `${shown} de ${total}` : total} ${total === 1 ? "estudiante" : "estudiantes"}`}
                     </span>
                     <ClassStudentsToolbarDownloads

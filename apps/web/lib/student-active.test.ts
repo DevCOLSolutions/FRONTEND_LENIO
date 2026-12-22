@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest"
-import { isStudentActive } from "./student-active"
+import { hasLeft, isTransferred, isWithdrawn } from "./student-active"
 
-describe("isStudentActive", () => {
-    it("es activo cuando nada dice lo contrario", () => {
-        expect(isStudentActive({})).toBe(true)
-        expect(isStudentActive({ status: "Active", isActive: true })).toBe(true)
+describe("estado en la clase", () => {
+    it("retirados y trasladados ya no están en la clase", () => {
+        expect(hasLeft({ status: "Withdrawn" })).toBe(true)
+        expect(hasLeft({ status: "Transferred" })).toBe(true)
+        expect(hasLeft({ status: "Active" })).toBe(false)
     })
-    it("no es activo si está inactivo o ya no está matriculado", () => {
-        expect(isStudentActive({ status: "Active", isActive: false })).toBe(false)
-        expect(isStudentActive({ status: "Withdrawn" })).toBe(false)
+    it("los distingue entre sí", () => {
+        expect(isWithdrawn({ status: "Withdrawn" })).toBe(true)
+        expect(isTransferred({ status: "Withdrawn" })).toBe(false)
     })
 })

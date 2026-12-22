@@ -114,6 +114,9 @@ export function getStudentStatusInfo(rawStatus?: string | number | boolean | nul
 export interface ClassStudentDto {
     transferredFromClassName?: string | null
     isTransferredGrade?: boolean
+    leftAtUtc?: string | null
+    leftReason?: string | null
+    hasHistory?: boolean
     studentId: string
     firstName: string
     lastName: string
@@ -315,6 +318,9 @@ export interface Estudiante {
     /** La definitiva del periodo llegó con un traslado desde esta clase. */
     transferredFromClassName?: string | null
     isTransferredGrade?: boolean
+    leftAtUtc?: string | null
+    leftReason?: string | null
+    hasHistory?: boolean
     // Identidad
     id: string
     studentId?: string
@@ -375,6 +381,9 @@ export interface Estudiante {
 interface StudentDtoLegacy {
     transferredFromClassName?: string | null
     isTransferredGrade?: boolean
+    leftAtUtc?: string | null
+    leftReason?: string | null
+    hasHistory?: boolean
     studentId?: string
     id?: string
     nanoId?: string
@@ -509,6 +518,9 @@ export function mapStudentDtoToEstudiante(dto: StudentDtoLegacy, claseId: string
         periodId: dto.periodId || null,
         transferredFromClassName: dto.transferredFromClassName || null,
         isTransferredGrade: Boolean(dto.isTransferredGrade),
+        leftAtUtc: dto.leftAtUtc || null,
+        leftReason: dto.leftReason || null,
+        hasHistory: Boolean(dto.hasHistory),
         asistencia: typeof dto.asistencia === "number" ? dto.asistencia : 0,
         desempeno: normalizedDesempeno,
         estado: dto.estado || (!isPassing && finalScore > 0 ? "en-riesgo" : (isActive ? "al-dia" : "en-riesgo")),

@@ -79,7 +79,7 @@ export const AVAILABLE_COLUMNS: AvailableColumn[] = [
     },
     {
         id: "status",
-        label: "Estado (Activo / Inactivo)",
+        label: "Estado en la clase",
         shortLabel: "Estado",
         category: "identidad",
         defaultSelected: true,

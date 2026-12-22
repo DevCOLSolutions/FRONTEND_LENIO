@@ -3,8 +3,7 @@
 import { Clase } from "@/types/classes"
 import { useState, useMemo, useEffect } from "react"
 import { normalizeText } from "@/lib/normalizeText"
-import { isStudentActive, isTransferred } from "@/lib/student-active"
-import { useTransferPeriods } from "@/hooks/classes/use-transfer-periods"
+import { hasLeft, isTransferred, isWithdrawn } from "@/lib/student-active"
 import { useEstudiantes } from "@/hooks/classes/use-students"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { ClassStudentsList } from "./class-students-list"
@@ -30,16 +29,16 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
     const [search, setSearch] = useState("")
     const [desempeno, setDesempeno] = useState("todos")
     const [sortBy, setSortBy] = useState<SortOption>("apellido-asc")
-    const [estado, setEstado] = useState<StatusFilter>("todos")
+    const [estado, setEstado] = useState<StatusFilter>("enClase")
     const [selectedPeriodId, setSelectedPeriodId] = useState<string>("")
 
-    const { data, isLoading, isFetching } = useEstudiantes(classId, selectedPeriodId, { includeTransferred: true })
+    const { data, isLoading, isFetching } = useEstudiantes(classId, selectedPeriodId, { includeLeft: true })
     // Recién registrados: mientras llega la lista se muestra la tabla cargando en vez de saltar.
     const [isArriving, setIsArriving] = useState(false)
 
     const items = data?.items ?? []
-    // Quien se trasladó solo aparece cuando se pide con el filtro
-    const enrolled = items.filter((s) => !isTransferred(s))
+    // Retirados y trasladados solo aparecen cuando se piden con el filtro
+    const enrolled = items.filter((s) => !hasLeft(s))
 
     // Obtener periodos reales de la clase desde el backend mediante TanStack Query
     const periods: AcademicPeriodOption[] = useMemo(() => {
@@ -76,12 +75,6 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
 
     const showSkeleton = isLoading || (isArriving && items.length === 0)
 
-    const transferPeriods = useTransferPeriods(
-        classId,
-        items.filter(isTransferred).map((s) => s.id),
-        periods
-    )
-
     const activePeriod = periods.find((p) => p.id === selectedPeriodId)
     const activePeriodName = selectedPeriodId === "all"
         ? "Todos los periodos (Anual)"
@@ -90,7 +83,7 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
     const hasActiveFilters = Boolean(
         search.trim() ||
         (desempeno && desempeno.toLowerCase() !== "todos") ||
-        estado !== "todos" ||
+        estado !== "enClase" ||
         sortBy !== "apellido-asc"
     )
 
@@ -98,12 +91,14 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
         setSearch("")
         setDesempeno("todos")
         setSortBy("apellido-asc")
-        setEstado("todos")
+        setEstado("enClase")
     }
 
     // Filtrar y ordenar la lista de estudiantes
     const filtered = useMemo(() => {
-        let result = items.filter((s) => isTransferred(s) === (estado === "trasladados"))
+        let result = items.filter((s) =>
+            estado === "retirados" ? isWithdrawn(s) : estado === "trasladados" ? isTransferred(s) : !hasLeft(s)
+        )
 
         // 1. Filtro por búsqueda (nombre, apellido, código, email)
         if (search.trim()) {
@@ -133,10 +128,6 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
                 const studentPerfLevel = normalizeText(e.performanceLevel || "").toLowerCase()
                 return studentDesempeno === target || studentPerfLevel === target
             })
-        }
-
-        if (estado === "activos" || estado === "inactivos") {
-            result = result.filter((e) => isStudentActive(e) === (estado === "activos"))
         }
 
         // 3. Ordenamiento
@@ -196,7 +187,7 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
                 ) : (
                     <ClassStudentsList
                         items={filtered}
-                        transferPeriods={transferPeriods}
+                        periods={periods}
                         className={clase.nombre}
                         claseId={classId}
                         periodName={activePeriodName}

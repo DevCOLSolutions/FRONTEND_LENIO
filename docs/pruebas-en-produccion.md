@@ -11,11 +11,11 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 *Estado: en la rama `feat/estudiantes-clase` (solo frontend), sin publicar.*
 
 - [ ] Una clase sin estudiantes dice «Simplemente copia tu lista y pégala aquí…», sin nombrar Excel ni Google Sheets.
-- [ ] Los avisos de Estudiantes salen abajo al centro con texto cercano: pegar la lista, registrar, agregar uno, editar, sacar de la clase (uno o varios), foto (subir, quitar, muy pesada, formato), descargar la lista y trasladar.
+- [ ] Los avisos de Estudiantes salen abajo al centro con texto cercano: pegar la lista, registrar, agregar uno, editar, retirar, reincorporar y eliminar (uno o varios), foto (subir, quitar, muy pesada, formato), descargar la lista y trasladar.
 - [ ] Un código repetido al agregar un estudiante sigue marcando el campo.
 - [ ] La lista tiene la columna «Estado» y el menú «Filtros» (estado, desempeño y orden); «Limpiar» deja todo como al principio.
 - [ ] La columna «Correo» está apagada por defecto; al activarla se ve en gris y el ícono copia el correo sin abrir el panel.
-- [ ] En el panel del estudiante, «Modificar información», «Trasladar» y «Eliminar» están arriba; abajo solo «Cerrar».
+- [ ] En el panel del estudiante, «Modificar información», «Trasladar», «Retirar» y (solo sin historial) «Eliminar» están arriba; abajo solo «Cerrar».
 - [ ] Al trasladar solo aparecen clases activas del mismo grado, asignatura y año.
 - [ ] El (?) del diálogo de traslado explica qué pasa con las notas y la asistencia. Requiere el backend con los traslados desplegado.
 - [ ] Trasladar a uno o varios: aviso, salen de asistencia, planilla y dinámicas del origen, quedan como «Trasladado» en la lista y aparecen en la clase destino.
@@ -28,8 +28,9 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] «Agregar estudiantes» permite ir uno a uno o pegar la lista, y la lista separa apellidos y nombres igual que en la clase vacía.
 - [ ] Los estudiantes sin foto tienen un color de Lenio distinto según su nombre, igual en la lista, el panel, el tablero y las herramientas, y no cambia al recargar.
 - [ ] Al registrar la lista pegada se ve la tabla cargando y luego los estudiantes, sin saltar ni volver a la pantalla de pegar. Al cambiar de periodo la tabla no parpadea.
-- [ ] Sacar a un estudiante (desde su panel) o a varios (desde la lista) abre el diálogo de confirmación. Sin notas basta con confirmar; si tiene notas en algún periodo lo dice y pide escribir el nombre (o «Sacar estudiantes» si son varios).
-- [ ] Sacar a alguien con notas y volver a agregarlo: las notas siguen ahí.
+- [ ] Retirar a uno o varios (panel o lista): con motivo opcional; si tiene notas o asistencia pide escribir el nombre (o «Retirar estudiantes»). Sale de la lista, asistencia, planilla y dinámicas, y se ve en Filtros → «Retirados» con «Retirado en <periodo>»; el panel muestra fecha y motivo.
+- [ ] Reincorporar (panel o lista) lo devuelve con sus notas; las sesiones de mientras estuvo fuera no le cuentan como falta.
+- [ ] «Eliminar» solo aparece para quien no tiene notas, asistencia ni traslados; volver a agregar a un retirado lo reincorpora sin duplicarlo.
 
 ### Ajustes de interfaz: hero, barra de IA y sidebar
 

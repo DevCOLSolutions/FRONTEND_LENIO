@@ -10,7 +10,7 @@ import {
 } from '@workspace/ui/components/sheet'
 import React, { useState, useRef } from 'react'
 import { DesempenoAcademico, Estudiante, getStudentStatusInfo } from '@/types/student'
-import { Trash2, Loader2, Camera, Pencil, ChevronDown, ArrowRightLeft, Eye } from 'lucide-react'
+import { Trash2, UserMinus, UserCheck, Loader2, Camera, Pencil, ChevronDown, ArrowRightLeft, Eye } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@workspace/ui/components/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@workspace/ui/components/dropdown-menu'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@workspace/ui/components/collapsible'
@@ -22,7 +22,9 @@ import { cn } from '@workspace/ui/lib/utils'
 import { studentColor } from '@/lib/student-color'
 import { StudentTransferHistory } from './student-transfer-history'
 import { useStudentTransfers } from '@/hooks/classes/use-student-transfers'
-import { isTransferred } from '@/lib/student-active'
+import { isTransferred, isWithdrawn } from '@/lib/student-active'
+import { useReactivateStudents } from '@/hooks/classes/use-withdraw-students'
+import { WithdrawStudentsDialog } from './withdraw-students-dialog'
 import { RemoveStudentsDialog } from './remove-students-dialog'
 import { useRemoveStudentFromClass } from '@/hooks/classes/use-remove-student-from-class'
 import { useUploadStudentPhoto, useDeleteStudentPhoto, useStudentPhotoUrl, getStudentPhotoSource } from '@/hooks/classes/use-student-photo'
@@ -108,6 +110,8 @@ const ClassStudentsDetailStudent = ({
         controlledOpen ?? internalOpen
     )
 
+    const [isWithdrawOpen, setIsWithdrawOpen] = useState(false)
+    const reactivateMutation = useReactivateStudents(estudiante?.claseId)
     const removeMutation = useRemoveStudentFromClass(estudiante?.claseId)
     const uploadPhotoMutation = useUploadStudentPhoto(estudiante?.claseId)
     const deletePhotoMutation = useDeleteStudentPhoto(estudiante?.claseId)
@@ -133,6 +137,9 @@ const ClassStudentsDetailStudent = ({
     if (!estudiante) return null
 
     const transferred = isTransferred(estudiante)
+    const withdrawn = isWithdrawn(estudiante)
+    const gone = transferred || withdrawn
+    const target = { id: estudiante.id || estudiante.studentId || estudiante.nanoId || "", name: `${estudiante.nombre} ${estudiante.apellido}`, hasHistory: estudiante.hasHistory }
 
     const rawDesempeno = (estudiante.desempeno || "").toLowerCase()
     const hasGrade = (typeof estudiante.finalGrade === "number" ? estudiante.finalGrade : (typeof estudiante.promedio === "number" ? estudiante.promedio : 0)) > 0
@@ -294,22 +301,41 @@ const ClassStudentsDetailStudent = ({
                                         <Pencil className="size-4" />
                                         Modificar información
                                     </Button>
-                                    {!transferred && (
-                                        <Button type="button" variant="outline" onClick={() => setIsTransferOpen(true)}>
-                                            <ArrowRightLeft className="size-4" />
-                                            Trasladar
+                                    {!gone && (
+                                        <>
+                                            <Button type="button" variant="outline" onClick={() => setIsTransferOpen(true)}>
+                                                <ArrowRightLeft className="size-4" />
+                                                Trasladar
+                                            </Button>
+                                            <Button type="button" variant="outline" onClick={() => setIsWithdrawOpen(true)}>
+                                                <UserMinus className="size-4" />
+                                                Retirar
+                                            </Button>
+                                        </>
+                                    )}
+                                    {withdrawn && studentId && (
+                                        <Button type="button" variant="outline" disabled={reactivateMutation.isPending} onClick={() => reactivateMutation.mutate([studentId], { onSuccess: () => setOpen(false) })}>
+                                            <UserCheck className="size-4" />
+                                            Reincorporar
                                         </Button>
                                     )}
-                                    <Button type="button" variant="destructive" onClick={() => setIsConfirmingDelete(true)}>
-                                        <Trash2 className="size-4" />
-                                        Eliminar
-                                    </Button>
+                                    {!estudiante.hasHistory && (
+                                        <Button type="button" variant="destructive" onClick={() => setIsConfirmingDelete(true)}>
+                                            <Trash2 className="size-4" />
+                                            Eliminar
+                                        </Button>
+                                    )}
                                 </div>
                             </div>
                         </div>
                     </SheetHeader>
 
                     <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-6">
+                        {withdrawn && (
+                            <p className="rounded-lg border border-border px-4 py-3 text-sm text-muted-foreground">
+                                {[estudiante.leftAtUtc ? `Retirado el ${formatDate(estudiante.leftAtUtc)}` : "Retirado", estudiante.leftReason].filter(Boolean).join(" · ")}
+                            </p>
+                        )}
                         {!transferred && (
                             <Section
                                 title="Rendimiento"
@@ -325,22 +351,26 @@ const ClassStudentsDetailStudent = ({
                                         {hasGrade ? finalGrade.toFixed(1) : "—"}
                                     </span>
                                 </DataRow>
-                                <DataRow label="Aprobación">
-                                    {!hasGrade || isPassing === null ? (
-                                        <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                                            Sin evaluar
-                                        </span>
-                                    ) : isPassing ? (
-                                        <span className="rounded-md bg-success-subtle px-2 py-0.5 text-xs font-medium text-success">Aprobado</span>
-                                    ) : (
-                                        <span className="rounded-md bg-destructive-subtle px-2 py-0.5 text-xs font-medium text-destructive">Reprobado</span>
-                                    )}
-                                </DataRow>
-                                <DataRow label="Desempeño">
-                                    <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium", desempeno.className)}>
-                                        {performanceLabel}
-                                    </span>
-                                </DataRow>
+                                {!withdrawn && (
+                                    <>
+                                        <DataRow label="Aprobación">
+                                            {!hasGrade || isPassing === null ? (
+                                                <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                                                    Sin evaluar
+                                                </span>
+                                            ) : isPassing ? (
+                                                <span className="rounded-md bg-success-subtle px-2 py-0.5 text-xs font-medium text-success">Aprobado</span>
+                                            ) : (
+                                                <span className="rounded-md bg-destructive-subtle px-2 py-0.5 text-xs font-medium text-destructive">Reprobado</span>
+                                            )}
+                                        </DataRow>
+                                        <DataRow label="Desempeño">
+                                            <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium", desempeno.className)}>
+                                                {performanceLabel}
+                                            </span>
+                                        </DataRow>
+                                    </>
+                                )}
                                 <DataRow label="Asistencia">
                                     <span className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-muted">
                                         <span
@@ -435,12 +465,18 @@ const ClassStudentsDetailStudent = ({
 
             <RemoveStudentsDialog
                 open={isConfirmingDelete}
-                prefetch={open}
                 onOpenChange={setIsConfirmingDelete}
-                claseId={estudiante.claseId}
-                students={[{ id: estudiante.id || estudiante.studentId || estudiante.nanoId || "", name: `${estudiante.nombre} ${estudiante.apellido}` }]}
+                students={[target]}
                 isPending={removeMutation.isPending}
                 onConfirm={handleRemove}
+            />
+
+            <WithdrawStudentsDialog
+                open={isWithdrawOpen}
+                onOpenChange={setIsWithdrawOpen}
+                claseId={estudiante.claseId}
+                students={[target]}
+                onWithdrawn={() => setOpen(false)}
             />
 
             {/* Foto en grande sobre un fondo oscurecido */}

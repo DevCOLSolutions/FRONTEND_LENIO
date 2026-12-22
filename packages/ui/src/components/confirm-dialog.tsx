@@ -28,6 +28,8 @@ export interface ConfirmDialogProps {
   variant?: "default" | "destructive"
   isPending?: boolean
   onConfirm: () => void | Promise<void>
+  /** Un dato opcional que acompaña la confirmación, por ejemplo el motivo. */
+  children?: React.ReactNode
 }
 
 /**
@@ -47,6 +49,7 @@ export function ConfirmDialog({
   variant = "default",
   isPending = false,
   onConfirm,
+  children,
 }: ConfirmDialogProps) {
   const destructive = variant === "destructive"
   const label = tag ?? (destructive ? "Eliminar" : undefined)
@@ -93,6 +96,8 @@ export function ConfirmDialog({
             <DialogDescription className="text-sm leading-relaxed text-muted-foreground">{description}</DialogDescription>
           )}
         </DialogHeader>
+
+        {children && <div className="px-2">{children}</div>}
 
         {confirmText && (
           <div className="space-y-2 px-2">
