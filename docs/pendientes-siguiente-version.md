@@ -56,6 +56,24 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 
 `.vercelignore` solo descarta `apps/web/app/zz-*`. Las carpetas `zz-*` más adentro (como `w/[nanoId]/zz-abrir-asistente`) se suben con `vercel --prod`. Falta que la regla excluya `zz-*` en cualquier nivel.
 
+## 3f. Estudiantes: datos que se rellenan solos (frontend)
+
+En un espacio institucional, si al estudiante le faltan género o tipo de sangre, «Editar» los muestra como «M» y «O+» y así se guardan. Deben quedar vacíos hasta que alguien los elija.
+
+## 3g. Planeación: ayuda de Lenio IA
+
+Que Lenio proponga un borrador de la planeación del periodo según la asignatura y el grado. Acordado para más adelante (2026-12-22).
+
+## 3h. Lenio Lab: tabla e impresión (al retocar el Lab)
+
+- **Escribir en las tablas es incómodo.** Solo se escribe sobre la línea de texto de la celda. Un clic en cualquier parte de la celda debe dejar escribir.
+- **«Imprimir» de la planeación sale mal.** Revisar cómo se ve la hoja horizontal en papel.
+
+## 3i. Lenio Lab: categorías de los documentos (al retocar el Lab)
+
+- **Más categorías y etiquetas.** Hoy hay Formato, Guía, Taller y Tarea, y se cambian en el constructor. Falta «Evaluación» y etiquetas libres para clasificar.
+- **El aviso de «Documento en uso» según lo vinculado.** Hoy solo las planeaciones impiden eliminar. Cuando otras cosas usen documentos, el servidor debe decir qué y cuántas, y el modal mostrarlo («lo usan 2 planeaciones», «lo usa 1 evaluación»).
+
 ## 4. Decisiones abiertas
 
 - **Texto legal de la IA** (consentimiento y redacción): al final, cuando terminen de revisar los abogados.

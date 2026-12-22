@@ -6,32 +6,24 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
-### Estudiantes de la clase: texto de pegar la lista y avisos nuevos
+### Planeación de la clase: elegir formato
 
-*Estado: en la rama `feat/estudiantes-clase` (solo frontend), sin publicar.*
+*Estado: probada en local y cerrada el 2026-12-22; rama `feat/planeaciones-clase` (solo frontend), falta publicar y revisar en producción.*
 
-- [ ] Una clase sin estudiantes dice «Simplemente copia tu lista y pégala aquí…», sin nombrar Excel ni Google Sheets.
-- [ ] Los avisos de Estudiantes salen abajo al centro con texto cercano: pegar la lista, registrar, agregar uno, editar, retirar, reincorporar y eliminar (uno o varios), foto (subir, quitar, muy pesada, formato), descargar la lista y trasladar.
-- [ ] Un código repetido al agregar un estudiante sigue marcando el campo.
-- [ ] La lista tiene la columna «Estado» y el menú «Filtros» (estado, desempeño y orden); «Limpiar» deja todo como al principio.
-- [ ] La columna «Correo» está apagada por defecto; al activarla se ve en gris y el ícono copia el correo sin abrir el panel.
-- [ ] En el panel del estudiante, «Editar», «Trasladar», «Retirar» y (solo sin historial) el ícono de eliminar están arriba; abajo solo «Cerrar».
-- [ ] Al trasladar solo aparecen clases activas del mismo grado, asignatura y año.
-- [ ] El (?) del diálogo de traslado explica qué pasa con las notas y la asistencia. Requiere el backend con los traslados desplegado.
-- [ ] Trasladar a uno o varios: aviso, salen de asistencia, planilla y dinámicas del origen, quedan como «Trasladado» en la lista y aparecen en la clase destino.
-- [ ] Los trasladados no salen en la lista principal ni en el conteo; se ven en Filtros → «Trasladados», con «Trasladado en <periodo>», sin nota, desempeño, asistencia ni riesgo.
-- [ ] Trasladar, retirar y reincorporar admiten un motivo; el panel muestra en «Historial» cada movimiento con fecha, hora, quién y motivo, y retirar dos veces deja los dos registros.
-- [ ] Con un periodo cerrado: la definitiva llega al destino y el panel muestra en «Historial» el traslado con «Cuenta» o «Referencia».
-- [ ] Nombres, apellidos y código se escriben en mayúsculas solos, sin que el cursor salte al final.
-- [ ] En un espacio personal no aparecen documento, nacimiento, género, dirección, ciudad, acudiente, emergencia ni datos de salud: ni en el panel del estudiante, ni al editar, ni al agregar, ni como columnas al descargar. En uno institucional sigue todo.
-- [ ] Editar y guardar a un estudiante en un espacio personal no borra ni rellena esos datos ocultos.
-- [ ] En un espacio personal el código no aparece (lista, panel, editar, agregar, pegar lista ni descarga); el servidor lo asigna solo. En uno institucional se puede traer la numeración del colegio, solo número o con prefijo.
-- [ ] «Agregar estudiantes» permite ir uno a uno o pegar la lista, y la lista separa apellidos y nombres igual que en la clase vacía.
-- [ ] Los estudiantes sin foto tienen un color de Lenio distinto según su nombre, igual en la lista, el panel, el tablero y las herramientas, y no cambia al recargar.
-- [ ] Al registrar la lista pegada se ve la tabla cargando y luego los estudiantes, sin saltar ni volver a la pantalla de pegar. Al cambiar de periodo la tabla no parpadea.
-- [ ] Retirar a uno o varios (panel o lista): con motivo opcional; si tiene notas o asistencia pide escribir el nombre (o «Retirar estudiantes»). Sale de la lista, asistencia, planilla y dinámicas, y se ve en Filtros → «Retirados» con «Retirado en <periodo>»; el panel muestra fecha y motivo.
-- [ ] Reincorporar (panel o lista) lo devuelve con sus notas; las sesiones de mientras estuvo fuera no le cuentan como falta.
-- [ ] «Eliminar» solo aparece para quien no tiene notas, asistencia ni traslados; volver a agregar a un retirado lo reincorpora sin duplicarlo.
+- [ ] Sin formatos: ilustración de Lenio y «Crear mi formato».
+- [ ] Crear un formato en Lenio Lab, guardar y volver: aparece en la clase para elegirlo, aunque no se haya publicado.
+- [ ] Al elegir un formato sin publicar, se publica solo, sale el aviso y se puede crear una planeación.
+- [ ] «Cambiar» abre la lista con el formato actual marcado.
+- [ ] La pestaña abre la hoja del periodo en curso, sin crear nada hasta escribir. Los demás periodos muestran «Comenzar», que crea su planeación.
+- [ ] Si ningún periodo está en curso (año en planeación), salen todos los periodos con «Comenzar», y «Abrir» en los ya comenzados.
+- [ ] Escribir guarda solo («Guardando…», «Guardado»); al cambiar de periodo y volver, o recargar, sigue ahí, y los periodos no se mezclan.
+- [ ] Un periodo cerrado queda en solo lectura; si no tenía planeación dice «Cerrado sin planeación».
+- [ ] Un periodo sin comenzar muestra el estado vacío de Lenio (borde a trazos) con «Comenzar».
+- [ ] Arriba se ve «Guardado a las…» con la hora (o la fecha, si no fue hoy).
+- [ ] Menú «…»: «Vaciar hoja» deja la planeación en blanco y «Eliminar planeación» la quita; con contenido piden escribir el nombre del periodo.
+- [ ] Eliminar en Lenio Lab un formato con planeaciones abre «Documento en uso»: explica qué hacer y ofrece «Archivar»; no archiva sin preguntar.
+- [ ] En las tablas de la hoja el texto largo baja de línea dentro de su celda.
+- [ ] Una clase sin periodos lleva a definirlos.
 
 ### Ajustes de interfaz: hero, barra de IA y sidebar
 
@@ -45,6 +37,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Ya probado en producción
 
+- Estudiantes de la clase (agregar uno a uno o pegando la lista, datos del colegio solo en espacios institucionales, filtros, columna de correo, color por estudiante, retirar, reincorporar, eliminar solo sin historial, traslado entre clases del mismo grado y asignatura con definitivas traídas, e historial con fecha, hora, quién y motivo). Publicado el 2026-12-22 con el backend (PR #30 y #56); el usuario confirmó que funciona en producción.
 - Archivos de la clase (cargador al entrar, botón «Subir», menú de la carpeta, modal de subir con espacio del plan, avisos nuevos abajo al centro, diálogos de eliminar estándar con confirmación escrita, editar carpetas, nombres de carpeta repetidos y renombrar archivos) y documentos de Lenio Lab dentro del repositorio (crear en la carpeta abierta, abrir en el lienzo, filtro «Archivados», favoritos y aviso del tope del plan). Publicado el 2026-12-22 con el backend (PR #28 y #53); el usuario confirmó que funciona en producción.
 - Tablero de la clase con progreso de configuración (tarjeta «Configura tu clase» con ocho pasos que enlazan a cada pendiente, calculada con una sola consulta `setup-progress` que se actualiza sola, y que desaparece al completarlos) y siete tarjetas con imagen cuando la clase está configurada (datos de la clase con periodo actual y área completa, próxima clase, estudiantes, tareas por vencer, periodos con la escala en los decimales de la clase). Planilla, horario y descriptores cuentan con un solo periodo. Probado el 2026-12-20 en producción, backend y frontend. Queda un detalle visual: el recuadro en blanco antes de entrar a la clase (falta el cargador de Lenio).
 - Asistente de nueva clase en seis pasos (datos curriculares, datos de la clase con horario y selector de hora de la app, periodos de plantilla con fechas calculadas y aviso de aproximadas, escala de valoración por niveles con rango propio, desplegable «Configurar a mano», escalas guardadas del espacio y «Guardar como plantilla» con resumen de lo que se guarda, estilo con vista previa, revisión en una tarjeta y pantalla de éxito mínima). Las escalas pueden definir solo niveles, sin rango numérico: la nacional (Decreto 1290) se muestra así en Configuración y el rango lo escribe cada clase. Se pueden crear dos clases del mismo grado y grupo con distinta asignatura. Probado el 2026-12-19 en producción.

@@ -63,12 +63,13 @@ export default function TableRenderer({ node }: TableRendererProps) {
                         {columns.map((col, c) => (
                             <td key={col.id} className="border p-0 text-muted-foreground/40">
                                 {fill ? (
-                                    <input
-                                        type="text"
+                                    <textarea
+                                        rows={1}
                                         readOnly={!editable}
                                         value={row[c] ?? ""}
                                         onChange={(e) => setCell(i, c, e.target.value)}
-                                        className="h-full w-full bg-transparent px-2 py-1 text-foreground outline-none focus:bg-primary/5"
+                                        // Crece con lo que se escribe: una celda de una sola línea cortaba el texto
+                                        className="block field-sizing-content h-full w-full resize-none bg-transparent px-2 py-1 text-foreground outline-none focus:bg-primary/5"
                                     />
                                 ) : (
                                     <span className="block px-2 py-1">&nbsp;</span>
