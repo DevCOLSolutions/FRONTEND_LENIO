@@ -291,7 +291,7 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
                 </div>
             ) : (
                 <div className="min-h-0 flex-1 overflow-y-auto">
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4 pb-1">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4 pt-1 pb-1">
                         {items.map((tarea) => (
                             <TareaCard key={tarea.id} tarea={tarea} actions={actionsOf(tarea)} estudiantes={students} />
                         ))}

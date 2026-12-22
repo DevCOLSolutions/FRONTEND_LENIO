@@ -87,7 +87,7 @@ export function TareaCard({ tarea, actions = [], showEstado = true, preview = fa
     const [menuOpen, setMenuOpen] = useState(false)
 
     return (
-        <article className="group/card flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs transition-all duration-200 hover:shadow-md">
+        <article className="group/card flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
             <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate rounded-full px-2.5 py-0.5 text-xs font-medium text-foreground" style={{ backgroundColor: tint(22) }}>
                     {TIPO_ENTREGA_LABEL[tarea.tipoEntrega]}
