@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useParams } from "next/navigation"
 import { ChevronRight, Plus } from "lucide-react"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
+import { studentColor } from "@/lib/student-color"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
@@ -260,7 +261,7 @@ export default function ClassDetailBoard({ clase }: ClassDetailBoardProps) {
                                     {students.slice(0, 3).map((est, i) => (
                                         <li key={est.id || i} className="flex items-center gap-3 text-sm">
                                             <Avatar className="size-8">
-                                                <AvatarFallback className="bg-primary/10 text-sm text-primary">
+                                                <AvatarFallback className="text-sm" style={studentColor(est.nombre, est.apellido)}>
                                                     {est.nombre?.charAt(0) || "E"}
                                                 </AvatarFallback>
                                             </Avatar>

@@ -79,7 +79,7 @@ export const AVAILABLE_COLUMNS: AvailableColumn[] = [
     },
     {
         id: "status",
-        label: "Estado (Activo / Inactivo)",
+        label: "Estado en la clase",
         shortLabel: "Estado",
         category: "identidad",
         defaultSelected: true,
@@ -142,6 +142,13 @@ export const AVAILABLE_COLUMNS: AvailableColumn[] = [
         excelWidth: 22,
     },
 ]
+
+/** Columnas que solo tienen sentido cuando los datos los maneja un colegio. */
+const INSTITUTIONAL_ONLY_COLUMNS = ["codigo", "document", "guardian"]
+
+export function exportColumnsFor(isInstitutional: boolean): AvailableColumn[] {
+    return isInstitutional ? AVAILABLE_COLUMNS : AVAILABLE_COLUMNS.filter((c) => !INSTITUTIONAL_ONLY_COLUMNS.includes(c.id))
+}
 
 export interface ExportStudentsOptions {
     students: Estudiante[]

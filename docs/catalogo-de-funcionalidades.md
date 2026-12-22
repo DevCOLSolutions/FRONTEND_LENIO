@@ -77,7 +77,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Lista de clases, crear, editar, archivar, restaurar y eliminar | Hecho | `/classes` | Sí (`create_class`, `list_my_classes`, `get_class_details`) |
 | Asistente de nueva clase en seis pasos (datos curriculares, datos de la clase, periodos con plantillas y fechas calculadas, escala por niveles de desempeño con ajuste por nivel, estilo al azar con vista previa, y revisión en una tarjeta) | Hecho | `/classes` (modal) | Sí (`create_class`) |
 | Tablero de la clase: tarjeta «Configura tu clase» con progreso en ocho pasos (desaparece al completarlos) (periodos, escala, estudiantes, planilla, horario, descriptores, recursos, primera tarea) que se calcula con los datos existentes y enlaza a cada pendiente; y, cuando todo está configurado, tarjetas de datos de la clase, próxima clase (horario semanal), estudiantes, tareas por vencer y periodos con valoración | Hecho (Archivos recientes y Asistencia siguen «Próximamente») | `/classes/[id]` | No |
-| Estudiantes de la clase: agregar, importar en lote, quitar, foto | Hecho | Pestaña Estudiantes | No |
+| Estudiantes de la clase: agregar, importar en lote, foto, filtros, retirar, reincorporar, eliminar y traslado entre clases con historial | Hecho | Pestaña Estudiantes | No |
 | Asistencia: registro por semana, resumen y configuración | Hecho | Pestaña Asistencia | No |
 | Evaluaciones: planilla de notas, estructura por ejes, instrumentos y actividades | Hecho | Pestaña Evaluaciones | No |
 | Guardar una estructura como plantilla | Hecho | Pestaña Evaluaciones | No |
@@ -86,7 +86,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Tareas: entregas, calificar, prórrogas, adjuntos | Hecho | Pestaña Tareas | No |
 | Anuncios de la clase | Hecho | Pestaña Anuncios | No |
 | Planeación de clase (formatos, estado y llenado) | Parcial | Pestaña Planeación | No |
-| Documentos de Lenio Lab en el repositorio (se crean en la carpeta abierta, se abren en el lienzo, se mueven, comparten, favoritean y van a la papelera como un archivo; filtro «Archivados») | Hecho (pendiente de probar con el backend) | Repositorio, Lenio Lab | Lee (`search_repository`) |
+| Documentos de Lenio Lab en el repositorio (se crean en la carpeta abierta, se abren en el lienzo, se mueven, comparten, favoritean y van a la papelera como un archivo; filtro «Archivados») | Hecho | Repositorio, Lenio Lab | Lee (`search_repository`) |
 | Archivos de la clase (con botón «Subir» junto al «+» y un menú con flecha tras la carpeta actual en la ruta, para crear ahí; modal de subir con espacio restante del plan; al confirmar se cierra y el avance va en un aviso abajo al centro, con reintento) | Hecho | Pestaña Archivos | Lee (`search_repository`) |
 | Grupos al azar, elegir estudiante, ruleta | Hecho | Pestaña Herramientas | No |
 | Ajustes: datos generales | Hecho | Ajustes de clase | No |

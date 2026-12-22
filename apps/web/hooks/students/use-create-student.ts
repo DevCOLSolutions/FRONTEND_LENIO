@@ -4,7 +4,7 @@ import { useWorkspaceStore } from "@/store/workspace-store"
 import { useParams } from "next/navigation"
 import { CreateStudentPayload, StudentResponse } from "@/types/student"
 import { ENDPOINTS } from "@/lib/api/endpoints"
-import { sileo } from "sileo"
+import { studentNotices } from "@/lib/student-notices"
 
 export interface CreateStudentParams {
     payload: CreateStudentPayload
@@ -82,10 +82,7 @@ export function useCreateStudent() {
             const msg = isConflict
                 ? "Este código ya está en uso por otro estudiante en este espacio de trabajo."
                 : (error?.data?.detail || error?.message || "No se pudo registrar al estudiante.")
-            sileo.error({
-                title: isConflict ? "Conflicto de código" : "Error al registrar",
-                description: msg,
-            })
+            studentNotices.createFailed(msg)
         },
     })
 }

@@ -6,7 +6,7 @@ import { API_CONFIG } from "@/lib/config/api"
 import { useAuthStore } from "@/store/auth-store"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { useParams } from "next/navigation"
-import { sileo } from "sileo"
+import { studentNotices } from "@/lib/student-notices"
 
 // Cache en memoria para no descargar repetidamente el mismo blob
 const blobCache = new Map<string, string>()
@@ -206,17 +206,11 @@ export function useUploadStudentPhoto(claseIdParam?: string) {
             }
             queryClient.invalidateQueries({ queryKey: ["estudiantes"] })
             queryClient.invalidateQueries({ queryKey: ["students"] })
-            sileo.success({
-                title: "Foto actualizada",
-                description: "La foto de perfil del estudiante se ha subido correctamente.",
-            })
+            studentNotices.photoUpdated()
         },
         onError: (error: any) => {
             const msg = error?.data?.detail || error?.message || "No se pudo subir la foto de perfil."
-            sileo.error({
-                title: "Error al subir la foto",
-                description: msg,
-            })
+            studentNotices.photoUploadFailed(error)
         },
     })
 }
@@ -245,17 +239,11 @@ export function useDeleteStudentPhoto(claseIdParam?: string) {
             }
             queryClient.invalidateQueries({ queryKey: ["estudiantes"] })
             queryClient.invalidateQueries({ queryKey: ["students"] })
-            sileo.success({
-                title: "Foto eliminada",
-                description: "Se ha removido la foto de perfil del estudiante.",
-            })
+            studentNotices.photoRemoved()
         },
         onError: (error: any) => {
             const msg = error?.data?.detail || error?.message || "No se pudo eliminar la foto de perfil."
-            sileo.error({
-                title: "Error al eliminar la foto",
-                description: msg,
-            })
+            studentNotices.photoRemoveFailed(error)
         },
     })
 }

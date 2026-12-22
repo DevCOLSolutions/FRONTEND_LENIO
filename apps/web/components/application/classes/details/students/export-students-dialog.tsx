@@ -17,11 +17,13 @@ import { Download, Loader2 } from "lucide-react"
 import { Estudiante } from "@/types/student"
 import {
     AVAILABLE_COLUMNS,
+    exportColumnsFor,
     exportStudentsToExcel,
     exportStudentsToPdf,
     exportStudentsToCsv,
 } from "@/lib/export-students-table"
-import { sileo } from "sileo"
+import { studentNotices } from "@/lib/student-notices"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 
 export type ExportFormat = "excel" | "pdf" | "csv"
 export type ExportPdfOrientation = "landscape" | "portrait"
@@ -50,6 +52,8 @@ export function ExportStudentsDialog({
     const [pdfOrientation, setPdfOrientation] = useState<ExportPdfOrientation>("landscape")
     const [isExporting, setIsExporting] = useState(false)
 
+    const columns = exportColumnsFor(useIsInstitutionalWorkspace())
+
     // Columnas seleccionadas por el usuario
     const [selectedColumns, setSelectedColumns] = useState<string[]>(() =>
         AVAILABLE_COLUMNS.filter((c) => c.defaultSelected).map((c) => c.id)
@@ -72,20 +76,16 @@ export function ExportStudentsDialog({
 
     const handleDownload = async () => {
         if (!activeList || activeList.length === 0) {
-            sileo.error({
-                title: "Lista vacía",
-                description: "No hay estudiantes seleccionados para exportar.",
-            })
+            studentNotices.exportEmpty()
             return
         }
 
         if (selectedColumns.length === 0) {
-            sileo.error({
-                title: "Sin columnas",
-                description: "Por favor selecciona al menos una columna para exportar.",
-            })
+            studentNotices.exportNoColumns()
             return
         }
+
+        const exportColumns = selectedColumns.filter((id) => columns.some((c) => c.id === id))
 
         setIsExporting(true)
         try {
@@ -94,44 +94,32 @@ export function ExportStudentsDialog({
                     students: activeList,
                     className,
                     periodName,
-                    selectedColumns,
+                    selectedColumns: exportColumns,
                 })
-                sileo.success({
-                    title: "Descarga completada",
-                    description: `Lista de ${activeList.length} estudiantes descargada en Excel (.xlsx).`,
-                })
+                studentNotices.exported(activeList.length, "Excel (.xlsx)")
             } else if (format === "pdf") {
                 await exportStudentsToPdf({
                     students: activeList,
                     className,
                     periodName,
-                    selectedColumns,
+                    selectedColumns: exportColumns,
                     orientation: pdfOrientation,
                 })
-                sileo.success({
-                    title: "Descarga completada",
-                    description: `Lista de ${activeList.length} estudiantes descargada en PDF (.pdf).`,
-                })
+                studentNotices.exported(activeList.length, "PDF (.pdf)")
             } else if (format === "csv") {
                 exportStudentsToCsv({
                     students: activeList,
                     className,
                     periodName,
-                    selectedColumns,
+                    selectedColumns: exportColumns,
                 })
-                sileo.success({
-                    title: "Descarga completada",
-                    description: `Lista de ${activeList.length} estudiantes descargada en CSV (.csv).`,
-                })
+                studentNotices.exported(activeList.length, "CSV (.csv)")
             }
 
             onOpenChange(false)
         } catch (error) {
             console.error("Error en la exportación:", error)
-            sileo.error({
-                title: "Error al exportar",
-                description: "Ocurrió un problema al generar el archivo seleccionado.",
-            })
+            studentNotices.exportFailed()
         } finally {
             setIsExporting(false)
         }
@@ -200,14 +188,14 @@ export function ExportStudentsDialog({
                             <Label>Columnas</Label>
                             <button
                                 type="button"
-                                onClick={() => setSelectedColumns(AVAILABLE_COLUMNS.map((col) => col.id))}
+                                onClick={() => setSelectedColumns(columns.map((col) => col.id))}
                                 className="cursor-pointer text-xs text-muted-foreground hover:text-foreground"
                             >
                                 Seleccionar todas
                             </button>
                         </div>
                         <div className="max-h-56 divide-y divide-border overflow-y-auto rounded-lg border border-border">
-                            {AVAILABLE_COLUMNS.map((col) => (
+                            {columns.map((col) => (
                                 <label key={col.id} className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm">
                                     <Checkbox
                                         checked={selectedColumns.includes(col.id)}

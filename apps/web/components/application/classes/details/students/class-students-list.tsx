@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useEffect } from "react"
-import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
@@ -9,13 +8,21 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
-import { EllipsisIcon, Plus, Check, Trash2, Loader2, X, Eye, Pencil, Settings2, ArrowRightLeft } from "lucide-react"
+import { EllipsisIcon, Plus, Check, Trash2, X, Eye, Pencil, Settings2, ArrowRightLeft, Copy, UserMinus, UserCheck } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { DesempenoAcademico, Estudiante, getStudentStatusInfo } from "@/types/student"
 import { desempenoConfig, sinNotasConfig } from "./student-performance-config"
 import ClassStudentsDetailStudent from "./class-students-detail-student"
 import { EditStudentModal } from "./edit-student-modal"
+import { RemoveStudentsDialog } from "./remove-students-dialog"
+import { hasLeft, isWithdrawn } from "@/lib/student-active"
+import { transferPeriodName } from "@/lib/transfer-period"
+import { ReactivateStudentsDialog } from "./reactivate-students-dialog"
+import { WithdrawStudentsDialog } from "./withdraw-students-dialog"
+import type { AcademicPeriodOption } from "./class-students-filters"
+import { studentNotices } from "@/lib/student-notices"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import { TransferStudentsDialog } from "./transfer-students-dialog"
 import { StudentAvatar } from "./student-avatar"
 import { getStudentPhotoSource } from "@/hooks/classes/use-student-photo"
@@ -26,12 +33,13 @@ export { desempenoConfig }
 
 interface ClassStudentsListProps {
     items: Estudiante[]
-    isLoading: boolean
     className: string
     claseId?: string
     periodName?: string
     hasActiveFilters?: boolean
     onResetFilters?: () => void
+    /** Para decir en qué periodo salió quien ya no está. */
+    periods?: AcademicPeriodOption[]
 }
 
 // Anchos de las columnas de datos: la cabecera y las filas comparten los mismos para quedar alineadas
@@ -39,15 +47,19 @@ const COL_CODE = "w-28"
 const COL_GRADE = "w-16 text-right"
 const COL_PERFORMANCE = "w-28"
 const COL_ATTENDANCE = "w-32"
+const COL_STATUS = "w-20"
+const COL_EMAIL = "w-56"
 
 // Columnas opcionales: el usuario decide cuáles ver desde el ícono de ajustes de la cabecera
-type ColumnKey = "code" | "grade" | "performance" | "attendance"
+type ColumnKey = "code" | "grade" | "performance" | "attendance" | "status" | "email"
 
 const COLUMN_OPTIONS: { key: ColumnKey; label: string }[] = [
+    { key: "email", label: "Correo" },
     { key: "code", label: "Código" },
     { key: "grade", label: "Nota" },
     { key: "performance", label: "Desempeño" },
     { key: "attendance", label: "Asistencia" },
+    { key: "status", label: "Estado" },
 ]
 
 const DEFAULT_COLUMNS: Record<ColumnKey, boolean> = {
@@ -55,22 +67,27 @@ const DEFAULT_COLUMNS: Record<ColumnKey, boolean> = {
     grade: true,
     performance: true,
     attendance: true,
+    status: true,
+    email: false,
 }
 
 const COLUMNS_STORAGE_KEY = "lenio:class-students:columns"
 
 export function ClassStudentsList({
     items,
-    isLoading,
     className,
     claseId,
     periodName,
     hasActiveFilters = false,
     onResetFilters,
+    periods = [],
 }: ClassStudentsListProps) {
     const open = useModalStore((s) => s.open)
     const [columns, setColumns] = useState<Record<ColumnKey, boolean>>(DEFAULT_COLUMNS)
     const [columnsLoaded, setColumnsLoaded] = useState(false)
+    // El código es de la numeración del colegio: en un espacio personal no se muestra
+    const isInstitutional = useIsInstitutionalWorkspace()
+    const showCode = isInstitutional && columns.code
 
     // La preferencia de columnas se recuerda en este navegador
     useEffect(() => {
@@ -92,6 +109,15 @@ export function ClassStudentsList({
         }
     }, [columns, columnsLoaded])
 
+    const copyEmail = async (email: string) => {
+        try {
+            await navigator.clipboard.writeText(email)
+            studentNotices.emailCopied(email)
+        } catch {
+            studentNotices.emailCopyFailed()
+        }
+    }
+
     const toggleColumn = (key: ColumnKey, visible: boolean) =>
         setColumns((prev) => ({ ...prev, [key]: visible }))
 
@@ -111,12 +137,27 @@ export function ClassStudentsList({
     const [editingStudent, setEditingStudent] = useState<Estudiante | null>(null)
     const [isConfirmingBatchDelete, setIsConfirmingBatchDelete] = useState(false)
     const [isTransferOpen, setIsTransferOpen] = useState(false)
+    // Foto de a quiénes se va a trasladar: no cambia cuando la lista se actualiza
+    const [moving, setMoving] = useState<Estudiante[]>([])
+    // Foto de a quiénes se va a sacar: no cambia mientras el diálogo se cierra.
+    const [removing, setRemoving] = useState<{ id: string; name: string }[]>([])
     const bulkRemoveMutation = useBulkRemoveStudentsFromClass(claseId)
+    const [reactivating, setReactivating] = useState<{ id: string; name: string }[]>([])
+    const [isReactivateOpen, setIsReactivateOpen] = useState(false)
+    const [withdrawing, setWithdrawing] = useState<{ id: string; name: string; hasHistory?: boolean }[]>([])
+    const [isWithdrawOpen, setIsWithdrawOpen] = useState(false)
 
     const allIds = useMemo(
         () => items.map((s, idx) => s.id || s.studentId || s.nanoId || String(idx)),
         [items]
     )
+
+    const selected = items.filter((s, idx) => selectedIds.has(s.id || s.studentId || s.nanoId || String(idx)))
+    const selectedActive = selected.filter((s) => !hasLeft(s))
+    const selectedWithdrawn = selected.filter(isWithdrawn)
+    // Eliminar es solo para quien no dejó ningún rastro en la clase
+    const canRemoveSelected = selected.length > 0 && selected.every((s) => !s.hasHistory)
+    const asTarget = (s: Estudiante) => ({ id: s.id || s.studentId || s.nanoId || "", name: `${s.nombre} ${s.apellido}`, hasHistory: s.hasHistory })
 
     const isAllSelected = items.length > 0 && allIds.every((id) => selectedIds.has(id))
 
@@ -141,13 +182,10 @@ export function ClassStudentsList({
         try {
             await bulkRemoveMutation.mutateAsync(ids)
             clearSelection()
+            setIsConfirmingBatchDelete(false)
         } catch {
-            // El error se maneja automáticamente en el hook mediante sileo
+            // El aviso de error lo pone el hook
         }
-    }
-
-    if (isLoading) {
-        return <LenioLoader area="students" />
     }
 
     if (items.length === 0) {
@@ -170,9 +208,9 @@ export function ClassStudentsList({
 
         return (
             <div className="flex flex-col items-center justify-center gap-2 py-20 text-center">
-                <p className="text-sm font-medium text-foreground">No hay estudiantes registrados</p>
+                <p className="text-sm font-medium text-foreground">Aquí no queda nadie</p>
                 <p className="text-xs text-muted-foreground">
-                    Agrega estudiantes para comenzar a registrar su progreso
+                    Agrega estudiantes, o mira en Filtros a los retirados y trasladados
                 </p>
                 <Button
                     className="mt-2"
@@ -203,49 +241,43 @@ export function ClassStudentsList({
                             {selectedIds.size} de {items.length} {items.length === 1 ? "seleccionado" : "seleccionados"}
                         </span>
                     </div>
-
-                    {!isConfirmingBatchDelete ? (
                         <div className="flex items-center gap-2">
-                            <Button variant="outline" size="sm" onClick={() => setIsTransferOpen(true)}>
-                                <ArrowRightLeft className="size-4" />
-                                Trasladar de curso
-                            </Button>
-                            <Button variant="destructive" size="sm" onClick={() => setIsConfirmingBatchDelete(true)}>
-                                <Trash2 className="size-4" />
-                                Eliminar{selectedIds.size > 1 ? ` (${selectedIds.size})` : ""}
-                            </Button>
+                            {selectedActive.length > 0 && (
+                                <>
+                                    <Button variant="outline" size="sm" onClick={() => {
+                                            setMoving(selectedActive)
+                                            setIsTransferOpen(true)
+                                        }}>
+                                        <ArrowRightLeft className="size-4" />
+                                        Trasladar
+                                    </Button>
+                                    <Button variant="outline" size="sm" onClick={() => {
+                                            setWithdrawing(selectedActive.map(asTarget))
+                                            setIsWithdrawOpen(true)
+                                        }}>
+                                        <UserMinus className="size-4" />
+                                        Retirar{selectedActive.length > 1 ? ` (${selectedActive.length})` : ""}
+                                    </Button>
+                                </>
+                            )}
+                            {selectedWithdrawn.length > 0 && (
+                                <Button variant="outline" size="sm" onClick={() => {
+                                        setReactivating(selectedWithdrawn.map(asTarget))
+                                        setIsReactivateOpen(true)
+                                    }}>
+                                    <UserCheck className="size-4" />
+                                    Reincorporar{selectedWithdrawn.length > 1 ? ` (${selectedWithdrawn.length})` : ""}
+                                </Button>
+                            )}
+                            {canRemoveSelected && (
+                                <Button variant="destructive" size="icon-sm" aria-label="Eliminar" title="Eliminar" onClick={() => {
+                                        setRemoving(selected.map(asTarget))
+                                        setIsConfirmingBatchDelete(true)
+                                    }}>
+                                    <Trash2 className="size-4" />
+                                </Button>
+                            )}
                         </div>
-                    ) : (
-                        <div className="flex items-center gap-2">
-                            <span className="hidden text-sm text-destructive sm:inline">¿Eliminar de la clase?</span>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                disabled={bulkRemoveMutation.isPending}
-                                onClick={() => setIsConfirmingBatchDelete(false)}
-                            >
-                                Cancelar
-                            </Button>
-                            <Button
-                                variant="destructive"
-                                size="sm"
-                                disabled={bulkRemoveMutation.isPending}
-                                onClick={handleBulkRemove}
-                            >
-                                {bulkRemoveMutation.isPending ? (
-                                    <>
-                                        <Loader2 className="size-4 animate-spin" />
-                                        Eliminando…
-                                    </>
-                                ) : (
-                                    <>
-                                        <Trash2 className="size-4" />
-                                        Sí, eliminar
-                                    </>
-                                )}
-                            </Button>
-                        </div>
-                    )}
                 </div>
             )}
 
@@ -254,10 +286,12 @@ export function ClassStudentsList({
                 <div className="hidden items-center gap-5 border-b border-border bg-muted/30 px-3 py-1.5 text-xs text-muted-foreground @2xl:flex">
                     <span className="w-[4.75rem] shrink-0" />
                     <span className="min-w-0 flex-1">Estudiante</span>
-                    {columns.code && <span className={cn("shrink-0", COL_CODE)}>Código</span>}
+                    {columns.email && <span className={cn("shrink-0", COL_EMAIL)}>Correo</span>}
+                    {showCode && <span className={cn("shrink-0", COL_CODE)}>Código</span>}
                     {columns.grade && <span className={cn("shrink-0", COL_GRADE)}>Nota</span>}
                     {columns.performance && <span className={cn("shrink-0", COL_PERFORMANCE)}>Desempeño</span>}
                     {columns.attendance && <span className={cn("shrink-0", COL_ATTENDANCE)}>Asistencia</span>}
+                    {columns.status && <span className={cn("shrink-0", COL_STATUS)}>Estado</span>}
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button
@@ -274,7 +308,7 @@ export function ClassStudentsList({
                         <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Columnas</DropdownMenuLabel>
                             <DropdownMenuSeparator />
-                            {COLUMN_OPTIONS.map((c) => (
+                            {COLUMN_OPTIONS.filter((c) => isInstitutional || c.key !== "code").map((c) => (
                                 <DropdownMenuCheckboxItem
                                     key={c.key}
                                     checked={columns[c.key]}
@@ -294,7 +328,9 @@ export function ClassStudentsList({
                         const isSelected = selectedIds.has(studentId)
                         const rawDesempeno = (estudiante.desempeno || "").toLowerCase()
                         const finalGrade = typeof estudiante.finalGrade === "number" ? estudiante.finalGrade : (typeof estudiante.promedio === "number" ? estudiante.promedio : 0)
-                        const hasGrade = finalGrade > 0
+                        // A quien ya no está no se le muestran notas ni riesgo: aquí ya no se le evalúa
+                        const gone = hasLeft(estudiante)
+                        const hasGrade = !gone && finalGrade > 0
                         const desempeno = !hasGrade ? sinNotasConfig : desempenoConfig[rawDesempeno as DesempenoAcademico] || (
                             estudiante.performanceLevel?.toLowerCase().includes("super") ? desempenoConfig.superior :
                             estudiante.performanceLevel?.toLowerCase().includes("alt") ? desempenoConfig.alto :
@@ -302,15 +338,19 @@ export function ClassStudentsList({
                             desempenoConfig.bajo
                         )
                         const performanceLabel = hasGrade ? (estudiante.performanceLevel || desempeno.label) : sinNotasConfig.label
+                        const period = estudiante.leftAtUtc ? transferPeriodName(periods, estudiante.leftAtUtc) : undefined
                         const isReprobando = estudiante.isPassing === false && hasGrade
-                        const isEnRiesgo = isReprobando || estudiante.estado === "en-riesgo"
-                        const statusInfo = getStudentStatusInfo(estudiante.status ?? estudiante.isActive)
-                        // "Activo" es lo normal: solo se avisa cuando el estado es otro
-                        const showStatus = statusInfo.label !== getStudentStatusInfo(true).label
+                        const isEnRiesgo = !gone && (isReprobando || estudiante.estado === "en-riesgo")
+                        const statusLabel = getStudentStatusInfo(estudiante.status).label
+
                         const attendance = typeof estudiante.asistencia === "number" ? estudiante.asistencia : 0
 
                         const subtitle = [
-                            showStatus ? statusInfo.label : null,
+                            // "Activo" es lo normal: bajo el nombre solo se avisa otro estado cuando su columna está oculta
+                            gone ? [statusLabel, period].filter(Boolean).join(" en ") : null,
+                            estudiante.isTransferredGrade && estudiante.transferredFromClassName
+                                ? `Definitiva de ${estudiante.transferredFromClassName}`
+                                : null,
                             isReprobando ? "Reprobando" : isEnRiesgo ? "En riesgo" : null,
                         ].filter(Boolean)
 
@@ -373,7 +413,29 @@ export function ClassStudentsList({
                                     )}
                                 </div>
 
-                                {columns.code && (
+                                {columns.email && (
+                                    <span className={cn("hidden shrink-0 items-center gap-1 text-sm text-muted-foreground @2xl:flex", COL_EMAIL)} title={estudiante.email || "Sin correo"}>
+                                        <span className="min-w-0 truncate">{estudiante.email || "—"}</span>
+                                        {estudiante.email && (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                className="shrink-0 text-muted-foreground"
+                                                aria-label={`Copiar el correo de ${estudiante.nombre} ${estudiante.apellido}`}
+                                                title="Copiar correo"
+                                                onClick={(e) => {
+                                                    e.stopPropagation()
+                                                    void copyEmail(estudiante.email!)
+                                                }}
+                                            >
+                                                <Copy className="size-3.5" />
+                                            </Button>
+                                        )}
+                                    </span>
+                                )}
+
+                                {showCode && (
                                     <span className={cn("hidden shrink-0 truncate text-sm text-muted-foreground @2xl:inline", COL_CODE)} title="Código">
                                         {estudiante.codigo || "—"}
                                     </span>
@@ -394,14 +456,19 @@ export function ClassStudentsList({
 
                                 {columns.performance && (
                                     <span className={cn("hidden shrink-0 @2xl:block", COL_PERFORMANCE)}>
-                                        <span className={cn("inline-flex rounded-md px-2 py-0.5 text-xs font-medium", desempeno.className)}>
-                                            {performanceLabel}
-                                        </span>
+                                        {gone ? (
+                                            <span className="text-sm text-muted-foreground">—</span>
+                                        ) : (
+                                            <span className={cn("inline-flex rounded-md px-2 py-0.5 text-xs font-medium", desempeno.className)}>
+                                                {performanceLabel}
+                                            </span>
+                                        )}
                                     </span>
                                 )}
 
                                 {columns.attendance && (
                                 <span className={cn("hidden shrink-0 items-center gap-2 @2xl:flex", COL_ATTENDANCE)} title="Asistencia">
+                                    {gone ? <span className="text-sm text-muted-foreground">—</span> : (<>
                                     <span className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-muted">
                                         <span
                                             className="block h-full rounded-full bg-primary"
@@ -409,7 +476,16 @@ export function ClassStudentsList({
                                         />
                                     </span>
                                     <span className="text-sm tabular-nums text-foreground">{attendance}%</span>
+                                    </>)}
                                 </span>
+                                )}
+
+                                {columns.status && (
+                                    <span className={cn("hidden shrink-0 @2xl:block", COL_STATUS)} title="Estado">
+                                        <span className={cn("inline-flex rounded-md px-2 py-0.5 text-xs font-medium", gone ? "bg-warning/15 text-foreground" : "bg-muted text-muted-foreground")}>
+                                            {statusLabel}
+                                        </span>
+                                    </span>
                                 )}
 
                                 <div className="flex shrink-0 items-center" onClick={(e) => e.stopPropagation()}>
@@ -449,11 +525,36 @@ export function ClassStudentsList({
                 </ul>
             </div>
 
+            <RemoveStudentsDialog
+                open={isConfirmingBatchDelete}
+                onOpenChange={setIsConfirmingBatchDelete}
+                students={removing}
+                isPending={bulkRemoveMutation.isPending}
+                onConfirm={handleBulkRemove}
+            />
+
             {/* Traslado de los estudiantes seleccionados (solo interfaz por ahora) */}
+            <ReactivateStudentsDialog
+                open={isReactivateOpen}
+                onOpenChange={setIsReactivateOpen}
+                claseId={claseId}
+                students={reactivating}
+                onReactivated={() => setSelectedIds(new Set())}
+            />
+
+            <WithdrawStudentsDialog
+                open={isWithdrawOpen}
+                onOpenChange={setIsWithdrawOpen}
+                claseId={claseId}
+                students={withdrawing}
+                onWithdrawn={() => setSelectedIds(new Set())}
+            />
+
             <TransferStudentsDialog
                 open={isTransferOpen}
                 onOpenChange={setIsTransferOpen}
-                students={items.filter((s, idx) => selectedIds.has(s.id || s.studentId || s.nanoId || String(idx)))}
+                students={moving}
+                onTransferred={() => setSelectedIds(new Set())}
                 currentClaseId={claseId}
                 currentClassName={className}
             />

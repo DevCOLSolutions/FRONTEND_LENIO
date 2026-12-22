@@ -1,6 +1,15 @@
 import React from 'react'
 import { Button } from '@workspace/ui/components/button'
-import { CalendarClock, Search, X } from 'lucide-react'
+import { CalendarClock, ListFilter, Search, X } from 'lucide-react'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@workspace/ui/components/dropdown-menu'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@workspace/ui/components/input-group'
 import {
     Select,
@@ -11,6 +20,7 @@ import {
 } from '@workspace/ui/components/select'
 
 export type SortOption = "name-asc" | "name-desc" | "apellido-asc" | "promedio" | "asistencia"
+export type StatusFilter = "enClase" | "retirados" | "trasladados"
 
 import {
     isPeriodActiveDate,
@@ -28,6 +38,8 @@ export interface ClassStudentsFiltersProps {
     setDesempeno: (desempeno: string) => void
     sortBy: SortOption
     setSortBy: (sortBy: SortOption) => void
+    estado: StatusFilter
+    setEstado: (estado: StatusFilter) => void
     selectedPeriodId: string
     setSelectedPeriodId: (periodId: string) => void
     periods: AcademicPeriodOption[]
@@ -43,10 +55,16 @@ const desempenoOptions: { key: string; label: string; dotColor?: string }[] = [
     { key: "bajo", label: "Bajo", dotColor: "bg-destructive" },
 ]
 
+const estadoOptions: { value: StatusFilter; label: string }[] = [
+    { value: "enClase", label: "En la clase" },
+    { value: "retirados", label: "Retirados" },
+    { value: "trasladados", label: "Trasladados" },
+]
+
 const sortOptions: { value: SortOption; label: string }[] = [
+    { value: "apellido-asc", label: "Apellido (A-Z)" },
     { value: "name-asc", label: "Nombre (A-Z)" },
     { value: "name-desc", label: "Nombre (Z-A)" },
-    { value: "apellido-asc", label: "Apellido (A-Z)" },
     { value: "promedio", label: "Mayor promedio" },
 ]
 
@@ -57,12 +75,17 @@ const ClassStudentsFilters = ({
     setDesempeno,
     sortBy,
     setSortBy,
+    estado,
+    setEstado,
     selectedPeriodId,
     setSelectedPeriodId,
     periods = [],
     hasActiveFilters = false,
     onResetFilters,
 }: ClassStudentsFiltersProps) => {
+    // Cuántos filtros están cambiados, para que se note sin abrir el menú
+    const count = [estado !== "enClase", (desempeno || "todos").toLowerCase() !== "todos", sortBy !== "apellido-asc"].filter(Boolean).length
+
     return (
         <>
             <InputGroup className="min-w-40 max-w-64 flex-1">
@@ -102,32 +125,46 @@ const ClassStudentsFilters = ({
                 </SelectContent>
             </Select>
 
-            <Select value={(desempeno || "todos").toLowerCase()} onValueChange={setDesempeno}>
-                <SelectTrigger className="w-auto min-w-44" aria-label="Filtrar por desempeño">
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    {desempenoOptions.map((d) => (
-                        <SelectItem key={d.key} value={d.key}>
-                            {d.dotColor && <span className={`size-2 rounded-full ${d.dotColor}`} />}
-                            {d.label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-
-            <Select value={sortBy} onValueChange={(val) => setSortBy(val as SortOption)}>
-                <SelectTrigger className="w-auto min-w-44" aria-label="Ordenar por">
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    {sortOptions.map((o) => (
-                        <SelectItem key={o.value} value={o.value}>
-                            {o.label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="outline" className="h-10">
+                        <ListFilter className="size-4" />
+                        Filtros
+                        {count > 0 && (
+                            <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">{count}</span>
+                        )}
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-56">
+                    <DropdownMenuLabel>Estado</DropdownMenuLabel>
+                    <DropdownMenuRadioGroup value={estado} onValueChange={(v) => setEstado(v as StatusFilter)}>
+                        {estadoOptions.map((o) => (
+                            <DropdownMenuRadioItem key={o.value} value={o.value} onSelect={(e) => e.preventDefault()}>
+                                {o.label}
+                            </DropdownMenuRadioItem>
+                        ))}
+                    </DropdownMenuRadioGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel>Desempeño</DropdownMenuLabel>
+                    <DropdownMenuRadioGroup value={(desempeno || "todos").toLowerCase()} onValueChange={setDesempeno}>
+                        {desempenoOptions.map((d) => (
+                            <DropdownMenuRadioItem key={d.key} value={d.key} onSelect={(e) => e.preventDefault()}>
+                                {d.dotColor && <span className={`size-2 rounded-full ${d.dotColor}`} />}
+                                {d.label}
+                            </DropdownMenuRadioItem>
+                        ))}
+                    </DropdownMenuRadioGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel>Ordenar por</DropdownMenuLabel>
+                    <DropdownMenuRadioGroup value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+                        {sortOptions.map((o) => (
+                            <DropdownMenuRadioItem key={o.value} value={o.value} onSelect={(e) => e.preventDefault()}>
+                                {o.label}
+                            </DropdownMenuRadioItem>
+                        ))}
+                    </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+            </DropdownMenu>
 
             {hasActiveFilters && onResetFilters && (
                 <Button type="button" variant="ghost" onClick={onResetFilters} className="h-10">

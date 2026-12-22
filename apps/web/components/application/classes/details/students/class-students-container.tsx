@@ -3,14 +3,17 @@
 import { Clase } from "@/types/classes"
 import { useState, useMemo, useEffect } from "react"
 import { normalizeText } from "@/lib/normalizeText"
+import { hasLeft, isTransferred, isWithdrawn } from "@/lib/student-active"
 import { useEstudiantes } from "@/hooks/classes/use-students"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { ClassStudentsList } from "./class-students-list"
+import { ClassStudentsSkeleton } from "./class-students-skeleton"
 import ClassStudentsToolbar from "./class-students-toolbar"
 import { ClassStudentsEmptyState } from "./class-students-empty-state"
 import {
     AcademicPeriodOption,
     SortOption,
+    StatusFilter,
     findCurrentAcademicPeriod,
 } from "./class-students-filters"
 
@@ -25,12 +28,17 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
     // Estados de filtros
     const [search, setSearch] = useState("")
     const [desempeno, setDesempeno] = useState("todos")
-    const [sortBy, setSortBy] = useState<SortOption>("name-asc")
+    const [sortBy, setSortBy] = useState<SortOption>("apellido-asc")
+    const [estado, setEstado] = useState<StatusFilter>("enClase")
     const [selectedPeriodId, setSelectedPeriodId] = useState<string>("")
 
-    const { data, isLoading } = useEstudiantes(classId, selectedPeriodId)
+    const { data, isLoading, isFetching } = useEstudiantes(classId, selectedPeriodId, { includeLeft: true })
+    // Recién registrados: mientras llega la lista se muestra la tabla cargando en vez de saltar.
+    const [isArriving, setIsArriving] = useState(false)
 
     const items = data?.items ?? []
+    // Retirados y trasladados solo aparecen cuando se piden con el filtro
+    const enrolled = items.filter((s) => !hasLeft(s))
 
     // Obtener periodos reales de la clase desde el backend mediante TanStack Query
     const periods: AcademicPeriodOption[] = useMemo(() => {
@@ -60,6 +68,13 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
         }
     }, [periods, selectedPeriodId])
 
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- ya llegaron, o el servidor no trajo nada
+        if (isArriving && !isFetching) setIsArriving(false)
+    }, [isArriving, isFetching])
+
+    const showSkeleton = isLoading || (isArriving && items.length === 0)
+
     const activePeriod = periods.find((p) => p.id === selectedPeriodId)
     const activePeriodName = selectedPeriodId === "all"
         ? "Todos los periodos (Anual)"
@@ -68,18 +83,22 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
     const hasActiveFilters = Boolean(
         search.trim() ||
         (desempeno && desempeno.toLowerCase() !== "todos") ||
-        sortBy !== "name-asc"
+        estado !== "enClase" ||
+        sortBy !== "apellido-asc"
     )
 
     const handleResetFilters = () => {
         setSearch("")
         setDesempeno("todos")
-        setSortBy("name-asc")
+        setSortBy("apellido-asc")
+        setEstado("enClase")
     }
 
     // Filtrar y ordenar la lista de estudiantes
     const filtered = useMemo(() => {
-        let result = [...items]
+        let result = items.filter((s) =>
+            estado === "retirados" ? isWithdrawn(s) : estado === "trasladados" ? isTransferred(s) : !hasLeft(s)
+        )
 
         // 1. Filtro por búsqueda (nombre, apellido, código, email)
         if (search.trim()) {
@@ -115,7 +134,7 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
         result.sort((a, b) => {
             switch (sortBy) {
                 case "name-asc":
-                    return (a.nombre || "").localeCompare(a.nombre || "", "es", { sensitivity: "base" })
+                    return (a.nombre || "").localeCompare(b.nombre || "", "es", { sensitivity: "base" })
                 case "name-desc":
                     return (b.nombre || "").localeCompare(a.nombre || "", "es", { sensitivity: "base" })
                 case "apellido-asc":
@@ -133,7 +152,7 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
         })
 
         return result
-    }, [items, search, desempeno, sortBy])
+    }, [items, search, desempeno, estado, sortBy])
 
     return (
         <div className="@container flex h-full flex-col overflow-hidden">
@@ -143,12 +162,14 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
                     setSearch={setSearch}
                     className={clase.nombre}
                     claseId={classId}
-                    students={items}
+                    students={enrolled}
                     filteredStudents={filtered}
                     desempeno={desempeno}
                     setDesempeno={setDesempeno}
                     sortBy={sortBy}
                     setSortBy={setSortBy}
+                    estado={estado}
+                    setEstado={setEstado}
                     selectedPeriodId={selectedPeriodId}
                     setSelectedPeriodId={setSelectedPeriodId}
                     periods={periods}
@@ -157,14 +178,16 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
                 />
             )}
 
-            {/* Lista o Empty State con importador de Excel */}
+            {/* Lista, tabla cargando o pantalla para pegar la lista */}
             <div className="min-h-0 flex-1 overflow-y-auto">
-                {items.length === 0 && !isLoading ? (
-                    <ClassStudentsEmptyState claseId={classId} className={clase.nombre} />
+                {showSkeleton ? (
+                    <ClassStudentsSkeleton withToolbar={items.length === 0} />
+                ) : items.length === 0 ? (
+                    <ClassStudentsEmptyState claseId={classId} className={clase.nombre} onRegistered={() => setIsArriving(true)} />
                 ) : (
                     <ClassStudentsList
                         items={filtered}
-                        isLoading={isLoading}
+                        periods={periods}
                         className={clase.nombre}
                         claseId={classId}
                         periodName={activePeriodName}

@@ -13,7 +13,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/componen
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import { Switch } from "@workspace/ui/components/switch"
 import {
     Select,
     SelectContent,
@@ -24,8 +23,10 @@ import {
 import { Estudiante, UpdateStudentPayload } from "@/types/student"
 import { useUpdateStudent } from "@/hooks/students/use-update-student"
 import { getNextStudentCode } from "@/hooks/students/use-next-student-code"
-import { User, CreditCard, ShieldAlert, HeartPulse, Loader2, Save, Sparkles, Wand2, AlertCircle } from "lucide-react"
-import { sileo } from "sileo"
+import { User, CreditCard, ShieldAlert, HeartPulse, Loader2, Sparkles, Wand2, AlertCircle } from "lucide-react"
+import { uppercaseInput } from "@/lib/uppercase-input"
+import { studentNotices } from "@/lib/student-notices"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 
 interface EditStudentModalProps {
     open: boolean
@@ -54,6 +55,8 @@ export function EditStudentModal({
     claseId,
 }: EditStudentModalProps) {
     const updateMutation = useUpdateStudent()
+    // En un espacio personal no se piden datos de colegio: documento, acudiente, salud ni residencia
+    const isInstitutional = useIsInstitutionalWorkspace()
 
     const [activeTab, setActiveTab] = useState("personal")
     const [firstName, setFirstName] = useState("")
@@ -78,7 +81,6 @@ export function EditStudentModal({
     const [bloodType, setBloodType] = useState("O+")
     const [medicalNotes, setMedicalNotes] = useState("")
     const [generalObservations, setGeneralObservations] = useState("")
-    const [isActive, setIsActive] = useState(true)
     const [isFetchingNextCode, setIsFetchingNextCode] = useState(false)
 
     const [errors, setErrors] = useState<Record<string, string>>({})
@@ -86,8 +88,8 @@ export function EditStudentModal({
     useEffect(() => {
         if (!estudiante) return
 
-        setFirstName(estudiante.nombre || "")
-        setLastName(estudiante.apellido || "")
+        setFirstName((estudiante.nombre || "").toUpperCase())
+        setLastName((estudiante.apellido || "").toUpperCase())
         setStudentCode(estudiante.codigo || "")
         setEmail(estudiante.email || "")
         setGender(estudiante.gender || "M")
@@ -111,7 +113,6 @@ export function EditStudentModal({
         setBloodType(estudiante.bloodType || "O+")
         setMedicalNotes(estudiante.medicalNotes || "")
         setGeneralObservations(estudiante.generalObservations || estudiante.classObservations || "")
-        setIsActive(estudiante.isActive !== undefined ? estudiante.isActive : estudiante.status !== "Inactive")
         setErrors({})
         setActiveTab("personal")
     }, [estudiante, open])
@@ -127,16 +128,10 @@ export function EditStudentModal({
                     delete next.studentCode
                     return next
                 })
-                sileo.info({
-                    title: "Código sugerido asignado",
-                    description: `Se asignó el código correlativo ${data.nextStudentCode}.`,
-                })
+                studentNotices.codeSuggested(data.nextStudentCode)
             }
         } catch {
-            sileo.error({
-                title: "Error al consultar",
-                description: "No se pudo obtener el siguiente código disponible.",
-            })
+            studentNotices.codeFetchFailed()
         } finally {
             setIsFetchingNextCode(false)
         }
@@ -146,7 +141,7 @@ export function EditStudentModal({
         const newErrors: Record<string, string> = {}
         if (!firstName.trim()) newErrors.firstName = "El nombre es obligatorio."
         if (!lastName.trim()) newErrors.lastName = "El apellido es obligatorio."
-        if (!studentCode.trim()) {
+        if (isInstitutional && !studentCode.trim()) {
             newErrors.studentCode = "El estudiante no puede quedarse sin código."
         }
         setErrors(newErrors)
@@ -157,11 +152,8 @@ export function EditStudentModal({
         e.preventDefault()
         if (!estudiante) return
         if (!validate()) {
-            if (!studentCode.trim()) {
-                sileo.error({
-                    title: "Código obligatorio",
-                    description: "El estudiante no puede quedarse sin código.",
-                })
+            if (isInstitutional && !studentCode.trim()) {
+                studentNotices.codeRequired()
             }
             setActiveTab("personal")
             return
@@ -190,7 +182,27 @@ export function EditStudentModal({
             bloodType: bloodType || null,
             medicalNotes: medicalNotes.trim() || null,
             generalObservations: generalObservations.trim() || null,
-            isActive: isActive,
+        }
+
+        // Lo que no se muestra se devuelve tal como estaba, sin rellenarlo con valores por defecto
+        if (!isInstitutional) {
+            Object.assign(payload, {
+                studentCode: estudiante.codigo ?? "",
+                documentType: Number(estudiante.documentType) || 0,
+                documentNumber: estudiante.documentNumber ?? null,
+                birthDate: estudiante.birthDate ?? null,
+                gender: estudiante.gender ?? null,
+                address: estudiante.address ?? null,
+                city: estudiante.city ?? null,
+                guardianName: estudiante.guardianName ?? null,
+                guardianEmail: estudiante.guardianEmail ?? null,
+                guardianPhone: estudiante.guardianPhone ?? null,
+                guardianRelationship: estudiante.guardianRelationship ?? null,
+                emergencyContactName: estudiante.emergencyContactName ?? null,
+                emergencyContactPhone: estudiante.emergencyContactPhone ?? null,
+                bloodType: estudiante.bloodType ?? null,
+                medicalNotes: estudiante.medicalNotes ?? null,
+            })
         }
 
         try {
@@ -224,68 +236,53 @@ export function EditStudentModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="min-w-2xl min-h-[60vh] p-0">
-                <form onSubmit={handleSave} className="flex flex-col h-full overflow-hidden p-4 rounded-xl">
-                    <DialogHeader className="">
-                        <div className="flex items-center justify-between gap-4 mb-4">
-                            <div>
-                                <DialogTitle className="text-xl font-medium">
-                                    Editar Estudiante
-                                </DialogTitle>
-                                <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                                    Actualiza los datos personales, académicos y médicos del estudiante.
-                                </DialogDescription>
-                            </div>
-
-                            {/* Switch rápido de Activo/Inactivo */}
-                            <div className="flex items-center gap-2 px-3 py-1.5 !mr-6 rounded-lg bg-muted/60 border text-xs">
-                                <Label htmlFor="student-active-switch" className="cursor-pointer text-xs font-medium">
-                                    {isActive ? "Activo" : "Inactivo"}
-                                </Label>
-                                <Switch
-                                    id="student-active-switch"
-                                    checked={isActive}
-                                    onCheckedChange={setIsActive}
-                                />
-                            </div>
-                        </div>
+            <DialogContent className="flex h-[min(40rem,90vh)] flex-col gap-4 rounded-2xl bg-popover sm:max-w-2xl">
+                <form onSubmit={handleSave} className="flex min-h-0 flex-1 flex-col gap-4">
+                    <DialogHeader className="space-y-2 px-2 pt-2 text-left">
+                        <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Estudiantes</span>
+                        <DialogTitle className="font-heading text-xl font-medium tracking-tight text-foreground">Editar datos</DialogTitle>
+                        <DialogDescription className="text-sm text-muted-foreground">
+                            {[estudiante.nombre, estudiante.apellido].filter(Boolean).join(" ")}
+                        </DialogDescription>
                     </DialogHeader>
 
                     <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
-                        <div className="">
-                            <TabsList className="w-full">
-                                <TabsTrigger
-                                    value="personal"
-                                    className=""
-                                >
-                                    <User className="size-3.5" />
-                                    <span>Datos Personales</span>
-                                </TabsTrigger>
-                                <TabsTrigger
-                                    value="identity"
-                                    className=""
-                                >
-                                    <CreditCard className="size-3.5" />
-                                    <span>Documento</span>
-                                </TabsTrigger>
-                                <TabsTrigger
-                                    value="guardian"
-                                    className=""
-                                >
-                                    <ShieldAlert className="size-3.5" />
-                                    <span>Acudiente / Contacto</span>
-                                </TabsTrigger>
-                                <TabsTrigger
-                                    value="medical"
-                                    className=""
-                                >
-                                    <HeartPulse className="size-3.5" />
-                                    <span>Ficha Médica</span>
-                                </TabsTrigger>
-                            </TabsList>
-                        </div>
+                        {isInstitutional && (
+                            <div className="">
+                                <TabsList className="w-full">
+                                    <TabsTrigger
+                                        value="personal"
+                                        className=""
+                                    >
+                                        <User className="size-3.5" />
+                                        <span>Datos Personales</span>
+                                    </TabsTrigger>
+                                    <TabsTrigger
+                                        value="identity"
+                                        className=""
+                                    >
+                                        <CreditCard className="size-3.5" />
+                                        <span>Documento</span>
+                                    </TabsTrigger>
+                                    <TabsTrigger
+                                        value="guardian"
+                                        className=""
+                                    >
+                                        <ShieldAlert className="size-3.5" />
+                                        <span>Acudiente / Contacto</span>
+                                    </TabsTrigger>
+                                    <TabsTrigger
+                                        value="medical"
+                                        className=""
+                                    >
+                                        <HeartPulse className="size-3.5" />
+                                        <span>Ficha Médica</span>
+                                    </TabsTrigger>
+                                </TabsList>
+                            </div>
+                        )}
 
-                        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-2 py-1">
                             {/* PESTAÑA 1: DATOS PERSONALES */}
                             <TabsContent value="personal" className="m-0 space-y-4">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -296,7 +293,7 @@ export function EditStudentModal({
                                         <Input
                                             id="firstName"
                                             value={firstName}
-                                            onChange={(e) => setFirstName(e.target.value)}
+                                            onChange={(e) => setFirstName(uppercaseInput(e.target))}
                                             placeholder="Ej. Juan Carlos"
                                             className={errors.firstName ? "border-destructive" : ""}
                                         />
@@ -312,7 +309,7 @@ export function EditStudentModal({
                                         <Input
                                             id="lastName"
                                             value={lastName}
-                                            onChange={(e) => setLastName(e.target.value)}
+                                            onChange={(e) => setLastName(uppercaseInput(e.target))}
                                             placeholder="Ej. Pérez Gómez"
                                             className={errors.lastName ? "border-destructive" : ""}
                                         />
@@ -323,142 +320,162 @@ export function EditStudentModal({
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div className="space-y-1.5">
-                                        <div className="flex items-center justify-between">
-                                            <Label htmlFor="studentCode" className="text-xs font-medium">
-                                                Código de Estudiante <span className="text-destructive">*</span>
-                                            </Label>
-                                            <button
-                                                type="button"
-                                                onClick={handleAssignNextCode}
-                                                disabled={isFetchingNextCode}
-                                                className="text-[11px] text-primary hover:underline flex items-center gap-1 cursor-pointer font-normal"
-                                                title="Regenerar / Siguiente código"
-                                            >
-                                                {isFetchingNextCode ? (
-                                                    <Loader2 className="size-3 animate-spin" />
-                                                ) : (
-                                                    <Wand2 className="size-3 text-amber-500" />
-                                                )}
-                                                <span>Siguiente código</span>
-                                            </button>
+                                    {isInstitutional && (
+                                        <div className="space-y-1.5">
+                                            <div className="flex items-center justify-between">
+                                                <Label htmlFor="studentCode" className="text-xs font-medium">
+                                                    Código de Estudiante <span className="text-destructive">*</span>
+                                                </Label>
+                                                <button
+                                                    type="button"
+                                                    onClick={handleAssignNextCode}
+                                                    disabled={isFetchingNextCode}
+                                                    className="text-[11px] text-primary hover:underline flex items-center gap-1 cursor-pointer font-normal"
+                                                    title="Regenerar / Siguiente código"
+                                                >
+                                                    {isFetchingNextCode ? (
+                                                        <Loader2 className="size-3 animate-spin" />
+                                                    ) : (
+                                                        <Wand2 className="size-3 text-amber-500" />
+                                                    )}
+                                                    <span>Siguiente código</span>
+                                                </button>
+                                            </div>
+                                            <div className="relative flex items-center">
+                                                <Input
+                                                    id="studentCode"
+                                                    value={studentCode}
+                                                    onChange={(e) => {
+                                                        const val = uppercaseInput(e.target)
+                                                        setStudentCode(val)
+                                                        if (!val.trim()) {
+                                                            setErrors((prev) => ({
+                                                                ...prev,
+                                                                studentCode: "El estudiante no puede quedarse sin código.",
+                                                            }))
+                                                        } else if (errors.studentCode) {
+                                                            setErrors((prev) => {
+                                                                const next = { ...prev }
+                                                                delete next.studentCode
+                                                                return next
+                                                            })
+                                                        }
+                                                    }}
+                                                    placeholder="Código del colegio"
+                                                    className={`font-mono pr-9 ${errors.studentCode ? "border-destructive focus-visible:ring-destructive" : ""}`}
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={handleAssignNextCode}
+                                                    disabled={isFetchingNextCode}
+                                                    className="absolute right-1 size-7 text-muted-foreground hover:text-foreground"
+                                                    title="Regenerar / Siguiente código"
+                                                >
+                                                    {isFetchingNextCode ? (
+                                                        <Loader2 className="size-3 animate-spin" />
+                                                    ) : (
+                                                        <Wand2 className="size-3.5 text-primary" />
+                                                    )}
+                                                </Button>
+                                            </div>
+                                            {errors.studentCode && (
+                                                <p className="text-[11px] text-destructive leading-tight flex items-center gap-1 mt-1">
+                                                    <AlertCircle className="size-3 shrink-0" />
+                                                    <span>{errors.studentCode}</span>
+                                                </p>
+                                            )}
                                         </div>
-                                        <div className="relative flex items-center">
-                                            <Input
-                                                id="studentCode"
-                                                value={studentCode}
-                                                onChange={(e) => {
-                                                    const val = e.target.value.toUpperCase()
-                                                    setStudentCode(val)
-                                                    if (!val.trim()) {
-                                                        setErrors((prev) => ({
-                                                            ...prev,
-                                                            studentCode: "El estudiante no puede quedarse sin código.",
-                                                        }))
-                                                    } else if (errors.studentCode) {
-                                                        setErrors((prev) => {
-                                                            const next = { ...prev }
-                                                            delete next.studentCode
-                                                            return next
-                                                        })
-                                                    }
-                                                }}
-                                                placeholder="Ej. EST-0001"
-                                                className={`font-mono pr-9 ${errors.studentCode ? "border-destructive focus-visible:ring-destructive" : ""}`}
-                                            />
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={handleAssignNextCode}
-                                                disabled={isFetchingNextCode}
-                                                className="absolute right-1 size-7 text-muted-foreground hover:text-foreground"
-                                                title="Regenerar / Siguiente código"
-                                            >
-                                                {isFetchingNextCode ? (
-                                                    <Loader2 className="size-3 animate-spin" />
-                                                ) : (
-                                                    <Wand2 className="size-3.5 text-primary" />
-                                                )}
-                                            </Button>
-                                        </div>
-                                        {errors.studentCode && (
-                                            <p className="text-[11px] text-destructive leading-tight flex items-center gap-1 mt-1">
-                                                <AlertCircle className="size-3 shrink-0" />
-                                                <span>{errors.studentCode}</span>
-                                            </p>
-                                        )}
-                                    </div>
+                                    )}
 
                                     <div className="space-y-1.5">
                                         <Label htmlFor="email" className="text-xs font-medium">
-                                            Correo institucional / personal
+                                            {isInstitutional ? "Correo institucional / personal" : "Correo"}
                                         </Label>
                                         <Input
                                             id="email"
                                             type="email"
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
-                                            placeholder="juan.perez@colegio.edu.co"
+                                            placeholder={isInstitutional ? "juan.perez@colegio.edu.co" : "juan.perez@correo.com"}
                                         />
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="gender" className="text-xs font-medium">
-                                            Género
-                                        </Label>
-                                        <Select value={gender} onValueChange={setGender}>
-                                            <SelectTrigger id="gender">
-                                                <SelectValue placeholder="Selecciona género" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="M">Masculino (M)</SelectItem>
-                                                <SelectItem value="F">Femenino (F)</SelectItem>
-                                                <SelectItem value="Otro">Otro / No binario</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
+                                {isInstitutional ? (
+                                    <>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="gender" className="text-xs font-medium">
+                                                    Género
+                                                </Label>
+                                                <Select value={gender} onValueChange={setGender}>
+                                                    <SelectTrigger id="gender">
+                                                        <SelectValue placeholder="Selecciona género" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="M">Masculino (M)</SelectItem>
+                                                        <SelectItem value="F">Femenino (F)</SelectItem>
+                                                        <SelectItem value="Otro">Otro / No binario</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
 
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="birthDate" className="text-xs font-medium">
+                                                    Fecha de nacimiento
+                                                </Label>
+                                                <Input
+                                                    id="birthDate"
+                                                    type="date"
+                                                    value={birthDate}
+                                                    onChange={(e) => setBirthDate(e.target.value)}
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="address" className="text-xs font-medium">
+                                                    Dirección residencial
+                                                </Label>
+                                                <Input
+                                                    id="address"
+                                                    value={address}
+                                                    onChange={(e) => setAddress(e.target.value)}
+                                                    placeholder="Ej. Calle 45 # 12-34"
+                                                />
+                                            </div>
+
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="city" className="text-xs font-medium">
+                                                    Ciudad
+                                                </Label>
+                                                <Input
+                                                    id="city"
+                                                    value={city}
+                                                    onChange={(e) => setCity(e.target.value)}
+                                                    placeholder="Ej. Bogotá"
+                                                />
+                                            </div>
+                                        </div>
+                                    </>
+                                ) : (
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="birthDate" className="text-xs font-medium">
-                                            Fecha de nacimiento
+                                        <Label htmlFor="generalObservations" className="text-xs font-medium">
+                                            Observaciones
                                         </Label>
-                                        <Input
-                                            id="birthDate"
-                                            type="date"
-                                            value={birthDate}
-                                            onChange={(e) => setBirthDate(e.target.value)}
+                                        <textarea
+                                            id="generalObservations"
+                                            value={generalObservations}
+                                            onChange={(e) => setGeneralObservations(e.target.value)}
+                                            placeholder="Ej. Excelente participación en actividades grupales..."
+                                            rows={4}
+                                            className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                                         />
                                     </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="address" className="text-xs font-medium">
-                                            Dirección residencial
-                                        </Label>
-                                        <Input
-                                            id="address"
-                                            value={address}
-                                            onChange={(e) => setAddress(e.target.value)}
-                                            placeholder="Ej. Calle 45 # 12-34"
-                                        />
-                                    </div>
-
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="city" className="text-xs font-medium">
-                                            Ciudad
-                                        </Label>
-                                        <Input
-                                            id="city"
-                                            value={city}
-                                            onChange={(e) => setCity(e.target.value)}
-                                            placeholder="Ej. Bogotá"
-                                        />
-                                    </div>
-                                </div>
+                                )}
                             </TabsContent>
 
                             {/* PESTAÑA 2: DOCUMENTO DE IDENTIDAD */}
@@ -643,19 +660,15 @@ export function EditStudentModal({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={updateMutation.isPending || !studentCode.trim()}
-                            className="gap-1.5"
-                        >
+                            disabled={updateMutation.isPending || (isInstitutional && !studentCode.trim())}
+                            >
                             {updateMutation.isPending ? (
                                 <>
                                     <Loader2 className="size-4 animate-spin" />
                                     <span>Guardando...</span>
                                 </>
                             ) : (
-                                <>
-                                    <Save className="size-4" />
-                                    <span>Guardar cambios</span>
-                                </>
+                                "Guardar cambios"
                             )}
                         </Button>
                     </DialogFooter>

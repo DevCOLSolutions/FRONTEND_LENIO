@@ -10,21 +10,30 @@ import {
 } from '@workspace/ui/components/sheet'
 import React, { useState, useRef } from 'react'
 import { DesempenoAcademico, Estudiante, getStudentStatusInfo } from '@/types/student'
-import { Trash2, AlertTriangle, Loader2, Camera, Pencil, ChevronDown, ArrowRightLeft, Eye } from 'lucide-react'
+import { Trash2, UserMinus, UserCheck, Loader2, Camera, Pencil, ChevronDown, ArrowRightLeft, Eye } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@workspace/ui/components/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@workspace/ui/components/dropdown-menu'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@workspace/ui/components/collapsible'
 import { TransferStudentsDialog } from './transfer-students-dialog'
-import { formatDate } from '@/lib/dateFormat'
+import { formatDate, formatDateTime } from '@/lib/dateFormat'
 import { Avatar, AvatarFallback, AvatarImage } from '@workspace/ui/components/avatar'
 import { desempenoConfig, sinNotasConfig } from './student-performance-config'
 import { cn } from '@workspace/ui/lib/utils'
+import { studentColor } from '@/lib/student-color'
+import { StudentHistory } from './student-history'
+import { ReactivateStudentsDialog } from './reactivate-students-dialog'
+import { studentHistory } from '@/lib/student-history'
+import { useStudentMovements } from '@/hooks/classes/use-student-movements'
+import { useStudentTransfers } from '@/hooks/classes/use-student-transfers'
+import { isTransferred, isWithdrawn } from '@/lib/student-active'
+import { WithdrawStudentsDialog } from './withdraw-students-dialog'
+import { RemoveStudentsDialog } from './remove-students-dialog'
 import { useRemoveStudentFromClass } from '@/hooks/classes/use-remove-student-from-class'
 import { useUploadStudentPhoto, useDeleteStudentPhoto, useStudentPhotoUrl, getStudentPhotoSource } from '@/hooks/classes/use-student-photo'
 import { EditStudentModal, DOCUMENT_TYPES } from './edit-student-modal'
 import { ENDPOINTS } from '@/lib/api/endpoints'
 import { useIsInstitutionalWorkspace } from '@/hooks/workspace/use-is-institutional-workspace'
-import { sileo } from 'sileo'
+import { studentNotices } from "@/lib/student-notices"
 
 export interface ClassStudentsDetailStudentProps {
     estudiante: Estudiante | null
@@ -98,7 +107,19 @@ const ClassStudentsDetailStudent = ({
     // Solo una sección abierta a la vez; Rendimiento es la que se ve al entrar
     const [openSection, setOpenSection] = useState<string | null>("rendimiento")
     const fileInputRef = useRef<HTMLInputElement>(null)
+    const { data: transfers = [] } = useStudentTransfers(
+        estudiante?.id || estudiante?.studentId || estudiante?.nanoId,
+        controlledOpen ?? internalOpen
+    )
+    const { data: movements = [] } = useStudentMovements(
+        estudiante?.claseId,
+        estudiante?.id || estudiante?.studentId || estudiante?.nanoId,
+        controlledOpen ?? internalOpen
+    )
+    const history = studentHistory(transfers, movements)
 
+    const [isWithdrawOpen, setIsWithdrawOpen] = useState(false)
+    const [isReactivateOpen, setIsReactivateOpen] = useState(false)
     const removeMutation = useRemoveStudentFromClass(estudiante?.claseId)
     const uploadPhotoMutation = useUploadStudentPhoto(estudiante?.claseId)
     const deletePhotoMutation = useDeleteStudentPhoto(estudiante?.claseId)
@@ -122,6 +143,11 @@ const ClassStudentsDetailStudent = ({
     }
 
     if (!estudiante) return null
+
+    const transferred = isTransferred(estudiante)
+    const withdrawn = isWithdrawn(estudiante)
+    const gone = transferred || withdrawn
+    const target = { id: estudiante.id || estudiante.studentId || estudiante.nanoId || "", name: `${estudiante.nombre} ${estudiante.apellido}`, hasHistory: estudiante.hasHistory }
 
     const rawDesempeno = (estudiante.desempeno || "").toLowerCase()
     const hasGrade = (typeof estudiante.finalGrade === "number" ? estudiante.finalGrade : (typeof estudiante.promedio === "number" ? estudiante.promedio : 0)) > 0
@@ -147,19 +173,13 @@ const ClassStudentsDetailStudent = ({
         if (!file || !studentId) return
 
         if (file.size > 5 * 1024 * 1024) {
-            sileo.error({
-                title: "Archivo muy pesado",
-                description: "La imagen no debe superar los 5MB de tamaño.",
-            })
+            studentNotices.photoTooBig()
             return
         }
 
         const validTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"]
         if (!validTypes.includes(file.type)) {
-            sileo.error({
-                title: "Formato no válido",
-                description: "Solo se aceptan archivos .jpg, .jpeg, .png, .webp o .gif.",
-            })
+            studentNotices.photoFormat()
             return
         }
 
@@ -196,10 +216,10 @@ const ClassStudentsDetailStudent = ({
         }
     }
 
-    // Dato que falta: en un espacio personal es opcional; en uno institucional queda pendiente
+    // Dato que falta: en uno institucional queda pendiente; en uno personal solo se dice que no está
     const empty = isInstitutional
         ? <span className="font-normal text-warning">Pendiente</span>
-        : <span className="font-normal text-muted-foreground">Opcional</span>
+        : <span className="font-normal text-muted-foreground">Sin registrar</span>
     const val = (v?: string | number | null) => (v !== undefined && v !== null && String(v).trim() !== "" ? v : empty)
 
     const guardian = [
@@ -223,7 +243,7 @@ const ClassStudentsDetailStudent = ({
                                             className="object-cover"
                                         />
                                     ) : null}
-                                    <AvatarFallback className="bg-muted text-base font-medium text-foreground">
+                                    <AvatarFallback className="text-base font-medium" style={studentColor(estudiante.nombre, estudiante.apellido)}>
                                         {(estudiante.nombre?.[0] || "") + (estudiante.apellido?.[0] || "") || "E"}
                                     </AvatarFallback>
                                 </Avatar>
@@ -278,60 +298,97 @@ const ClassStudentsDetailStudent = ({
                             </div>
 
                             <div className="min-w-0 flex-1 space-y-1">
-                                <SheetTitle className="truncate text-lg font-semibold">
+                                <SheetTitle className="break-words text-lg font-semibold">
                                     {`${estudiante.apellido} ${estudiante.nombre}`.trim()}
                                 </SheetTitle>
                                 <SheetDescription className="truncate text-xs text-muted-foreground">
-                                    {[estudiante.codigo, `En la clase desde ${formatDate(estudiante.enrolledAtUtc || estudiante.creadoEn)}`].filter(Boolean).join(" · ")}
+                                    {[isInstitutional ? estudiante.codigo : null, `En la clase desde ${formatDate(estudiante.enrolledAtUtc || estudiante.creadoEn)}`].filter(Boolean).join(" · ")}
                                 </SheetDescription>
-                                <div className="flex items-center gap-2 pt-2">
+                                <div className="flex flex-wrap items-center gap-2 pt-2">
                                     <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(true)}>
                                         <Pencil className="size-4" />
-                                        Editar datos
+                                        Editar
                                     </Button>
+                                    {!gone && (
+                                        <>
+                                            <Button type="button" variant="outline" onClick={() => setIsTransferOpen(true)}>
+                                                <ArrowRightLeft className="size-4" />
+                                                Trasladar
+                                            </Button>
+                                            <Button type="button" variant="outline" onClick={() => setIsWithdrawOpen(true)}>
+                                                <UserMinus className="size-4" />
+                                                Retirar
+                                            </Button>
+                                        </>
+                                    )}
+                                    {withdrawn && studentId && (
+                                        <Button type="button" variant="outline" onClick={() => setIsReactivateOpen(true)}>
+                                            <UserCheck className="size-4" />
+                                            Reincorporar
+                                        </Button>
+                                    )}
+                                    {!estudiante.hasHistory && (
+                                        <Button type="button" variant="destructive" size="icon" aria-label="Eliminar" title="Eliminar" onClick={() => setIsConfirmingDelete(true)}>
+                                            <Trash2 className="size-4" />
+                                        </Button>
+                                    )}
                                 </div>
                             </div>
                         </div>
                     </SheetHeader>
 
                     <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-6">
-                        <Section
-                            title="Rendimiento"
-                            hint={periodName}
-                            open={openSection === "rendimiento"}
-                            onOpenChange={(o) => setOpenSection(o ? "rendimiento" : null)}
-                        >
-                            <DataRow label="Nota final">
-                                <span className={cn("tabular-nums", isPassing === false && hasGrade && "text-destructive")}>
-                                    {hasGrade ? finalGrade.toFixed(1) : "—"}
-                                </span>
-                            </DataRow>
-                            <DataRow label="Aprobación">
-                                {!hasGrade || isPassing === null ? (
-                                    <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                                        Sin evaluar
-                                    </span>
-                                ) : isPassing ? (
-                                    <span className="rounded-md bg-success-subtle px-2 py-0.5 text-xs font-medium text-success">Aprobado</span>
-                                ) : (
-                                    <span className="rounded-md bg-destructive-subtle px-2 py-0.5 text-xs font-medium text-destructive">Reprobado</span>
+                        {withdrawn && (
+                            <p className="rounded-lg border border-border px-4 py-3 text-sm text-muted-foreground">
+                                {[estudiante.leftAtUtc ? `Retirado el ${formatDateTime(estudiante.leftAtUtc)}` : "Retirado", estudiante.leftByName ? `por ${estudiante.leftByName}` : null, estudiante.leftReason].filter(Boolean).join(" · ")}
+                            </p>
+                        )}
+                        {!transferred && (
+                            <Section
+                                title="Rendimiento"
+                                hint={periodName}
+                                open={openSection === "rendimiento"}
+                                onOpenChange={(o) => setOpenSection(o ? "rendimiento" : null)}
+                            >
+                                {estudiante.isTransferredGrade && estudiante.transferredFromClassName && (
+                                    <p className="py-3 text-xs text-muted-foreground">La definitiva de este periodo viene de {estudiante.transferredFromClassName}.</p>
                                 )}
-                            </DataRow>
-                            <DataRow label="Desempeño">
-                                <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium", desempeno.className)}>
-                                    {performanceLabel}
-                                </span>
-                            </DataRow>
-                            <DataRow label="Asistencia">
-                                <span className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-muted">
-                                    <span
-                                        className="block h-full rounded-full bg-primary"
-                                        style={{ width: `${Math.min(100, Math.max(0, estudiante.asistencia ?? 0))}%` }}
-                                    />
-                                </span>
-                                <span className="tabular-nums">{estudiante.asistencia ?? 0}%</span>
-                            </DataRow>
-                        </Section>
+                                <DataRow label="Nota final">
+                                    <span className={cn("tabular-nums", isPassing === false && hasGrade && "text-destructive")}>
+                                        {hasGrade ? finalGrade.toFixed(1) : "—"}
+                                    </span>
+                                </DataRow>
+                                {!withdrawn && (
+                                    <>
+                                        <DataRow label="Aprobación">
+                                            {!hasGrade || isPassing === null ? (
+                                                <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                                                    Sin evaluar
+                                                </span>
+                                            ) : isPassing ? (
+                                                <span className="rounded-md bg-success-subtle px-2 py-0.5 text-xs font-medium text-success">Aprobado</span>
+                                            ) : (
+                                                <span className="rounded-md bg-destructive-subtle px-2 py-0.5 text-xs font-medium text-destructive">Reprobado</span>
+                                            )}
+                                        </DataRow>
+                                        <DataRow label="Desempeño">
+                                            <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium", desempeno.className)}>
+                                                {performanceLabel}
+                                            </span>
+                                        </DataRow>
+                                    </>
+                                )}
+                                <DataRow label="Asistencia">
+                                    <span className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-muted">
+                                        <span
+                                            className="block h-full rounded-full bg-primary"
+                                            style={{ width: `${Math.min(100, Math.max(0, estudiante.asistencia ?? 0))}%` }}
+                                        />
+                                    </span>
+                                    <span className="tabular-nums">{estudiante.asistencia ?? 0}%</span>
+                                </DataRow>
+                            </Section>
+                        )}
 
                         <Section
                             title="Matrícula"
@@ -347,99 +404,95 @@ const ClassStudentsDetailStudent = ({
                         </Section>
 
                         <Section
-                            title="Identificación y contacto"
+                            title={isInstitutional ? "Identificación y contacto" : "Contacto"}
                             open={openSection === "identificacion"}
                             onOpenChange={(o) => setOpenSection(o ? "identificacion" : null)}
                         >
-                            <DataRow label={docTypeObj?.label || "Documento"}>
-                                {docTypeObj && estudiante.documentNumber ? estudiante.documentNumber : empty}
-                            </DataRow>
+                            {isInstitutional && (
+                                <DataRow label={docTypeObj?.label || "Documento"}>
+                                    {docTypeObj && estudiante.documentNumber ? estudiante.documentNumber : empty}
+                                </DataRow>
+                            )}
                             <DataRow label="Correo"><span className="truncate">{val(estudiante.email)}</span></DataRow>
-                            <DataRow label="Nacimiento">{estudiante.birthDate ? formatDate(estudiante.birthDate) : empty}</DataRow>
-                            <DataRow label="Ciudad">{val(estudiante.city)}</DataRow>
-                            <DataRow label="Dirección"><span className="truncate">{val(estudiante.address)}</span></DataRow>
+                            {isInstitutional && (
+                                <>
+                                    <DataRow label="Nacimiento">{estudiante.birthDate ? formatDate(estudiante.birthDate) : empty}</DataRow>
+                                    <DataRow label="Ciudad">{val(estudiante.city)}</DataRow>
+                                    <DataRow label="Dirección"><span className="truncate">{val(estudiante.address)}</span></DataRow>
+                                </>
+                            )}
                         </Section>
 
-                        <Section
-                            title="Acudiente y emergencia"
-                            open={openSection === "acudiente"}
-                            onOpenChange={(o) => setOpenSection(o ? "acudiente" : null)}
-                        >
-                            <DataRow label="Acudiente"><span className="truncate">{val(guardian)}</span></DataRow>
-                            <DataRow label="Teléfono">{val(estudiante.guardianPhone)}</DataRow>
-                            <DataRow label="Emergencia"><span className="truncate">{val(emergency)}</span></DataRow>
-                        </Section>
+                        {isInstitutional && (
+                            <Section
+                                title="Acudiente y emergencia"
+                                open={openSection === "acudiente"}
+                                onOpenChange={(o) => setOpenSection(o ? "acudiente" : null)}
+                            >
+                                <DataRow label="Acudiente"><span className="truncate">{val(guardian)}</span></DataRow>
+                                <DataRow label="Teléfono">{val(estudiante.guardianPhone)}</DataRow>
+                                <DataRow label="Emergencia"><span className="truncate">{val(emergency)}</span></DataRow>
+                            </Section>
+                        )}
 
                         <Section
-                            title="Ficha médica y observaciones"
+                            title={isInstitutional ? "Ficha médica y observaciones" : "Observaciones"}
                             open={openSection === "medica"}
                             onOpenChange={(o) => setOpenSection(o ? "medica" : null)}
                         >
-                            <DataRow label="Grupo sanguíneo">{val(estudiante.bloodType)}</DataRow>
-                            <TextRow label="Condiciones y alergias">{val(estudiante.medicalNotes)}</TextRow>
+                            {isInstitutional && (
+                                <>
+                                    <DataRow label="Grupo sanguíneo">{val(estudiante.bloodType)}</DataRow>
+                                    <TextRow label="Condiciones y alergias">{val(estudiante.medicalNotes)}</TextRow>
+                                </>
+                            )}
                             <TextRow label="Observaciones generales">{val(estudiante.generalObservations)}</TextRow>
                         </Section>
+                        {history.length > 0 && (
+                            <Section
+                                title="Historial"
+                                // Para un trasladado es lo principal: abre de entrada
+                                open={openSection === "traslados" || (transferred && openSection === "rendimiento")}
+                                onOpenChange={(o) => setOpenSection(o ? "traslados" : null)}
+                            >
+                                <StudentHistory entries={history} />
+                            </Section>
+                        )}
                     </div>
 
                     <SheetFooter className="border-t border-border p-4">
-                        {!isConfirmingDelete ? (
-                            <div className="flex w-full items-center justify-between gap-2">
-                                <Button type="button" variant="destructive" onClick={() => setIsConfirmingDelete(true)}>
-                                    <Trash2 className="size-4" />
-                                    Eliminar de la clase
-                                </Button>
-                                <div className="flex items-center gap-2">
-                                    <Button type="button" variant="outline" onClick={() => setIsTransferOpen(true)}>
-                                        <ArrowRightLeft className="size-4" />
-                                        Trasladar de curso
-                                    </Button>
-                                    <SheetClose asChild>
-                                        <Button variant="outline">Cerrar</Button>
-                                    </SheetClose>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="w-full space-y-3 rounded-lg border border-destructive/30 bg-destructive-subtle p-3">
-                                <p className="flex items-center gap-2 text-sm font-medium text-destructive">
-                                    <AlertTriangle className="size-4 shrink-0" />
-                                    ¿Eliminar a {estudiante.nombre} {estudiante.apellido} de la clase?
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                    Esta acción removerá al estudiante de esta clase.
-                                </p>
-                                <div className="flex items-center justify-end gap-2">
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        disabled={removeMutation.isPending}
-                                        onClick={() => setIsConfirmingDelete(false)}
-                                    >
-                                        Cancelar
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="destructive"
-                                        disabled={removeMutation.isPending}
-                                        onClick={handleRemove}
-                                    >
-                                        {removeMutation.isPending ? (
-                                            <>
-                                                <Loader2 className="size-4 animate-spin" />
-                                                Eliminando…
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Trash2 className="size-4" />
-                                                Sí, eliminar
-                                            </>
-                                        )}
-                                    </Button>
-                                </div>
-                            </div>
-                        )}
+                        <div className="flex w-full justify-end">
+                            <SheetClose asChild>
+                                <Button variant="outline">Cerrar</Button>
+                            </SheetClose>
+                        </div>
                     </SheetFooter>
                 </SheetContent>
             </Sheet>
+
+            <RemoveStudentsDialog
+                open={isConfirmingDelete}
+                onOpenChange={setIsConfirmingDelete}
+                students={[target]}
+                isPending={removeMutation.isPending}
+                onConfirm={handleRemove}
+            />
+
+            <ReactivateStudentsDialog
+                open={isReactivateOpen}
+                onOpenChange={setIsReactivateOpen}
+                claseId={estudiante.claseId}
+                students={[target]}
+                onReactivated={() => setOpen(false)}
+            />
+
+            <WithdrawStudentsDialog
+                open={isWithdrawOpen}
+                onOpenChange={setIsWithdrawOpen}
+                claseId={estudiante.claseId}
+                students={[target]}
+                onWithdrawn={() => setOpen(false)}
+            />
 
             {/* Foto en grande sobre un fondo oscurecido */}
             <Dialog open={isPhotoViewOpen} onOpenChange={setIsPhotoViewOpen}>
@@ -457,12 +510,13 @@ const ClassStudentsDetailStudent = ({
                 </DialogContent>
             </Dialog>
 
-            {/* Traslado a otro curso (solo interfaz por ahora) */}
+            {/* Traslado a otra clase */}
             <TransferStudentsDialog
                 open={isTransferOpen}
                 onOpenChange={setIsTransferOpen}
                 students={[estudiante]}
                 currentClaseId={estudiante.claseId}
+                onTransferred={() => setOpen(false)}
             />
 
             {/* Modal de edición completa del estudiante */}

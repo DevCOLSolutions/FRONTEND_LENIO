@@ -20,17 +20,17 @@ import {
 } from "@workspace/ui/components/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 import {
-    UserPlus,
     User,
     Users,
     HeartPulse,
     Loader2,
-    Plus,
     MapPin,
     ShieldAlert,
 } from "lucide-react"
-import { sileo } from "sileo"
-import { getApiErrorMessage } from "@/lib/api/translator"
+import { uppercaseInput } from "@/lib/uppercase-input"
+import { studentNotices } from "@/lib/student-notices"
+import { ClassStudentsEmptyState } from "@/components/application/classes/details/students/class-students-empty-state"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import { useCreateStudent } from "@/hooks/students/use-create-student"
 import { StudentCodeInputWithOnboarding } from "@/components/application/students/student-code-input-with-onboarding"
 import { useParams } from "next/navigation"
@@ -70,7 +70,11 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
     const className = data?.className
 
     const [activeTab, setActiveTab] = useState<string>("general")
+    // Uno a uno o pegando la lista (solo cuando se agrega a una clase)
+    const [mode, setMode] = useState<"one" | "paste">("one")
     const createStudentMutation = useCreateStudent()
+    // En un espacio personal no se piden datos de colegio
+    const isInstitutional = useIsInstitutionalWorkspace()
 
     const [form, setForm] = useState({
         firstName: "",
@@ -123,24 +127,22 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
         if (!form.lastName.trim()) {
             newErrors.lastName = "Los apellidos son obligatorios"
         }
-        if (!form.studentCode.trim()) {
+        if (isInstitutional && !form.studentCode.trim()) {
             newErrors.studentCode = "El código es obligatorio. Ingresa un código o haz clic en el botón para asignar uno automático."
         }
 
         if (Object.keys(newErrors).length > 0) {
             setErrors(newErrors)
             setActiveTab("general")
-            sileo.error({
-                title: "Campos requeridos",
-                description: "Por favor completa la información obligatoria del estudiante.",
-            })
+            studentNotices.missingFields()
             return
         }
 
         const payload: CreateStudentPayload = {
             firstName: form.firstName.trim().toUpperCase(),
             lastName: form.lastName.trim().toUpperCase(),
-            studentCode: form.studentCode.trim().toUpperCase(),
+            // En un espacio personal no hay código propio: lo asigna el servidor
+            studentCode: isInstitutional ? form.studentCode.trim().toUpperCase() : "",
             email: sanitize(form.email),
             documentType: Number(form.documentType) || 0,
             documentNumber: sanitize(form.documentNumber),
@@ -165,10 +167,7 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                 claseId: classId ?? null,
             })
 
-            sileo.success({
-                title: "Estudiante registrado",
-                description: `${payload.firstName} ${payload.lastName} ha sido registrado correctamente${className ? ` en ${className}` : ""}.`,
-            })
+            studentNotices.created(`${payload.firstName} ${payload.lastName}`, className)
             onClose()
         } catch (err) {
             const error = err as {
@@ -196,49 +195,53 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                 setActiveTab("general")
                 return
             }
-            const message = getApiErrorMessage(err) || error?.message || "No se pudo registrar el estudiante."
-            sileo.error({
-                title: "Error al registrar estudiante",
-                description: message,
-            })
+            // El resto de errores ya los avisa el hook.
         }
     }
 
     return (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <DialogHeader className="pb-2 border-b">
-                <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-primary/10 text-primary border border-primary/20">
-                        <UserPlus className="size-5" />
-                    </div>
-                    <div>
-                        <DialogTitle className="text-lg font-semibold">
-                            Registrar nuevo estudiante
-                        </DialogTitle>
-                        <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                            {className
-                                ? `Ingresa los datos para registrar y matricular al estudiante en ${className}.`
-                                : "Ingresa los datos personales y académicos del estudiante."}
-                        </DialogDescription>
-                    </div>
-                </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-4">
+            <DialogHeader className="space-y-2 px-2 pt-2 text-left">
+                <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Estudiantes</span>
+                <DialogTitle className="font-heading text-xl font-medium tracking-tight text-foreground">Agregar estudiantes</DialogTitle>
+                <DialogDescription className="text-sm text-muted-foreground">
+                    {className ? `Quedan matriculados en ${className}.` : "Ingresa los datos del estudiante."}
+                </DialogDescription>
             </DialogHeader>
 
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="grid grid-cols-3 h-10 w-full mb-3 bg-muted/60 p-1 rounded-xl">
-                    <TabsTrigger value="general" className="flex items-center gap-1.5 text-xs sm:text-sm">
-                        <User className="size-3.5" />
-                        <span>Datos Básicos</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="guardian" className="flex items-center gap-1.5 text-xs sm:text-sm">
-                        <Users className="size-3.5" />
-                        <span>Contacto & Acudiente</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="medical" className="flex items-center gap-1.5 text-xs sm:text-sm">
-                        <HeartPulse className="size-3.5" />
-                        <span>Salud & Notas</span>
-                    </TabsTrigger>
-                </TabsList>
+            {classId && (
+                <Tabs value={mode} onValueChange={(v) => setMode(v as "one" | "paste")} className="px-2">
+                    <TabsList className="w-full">
+                        <TabsTrigger value="one">Uno a uno</TabsTrigger>
+                        <TabsTrigger value="paste">Pegar lista</TabsTrigger>
+                    </TabsList>
+                </Tabs>
+            )}
+
+            {mode === "paste" && classId ? (
+                <div className="min-h-0 flex-1 overflow-y-auto px-2">
+                    <ClassStudentsEmptyState claseId={classId} className={className ?? "la clase"} compact onRegistered={onClose} />
+                </div>
+            ) : (
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col gap-4">
+
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="min-h-0 w-full flex-1 overflow-y-auto px-2 py-1">
+                {isInstitutional && (
+                    <TabsList className="mb-3 grid w-full grid-cols-3">
+                        <TabsTrigger value="general" className="flex items-center gap-1.5 text-xs sm:text-sm">
+                            <User className="size-3.5" />
+                            <span>Datos Básicos</span>
+                        </TabsTrigger>
+                        <TabsTrigger value="guardian" className="flex items-center gap-1.5 text-xs sm:text-sm">
+                            <Users className="size-3.5" />
+                            <span>Contacto & Acudiente</span>
+                        </TabsTrigger>
+                        <TabsTrigger value="medical" className="flex items-center gap-1.5 text-xs sm:text-sm">
+                            <HeartPulse className="size-3.5" />
+                            <span>Salud & Notas</span>
+                        </TabsTrigger>
+                    </TabsList>
+                )}
 
                 {/* TAB 1: DATOS BÁSICOS */}
                 <TabsContent value="general" className="space-y-4 focus-visible:outline-none py-1">
@@ -250,7 +253,7 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                             <Input
                                 placeholder="Ej. Juan Andrés"
                                 value={form.firstName}
-                                onChange={(e) => handleChange("firstName", e.target.value)}
+                                onChange={(e) => handleChange("firstName", uppercaseInput(e.target))}
                                 className={errors.firstName ? "border-red-500 focus-visible:ring-red-500" : ""}
                                 autoFocus
                             />
@@ -266,7 +269,7 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                             <Input
                                 placeholder="Ej. Gómez Pérez"
                                 value={form.lastName}
-                                onChange={(e) => handleChange("lastName", e.target.value)}
+                                onChange={(e) => handleChange("lastName", uppercaseInput(e.target))}
                                 className={errors.lastName ? "border-red-500 focus-visible:ring-red-500" : ""}
                             />
                             {errors.lastName && (
@@ -274,39 +277,45 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                             )}
                         </Field>
 
-                        <Field>
-                            <FieldLabel className="text-xs font-medium">
-                                Tipo de documento
-                            </FieldLabel>
-                            <Select
-                                value={form.documentType}
-                                onValueChange={(val) => handleChange("documentType", val)}
-                            >
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Selecciona tipo de documento" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {DOCUMENT_TYPES.map((dt) => (
-                                        <SelectItem key={dt.value} value={dt.value}>
-                                            {dt.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </Field>
+                        {isInstitutional && (
+                            <>
+                                <Field>
+                                    <FieldLabel className="text-xs font-medium">
+                                        Tipo de documento
+                                    </FieldLabel>
+                                    <Select
+                                        value={form.documentType}
+                                        onValueChange={(val) => handleChange("documentType", val)}
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Selecciona tipo de documento" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {DOCUMENT_TYPES.map((dt) => (
+                                                <SelectItem key={dt.value} value={dt.value}>
+                                                    {dt.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
 
-                        <Field>
-                            <FieldLabel className="text-xs font-medium">
-                                Número de documento
-                            </FieldLabel>
-                            <Input
-                                placeholder="Ej. 1020304050"
-                                value={form.documentNumber}
-                                onChange={(e) => handleChange("documentNumber", e.target.value)}
-                            />
-                        </Field>
+                                <Field>
+                                    <FieldLabel className="text-xs font-medium">
+                                        Número de documento
+                                    </FieldLabel>
+                                    <Input
+                                        placeholder="Ej. 1020304050"
+                                        value={form.documentNumber}
+                                        onChange={(e) => handleChange("documentNumber", e.target.value)}
+                                    />
+                                </Field>
 
-                        <div className="sm:col-span-2">
+                            </>
+                        )}
+
+                        {isInstitutional && (
+                            <div className="sm:col-span-2">
                             <StudentCodeInputWithOnboarding
                                 value={form.studentCode}
                                 onChange={(val) => handleChange("studentCode", val)}
@@ -322,6 +331,7 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                                 }}
                             />
                         </div>
+                        )}
 
                         <Field>
                             <FieldLabel className="text-xs font-medium">
@@ -329,43 +339,59 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                             </FieldLabel>
                             <Input
                                 type="email"
-                                placeholder="estudiante@colegio.edu.co"
+                                placeholder={isInstitutional ? "estudiante@colegio.edu.co" : "estudiante@correo.com"}
                                 value={form.email}
                                 onChange={(e) => handleChange("email", e.target.value)}
                             />
                         </Field>
 
-                        <Field>
-                            <FieldLabel className="text-xs font-medium">
-                                Fecha de nacimiento
-                            </FieldLabel>
-                            <Input
-                                type="date"
-                                value={form.birthDate}
-                                onChange={(e) => handleChange("birthDate", e.target.value)}
-                            />
-                        </Field>
+                        {isInstitutional ? (
+                            <>
+                                <Field>
+                                    <FieldLabel className="text-xs font-medium">
+                                        Fecha de nacimiento
+                                    </FieldLabel>
+                                    <Input
+                                        type="date"
+                                        value={form.birthDate}
+                                        onChange={(e) => handleChange("birthDate", e.target.value)}
+                                    />
+                                </Field>
 
-                        <Field>
-                            <FieldLabel className="text-xs font-medium">
-                                Género
-                            </FieldLabel>
-                            <Select
-                                value={form.gender}
-                                onValueChange={(val) => handleChange("gender", val)}
-                            >
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Selecciona género" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {GENDER_OPTIONS.map((g) => (
-                                        <SelectItem key={g.value} value={g.value}>
-                                            {g.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </Field>
+                                <Field>
+                                    <FieldLabel className="text-xs font-medium">
+                                        Género
+                                    </FieldLabel>
+                                    <Select
+                                        value={form.gender}
+                                        onValueChange={(val) => handleChange("gender", val)}
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Selecciona género" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {GENDER_OPTIONS.map((g) => (
+                                                <SelectItem key={g.value} value={g.value}>
+                                                    {g.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                            </>
+                        ) : (
+                            <Field className="sm:col-span-2">
+                                <FieldLabel className="text-xs font-medium">
+                                    Observaciones
+                                </FieldLabel>
+                                <Textarea
+                                    placeholder="Comentarios adicionales sobre el estudiante..."
+                                    rows={3}
+                                    value={form.generalObservations}
+                                    onChange={(e) => handleChange("generalObservations", e.target.value)}
+                                />
+                            </Field>
+                        )}
                     </div>
                 </TabsContent>
 
@@ -536,7 +562,7 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                 </TabsContent>
             </Tabs>
 
-            <DialogFooter className="pt-3 border-t flex items-center justify-between sm:justify-between gap-2">
+            <DialogFooter>
                 <Button
                     type="button"
                     variant="outline"
@@ -558,12 +584,13 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                         </>
                     ) : (
                         <>
-                            <Plus className="size-4" />
                             <span>Registrar estudiante</span>
                         </>
                     )}
                 </Button>
             </DialogFooter>
         </form>
+            )}
+        </div>
     )
 }
