@@ -175,7 +175,16 @@ export function CreateEvaluationGroupDialog({
     const [newGroups, setNewGroups] = useState<NewGroupItem[]>([
         { id: `new_${Date.now()}_1`, name: "", weightPercentage: 100 },
     ])
-    const [isExistingExpanded, setIsExistingExpanded] = useState<boolean>(false)
+
+    /** Los que ya existen, tal como los tiene la persona: Lenio no cambia sus porcentajes */
+    const toDrafts = (siblings: GradebookColumn[]): ExistingSiblingDraft[] =>
+        siblings.map((s) => {
+            const current = Number((s.localWeightPercentage ?? (s.weightBps ? s.weightBps / 100 : 0)).toFixed(2))
+            return { id: resolveNodeId(s), name: s.name, originalWeight: current, weightPercentage: current }
+        })
+
+    /** Lo que queda libre para los nuevos */
+    const freeWeight = (drafts: ExistingSiblingDraft[]) => Math.max(0, Number((100 - drafts.reduce((sum, d) => sum + d.weightPercentage, 0)).toFixed(2)))
 
     // Inicializar estado al abrir el diálogo o cambiar el contenedor
     useEffect(() => {
@@ -185,34 +194,20 @@ export function CreateEvaluationGroupDialog({
             const initialParent = defaultParentId && !isSyntheticId(defaultParentId) ? defaultParentId : availableParentGroups[0]?.id ?? ""
             setSelectedParentId(initialParent)
             setIsSaving(false)
-            setIsExistingExpanded(false)
             setCreationMode("manual")
             setCopyActivities(true)
 
             const targetParent = initialIsSub ? initialParent : null
             const siblings = getSiblings(targetParent)
 
-            const totalCount = siblings.length + 1
-            const basePct = Number((100 / totalCount).toFixed(1))
-
-            const existingMapped: ExistingSiblingDraft[] = siblings.map((s) => {
-                const currPct = s.localWeightPercentage ?? (s.weightBps ? s.weightBps / 100 : basePct)
-                return {
-                    id: resolveNodeId(s),
-                    name: s.name,
-                    originalWeight: currPct,
-                    weightPercentage: basePct,
-                }
-            })
-
-            setExistingDrafts(existingMapped)
-            const remainingForNew = Number((100 - basePct * siblings.length).toFixed(1))
+            const drafts = toDrafts(siblings)
+            setExistingDrafts(drafts)
             const initialId = `new_${Date.now()}_1`
             setNewGroups([
                 {
                     id: initialId,
                     name: "",
-                    weightPercentage: Math.max(1, remainingForNew),
+                    weightPercentage: freeWeight(drafts),
                     color: getPaletteColor(siblings.length),
                 },
             ])
@@ -224,49 +219,16 @@ export function CreateEvaluationGroupDialog({
         setSelectedParentId(newParentId)
         const targetParent = newParentId && !isSyntheticId(newParentId) ? newParentId : null
         const siblings = getSiblings(targetParent)
-        const totalCount = siblings.length + newGroups.length
-        const basePct = Number((100 / Math.max(1, totalCount)).toFixed(1))
-
-        setExistingDrafts(
-            siblings.map((s) => ({
-                id: resolveNodeId(s),
-                name: s.name,
-                originalWeight: s.localWeightPercentage ?? (s.weightBps ? s.weightBps / 100 : basePct),
-                weightPercentage: basePct,
-            }))
-        )
-
-        setNewGroups((prev) =>
-            prev.map((g) => ({
-                ...g,
-                weightPercentage: basePct,
-            }))
-        )
+        const drafts = toDrafts(siblings)
+        setExistingDrafts(drafts)
+        setNewGroups((prev) => prev.map((g, index) => ({ ...g, weightPercentage: index === 0 ? freeWeight(drafts) : 0 })))
     }
 
     // Agregar otra fila de nuevo componente
     const handleAddNewGroupRow = () => {
-        const totalItems = existingDrafts.length + newGroups.length + 1
-        const basePct = Math.floor(100 / totalItems)
-        const remainder = 100 - basePct * totalItems
         const newId = `new_${Date.now()}_${newGroups.length + 1}`
-
-        // Rebalancear equitativamente
-        setExistingDrafts((prev) =>
-            prev.map((item) => ({ ...item, weightPercentage: basePct }))
-        )
-
         const colorIdx = (existingDrafts.length + newGroups.length) % lenioPalette.length
-        setNewGroups((prev) => {
-            const next = prev.map((item) => ({ ...item, weightPercentage: basePct }))
-            next.push({
-                id: newId,
-                name: "",
-                weightPercentage: basePct + remainder,
-                color: getPaletteColor(colorIdx),
-            })
-            return next
-        })
+        setNewGroups((prev) => [...prev, { id: newId, name: "", weightPercentage: 0, color: getPaletteColor(colorIdx) }])
 
     }
 
@@ -275,23 +237,6 @@ export function CreateEvaluationGroupDialog({
         if (newGroups.length <= 1 && existingDrafts.length === 0) return
         const filtered = newGroups.filter((g) => g.id !== id)
         setNewGroups(filtered)
-
-        // Distribuir equitativamente entre los que quedan
-        const totalRemaining = existingDrafts.length + filtered.length
-        if (totalRemaining > 0) {
-            const basePct = Math.floor(100 / totalRemaining)
-            const remainder = 100 - basePct * totalRemaining
-
-            setExistingDrafts((prev) =>
-                prev.map((item) => ({ ...item, weightPercentage: basePct }))
-            )
-            setNewGroups(
-                filtered.map((item, idx) => ({
-                    ...item,
-                    weightPercentage: idx === filtered.length - 1 && existingDrafts.length === 0 ? basePct + remainder : basePct,
-                }))
-            )
-        }
     }
 
     // Actualizar nombre de nuevo componente
@@ -352,6 +297,7 @@ export function CreateEvaluationGroupDialog({
 
     const isSum100 = Math.abs(totalWeightsSum - 100) < 0.1
 
+    const allWeightsSet = [...existingDrafts, ...newGroups].every((g) => g.weightPercentage > 0)
     const allNewNamesValid = newGroups.every((g) => g.name.trim().length > 0)
 
     // Guardado masivo y atómico en el Backend
@@ -551,12 +497,10 @@ export function CreateEvaluationGroupDialog({
 
     const noun = isSubGroup ? "instrumento" : "eje"
     const isCopying = creationMode === "copy"
-    // Los que ya existen solo se muestran si la persona quiere ajustarlos o si las cuentas no dan
-    const showExisting = existingDrafts.length > 0 && (isExistingExpanded || !isSum100)
 
     const percentInput = (value: number, onChange: (value: number) => void, label: string) => (
         <div className="relative w-24 shrink-0">
-            <Input type="number" min="1" max="100" value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} className="pr-7 text-right tabular-nums" />
+            <Input type="number" min="1" max="100" step="any" value={value || ""} placeholder="0" onChange={(e) => onChange(Number(e.target.value))} aria-label={label} className="pr-7 text-right tabular-nums" />
             <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">%</span>
         </div>
     )
@@ -669,31 +613,31 @@ export function CreateEvaluationGroupDialog({
                             {existingDrafts.length > 0 && (
                                 <div className="space-y-2 border-t border-border pt-3">
                                     <div className="flex items-center justify-between gap-2">
-                                        <p className="text-xs text-muted-foreground">
-                                            {showExisting ? `Los ${noun}s que ya tienes` : `Los ${noun}s que ya tienes se ajustan solos.`}
-                                        </p>
-                                        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={showExisting ? handleDistributeEqually : () => setIsExistingExpanded(true)}>
-                                            {showExisting ? "Repartir por igual" : "Ajustar"}
+                                        <p className="text-xs text-muted-foreground">Los {noun}s que ya tienes</p>
+                                        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={handleDistributeEqually}>
+                                            Repartir por igual
                                         </Button>
                                     </div>
-                                    {showExisting &&
-                                        existingDrafts.map((sibling) => (
-                                            <div key={sibling.id} className="flex items-center gap-2">
-                                                <span className="min-w-0 flex-1 text-sm break-words text-foreground">{sibling.name}</span>
-                                                {percentInput(sibling.weightPercentage, (value) => handleUpdateExistingWeight(sibling.id, value), `Porcentaje de ${sibling.name}`)}
-                                            </div>
-                                        ))}
+                                    {existingDrafts.map((sibling) => (
+                                        <div key={sibling.id} className="flex items-center gap-2">
+                                            <span className="min-w-0 flex-1 text-sm break-words text-foreground">{sibling.name}</span>
+                                            {percentInput(sibling.weightPercentage, (value) => handleUpdateExistingWeight(sibling.id, value), `Porcentaje de ${sibling.name}`)}
+                                        </div>
+                                    ))}
                                 </div>
                             )}
-
-                            {!isSum100 && <p className="text-xs text-destructive">Los porcentajes suman {totalWeightsSum} %; deben sumar 100 %.</p>}
                         </div>
+
+                        <p className={`flex justify-between px-2 text-sm tabular-nums ${isSum100 ? "text-muted-foreground" : "text-destructive"}`} aria-live="polite">
+                            <span>{isSum100 ? "Total" : totalWeightsSum > 100 ? `Sobra ${Number((totalWeightsSum - 100).toFixed(2))} %` : `Falta ${Number((100 - totalWeightsSum).toFixed(2))} %`}</span>
+                            <span className="font-medium">{totalWeightsSum} %</span>
+                        </p>
 
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
                                 Cancelar
                             </Button>
-                            <Button type="submit" disabled={isSaving || !isSum100 || !allNewNamesValid}>
+                            <Button type="submit" disabled={isSaving || !isSum100 || !allWeightsSet || !allNewNamesValid}>
                                 {isSaving && <Loader2 className="size-4 animate-spin" />}
                                 {newGroups.length > 1 ? `Crear ${newGroups.length} ${noun}s` : `Crear ${noun}`}
                             </Button>
