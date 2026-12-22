@@ -18,7 +18,7 @@ import { EditStudentModal } from "./edit-student-modal"
 import { RemoveStudentsDialog } from "./remove-students-dialog"
 import { hasLeft, isWithdrawn } from "@/lib/student-active"
 import { transferPeriodName } from "@/lib/transfer-period"
-import { useReactivateStudents } from "@/hooks/classes/use-withdraw-students"
+import { ReactivateStudentsDialog } from "./reactivate-students-dialog"
 import { WithdrawStudentsDialog } from "./withdraw-students-dialog"
 import type { AcademicPeriodOption } from "./class-students-filters"
 import { studentNotices } from "@/lib/student-notices"
@@ -142,7 +142,8 @@ export function ClassStudentsList({
     // Foto de a quiénes se va a sacar: no cambia mientras el diálogo se cierra.
     const [removing, setRemoving] = useState<{ id: string; name: string }[]>([])
     const bulkRemoveMutation = useBulkRemoveStudentsFromClass(claseId)
-    const reactivateMutation = useReactivateStudents(claseId)
+    const [reactivating, setReactivating] = useState<{ id: string; name: string }[]>([])
+    const [isReactivateOpen, setIsReactivateOpen] = useState(false)
     const [withdrawing, setWithdrawing] = useState<{ id: string; name: string; hasHistory?: boolean }[]>([])
     const [isWithdrawOpen, setIsWithdrawOpen] = useState(false)
 
@@ -260,8 +261,9 @@ export function ClassStudentsList({
                                 </>
                             )}
                             {selectedWithdrawn.length > 0 && (
-                                <Button variant="outline" size="sm" disabled={reactivateMutation.isPending} onClick={() => {
-                                        reactivateMutation.mutate(selectedWithdrawn.map((s) => asTarget(s).id), { onSuccess: clearSelection })
+                                <Button variant="outline" size="sm" onClick={() => {
+                                        setReactivating(selectedWithdrawn.map(asTarget))
+                                        setIsReactivateOpen(true)
                                     }}>
                                     <UserCheck className="size-4" />
                                     Reincorporar{selectedWithdrawn.length > 1 ? ` (${selectedWithdrawn.length})` : ""}
@@ -532,6 +534,14 @@ export function ClassStudentsList({
             />
 
             {/* Traslado de los estudiantes seleccionados (solo interfaz por ahora) */}
+            <ReactivateStudentsDialog
+                open={isReactivateOpen}
+                onOpenChange={setIsReactivateOpen}
+                claseId={claseId}
+                students={reactivating}
+                onReactivated={() => setSelectedIds(new Set())}
+            />
+
             <WithdrawStudentsDialog
                 open={isWithdrawOpen}
                 onOpenChange={setIsWithdrawOpen}

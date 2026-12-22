@@ -13,6 +13,7 @@ import {
     DialogTitle,
 } from "@workspace/ui/components/dialog"
 import { Button } from "@workspace/ui/components/button"
+import { Textarea } from "@workspace/ui/components/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { useClases } from "@/hooks/classes/use-clases"
 import { Estudiante } from "@/types/student"
@@ -42,9 +43,13 @@ export function TransferStudentsDialog({
     const transfer = useTransferStudents()
     const { data, isLoading } = useClases()
     const [targetId, setTargetId] = useState("")
+    const [reason, setReason] = useState("")
 
     useEffect(() => {
-        if (!open) setTargetId("")
+        if (!open) {
+            setTargetId("")
+            setReason("")
+        }
     }, [open])
 
     const destinations = useMemo(() => transferDestinations(data?.items ?? [], currentClaseId), [data, currentClaseId])
@@ -62,6 +67,7 @@ export function TransferStudentsDialog({
                 sourceClaseId: currentClaseId,
                 targetClaseId: target.id || target.nanoId,
                 targetName: target.nombre,
+                reason,
                 studentIds: students.map((s) => s.id || s.studentId || s.nanoId || "").filter(Boolean),
             })
             onOpenChange(false)
@@ -133,6 +139,15 @@ export function TransferStudentsDialog({
                             ))}
                         </SelectContent>
                     </Select>
+                    <Textarea
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        maxLength={500}
+                        rows={2}
+                        aria-label="Motivo del traslado"
+                        placeholder="Motivo (opcional)"
+                        className="mt-2"
+                    />
                 </div>
 
                 <DialogFooter>

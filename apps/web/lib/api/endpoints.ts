@@ -65,6 +65,7 @@ export const ENDPOINTS = {
         },
         withdrawStudents: (claseId: string) => `/classes/${claseId}/students/withdraw`,
         reactivateStudents: (claseId: string) => `/classes/${claseId}/students/reactivate`,
+        studentMovements: (claseId: string, studentId: string) => `/classes/${claseId}/students/${studentId}/movements`,
         transferStudents: (claseId: string) => `/classes/${claseId}/students/transfer`,
         student: (claseId: string, estudianteId: string) => `/classes/${claseId}/students/${estudianteId}`,
         studentPhoto: (classId: string, studentId: string) => `/classes/${classId}/students/${studentId}/photo`,

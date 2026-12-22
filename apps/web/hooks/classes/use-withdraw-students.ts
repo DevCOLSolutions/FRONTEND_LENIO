@@ -14,7 +14,7 @@ function useClassStudentsRequest() {
     return {
         post: (url: string, body: unknown) => apiClient.post(url, body, { workspaceId }),
         refresh: () => {
-            for (const queryKey of [["estudiantes"], ["clase"], ["classes"]]) queryClient.invalidateQueries({ queryKey })
+            for (const queryKey of [["estudiantes"], ["clase"], ["classes"], ["student-movements"]]) queryClient.invalidateQueries({ queryKey })
         },
     }
 }
@@ -37,8 +37,9 @@ export function useWithdrawStudents(claseId?: string) {
 export function useReactivateStudents(claseId?: string) {
     const { post, refresh } = useClassStudentsRequest()
     return useMutation({
-        mutationFn: (studentIds: string[]) => post(ENDPOINTS.classes.reactivateStudents(claseId!), { studentIds }),
-        onSuccess: (_data, studentIds) => {
+        mutationFn: ({ studentIds, reason }: { studentIds: string[]; reason?: string }) =>
+            post(ENDPOINTS.classes.reactivateStudents(claseId!), { studentIds, reason: reason?.trim() || null }),
+        onSuccess: (_data, { studentIds }) => {
             refresh()
             studentNotices.reactivated(studentIds.length)
         },

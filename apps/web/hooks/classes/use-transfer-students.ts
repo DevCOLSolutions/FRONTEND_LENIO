@@ -10,6 +10,7 @@ interface TransferStudentsParams {
     targetClaseId: string
     targetName: string
     studentIds: string[]
+    reason?: string
 }
 
 /** Traslada uno o varios estudiantes a otra clase. El backend lo hace todo o nada. */
@@ -20,10 +21,10 @@ export function useTransferStudents() {
     const workspaceId = routeParams?.nanoId ?? activeWorkspace?.publicId ?? activeWorkspace?.nanoId
 
     return useMutation({
-        mutationFn: ({ sourceClaseId, targetClaseId, studentIds }: TransferStudentsParams) =>
-            apiClient.post(ENDPOINTS.classes.transferStudents(sourceClaseId), { targetClassId: targetClaseId, studentIds }, { workspaceId }),
+        mutationFn: ({ sourceClaseId, targetClaseId, studentIds, reason }: TransferStudentsParams) =>
+            apiClient.post(ENDPOINTS.classes.transferStudents(sourceClaseId), { targetClassId: targetClaseId, studentIds, reason: reason?.trim() || null }, { workspaceId }),
         onSuccess: (_data, { studentIds, targetName }) => {
-            for (const queryKey of [["estudiantes"], ["student-transfers"], ["clase"], ["classes"]]) {
+            for (const queryKey of [["estudiantes"], ["student-transfers"], ["student-movements"], ["clase"], ["classes"]]) {
                 queryClient.invalidateQueries({ queryKey })
             }
             studentNotices.transferred(studentIds.length, targetName)

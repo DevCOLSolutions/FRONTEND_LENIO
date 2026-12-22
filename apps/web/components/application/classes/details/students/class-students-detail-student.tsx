@@ -20,10 +20,12 @@ import { Avatar, AvatarFallback, AvatarImage } from '@workspace/ui/components/av
 import { desempenoConfig, sinNotasConfig } from './student-performance-config'
 import { cn } from '@workspace/ui/lib/utils'
 import { studentColor } from '@/lib/student-color'
-import { StudentTransferHistory } from './student-transfer-history'
+import { StudentHistory } from './student-history'
+import { ReactivateStudentsDialog } from './reactivate-students-dialog'
+import { studentHistory } from '@/lib/student-history'
+import { useStudentMovements } from '@/hooks/classes/use-student-movements'
 import { useStudentTransfers } from '@/hooks/classes/use-student-transfers'
 import { isTransferred, isWithdrawn } from '@/lib/student-active'
-import { useReactivateStudents } from '@/hooks/classes/use-withdraw-students'
 import { WithdrawStudentsDialog } from './withdraw-students-dialog'
 import { RemoveStudentsDialog } from './remove-students-dialog'
 import { useRemoveStudentFromClass } from '@/hooks/classes/use-remove-student-from-class'
@@ -109,9 +111,15 @@ const ClassStudentsDetailStudent = ({
         estudiante?.id || estudiante?.studentId || estudiante?.nanoId,
         controlledOpen ?? internalOpen
     )
+    const { data: movements = [] } = useStudentMovements(
+        estudiante?.claseId,
+        estudiante?.id || estudiante?.studentId || estudiante?.nanoId,
+        controlledOpen ?? internalOpen
+    )
+    const history = studentHistory(transfers, movements)
 
     const [isWithdrawOpen, setIsWithdrawOpen] = useState(false)
-    const reactivateMutation = useReactivateStudents(estudiante?.claseId)
+    const [isReactivateOpen, setIsReactivateOpen] = useState(false)
     const removeMutation = useRemoveStudentFromClass(estudiante?.claseId)
     const uploadPhotoMutation = useUploadStudentPhoto(estudiante?.claseId)
     const deletePhotoMutation = useDeleteStudentPhoto(estudiante?.claseId)
@@ -314,7 +322,7 @@ const ClassStudentsDetailStudent = ({
                                         </>
                                     )}
                                     {withdrawn && studentId && (
-                                        <Button type="button" variant="outline" disabled={reactivateMutation.isPending} onClick={() => reactivateMutation.mutate([studentId], { onSuccess: () => setOpen(false) })}>
+                                        <Button type="button" variant="outline" onClick={() => setIsReactivateOpen(true)}>
                                             <UserCheck className="size-4" />
                                             Reincorporar
                                         </Button>
@@ -332,7 +340,7 @@ const ClassStudentsDetailStudent = ({
                     <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-6">
                         {withdrawn && (
                             <p className="rounded-lg border border-border px-4 py-3 text-sm text-muted-foreground">
-                                {[estudiante.leftAtUtc ? `Retirado el ${formatDateTime(estudiante.leftAtUtc)}` : "Retirado", estudiante.leftReason].filter(Boolean).join(" · ")}
+                                {[estudiante.leftAtUtc ? `Retirado el ${formatDateTime(estudiante.leftAtUtc)}` : "Retirado", estudiante.leftByName ? `por ${estudiante.leftByName}` : null, estudiante.leftReason].filter(Boolean).join(" · ")}
                             </p>
                         )}
                         {!transferred && (
@@ -440,14 +448,14 @@ const ClassStudentsDetailStudent = ({
                             )}
                             <TextRow label="Observaciones generales">{val(estudiante.generalObservations)}</TextRow>
                         </Section>
-                        {transfers.length > 0 && (
+                        {history.length > 0 && (
                             <Section
-                                title="Historial de traslados"
+                                title="Historial"
                                 // Para un trasladado es lo principal: abre de entrada
                                 open={openSection === "traslados" || (transferred && openSection === "rendimiento")}
                                 onOpenChange={(o) => setOpenSection(o ? "traslados" : null)}
                             >
-                                <StudentTransferHistory transfers={transfers} />
+                                <StudentHistory entries={history} />
                             </Section>
                         )}
                     </div>
@@ -468,6 +476,14 @@ const ClassStudentsDetailStudent = ({
                 students={[target]}
                 isPending={removeMutation.isPending}
                 onConfirm={handleRemove}
+            />
+
+            <ReactivateStudentsDialog
+                open={isReactivateOpen}
+                onOpenChange={setIsReactivateOpen}
+                claseId={estudiante.claseId}
+                students={[target]}
+                onReactivated={() => setOpen(false)}
             />
 
             <WithdrawStudentsDialog

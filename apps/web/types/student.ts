@@ -116,6 +116,7 @@ export interface ClassStudentDto {
     isTransferredGrade?: boolean
     leftAtUtc?: string | null
     leftReason?: string | null
+    leftByName?: string | null
     hasHistory?: boolean
     studentId: string
     firstName: string
@@ -320,6 +321,7 @@ export interface Estudiante {
     isTransferredGrade?: boolean
     leftAtUtc?: string | null
     leftReason?: string | null
+    leftByName?: string | null
     hasHistory?: boolean
     // Identidad
     id: string
@@ -383,6 +385,7 @@ interface StudentDtoLegacy {
     isTransferredGrade?: boolean
     leftAtUtc?: string | null
     leftReason?: string | null
+    leftByName?: string | null
     hasHistory?: boolean
     studentId?: string
     id?: string
@@ -520,6 +523,7 @@ export function mapStudentDtoToEstudiante(dto: StudentDtoLegacy, claseId: string
         isTransferredGrade: Boolean(dto.isTransferredGrade),
         leftAtUtc: dto.leftAtUtc || null,
         leftReason: dto.leftReason || null,
+        leftByName: dto.leftByName || null,
         hasHistory: Boolean(dto.hasHistory),
         asistencia: typeof dto.asistencia === "number" ? dto.asistencia : 0,
         desempeno: normalizedDesempeno,
