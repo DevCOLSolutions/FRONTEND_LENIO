@@ -72,6 +72,7 @@ export function mapAssignmentToTarea(dto: AssignmentDto, claseId: string): Tarea
         eliminadaEn: dto.deletedAtUtc ?? undefined,
         purgaEn: dto.purgeAtUtc ?? undefined,
         entregas: dto.submissionsCount,
+        destinatarios: dto.targetCount,
         calificadas: dto.gradedCount,
     }
 }

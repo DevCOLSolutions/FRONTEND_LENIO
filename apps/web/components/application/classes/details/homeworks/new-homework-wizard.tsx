@@ -684,7 +684,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose
                     <section className="space-y-3">
                         <h4 className="text-sm font-medium text-foreground">Así se verá tu tarea</h4>
                         <div className="relative">
-                            <TareaCard tarea={preview} showEstado={false} preview />
+                            <TareaCard tarea={preview} showEstado={false} preview estudiantes={students} />
                             <Popover>
                                 <PopoverTrigger asChild>
                                     <Button type="button" variant="secondary" size="sm" className="absolute top-2 right-2 gap-1.5 bg-background/90 hover:bg-background" aria-label="Cambiar color de la tarjeta">

@@ -21,6 +21,7 @@ import { canManageAcademicYears } from "@/lib/academic/year-actions"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { SchedulePublishForm } from "./schedule-publish-form"
 import { NewHomeworkWizard } from "./new-homework-wizard"
+import { useEstudiantes } from "@/hooks/classes/use-students"
 import { TareaCard, type TareaCardAction } from "./class-homework-card"
 
 type EstadoFilter = "all" | "trash" | EstadoTarea
@@ -51,6 +52,8 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
     const deleteTarea = useDeleteTarea(clase.id)
     const [toTrash, setToTrash] = useState<Tarea | null>(null)
     const [toPurge, setToPurge] = useState<Tarea | null>(null)
+    const { data: studentsData } = useEstudiantes(clase.id)
+    const students = studentsData?.items ?? []
     const [toSchedule, setToSchedule] = useState<Tarea | null>(null)
     const [search, setSearch] = useState("")
     const [sort, setSort] = useState<SortOption>("due")
@@ -290,7 +293,7 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
                 <div className="min-h-0 flex-1 overflow-y-auto">
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4 pb-1">
                         {items.map((tarea) => (
-                            <TareaCard key={tarea.id} tarea={tarea} actions={actionsOf(tarea)} />
+                            <TareaCard key={tarea.id} tarea={tarea} actions={actionsOf(tarea)} estudiantes={students} />
                         ))}
                     </div>
                 </div>

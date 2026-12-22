@@ -49,6 +49,8 @@ export interface Tarea {
     eliminadaEn?: string
     purgaEn?: string
     entregas?: number
+    /** Cuántos estudiantes la tienen asignada, según el servidor */
+    destinatarios?: number
     calificadas?: number
 }
 

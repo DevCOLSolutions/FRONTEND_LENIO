@@ -17,7 +17,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Editar una tarea con copias pregunta «Solo esta / Esta y sus copias»; a las copias llega solo lo cambiado.
 - [ ] «De tu repositorio» deja navegar carpetas, marcar solo archivos y adjuntarlos; el adjunto sigue aunque se borre el original.
 - [ ] Las fechas de la tarea (entrega, ampliación y publicación) usan el calendario y la lista de horas de Lenio; «Programar publicación» abre un modal.
-- [ ] La tarjeta de tarea tiene cabecera en color suave y el estado en una etiqueta blanca con punto de color.
+- [ ] La tarjeta de tarea muestra la forma de entrega en color, la barra «Entregas» (no en borradores, programadas, «Sin entrega» ni «En el cuaderno»), «Asignada a» con las iniciales y «+N», y el estado.
 - [ ] Los avisos de Tareas salen abajo al centro, con su ícono.
 - [ ] El resumen del último paso muestra el nombre de cada archivo.
 - [ ] «Copiar a otras clases» crea la tarea también en las elegidas, con sus adjuntos y sin vincularla a la planilla; no aparece si es para estudiantes concretos.
