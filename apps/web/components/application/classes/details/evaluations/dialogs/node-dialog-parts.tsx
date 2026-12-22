@@ -83,8 +83,8 @@ export function ColorDot({ value, onChange }: { value: string; onChange: (hex: s
 
 export function PercentInput({ value, onChange, label }: { value: number; onChange: (value: number) => void; label: string }) {
     return (
-        <div className="relative w-24 shrink-0">
-            <Input type="number" min="1" max="100" step="any" value={value || ""} placeholder="0" onChange={(e) => onChange(Number(e.target.value))} aria-label={label} className="pr-7 text-right tabular-nums" />
+        <div className="relative w-28 shrink-0">
+            <Input type="number" min="1" max="100" step="any" value={value || ""} placeholder="0" onChange={(e) => onChange(Number(e.target.value))} aria-label={label} className="pr-7 text-right tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
             <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">%</span>
         </div>
     )

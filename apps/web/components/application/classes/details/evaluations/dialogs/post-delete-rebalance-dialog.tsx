@@ -95,7 +95,8 @@ export function PostDeleteRebalanceDialog({ open, onOpenChange, classId, schemeI
                 <form onSubmit={handleSave} className="flex min-h-0 flex-1 flex-col gap-4">
                     <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-2 py-1">
                         <p className="text-sm text-muted-foreground">
-                            Eliminaste {deletedNodeName}. Así quedó repartido {parentName ? `en ${parentName}` : "lo que queda"}; cámbialo si quieres.
+                            Eliminaste <span className="font-medium text-foreground">{deletedNodeName}</span>
+                            {parentName && <> del eje de evaluación <span className="font-medium text-foreground">{parentName}</span></>}. Así quedó el reparto:
                         </p>
                         <ul className="divide-y divide-border">
                             {drafts.map((d) => (
