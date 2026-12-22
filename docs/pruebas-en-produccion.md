@@ -14,7 +14,11 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Crear un formato en Lenio Lab, guardar y volver: aparece en la clase para elegirlo, aunque no se haya publicado.
 - [ ] Al elegir un formato sin publicar, se publica solo, sale el aviso y se puede crear una planeación.
 - [ ] «Cambiar» abre la lista con el formato actual marcado.
-- [ ] Crear y eliminar una planeación avisan abajo al centro.
+- [ ] La pestaña abre la hoja del periodo actual, con una pestaña por periodo y sin crear nada hasta escribir.
+- [ ] Escribir guarda solo («Guardando…», «Guardado»); al cambiar de periodo y volver, o recargar, sigue ahí, y los periodos no se mezclan.
+- [ ] Un periodo cerrado queda en solo lectura; si no tenía planeación lo dice.
+- [ ] «Imprimir» saca solo la hoja.
+- [ ] Una clase sin periodos lleva a definirlos.
 
 ### Ajustes de interfaz: hero, barra de IA y sidebar
 

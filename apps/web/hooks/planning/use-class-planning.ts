@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { documentApi, planApi, type DocumentSummary } from "@/lib/builderTemplate/document-api"
 import { planningFormats } from "@/lib/planning-formats"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
-import type { TemplateInstanceStatus, TemplateFieldValueData } from "@/types/builderTemplate/template-instance"
 
 /** Formatos del docente para planear, incluidos los que aún no se han publicado. */
 export function usePlanningFormats() {
@@ -49,33 +48,5 @@ export function usePlan(classId: string, planId: string) {
         queryKey: ["planning", "plan", planId],
         queryFn: () => planApi.get(classId, planId),
         enabled: Boolean(classId) && Boolean(planId),
-    })
-}
-
-export function useCreatePlan(classId: string) {
-    const queryClient = useQueryClient()
-    return useMutation({
-        mutationFn: (input: { templateId: string; title: string; periodId: string | null }) => planApi.create(classId, input),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["planning", "plans", classId] }),
-    })
-}
-
-export function useUpdatePlan(classId: string, planId: string) {
-    const queryClient = useQueryClient()
-    return useMutation({
-        mutationFn: (changes: { values?: Record<string, TemplateFieldValueData>; title?: string; status?: TemplateInstanceStatus }) =>
-            planApi.update(classId, planId, changes),
-        onSuccess: (plan) => {
-            queryClient.setQueryData(["planning", "plan", planId], plan)
-            queryClient.invalidateQueries({ queryKey: ["planning", "plans", classId] })
-        },
-    })
-}
-
-export function useDeletePlan(classId: string) {
-    const queryClient = useQueryClient()
-    return useMutation({
-        mutationFn: (planId: string) => planApi.remove(classId, planId),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["planning", "plans", classId] }),
     })
 }

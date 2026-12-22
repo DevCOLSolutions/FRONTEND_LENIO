@@ -1,4 +1,4 @@
-import { FilePlus2, Trash2 } from "lucide-react"
+import { FilePlus2 } from "lucide-react"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
 
@@ -12,13 +12,7 @@ export const planningNotices = {
     formatFailed(err: unknown) {
         notify.error("No pudimos usar ese formato", getApiErrorMessage(err, RETRY))
     },
-    createFailed(err: unknown) {
-        notify.error("No pudimos crear tu planeación", getApiErrorMessage(err, RETRY))
-    },
-    deleted() {
-        notify.success("Eliminamos la planeación", undefined, { icon: <Trash2 className="size-5 text-muted-foreground" /> })
-    },
-    deleteFailed(err: unknown) {
-        notify.error("No pudimos eliminar la planeación", getApiErrorMessage(err, RETRY))
+    saveFailed(err: unknown) {
+        notify.error("No pudimos guardar tu planeación", getApiErrorMessage(err, RETRY))
     },
 }

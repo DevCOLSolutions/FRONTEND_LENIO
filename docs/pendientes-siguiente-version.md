@@ -60,6 +60,10 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 
 En un espacio institucional, si al estudiante le faltan género o tipo de sangre, «Editar» los muestra como «M» y «O+» y así se guardan. Deben quedar vacíos hasta que alguien los elija.
 
+## 3g. Planeación: ayuda de Lenio IA
+
+Que Lenio proponga un borrador de la planeación del periodo según la asignatura y el grado. Acordado para más adelante (2026-12-22).
+
 ## 4. Decisiones abiertas
 
 - **Texto legal de la IA** (consentimiento y redacción): al final, cuando terminen de revisar los abogados.
