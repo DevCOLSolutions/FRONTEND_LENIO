@@ -1,5 +1,10 @@
 # Backend: la lista de una clase debe decir si el estudiante está activo
 
+## Dónde trabajar
+Sobre la rama `feat/trasladar-estudiantes-entre-clases`, para subir las dos cosas juntas.
+
+Ya verificado: el frontend envía `isActive` y `UpdateStudent` lo guarda. Solo falta devolverlo en la lista.
+
 ## Problema
 En Estudiantes (dentro de una clase) se puede marcar a alguien como inactivo al editar sus datos
 (`UpdateStudent`, campo `IsActive` del estudiante). La lista de la clase
