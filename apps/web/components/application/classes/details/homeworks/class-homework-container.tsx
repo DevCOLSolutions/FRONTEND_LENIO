@@ -7,9 +7,12 @@ import { EstadoTarea, Tarea } from "@/types/homeworks"
 import { Button } from "@workspace/ui/components/button"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@workspace/ui/components/input-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
-import { Plus, RefreshCw, Search, X } from "lucide-react"
+import { Copy, FilePlus2, Plus, RefreshCw, Search, X } from "lucide-react"
 import { sileo } from "sileo"
 import { cn } from "@workspace/ui/lib/utils"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
+import { useClases } from "@/hooks/classes/use-clases"
+import { CopyFromClassDialog, type TareaBase } from "./copy-from-class-dialog"
 import { useDeleteTarea, usePurgeTarea, useRestoreTarea, useTareaAction, useTareas, type TareaAction } from "@/hooks/homeworks/use-homeworks"
 import { ListEmptyState } from "@/components/application/layouts"
 import { ShredderIcon } from "@/components/application/icons/shredder-icon"
@@ -52,6 +55,14 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
     const [sort, setSort] = useState<SortOption>("due")
 
     const [showNew, setShowNew] = useState(false)
+    const [copying, setCopying] = useState(false)
+    const [base, setBase] = useState<TareaBase | null>(null)
+    const { data: clasesData } = useClases()
+    const otherClasses = (clasesData?.items ?? []).filter((c) => !c.isArchived && c.id !== clase.id && c.nanoId !== clase.id)
+    const openBlank = () => {
+        setBase(null)
+        setShowNew(true)
+    }
     const all = useMemo(() => data ?? [], [data])
 
     const errorMessage = (err: unknown, fallback: string) =>
@@ -157,9 +168,23 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
         <div className="@container flex h-full flex-col overflow-hidden">
             {/* Una sola barra de herramientas */}
             <div className={"mb-4 flex shrink-0 flex-wrap items-center gap-3"}>
-                <Button size="icon" className="size-10" title="Nueva tarea" aria-label="Nueva tarea" onClick={() => setShowNew(true)}>
-                    <Plus className="size-4" />
-                </Button>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button size="icon" className="size-10" title="Nueva tarea" aria-label="Nueva tarea">
+                            <Plus className="size-4" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-56">
+                        <DropdownMenuItem onSelect={openBlank}>
+                            <FilePlus2 className="size-4" />
+                            Tarea en blanco
+                        </DropdownMenuItem>
+                        <DropdownMenuItem disabled={otherClasses.length === 0} onSelect={() => setCopying(true)}>
+                            <Copy className="size-4" />
+                            Copiar de otra clase
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
 
                 <InputGroup className="min-w-40 max-w-64 flex-1">
                     <InputGroupInput placeholder="Buscar" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -221,7 +246,16 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
             </div>
 
             {/* Contenido: al pulsar "+" la lista (o el estado vacío) se convierte en el formulario */}
-            <NewHomeworkWizard key={String(showNew)} open={showNew} claseId={clase.id} clase={clase} onClose={() => setShowNew(false)} />
+            <NewHomeworkWizard key={String(showNew)} open={showNew} claseId={clase.id} clase={clase} base={base} onClose={() => setShowNew(false)} />
+            <CopyFromClassDialog
+                open={copying}
+                onOpenChange={setCopying}
+                classes={otherClasses}
+                onCopy={(copied) => {
+                    setBase(copied)
+                    setShowNew(true)
+                }}
+            />
             {isLoading ? (
                 <LenioLoader area="homeworks" />
             ) : enPapelera && all.length === 0 ? (
@@ -235,7 +269,7 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
                     title="Aún no hay tareas"
                     description="Crea una tarea para asignar actividades y recibir las entregas de tus estudiantes."
                     action={
-                        <Button className="h-10 px-5 text-sm" onClick={() => setShowNew(true)}>
+                        <Button className="h-10 px-5 text-sm" onClick={openBlank}>
                             Crear tarea
                         </Button>
                     }

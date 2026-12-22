@@ -31,6 +31,7 @@ import type { Clase } from "@/types/classes"
 import { AmpliacionTarea, CreateAssignmentPayload, EstadoTarea, Tarea, TipoEntrega } from "@/types/homeworks"
 import { ColorPicker } from "../../../color-picker"
 import { StudentPicker, studentIdOf } from "./homework-student-picker"
+import type { TareaBase } from "./copy-from-class-dialog"
 import { HomeworkCopyPicker, classKey } from "./homework-copy-picker"
 import { TIPO_ENTREGA_LABEL, TareaCard } from "./class-homework-card"
 
@@ -72,6 +73,8 @@ interface NewHomeworkWizardProps {
     open: boolean
     claseId: string
     clase: Clase
+    /** Tarea de la que se parte, al copiar de otra clase */
+    base?: TareaBase | null
     /** Vuelve a la lista (al cancelar o al terminar) */
     onClose: () => void
 }
@@ -116,7 +119,7 @@ function SummaryItem({ label, children }: { label: string; children: React.React
     )
 }
 
-export function NewHomeworkWizard({ open, claseId, clase, onClose }: NewHomeworkWizardProps) {
+export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHomeworkWizardProps) {
     const user = useAuthStore((s) => s.user)
     const { data } = useEstudiantes(claseId)
     const students = useMemo(() => data?.items ?? [], [data])
@@ -128,14 +131,14 @@ export function NewHomeworkWizard({ open, claseId, clase, onClose }: NewHomework
     const [showErrors, setShowErrors] = useState(false)
 
     // Paso 1
-    const [titulo, setTitulo] = useState("")
-    const [descripcion, setDescripcion] = useState("")
-    const [files, setFiles] = useState<File[]>([])
-    const [tipoEntrega, setTipoEntrega] = useState<TipoEntrega>("archivo")
-    const [entregaOtra, setEntregaOtra] = useState("")
+    const [titulo, setTitulo] = useState(base?.tarea.titulo ?? "")
+    const [descripcion, setDescripcion] = useState(base?.tarea.descripcion ?? "")
+    const [files, setFiles] = useState<File[]>(base?.files ?? [])
+    const [tipoEntrega, setTipoEntrega] = useState<TipoEntrega>(base?.tarea.tipoEntrega ?? "archivo")
+    const [entregaOtra, setEntregaOtra] = useState(base?.tarea.entregaOtra ?? "")
     // Paso 2
     const [fechaLimite, setFechaLimite] = useState("")
-    const [permitirTardias, setPermitirTardias] = useState(false)
+    const [permitirTardias, setPermitirTardias] = useState(base?.tarea.permitirTardias ?? false)
     const [ampliaciones, setAmpliaciones] = useState<AmpliacionTarea[]>([])
     const [extPara, setExtPara] = useState<Destinatarios>("todos")
     const [extHasta, setExtHasta] = useState("")
@@ -152,7 +155,7 @@ export function NewHomeworkWizard({ open, claseId, clase, onClose }: NewHomework
     const [publicacion, setPublicacion] = useState<Publicacion>("now")
     const [scheduledAt, setScheduledAt] = useState("")
     const randomColor = () => lenioPalette[Math.floor(Math.random() * lenioPalette.length)]?.id ?? ""
-    const [paletteId, setPaletteId] = useState<string>(randomColor)
+    const [paletteId, setPaletteId] = useState<string>(() => base?.tarea.paletteId ?? randomColor())
     const [copyTo, setCopyTo] = useState<string[]>([])
     const { data: clasesData } = useClases()
     const otherClasses = useMemo(
