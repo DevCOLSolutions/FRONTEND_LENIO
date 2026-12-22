@@ -17,6 +17,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useClases } from "@/hooks/classes/use-clases"
 import { Estudiante } from "@/types/student"
 import { transferDestinations } from "@/lib/transfer-destinations"
+import { lenioPalette } from "@/lib/palette"
+import { WorkspaceIcon } from "@/components/application/workspace/workspace-icons"
 
 interface TransferStudentsDialogProps {
     open: boolean
@@ -118,6 +120,14 @@ export function TransferStudentsDialog({
                         <SelectContent>
                             {destinations.map((c) => (
                                 <SelectItem key={c.id || c.nanoId} value={c.id || c.nanoId}>
+                                    <span
+                                        className="flex size-5 shrink-0 items-center justify-center rounded-md text-white"
+                                        style={{ backgroundColor: lenioPalette.find((p) => p.id === c.paletteId || p.hex === c.colorHex)?.hex ?? c.colorHex ?? lenioPalette[0]?.hex }}
+                                        aria-hidden="true"
+                                    >
+                                        {/* Para distinguir clases que se llaman igual */}
+                                        <WorkspaceIcon iconId={c.iconId} size={12} />
+                                    </span>
                                     {c.nombre}
                                 </SelectItem>
                             ))}
