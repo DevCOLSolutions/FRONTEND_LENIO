@@ -6,8 +6,8 @@ import { useMemo, useRef, useState } from "react"
 import { useToday } from "@/hooks/use-today"
 import { getPeriodStatus, suggestPeriod } from "@/lib/current-period"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
-import { ArrowLeft, ArrowRight, BarChart3, ChevronDown, CircleHelp, CalendarClock, CalendarPlus, Check, FileText, Folder, Paperclip, Plus, Send, Shuffle, Trash2, Upload, Users, X } from "lucide-react"
-import { sileo } from "sileo"
+import { ArrowLeft, ArrowRight, BarChart3, ChevronDown, CircleHelp, CalendarClock, CalendarPlus, Check, FileText, Folder, Paperclip, Plus, Send, Shuffle, Trash2, Upload, Users, X, ClipboardList, PencilLine } from "lucide-react"
+import { notify } from "@/store/alert-store"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
@@ -32,6 +32,7 @@ import { AmpliacionTarea, CreateAssignmentPayload, EstadoTarea, Tarea, TipoEntre
 import { ColorPicker } from "../../../color-picker"
 import { StudentPicker, studentIdOf } from "./homework-student-picker"
 import { getApiErrorMessage } from "@/lib/api/translator"
+import { DateTimePicker } from "@/components/ui/date-time-picker"
 import { RepositoryPickerDialog, type RepositoryFile } from "./repository-picker-dialog"
 import type { TareaBase } from "./copy-from-class-dialog"
 import { HomeworkCopyPicker, classKey } from "./homework-copy-picker"
@@ -129,7 +130,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose
     const students = useMemo(() => data?.items ?? [], [data])
     const createTarea = useCreateTarea(claseId)
     const updateTarea = useUpdateTarea(claseId)
-    const { data: copies = [], isLoading: loadingCopies } = useTareaCopies(claseId, editing?.id)
+    const { data: copies = [], isFetching: loadingCopies } = useTareaCopies(claseId, editing?.id)
     const [askScope, setAskScope] = useState(false)
     const [picking, setPicking] = useState(false)
     const [repoFiles, setRepoFiles] = useState<RepositoryFile[]>([])
@@ -266,7 +267,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose
 
     const addAmpliacion = () => {
         if (extensionError) {
-            sileo.error({ title: "Ampliación incompleta", description: extensionError })
+            notify.warning("Falta algo en la ampliación", extensionError)
             return
         }
         setAmpliaciones((prev) => [
@@ -345,13 +346,13 @@ export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose
             },
             {
                 onSuccess: ({ results, attachmentsError }) => {
-                    sileo.success({ title: applyToCopies ? "Guardamos la tarea y sus copias" : "Guardamos los cambios", description: titulo.trim() })
+                    notify.success(applyToCopies ? "Guardamos la tarea y sus copias" : "Guardamos los cambios", titulo.trim(), { icon: <PencilLine className="size-5 text-primary" /> })
                     const problems = copyProblems(results)
-                    if (problems) sileo.warning({ title: "Algunas copias no cambiaron", description: problems, duration: 15000 })
-                    if (attachmentsError) sileo.warning({ title: "Revisa los adjuntos", description: attachmentsError, duration: 15000 })
+                    if (problems) notify.warning("Algunas copias no cambiaron", problems, { duration: 15000 })
+                    if (attachmentsError) notify.warning("Revisa los adjuntos", attachmentsError, { duration: 15000 })
                     onClose()
                 },
-                onError: (err) => sileo.error({ title: "No pudimos guardar", description: getApiErrorMessage(err, "Inténtalo de nuevo.") }),
+                onError: (err) => notify.error("No pudimos guardar", getApiErrorMessage(err, "Inténtalo de nuevo.")),
             }
         )
     }
@@ -393,19 +394,19 @@ export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose
                 onSuccess: ({ tarea, attachmentsError, failedCopies }) => {
                     const copied = copies.length - failedCopies.length
                     const also = copied > 0 ? ` · también en ${copied} ${copied === 1 ? "clase" : "clases"}` : ""
-                    sileo.success({ title: estado === "draft" ? "Borrador guardado" : "Tarea creada", description: `${tarea.titulo}${also}` })
+                    notify.success(estado === "draft" ? "Guardamos tu borrador" : "Creamos tu tarea", `${tarea.titulo}${also}`, { icon: <ClipboardList className="size-5 text-primary" /> })
                     if (failedCopies.length > 0) {
                         const names = otherClasses.filter((c) => failedCopies.includes(classKey(c))).map((c) => c.nombre)
-                        sileo.warning({ title: "No se pudo copiar a todas las clases", description: `Faltó en: ${names.join(", ")}.` })
+                        notify.warning("No pudimos copiarla en todas las clases", `Faltó en: ${names.join(", ")}.`)
                     }
                     if (attachmentsError) {
-                        sileo.warning({ title: "Los adjuntos no se subieron", description: `La tarea se creó, pero algunos archivos no se pudieron subir: ${attachmentsError}`, duration: 15000 })
+                        notify.warning("Los adjuntos no se subieron", `La tarea se creó, pero algunos archivos no subieron: ${attachmentsError}`, { duration: 15000 })
                     }
                     onClose()
                 },
                 onError: (err) => {
                     const e = err as { data?: { detail?: string }; message?: string }
-                    sileo.error({ title: "No se pudo crear la tarea", description: e?.data?.detail ?? e?.message ?? "Inténtalo de nuevo." })
+                    notify.error("No pudimos crear tu tarea", e?.data?.detail ?? e?.message ?? "Inténtalo de nuevo.")
                 },
             }
         )
@@ -434,6 +435,11 @@ export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose
             title: STEPS[0],
             body: (
                 <div className="space-y-5">
+                    {editing && copies.length > 0 && (
+                        <p className="rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">
+                            Esta tarea tiene copias en {[...new Set(copies.map((c) => c.className))].join(", ")}. Al guardar eliges si cambian también.
+                        </p>
+                    )}
                     <Block title="Detalles">
                                                     <div className="space-y-1.5">
                                                         <Label htmlFor="hw-title">Título<Required /></Label>
@@ -525,7 +531,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose
                     <Block title="Fecha de entrega" hint="Opcional. Si no la defines, la tarea queda sin fecha de entrega">
                                                 <div className="space-y-1.5">
                                                     <Label htmlFor="hw-due">Fecha y hora</Label>
-                                                    <Input id="hw-due" type="datetime-local" value={fechaLimite} onChange={(e) => setFechaLimite(e.target.value)} />
+                                                    <DateTimePicker id="hw-due" value={fechaLimite} onChange={setFechaLimite} defaultTime="23:59" clearable />
                                                 </div>
                                                 <label className="flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
                                                     <div className="min-w-0">
@@ -537,7 +543,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose
                                             </Block>
                     {!editing && (
                     <Block title="Ampliar plazo" hint="Opcional. Da más tiempo a todo el curso o a estudiantes específicos">
-                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                <div className="grid grid-cols-1 gap-3">
                                                     <div className="space-y-1.5">
                                                         <Label>Para</Label>
                                                         <Select value={extPara} onValueChange={(v) => setExtPara(v as Destinatarios)}>
@@ -550,7 +556,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose
                                                     </div>
                                                     <div className="space-y-1.5">
                                                         <Label htmlFor="hw-ext">Nueva fecha</Label>
-                                                        <Input id="hw-ext" type="datetime-local" value={extHasta} onChange={(e) => setExtHasta(e.target.value)} />
+                                                        <DateTimePicker id="hw-ext" value={extHasta} onChange={setExtHasta} defaultTime="23:59" clearable />
                                                     </div>
                                                 </div>
                                                 {extPara === "especificos" && <StudentPicker students={students} value={extIds} onChange={setExtIds} />}
@@ -678,7 +684,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose
                     <section className="space-y-3">
                         <h4 className="text-sm font-medium text-foreground">Así se verá tu tarea</h4>
                         <div className="relative">
-                            <TareaCard tarea={preview} clase={clase} showEstado={false} preview />
+                            <TareaCard tarea={preview} showEstado={false} preview />
                             <Popover>
                                 <PopoverTrigger asChild>
                                     <Button type="button" variant="secondary" size="sm" className="absolute top-2 right-2 gap-1.5 bg-background/90 hover:bg-background" aria-label="Cambiar color de la tarjeta">
@@ -740,14 +746,11 @@ export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose
                         {publicacion === "schedule" && (
                             <div className="space-y-1.5">
                                 <Label htmlFor="hw-sched">Se publica el<Required /></Label>
-                                <Input id="hw-sched" type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} aria-invalid={showErrors && !!errors.scheduledAt} />
+                                <DateTimePicker id="hw-sched" value={scheduledAt} onChange={setScheduledAt} defaultTime="07:00" />
                                 {showErrors && errors.scheduledAt && <p className="text-xs text-destructive">{errors.scheduledAt}</p>}
                             </div>
                         )}
                     </section>
-                    )}
-                    {editing && copies.length > 0 && (
-                        <p className="text-sm text-muted-foreground">Tiene copias en {[...new Set(copies.map((c) => c.className))].join(", ")}. Al guardar eliges si cambian también.</p>
                     )}
 
                     {!editing && otherClasses.length > 0 && (
@@ -892,7 +895,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose
                         <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Tareas</span>
                         <DialogTitle className="font-heading text-xl font-medium tracking-tight text-foreground">¿Dónde guardamos el cambio?</DialogTitle>
                         <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
-                            Tiene copias en {[...new Set(copies.map((c) => c.className))].join(", ")}. A ellas llega solo lo que cambiaste en título, instrucciones, forma de entrega y archivos.
+                            Tiene copias en {[...new Set(copies.map((c) => c.className))].join(", ")}.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

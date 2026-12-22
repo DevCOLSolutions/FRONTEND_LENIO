@@ -87,6 +87,9 @@ export function useTareaCopies(claseId: string, tareaId?: string) {
         queryKey: [...listKey(claseId), "copies", tareaId],
         queryFn: async () => (await apiClient.get<AssignmentDto>(`${ENDPOINTS.classes.assignments(claseId)}/${tareaId}`)).copies ?? [],
         enabled: !!tareaId,
+        // Una copia recién hecha desde otra clase tiene que verse al abrir: nunca se usa lo guardado sin revisar
+        staleTime: 0,
+        refetchOnMount: "always",
     })
 }
 

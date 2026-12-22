@@ -16,6 +16,13 @@ export function formatDate(isoDate: string): string {
     })
 }
 
+/** "25 oct"; con el año solo si no es el actual. Para espacios angostos. */
+export function formatDateShort(isoDate: string, now = new Date()): string {
+    const date = toDate(isoDate)
+    const short = `${date.getDate()} ${date.toLocaleDateString("es-CO", { month: "short" }).replace(".", "")}`
+    return date.getFullYear() === now.getFullYear() ? short : `${short} ${date.getFullYear()}`
+}
+
 export function formatDateTime(isoDate: string): string {
     const date = new Date(isoDate)
     const day = date.toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" })

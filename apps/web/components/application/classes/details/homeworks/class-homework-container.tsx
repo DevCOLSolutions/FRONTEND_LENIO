@@ -7,8 +7,8 @@ import { EstadoTarea, Tarea } from "@/types/homeworks"
 import { Button } from "@workspace/ui/components/button"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@workspace/ui/components/input-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
-import { Copy, FilePlus2, Plus, RefreshCw, Search, X } from "lucide-react"
-import { sileo } from "sileo"
+import { Copy, FilePlus2, Plus, RefreshCw, Search, X, CheckCircle2, RotateCcw, Trash2 } from "lucide-react"
+import { notify } from "@/store/alert-store"
 import { cn } from "@workspace/ui/lib/utils"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { useClases } from "@/hooks/classes/use-clases"
@@ -51,6 +51,7 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
     const deleteTarea = useDeleteTarea(clase.id)
     const [toTrash, setToTrash] = useState<Tarea | null>(null)
     const [toPurge, setToPurge] = useState<Tarea | null>(null)
+    const [toSchedule, setToSchedule] = useState<Tarea | null>(null)
     const [search, setSearch] = useState("")
     const [sort, setSort] = useState<SortOption>("due")
 
@@ -74,8 +75,8 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
         runAction.mutate(
             { id: tarea.id, action },
             {
-                onSuccess: () => sileo.success({ title: doneTitle, description: tarea.titulo }),
-                onError: (err) => sileo.error({ title: "No se pudo completar la acción", description: errorMessage(err, "Inténtalo de nuevo.") }),
+                onSuccess: () => notify.success(doneTitle, tarea.titulo, { icon: <CheckCircle2 className="size-5 text-primary" /> }),
+                onError: (err) => notify.error("No pudimos hacerlo", errorMessage(err, "Inténtalo de nuevo.")),
             }
         )
 
@@ -102,11 +103,11 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
             case "draft":
                 return [
                     { label: "Publicar", onSelect: () => changeState(tarea, "publish", "Tarea publicada") },
-                    { label: "Programar publicación", panel: (close) => <SchedulePublishForm claseId={clase.id} tarea={tarea} onDone={close} /> },
+                    { label: "Programar publicación", onSelect: () => setToSchedule(tarea) },
                 ]
             case "scheduled":
                 return [
-                    { label: "Cambiar fecha de publicación", panel: (close) => <SchedulePublishForm claseId={clase.id} tarea={tarea} onDone={close} /> },
+                    { label: "Cambiar fecha de publicación", onSelect: () => setToSchedule(tarea) },
                     { label: "Publicar ahora", onSelect: () => changeState(tarea, "publish", "Tarea publicada") },
                     { label: "Volver a borrador", onSelect: () => changeState(tarea, "unschedule", "La tarea volvió a borrador") },
                 ]
@@ -124,18 +125,18 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
 
     const restore = (tarea: Tarea) =>
         restoreTarea.mutate(tarea.id, {
-            onSuccess: () => sileo.success({ title: "Tarea restaurada", description: tarea.titulo }),
-            onError: (err) => sileo.error({ title: "No se pudo restaurar", description: errorMessage(err, "Inténtalo de nuevo.") }),
+            onSuccess: () => notify.success("Recuperamos tu tarea", tarea.titulo, { icon: <RotateCcw className="size-5 text-primary" /> }),
+            onError: (err) => notify.error("No pudimos recuperarla", errorMessage(err, "Inténtalo de nuevo.")),
         })
 
     const confirmTrash = () => {
         if (!toTrash) return
         deleteTarea.mutate(toTrash.id, {
             onSuccess: () => {
-                sileo.success({ title: "Tarea movida a la papelera", description: toTrash.titulo })
+                notify.success("La llevamos a la papelera", toTrash.titulo, { icon: <Trash2 className="size-5 text-muted-foreground" /> })
                 setToTrash(null)
             },
-            onError: (err) => sileo.error({ title: "No se pudo eliminar", description: errorMessage(err, "Inténtalo de nuevo.") }),
+            onError: (err) => notify.error("No pudimos eliminarla", errorMessage(err, "Inténtalo de nuevo.")),
         })
     }
 
@@ -143,10 +144,10 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
         if (!toPurge) return
         purgeTarea.mutate(toPurge.id, {
             onSuccess: () => {
-                sileo.success({ title: "Tarea eliminada definitivamente", description: toPurge.titulo })
+                notify.success("Eliminamos tu tarea", toPurge.titulo, { icon: <Trash2 className="size-5 text-muted-foreground" /> })
                 setToPurge(null)
             },
-            onError: (err) => sileo.error({ title: "No se pudo eliminar", description: errorMessage(err, "Inténtalo de nuevo.") }),
+            onError: (err) => notify.error("No pudimos eliminarla", errorMessage(err, "Inténtalo de nuevo.")),
         })
     }
 
@@ -289,11 +290,13 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
                 <div className="min-h-0 flex-1 overflow-y-auto">
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4 pb-1">
                         {items.map((tarea) => (
-                            <TareaCard key={tarea.id} tarea={tarea} clase={clase} actions={actionsOf(tarea)} />
+                            <TareaCard key={tarea.id} tarea={tarea} actions={actionsOf(tarea)} />
                         ))}
                     </div>
                 </div>
             )}
+
+            {toSchedule && <SchedulePublishForm claseId={clase.id} tarea={toSchedule} onDone={() => setToSchedule(null)} />}
 
             <Dialog open={!!toTrash} onOpenChange={(o) => { if (!o) setToTrash(null) }}>
                 <DialogContent className="sm:max-w-md">
