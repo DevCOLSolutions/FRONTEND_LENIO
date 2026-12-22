@@ -21,7 +21,7 @@ import {
 } from "lucide-react"
 import { useEnrollStudents } from "@/hooks/classes/use-enroll-students"
 import { BatchStudentItemDto } from "@/types/student"
-import { sileo } from "sileo"
+import { studentNotices } from "@/lib/student-notices"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { useModalStore } from "@/store/modal-store"
 import { cn } from "@workspace/ui/lib/utils"
@@ -267,19 +267,11 @@ export function ClassStudentsEmptyState({ claseId, className }: ClassStudentsEmp
                 const text = await navigator.clipboard.readText()
                 if (text) {
                     setRawText(text)
-                    sileo.success({
-                        title: "Texto pegado",
-                        description: "Se importó la lista del portapapeles correctamente.",
-                        duration: 3000,
-                    })
+                    studentNotices.pasted()
                 }
             }
         } catch {
-            sileo.info({
-                title: "Pegar manualmente",
-                description: "Presiona Ctrl + V dentro del recuadro de texto.",
-                duration: 4000,
-            })
+            studentNotices.pasteManually()
         }
     }
 
@@ -349,20 +341,12 @@ export function ClassStudentsEmptyState({ claseId, className }: ClassStudentsEmp
 
             await enrollMutation.mutateAsync(payload)
 
-            sileo.success({
-                title: "¡Estudiantes matriculados!",
-                description: `Se han registrado exitosamente ${payload.length} estudiantes en ${className}.`,
-                duration: 6000,
-            })
+            studentNotices.enrolled(payload.length, className)
 
             handleClear()
         } catch (err) {
             const msg = getApiErrorMessage(err, "No se pudo matricular a los estudiantes. Intenta nuevamente.")
-            sileo.error({
-                title: "Error al matricular estudiantes",
-                description: msg,
-                duration: 5000,
-            })
+            studentNotices.enrollFailed(msg)
         }
     }
 
@@ -371,7 +355,7 @@ export function ClassStudentsEmptyState({ claseId, className }: ClassStudentsEmp
             <div className="shrink-0 space-y-1">
                 <h3 className="text-lg font-semibold text-foreground">Registra a tus estudiantes</h3>
                 <p className="text-sm text-muted-foreground">
-                    Copia la lista de tu planilla de Excel o Google Sheets y pégala aquí. Detectamos los dos primeros
+                    Simplemente copia tu lista y pégala aquí. Detectamos los dos primeros
                     términos como apellidos y los siguientes como nombres.
                 </p>
             </div>
@@ -396,7 +380,7 @@ export function ClassStudentsEmptyState({ claseId, className }: ClassStudentsEmp
                     <Textarea
                         value={rawText}
                         onChange={(e) => setRawText(e.target.value)}
-                        placeholder="Pega aquí la lista copiada de Excel o Word (Ctrl + V)…"
+                        placeholder="Pega aquí tu lista (Ctrl + V)…"
                         className="min-h-0 flex-1 resize-none rounded-none border-0 bg-transparent p-4 font-mono text-sm shadow-none focus-visible:ring-0"
                     />
                 </div>

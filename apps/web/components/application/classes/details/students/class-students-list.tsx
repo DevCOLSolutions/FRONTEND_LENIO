@@ -142,7 +142,7 @@ export function ClassStudentsList({
             await bulkRemoveMutation.mutateAsync(ids)
             clearSelection()
         } catch {
-            // El error se maneja automáticamente en el hook mediante sileo
+            // El aviso de error lo pone el hook
         }
     }
 

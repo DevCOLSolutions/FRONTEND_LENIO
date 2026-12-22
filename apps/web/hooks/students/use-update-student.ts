@@ -4,7 +4,7 @@ import { ENDPOINTS } from "@/lib/api/endpoints"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { useParams } from "next/navigation"
 import { StudentResponse, UpdateStudentPayload } from "@/types/student"
-import { sileo } from "sileo"
+import { studentNotices } from "@/lib/student-notices"
 
 export interface UpdateStudentParams {
     studentId: string
@@ -102,10 +102,7 @@ export function useUpdateStudent() {
             queryClient.invalidateQueries({ queryKey: ["students", "next-code"] })
             queryClient.invalidateQueries({ queryKey: ["students-directory"] })
             queryClient.invalidateQueries({ queryKey: ["estudiante"] })
-            sileo.success({
-                title: "Estudiante actualizado",
-                description: "Los datos del estudiante se han actualizado exitosamente.",
-            })
+            studentNotices.updated()
         },
         onError: (error: any) => {
             const isConflict =
@@ -120,10 +117,7 @@ export function useUpdateStudent() {
             const msg = isConflict
                 ? "Este código ya está en uso por otro estudiante en este espacio de trabajo."
                 : (error?.data?.detail || error?.message || "No se pudo actualizar la información del estudiante.")
-            sileo.error({
-                title: isConflict ? "Conflicto de código" : "Error al actualizar",
-                description: msg,
-            })
+            studentNotices.updateFailed(msg)
         },
     })
 }

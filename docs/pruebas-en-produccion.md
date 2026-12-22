@@ -6,6 +6,14 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
+### Estudiantes de la clase: texto de pegar la lista y avisos nuevos
+
+*Estado: en la rama `feat/estudiantes-clase` (solo frontend), sin publicar.*
+
+- [ ] Una clase sin estudiantes dice «Simplemente copia tu lista y pégala aquí…», sin nombrar Excel ni Google Sheets.
+- [ ] Los avisos de Estudiantes salen abajo al centro con texto cercano: pegar la lista, registrar, agregar uno, editar, sacar de la clase (uno o varios), foto (subir, quitar, muy pesada, formato), descargar la lista y trasladar.
+- [ ] Un código repetido al agregar un estudiante sigue marcando el campo.
+
 ### Ajustes de interfaz: hero, barra de IA y sidebar
 
 *Estado: en la rama `feat/ajustes-ui-hero-y-sidebar` (solo frontend), sin publicar.*

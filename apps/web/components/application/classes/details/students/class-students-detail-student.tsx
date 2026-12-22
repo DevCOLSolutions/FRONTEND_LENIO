@@ -24,7 +24,7 @@ import { useUploadStudentPhoto, useDeleteStudentPhoto, useStudentPhotoUrl, getSt
 import { EditStudentModal, DOCUMENT_TYPES } from './edit-student-modal'
 import { ENDPOINTS } from '@/lib/api/endpoints'
 import { useIsInstitutionalWorkspace } from '@/hooks/workspace/use-is-institutional-workspace'
-import { sileo } from 'sileo'
+import { studentNotices } from "@/lib/student-notices"
 
 export interface ClassStudentsDetailStudentProps {
     estudiante: Estudiante | null
@@ -147,19 +147,13 @@ const ClassStudentsDetailStudent = ({
         if (!file || !studentId) return
 
         if (file.size > 5 * 1024 * 1024) {
-            sileo.error({
-                title: "Archivo muy pesado",
-                description: "La imagen no debe superar los 5MB de tamaño.",
-            })
+            studentNotices.photoTooBig()
             return
         }
 
         const validTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"]
         if (!validTypes.includes(file.type)) {
-            sileo.error({
-                title: "Formato no válido",
-                description: "Solo se aceptan archivos .jpg, .jpeg, .png, .webp o .gif.",
-            })
+            studentNotices.photoFormat()
             return
         }
 

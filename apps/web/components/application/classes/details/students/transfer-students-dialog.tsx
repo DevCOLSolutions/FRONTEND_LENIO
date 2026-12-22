@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react"
 import { ArrowRightLeft } from "lucide-react"
-import { sileo } from "sileo"
+import { studentNotices } from "@/lib/student-notices"
 import {
     Dialog,
     DialogContent,
@@ -60,10 +60,7 @@ export function TransferStudentsDialog({
     const handleConfirm = () => {
         if (!target) return
         // Pendiente de conectar: aquí irá la llamada al backend cuando el endpoint esté disponible
-        sileo.info({
-            title: "Traslado aún no disponible",
-            description: "La opción está lista en la interfaz; falta conectarla con el servidor.",
-        })
+        studentNotices.transferSoon()
         onOpenChange(false)
     }
 

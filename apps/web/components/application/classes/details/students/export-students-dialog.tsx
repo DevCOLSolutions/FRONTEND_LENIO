@@ -21,7 +21,7 @@ import {
     exportStudentsToPdf,
     exportStudentsToCsv,
 } from "@/lib/export-students-table"
-import { sileo } from "sileo"
+import { studentNotices } from "@/lib/student-notices"
 
 export type ExportFormat = "excel" | "pdf" | "csv"
 export type ExportPdfOrientation = "landscape" | "portrait"
@@ -72,18 +72,12 @@ export function ExportStudentsDialog({
 
     const handleDownload = async () => {
         if (!activeList || activeList.length === 0) {
-            sileo.error({
-                title: "Lista vacía",
-                description: "No hay estudiantes seleccionados para exportar.",
-            })
+            studentNotices.exportEmpty()
             return
         }
 
         if (selectedColumns.length === 0) {
-            sileo.error({
-                title: "Sin columnas",
-                description: "Por favor selecciona al menos una columna para exportar.",
-            })
+            studentNotices.exportNoColumns()
             return
         }
 
@@ -96,10 +90,7 @@ export function ExportStudentsDialog({
                     periodName,
                     selectedColumns,
                 })
-                sileo.success({
-                    title: "Descarga completada",
-                    description: `Lista de ${activeList.length} estudiantes descargada en Excel (.xlsx).`,
-                })
+                studentNotices.exported(activeList.length, "Excel (.xlsx)")
             } else if (format === "pdf") {
                 await exportStudentsToPdf({
                     students: activeList,
@@ -108,10 +99,7 @@ export function ExportStudentsDialog({
                     selectedColumns,
                     orientation: pdfOrientation,
                 })
-                sileo.success({
-                    title: "Descarga completada",
-                    description: `Lista de ${activeList.length} estudiantes descargada en PDF (.pdf).`,
-                })
+                studentNotices.exported(activeList.length, "PDF (.pdf)")
             } else if (format === "csv") {
                 exportStudentsToCsv({
                     students: activeList,
@@ -119,19 +107,13 @@ export function ExportStudentsDialog({
                     periodName,
                     selectedColumns,
                 })
-                sileo.success({
-                    title: "Descarga completada",
-                    description: `Lista de ${activeList.length} estudiantes descargada en CSV (.csv).`,
-                })
+                studentNotices.exported(activeList.length, "CSV (.csv)")
             }
 
             onOpenChange(false)
         } catch (error) {
             console.error("Error en la exportación:", error)
-            sileo.error({
-                title: "Error al exportar",
-                description: "Ocurrió un problema al generar el archivo seleccionado.",
-            })
+            studentNotices.exportFailed()
         } finally {
             setIsExporting(false)
         }

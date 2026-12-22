@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { apiClient } from "@/lib/api"
-import { sileo } from "sileo"
+import { studentNotices } from "@/lib/student-notices"
 import { useParams } from "next/navigation"
 import { useWorkspaceStore } from "@/store/workspace-store"
 
@@ -34,19 +34,10 @@ export function useRemoveStudentFromClass(classId?: string) {
             queryClient.invalidateQueries({ queryKey: ["class", effectiveClassId] })
             queryClient.invalidateQueries({ queryKey: ["clase", effectiveClassId] })
             queryClient.invalidateQueries({ queryKey: ["classes"] })
-            sileo.success({
-                title: "Estudiante retirado",
-                description: "El estudiante ha sido desmatriculado de esta clase.",
-            })
+            studentNotices.removed()
         },
         onError: (err: any) => {
-            sileo.error({
-                title: "Error al retirar estudiante",
-                description:
-                    err?.response?.data?.message ||
-                    err?.message ||
-                    "No se pudo retirar al estudiante de la clase.",
-            })
+            studentNotices.removeFailed(err)
         },
     })
 }
@@ -84,19 +75,10 @@ export function useBulkRemoveStudentsFromClass(classId?: string) {
             queryClient.invalidateQueries({ queryKey: ["class", effectiveClassId] })
             queryClient.invalidateQueries({ queryKey: ["clase", effectiveClassId] })
             queryClient.invalidateQueries({ queryKey: ["classes"] })
-            sileo.success({
-                title: "Estudiantes retirados",
-                description: `Se han desmatriculado ${data?.removedCount ?? 0} estudiantes de la clase.`,
-            })
+            studentNotices.removedMany(data?.removedCount ?? 0)
         },
         onError: (err: any) => {
-            sileo.error({
-                title: "Error en retiro masivo",
-                description:
-                    err?.response?.data?.message ||
-                    err?.message ||
-                    "No se pudieron desmatricular los estudiantes seleccionados.",
-            })
+            studentNotices.removeManyFailed(err)
         },
     })
 }

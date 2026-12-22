@@ -29,8 +29,7 @@ import {
     MapPin,
     ShieldAlert,
 } from "lucide-react"
-import { sileo } from "sileo"
-import { getApiErrorMessage } from "@/lib/api/translator"
+import { studentNotices } from "@/lib/student-notices"
 import { useCreateStudent } from "@/hooks/students/use-create-student"
 import { StudentCodeInputWithOnboarding } from "@/components/application/students/student-code-input-with-onboarding"
 import { useParams } from "next/navigation"
@@ -130,10 +129,7 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
         if (Object.keys(newErrors).length > 0) {
             setErrors(newErrors)
             setActiveTab("general")
-            sileo.error({
-                title: "Campos requeridos",
-                description: "Por favor completa la información obligatoria del estudiante.",
-            })
+            studentNotices.missingFields()
             return
         }
 
@@ -165,10 +161,7 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                 claseId: classId ?? null,
             })
 
-            sileo.success({
-                title: "Estudiante registrado",
-                description: `${payload.firstName} ${payload.lastName} ha sido registrado correctamente${className ? ` en ${className}` : ""}.`,
-            })
+            studentNotices.created(`${payload.firstName} ${payload.lastName}`, className)
             onClose()
         } catch (err) {
             const error = err as {
@@ -196,11 +189,7 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                 setActiveTab("general")
                 return
             }
-            const message = getApiErrorMessage(err) || error?.message || "No se pudo registrar el estudiante."
-            sileo.error({
-                title: "Error al registrar estudiante",
-                description: message,
-            })
+            // El resto de errores ya los avisa el hook.
         }
     }
 

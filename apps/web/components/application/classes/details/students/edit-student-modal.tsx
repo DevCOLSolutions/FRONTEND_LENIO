@@ -25,7 +25,7 @@ import { Estudiante, UpdateStudentPayload } from "@/types/student"
 import { useUpdateStudent } from "@/hooks/students/use-update-student"
 import { getNextStudentCode } from "@/hooks/students/use-next-student-code"
 import { User, CreditCard, ShieldAlert, HeartPulse, Loader2, Save, Sparkles, Wand2, AlertCircle } from "lucide-react"
-import { sileo } from "sileo"
+import { studentNotices } from "@/lib/student-notices"
 
 interface EditStudentModalProps {
     open: boolean
@@ -127,16 +127,10 @@ export function EditStudentModal({
                     delete next.studentCode
                     return next
                 })
-                sileo.info({
-                    title: "Código sugerido asignado",
-                    description: `Se asignó el código correlativo ${data.nextStudentCode}.`,
-                })
+                studentNotices.codeSuggested(data.nextStudentCode)
             }
         } catch {
-            sileo.error({
-                title: "Error al consultar",
-                description: "No se pudo obtener el siguiente código disponible.",
-            })
+            studentNotices.codeFetchFailed()
         } finally {
             setIsFetchingNextCode(false)
         }
@@ -158,10 +152,7 @@ export function EditStudentModal({
         if (!estudiante) return
         if (!validate()) {
             if (!studentCode.trim()) {
-                sileo.error({
-                    title: "Código obligatorio",
-                    description: "El estudiante no puede quedarse sin código.",
-                })
+                studentNotices.codeRequired()
             }
             setActiveTab("personal")
             return
