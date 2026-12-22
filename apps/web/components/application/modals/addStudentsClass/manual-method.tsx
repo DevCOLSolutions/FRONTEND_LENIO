@@ -30,6 +30,7 @@ import {
     ShieldAlert,
 } from "lucide-react"
 import { studentNotices } from "@/lib/student-notices"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import { useCreateStudent } from "@/hooks/students/use-create-student"
 import { StudentCodeInputWithOnboarding } from "@/components/application/students/student-code-input-with-onboarding"
 import { useParams } from "next/navigation"
@@ -70,6 +71,8 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
 
     const [activeTab, setActiveTab] = useState<string>("general")
     const createStudentMutation = useCreateStudent()
+    // En un espacio personal no se piden datos de colegio
+    const isInstitutional = useIsInstitutionalWorkspace()
 
     const [form, setForm] = useState({
         firstName: "",
@@ -207,27 +210,29 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                         <DialogDescription className="text-xs text-muted-foreground mt-0.5">
                             {className
                                 ? `Ingresa los datos para registrar y matricular al estudiante en ${className}.`
-                                : "Ingresa los datos personales y académicos del estudiante."}
+                                : "Ingresa los datos del estudiante."}
                         </DialogDescription>
                     </div>
                 </div>
             </DialogHeader>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="grid grid-cols-3 h-10 w-full mb-3 bg-muted/60 p-1 rounded-xl">
-                    <TabsTrigger value="general" className="flex items-center gap-1.5 text-xs sm:text-sm">
-                        <User className="size-3.5" />
-                        <span>Datos Básicos</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="guardian" className="flex items-center gap-1.5 text-xs sm:text-sm">
-                        <Users className="size-3.5" />
-                        <span>Contacto & Acudiente</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="medical" className="flex items-center gap-1.5 text-xs sm:text-sm">
-                        <HeartPulse className="size-3.5" />
-                        <span>Salud & Notas</span>
-                    </TabsTrigger>
-                </TabsList>
+                {isInstitutional && (
+                    <TabsList className="grid grid-cols-3 h-10 w-full mb-3 bg-muted/60 p-1 rounded-xl">
+                        <TabsTrigger value="general" className="flex items-center gap-1.5 text-xs sm:text-sm">
+                            <User className="size-3.5" />
+                            <span>Datos Básicos</span>
+                        </TabsTrigger>
+                        <TabsTrigger value="guardian" className="flex items-center gap-1.5 text-xs sm:text-sm">
+                            <Users className="size-3.5" />
+                            <span>Contacto & Acudiente</span>
+                        </TabsTrigger>
+                        <TabsTrigger value="medical" className="flex items-center gap-1.5 text-xs sm:text-sm">
+                            <HeartPulse className="size-3.5" />
+                            <span>Salud & Notas</span>
+                        </TabsTrigger>
+                    </TabsList>
+                )}
 
                 {/* TAB 1: DATOS BÁSICOS */}
                 <TabsContent value="general" className="space-y-4 focus-visible:outline-none py-1">
@@ -263,37 +268,42 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                             )}
                         </Field>
 
-                        <Field>
-                            <FieldLabel className="text-xs font-medium">
-                                Tipo de documento
-                            </FieldLabel>
-                            <Select
-                                value={form.documentType}
-                                onValueChange={(val) => handleChange("documentType", val)}
-                            >
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Selecciona tipo de documento" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {DOCUMENT_TYPES.map((dt) => (
-                                        <SelectItem key={dt.value} value={dt.value}>
-                                            {dt.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </Field>
+                        {isInstitutional && (
+                            <>
+                                <Field>
+                                    <FieldLabel className="text-xs font-medium">
+                                        Tipo de documento
+                                    </FieldLabel>
+                                    <Select
+                                        value={form.documentType}
+                                        onValueChange={(val) => handleChange("documentType", val)}
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Selecciona tipo de documento" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {DOCUMENT_TYPES.map((dt) => (
+                                                <SelectItem key={dt.value} value={dt.value}>
+                                                    {dt.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
 
-                        <Field>
-                            <FieldLabel className="text-xs font-medium">
-                                Número de documento
-                            </FieldLabel>
-                            <Input
-                                placeholder="Ej. 1020304050"
-                                value={form.documentNumber}
-                                onChange={(e) => handleChange("documentNumber", e.target.value)}
-                            />
-                        </Field>
+                                <Field>
+                                    <FieldLabel className="text-xs font-medium">
+                                        Número de documento
+                                    </FieldLabel>
+                                    <Input
+                                        placeholder="Ej. 1020304050"
+                                        value={form.documentNumber}
+                                        onChange={(e) => handleChange("documentNumber", e.target.value)}
+                                    />
+                                </Field>
+
+                            </>
+                        )}
 
                         <div className="sm:col-span-2">
                             <StudentCodeInputWithOnboarding
@@ -318,43 +328,59 @@ export default function ManualMethod({ onClose, data }: ManualMethodProps) {
                             </FieldLabel>
                             <Input
                                 type="email"
-                                placeholder="estudiante@colegio.edu.co"
+                                placeholder={isInstitutional ? "estudiante@colegio.edu.co" : "estudiante@correo.com"}
                                 value={form.email}
                                 onChange={(e) => handleChange("email", e.target.value)}
                             />
                         </Field>
 
-                        <Field>
-                            <FieldLabel className="text-xs font-medium">
-                                Fecha de nacimiento
-                            </FieldLabel>
-                            <Input
-                                type="date"
-                                value={form.birthDate}
-                                onChange={(e) => handleChange("birthDate", e.target.value)}
-                            />
-                        </Field>
+                        {isInstitutional ? (
+                            <>
+                                <Field>
+                                    <FieldLabel className="text-xs font-medium">
+                                        Fecha de nacimiento
+                                    </FieldLabel>
+                                    <Input
+                                        type="date"
+                                        value={form.birthDate}
+                                        onChange={(e) => handleChange("birthDate", e.target.value)}
+                                    />
+                                </Field>
 
-                        <Field>
-                            <FieldLabel className="text-xs font-medium">
-                                Género
-                            </FieldLabel>
-                            <Select
-                                value={form.gender}
-                                onValueChange={(val) => handleChange("gender", val)}
-                            >
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Selecciona género" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {GENDER_OPTIONS.map((g) => (
-                                        <SelectItem key={g.value} value={g.value}>
-                                            {g.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </Field>
+                                <Field>
+                                    <FieldLabel className="text-xs font-medium">
+                                        Género
+                                    </FieldLabel>
+                                    <Select
+                                        value={form.gender}
+                                        onValueChange={(val) => handleChange("gender", val)}
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Selecciona género" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {GENDER_OPTIONS.map((g) => (
+                                                <SelectItem key={g.value} value={g.value}>
+                                                    {g.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                            </>
+                        ) : (
+                            <Field className="sm:col-span-2">
+                                <FieldLabel className="text-xs font-medium">
+                                    Observaciones
+                                </FieldLabel>
+                                <Textarea
+                                    placeholder="Comentarios adicionales sobre el estudiante..."
+                                    rows={3}
+                                    value={form.generalObservations}
+                                    onChange={(e) => handleChange("generalObservations", e.target.value)}
+                                />
+                            </Field>
+                        )}
                     </div>
                 </TabsContent>
 

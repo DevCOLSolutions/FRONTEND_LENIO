@@ -192,10 +192,10 @@ const ClassStudentsDetailStudent = ({
         }
     }
 
-    // Dato que falta: en un espacio personal es opcional; en uno institucional queda pendiente
+    // Dato que falta: en uno institucional queda pendiente; en uno personal solo se dice que no está
     const empty = isInstitutional
         ? <span className="font-normal text-warning">Pendiente</span>
-        : <span className="font-normal text-muted-foreground">Opcional</span>
+        : <span className="font-normal text-muted-foreground">Sin registrar</span>
     const val = (v?: string | number | null) => (v !== undefined && v !== null && String(v).trim() !== "" ? v : empty)
 
     const guardian = [
@@ -343,36 +343,48 @@ const ClassStudentsDetailStudent = ({
                         </Section>
 
                         <Section
-                            title="Identificación y contacto"
+                            title={isInstitutional ? "Identificación y contacto" : "Contacto"}
                             open={openSection === "identificacion"}
                             onOpenChange={(o) => setOpenSection(o ? "identificacion" : null)}
                         >
-                            <DataRow label={docTypeObj?.label || "Documento"}>
-                                {docTypeObj && estudiante.documentNumber ? estudiante.documentNumber : empty}
-                            </DataRow>
+                            {isInstitutional && (
+                                <DataRow label={docTypeObj?.label || "Documento"}>
+                                    {docTypeObj && estudiante.documentNumber ? estudiante.documentNumber : empty}
+                                </DataRow>
+                            )}
                             <DataRow label="Correo"><span className="truncate">{val(estudiante.email)}</span></DataRow>
-                            <DataRow label="Nacimiento">{estudiante.birthDate ? formatDate(estudiante.birthDate) : empty}</DataRow>
-                            <DataRow label="Ciudad">{val(estudiante.city)}</DataRow>
-                            <DataRow label="Dirección"><span className="truncate">{val(estudiante.address)}</span></DataRow>
+                            {isInstitutional && (
+                                <>
+                                    <DataRow label="Nacimiento">{estudiante.birthDate ? formatDate(estudiante.birthDate) : empty}</DataRow>
+                                    <DataRow label="Ciudad">{val(estudiante.city)}</DataRow>
+                                    <DataRow label="Dirección"><span className="truncate">{val(estudiante.address)}</span></DataRow>
+                                </>
+                            )}
                         </Section>
 
-                        <Section
-                            title="Acudiente y emergencia"
-                            open={openSection === "acudiente"}
-                            onOpenChange={(o) => setOpenSection(o ? "acudiente" : null)}
-                        >
-                            <DataRow label="Acudiente"><span className="truncate">{val(guardian)}</span></DataRow>
-                            <DataRow label="Teléfono">{val(estudiante.guardianPhone)}</DataRow>
-                            <DataRow label="Emergencia"><span className="truncate">{val(emergency)}</span></DataRow>
-                        </Section>
+                        {isInstitutional && (
+                            <Section
+                                title="Acudiente y emergencia"
+                                open={openSection === "acudiente"}
+                                onOpenChange={(o) => setOpenSection(o ? "acudiente" : null)}
+                            >
+                                <DataRow label="Acudiente"><span className="truncate">{val(guardian)}</span></DataRow>
+                                <DataRow label="Teléfono">{val(estudiante.guardianPhone)}</DataRow>
+                                <DataRow label="Emergencia"><span className="truncate">{val(emergency)}</span></DataRow>
+                            </Section>
+                        )}
 
                         <Section
-                            title="Ficha médica y observaciones"
+                            title={isInstitutional ? "Ficha médica y observaciones" : "Observaciones"}
                             open={openSection === "medica"}
                             onOpenChange={(o) => setOpenSection(o ? "medica" : null)}
                         >
-                            <DataRow label="Grupo sanguíneo">{val(estudiante.bloodType)}</DataRow>
-                            <TextRow label="Condiciones y alergias">{val(estudiante.medicalNotes)}</TextRow>
+                            {isInstitutional && (
+                                <>
+                                    <DataRow label="Grupo sanguíneo">{val(estudiante.bloodType)}</DataRow>
+                                    <TextRow label="Condiciones y alergias">{val(estudiante.medicalNotes)}</TextRow>
+                                </>
+                            )}
                             <TextRow label="Observaciones generales">{val(estudiante.generalObservations)}</TextRow>
                         </Section>
                     </div>

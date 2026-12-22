@@ -143,6 +143,13 @@ export const AVAILABLE_COLUMNS: AvailableColumn[] = [
     },
 ]
 
+/** Columnas que solo tienen sentido cuando los datos los maneja un colegio. */
+const INSTITUTIONAL_ONLY_COLUMNS = ["document", "guardian"]
+
+export function exportColumnsFor(isInstitutional: boolean): AvailableColumn[] {
+    return isInstitutional ? AVAILABLE_COLUMNS : AVAILABLE_COLUMNS.filter((c) => !INSTITUTIONAL_ONLY_COLUMNS.includes(c.id))
+}
+
 export interface ExportStudentsOptions {
     students: Estudiante[]
     className?: string

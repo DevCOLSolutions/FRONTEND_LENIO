@@ -26,6 +26,7 @@ import { useUpdateStudent } from "@/hooks/students/use-update-student"
 import { getNextStudentCode } from "@/hooks/students/use-next-student-code"
 import { User, CreditCard, ShieldAlert, HeartPulse, Loader2, Save, Sparkles, Wand2, AlertCircle } from "lucide-react"
 import { studentNotices } from "@/lib/student-notices"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 
 interface EditStudentModalProps {
     open: boolean
@@ -54,6 +55,8 @@ export function EditStudentModal({
     claseId,
 }: EditStudentModalProps) {
     const updateMutation = useUpdateStudent()
+    // En un espacio personal no se piden datos de colegio: documento, acudiente, salud ni residencia
+    const isInstitutional = useIsInstitutionalWorkspace()
 
     const [activeTab, setActiveTab] = useState("personal")
     const [firstName, setFirstName] = useState("")
@@ -184,6 +187,26 @@ export function EditStudentModal({
             isActive: isActive,
         }
 
+        // Lo que no se muestra se devuelve tal como estaba, sin rellenarlo con valores por defecto
+        if (!isInstitutional) {
+            Object.assign(payload, {
+                documentType: Number(estudiante.documentType) || 0,
+                documentNumber: estudiante.documentNumber ?? null,
+                birthDate: estudiante.birthDate ?? null,
+                gender: estudiante.gender ?? null,
+                address: estudiante.address ?? null,
+                city: estudiante.city ?? null,
+                guardianName: estudiante.guardianName ?? null,
+                guardianEmail: estudiante.guardianEmail ?? null,
+                guardianPhone: estudiante.guardianPhone ?? null,
+                guardianRelationship: estudiante.guardianRelationship ?? null,
+                emergencyContactName: estudiante.emergencyContactName ?? null,
+                emergencyContactPhone: estudiante.emergencyContactPhone ?? null,
+                bloodType: estudiante.bloodType ?? null,
+                medicalNotes: estudiante.medicalNotes ?? null,
+            })
+        }
+
         try {
             await updateMutation.mutateAsync({
                 studentId,
@@ -224,7 +247,9 @@ export function EditStudentModal({
                                     Editar Estudiante
                                 </DialogTitle>
                                 <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                                    Actualiza los datos personales, académicos y médicos del estudiante.
+                                    {isInstitutional
+                                        ? "Actualiza los datos personales, académicos y médicos del estudiante."
+                                        : "Actualiza los datos del estudiante."}
                                 </DialogDescription>
                             </div>
 
@@ -243,38 +268,40 @@ export function EditStudentModal({
                     </DialogHeader>
 
                     <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
-                        <div className="">
-                            <TabsList className="w-full">
-                                <TabsTrigger
-                                    value="personal"
-                                    className=""
-                                >
-                                    <User className="size-3.5" />
-                                    <span>Datos Personales</span>
-                                </TabsTrigger>
-                                <TabsTrigger
-                                    value="identity"
-                                    className=""
-                                >
-                                    <CreditCard className="size-3.5" />
-                                    <span>Documento</span>
-                                </TabsTrigger>
-                                <TabsTrigger
-                                    value="guardian"
-                                    className=""
-                                >
-                                    <ShieldAlert className="size-3.5" />
-                                    <span>Acudiente / Contacto</span>
-                                </TabsTrigger>
-                                <TabsTrigger
-                                    value="medical"
-                                    className=""
-                                >
-                                    <HeartPulse className="size-3.5" />
-                                    <span>Ficha Médica</span>
-                                </TabsTrigger>
-                            </TabsList>
-                        </div>
+                        {isInstitutional && (
+                            <div className="">
+                                <TabsList className="w-full">
+                                    <TabsTrigger
+                                        value="personal"
+                                        className=""
+                                    >
+                                        <User className="size-3.5" />
+                                        <span>Datos Personales</span>
+                                    </TabsTrigger>
+                                    <TabsTrigger
+                                        value="identity"
+                                        className=""
+                                    >
+                                        <CreditCard className="size-3.5" />
+                                        <span>Documento</span>
+                                    </TabsTrigger>
+                                    <TabsTrigger
+                                        value="guardian"
+                                        className=""
+                                    >
+                                        <ShieldAlert className="size-3.5" />
+                                        <span>Acudiente / Contacto</span>
+                                    </TabsTrigger>
+                                    <TabsTrigger
+                                        value="medical"
+                                        className=""
+                                    >
+                                        <HeartPulse className="size-3.5" />
+                                        <span>Ficha Médica</span>
+                                    </TabsTrigger>
+                                </TabsList>
+                            </div>
+                        )}
 
                         <div className="flex-1 overflow-y-auto p-6 space-y-4">
                             {/* PESTAÑA 1: DATOS PERSONALES */}
@@ -383,73 +410,91 @@ export function EditStudentModal({
 
                                     <div className="space-y-1.5">
                                         <Label htmlFor="email" className="text-xs font-medium">
-                                            Correo institucional / personal
+                                            {isInstitutional ? "Correo institucional / personal" : "Correo"}
                                         </Label>
                                         <Input
                                             id="email"
                                             type="email"
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
-                                            placeholder="juan.perez@colegio.edu.co"
+                                            placeholder={isInstitutional ? "juan.perez@colegio.edu.co" : "juan.perez@correo.com"}
                                         />
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="gender" className="text-xs font-medium">
-                                            Género
-                                        </Label>
-                                        <Select value={gender} onValueChange={setGender}>
-                                            <SelectTrigger id="gender">
-                                                <SelectValue placeholder="Selecciona género" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="M">Masculino (M)</SelectItem>
-                                                <SelectItem value="F">Femenino (F)</SelectItem>
-                                                <SelectItem value="Otro">Otro / No binario</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
+                                {isInstitutional ? (
+                                    <>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="gender" className="text-xs font-medium">
+                                                    Género
+                                                </Label>
+                                                <Select value={gender} onValueChange={setGender}>
+                                                    <SelectTrigger id="gender">
+                                                        <SelectValue placeholder="Selecciona género" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="M">Masculino (M)</SelectItem>
+                                                        <SelectItem value="F">Femenino (F)</SelectItem>
+                                                        <SelectItem value="Otro">Otro / No binario</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
 
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="birthDate" className="text-xs font-medium">
+                                                    Fecha de nacimiento
+                                                </Label>
+                                                <Input
+                                                    id="birthDate"
+                                                    type="date"
+                                                    value={birthDate}
+                                                    onChange={(e) => setBirthDate(e.target.value)}
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="address" className="text-xs font-medium">
+                                                    Dirección residencial
+                                                </Label>
+                                                <Input
+                                                    id="address"
+                                                    value={address}
+                                                    onChange={(e) => setAddress(e.target.value)}
+                                                    placeholder="Ej. Calle 45 # 12-34"
+                                                />
+                                            </div>
+
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="city" className="text-xs font-medium">
+                                                    Ciudad
+                                                </Label>
+                                                <Input
+                                                    id="city"
+                                                    value={city}
+                                                    onChange={(e) => setCity(e.target.value)}
+                                                    placeholder="Ej. Bogotá"
+                                                />
+                                            </div>
+                                        </div>
+                                    </>
+                                ) : (
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="birthDate" className="text-xs font-medium">
-                                            Fecha de nacimiento
+                                        <Label htmlFor="generalObservations" className="text-xs font-medium">
+                                            Observaciones
                                         </Label>
-                                        <Input
-                                            id="birthDate"
-                                            type="date"
-                                            value={birthDate}
-                                            onChange={(e) => setBirthDate(e.target.value)}
+                                        <textarea
+                                            id="generalObservations"
+                                            value={generalObservations}
+                                            onChange={(e) => setGeneralObservations(e.target.value)}
+                                            placeholder="Ej. Excelente participación en actividades grupales..."
+                                            rows={4}
+                                            className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                                         />
                                     </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="address" className="text-xs font-medium">
-                                            Dirección residencial
-                                        </Label>
-                                        <Input
-                                            id="address"
-                                            value={address}
-                                            onChange={(e) => setAddress(e.target.value)}
-                                            placeholder="Ej. Calle 45 # 12-34"
-                                        />
-                                    </div>
-
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="city" className="text-xs font-medium">
-                                            Ciudad
-                                        </Label>
-                                        <Input
-                                            id="city"
-                                            value={city}
-                                            onChange={(e) => setCity(e.target.value)}
-                                            placeholder="Ej. Bogotá"
-                                        />
-                                    </div>
-                                </div>
+                                )}
                             </TabsContent>
 
                             {/* PESTAÑA 2: DOCUMENTO DE IDENTIDAD */}
