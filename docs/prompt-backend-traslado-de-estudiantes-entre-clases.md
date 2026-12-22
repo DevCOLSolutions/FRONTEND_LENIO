@@ -11,7 +11,7 @@ Las notas (`GradeEntry`) cuelgan de la planilla de cada clase y la asistencia de
 No hay usuarios ni datos reales: no hace falta compatibilidad hacia atrás.
 
 ## Reglas
-1. Solo entre clases del mismo workspace, activas, del **mismo año escolar, mismo grado y misma materia**.
+1. Solo entre clases del mismo workspace, activas, del **mismo año escolar, mismo grado y misma asignatura**.
    Si no, rechazar con un error de validación que diga cuál de las tres falla.
 2. El docente debe poder gestionar **las dos** clases.
 3. No se puede trasladar a alguien que ya está activo en la clase destino.
@@ -60,7 +60,7 @@ Devolver en la respuesta del traslado cuántos se trasladaron y, por estudiante,
 quedaron como referencia.
 
 ## Pruebas
-- Rechaza otro grado, otra materia u otro año.
+- Rechaza otro grado, otra asignatura u otro año.
 - Con periodo 1 cerrado y misma escala, la definitiva cuenta en el destino.
 - Con escala distinta, queda como referencia.
 - La asistencia anterior del destino no cuenta como falta.

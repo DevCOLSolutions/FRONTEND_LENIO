@@ -7,7 +7,7 @@ const clase = (id: string, grado: string, extra: Partial<Clase> = {}) => ({ id, 
 describe("transferDestinations", () => {
     const origin = clase("a", "Sexto")
 
-    it("solo ofrece clases activas del mismo grado, materia y año", () => {
+    it("solo ofrece clases activas del mismo grado, asignatura y año", () => {
         const list = [origin, clase("b", "sexto"), clase("c", "Séptimo"), clase("f", "Sexto", { area: "Matemáticas" }), clase("d", "Sexto", { año: 2025 }), clase("e", "Sexto", { estado: "archivada" as Clase["estado"] })]
         expect(transferDestinations(list, "a").map((c) => c.id)).toEqual(["b"])
     })

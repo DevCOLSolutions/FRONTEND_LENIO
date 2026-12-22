@@ -92,7 +92,7 @@ export function TransferStudentsDialog({
 
                 <div className="flex flex-col gap-1.5 px-2">
                     <label htmlFor="transfer-target" className="text-xs text-muted-foreground">
-                        Clase de destino (mismo grado y materia)
+                        Clase de destino (mismo grado y asignatura)
                     </label>
                     <Select value={targetId} onValueChange={setTargetId} disabled={isLoading || destinations.length === 0}>
                         <SelectTrigger id="transfer-target" className="w-full">
@@ -101,7 +101,7 @@ export function TransferStudentsDialog({
                                     isLoading
                                         ? "Cargando clases…"
                                         : destinations.length === 0
-                                            ? "No hay otra clase del mismo grado y materia"
+                                            ? "No hay otra clase del mismo grado y asignatura"
                                             : "Elige una clase"
                                 }
                             />

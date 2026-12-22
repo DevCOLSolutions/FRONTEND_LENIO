@@ -2,8 +2,8 @@ import { normalizeText } from "@/lib/normalizeText"
 import type { Clase } from "@/types/classes"
 
 /**
- * Clases a las que se puede trasladar desde otra: solo las activas del mismo grado, materia y año.
- * Si no se sabe el grado o la materia de la clase de origen, no se ofrece ninguna.
+ * Clases a las que se puede trasladar desde otra: solo las activas del mismo grado, asignatura y año.
+ * Si no se sabe el grado o la asignatura de la clase de origen, no se ofrece ninguna.
  */
 export function transferDestinations(classes: Clase[], currentClaseId?: string) {
     const current = classes.find((c) => c.id === currentClaseId || c.nanoId === currentClaseId)
