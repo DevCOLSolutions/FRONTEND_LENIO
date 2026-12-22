@@ -526,11 +526,11 @@ export function CreateEvaluationGroupDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className={`${nodeDialogClass} max-h-[calc(100svh-2rem)] min-h-[min(36rem,calc(100svh-2rem))] sm:max-w-2xl`}>
+            <DialogContent className={`${nodeDialogClass} max-h-[calc(100svh-2rem)] min-h-[min(32rem,calc(100svh-2rem))] sm:max-w-2xl`}>
                 <NodeDialogHeader
                     tag={isSubGroup ? (effectiveParentGroup?.name ?? "Valoraciones") : "Valoraciones"}
                     title={isCopying ? "Copiar de otro eje" : `Nuevo ${noun} de evaluación`}
-                    description={
+                    help={
                         isCopying
                             ? undefined
                             : isSubGroup

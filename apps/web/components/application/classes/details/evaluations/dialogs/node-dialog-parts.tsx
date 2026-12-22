@@ -1,20 +1,36 @@
 "use client"
 
-import { Check } from "lucide-react"
+import { Check, CircleHelp } from "lucide-react"
 import { DialogDescription, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { cn } from "@workspace/ui/lib/utils"
 import { lenioPalette } from "@/lib/palette"
 
 /** Piezas comunes de los modales de ejes, instrumentos y actividades */
 export const nodeDialogClass = "flex flex-col gap-4 overflow-hidden rounded-2xl bg-popover"
 
-export function NodeDialogHeader({ tag, title, description }: { tag: string; title: string; description?: string }) {
+/** `help` es una explicación larga: se muestra al pasar por el (?) junto al título */
+export function NodeDialogHeader({ tag, title, help }: { tag: string; title: string; help?: string }) {
     return (
         <DialogHeader className="space-y-2 px-2 pt-2 text-left">
             <span className="w-fit max-w-full truncate rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{tag}</span>
-            <DialogTitle className="font-heading text-xl font-medium tracking-tight text-foreground">{title}</DialogTitle>
-            <DialogDescription className={description ? "text-sm text-muted-foreground" : "sr-only"}>{description ?? title}</DialogDescription>
+            <div className="flex items-center gap-2">
+                <DialogTitle className="font-heading text-xl font-medium tracking-tight text-foreground">{title}</DialogTitle>
+                {help && (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <button type="button" aria-label="¿Qué es?" className="shrink-0 rounded-full text-muted-foreground">
+                                    <CircleHelp className="size-4" />
+                                </button>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-xs text-sm leading-relaxed">{help}</TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                )}
+            </div>
+            <DialogDescription className="sr-only">{help ?? title}</DialogDescription>
         </DialogHeader>
     )
 }
