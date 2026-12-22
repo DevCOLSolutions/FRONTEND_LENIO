@@ -18,7 +18,8 @@ import { useBulkCreateEvaluationNodes } from "@/hooks/evaluations/use-evaluation
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
 import { lenioPalette } from "@/lib/palette"
-import { Copy, Layers, Loader2, Plus, X } from "lucide-react"
+import { Copy, Loader2, X } from "lucide-react"
+import { EjeIcon, InstrumentoIcon } from "../evaluation-icons"
 import { ColorDot, NodeDialogHeader, nodeDialogClass } from "./node-dialog-parts"
 
 const getPaletteColor = (index: number) => lenioPalette[index % lenioPalette.length]?.hex || "#3E8B76"
@@ -355,7 +356,7 @@ export function CreateEvaluationGroupDialog({
                 },
             })
 
-            notify.success(`Creamos ${newGroups.length > 1 ? (isSubGroup ? "los instrumentos" : "los ejes") : isSubGroup ? "el instrumento" : "el eje"} de evaluación`, newGroups.map((g) => g.name.trim()).join(", "), { icon: <Layers className="size-5 text-primary" /> })
+            notify.success(`Creamos ${newGroups.length > 1 ? (isSubGroup ? "los instrumentos" : "los ejes") : isSubGroup ? "el instrumento" : "el eje"} de evaluación`, newGroups.map((g) => g.name.trim()).join(", "), { icon: isSubGroup ? <InstrumentoIcon className="size-5 text-primary" /> : <EjeIcon className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: any) {
             console.error("[CreateEvaluationGroupDialog Error]", err)
@@ -498,6 +499,7 @@ export function CreateEvaluationGroupDialog({
 
     const noun = isSubGroup ? "instrumento" : "eje"
     const isCopying = creationMode === "copy"
+    const NounIcon = isSubGroup ? InstrumentoIcon : EjeIcon
 
     const percentInput = (value: number, onChange: (value: number) => void, label: string) => (
         <div className="relative w-24 shrink-0">
@@ -508,7 +510,7 @@ export function CreateEvaluationGroupDialog({
 
     const parentSelect = isSubGroup && availableParentGroups.length > 1 && (
         <div className="flex items-center gap-3">
-            <Label className="shrink-0">Eje</Label>
+            <Label className="shrink-0">Eje de evaluación</Label>
             <Select value={selectedParentId} onValueChange={handleParentChange}>
                 <SelectTrigger className="w-full">
                     <SelectValue />
@@ -606,7 +608,7 @@ export function CreateEvaluationGroupDialog({
                                 ))}
                                 <div className="flex flex-wrap items-center gap-1">
                                     <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={handleAddNewGroupRow}>
-                                        <Plus className="size-3.5" />
+                                        <NounIcon className="size-3.5" />
                                         Agregar otro
                                     </Button>
                                     {isSubGroup && candidateSourceAxes.length > 0 && (

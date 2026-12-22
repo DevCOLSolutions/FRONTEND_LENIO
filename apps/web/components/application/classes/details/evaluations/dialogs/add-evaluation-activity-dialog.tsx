@@ -17,7 +17,8 @@ import { GradebookColumn, SiblingWeightAdjustmentDto } from "@/types/gradebook"
 import { useCreateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
-import { ListPlus, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
+import { ActividadIcon } from "../evaluation-icons"
 import { NodeDialogHeader, nodeDialogClass } from "./node-dialog-parts"
 
 interface AddEvaluationActivityDialogProps {
@@ -159,7 +160,7 @@ export function AddEvaluationActivityDialog({
                 colorHex: inheritedColor,
             })
 
-            notify.success("Creamos tu actividad", `${trimmed} quedó en ${selectedGroupObj?.name || "el instrumento"}.`, { icon: <ListPlus className="size-5 text-primary" /> })
+            notify.success("Creamos tu actividad", `${trimmed} quedó en ${selectedGroupObj?.name || "el instrumento"}.`, { icon: <ActividadIcon className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: any) {
             console.error("[AddEvaluationActivityDialog Error]", err)

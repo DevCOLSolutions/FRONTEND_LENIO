@@ -2,7 +2,8 @@
 
 import React, { useMemo, useState } from "react"
 import Image from "next/image"
-import { ArrowLeft, ArrowRight, Check, ClipboardCheck, Copy, FileText, FolderTree, ListChecks, Plus, Save, Scale, Trash2, X, BookTemplate, Layers } from "lucide-react"
+import { ArrowLeft, ArrowRight, Check, Copy, ListChecks, Save, Scale, Trash2, X, BookTemplate, Layers } from "lucide-react"
+import { EjeIcon, InstrumentoIcon, ActividadIcon } from "../../evaluation-icons"
 import { notify } from "@/store/alert-store"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
@@ -64,7 +65,7 @@ const STEPS = [
     },
 ]
 const LAST_STEP = STEPS.length
-const STEP_ICONS = [FolderTree, ClipboardCheck, FileText, ListChecks]
+const STEP_ICONS = [EjeIcon, InstrumentoIcon, ActividadIcon, ListChecks]
 
 function newId() {
     return crypto.randomUUID()
@@ -283,7 +284,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                             const number = i + 1
                             const done = number < step
                             const current = number === step
-                            const Icon = STEP_ICONS[i] ?? FileText
+                            const Icon = STEP_ICONS[i] ?? ListChecks
                             return (
                                 <li key={info.title} className="relative">
                                     {i < STEPS.length - 1 && (
@@ -348,7 +349,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap gap-2">
                                 <Button type="button" variant="outline" onClick={() => setAxes((prev) => [...prev, blankNode(paletteHex(prev.length))])}>
-                                    <Plus className="size-4" />
+                                    <EjeIcon className="size-4" />
                                     Agregar eje
                                 </Button>
                                 {axes.length > 1 && (
@@ -387,7 +388,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap gap-2">
                                 <Button type="button" variant="outline" onClick={() => addChild(activeAxis.id)}>
-                                    <Plus className="size-4" />
+                                    <InstrumentoIcon className="size-4" />
                                     Agregar instrumento
                                 </Button>
                                 {activeAxis.children.length > 1 && (
@@ -445,7 +446,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                                         ))}
                                         <div className="flex flex-wrap gap-2">
                                             <Button type="button" variant="outline" size="sm" onClick={() => addChild(instrument.id)}>
-                                                <Plus className="size-3.5" />
+                                                <ActividadIcon className="size-3.5" />
                                                 Agregar actividad
                                             </Button>
                                             {instrument.children.length > 1 && (

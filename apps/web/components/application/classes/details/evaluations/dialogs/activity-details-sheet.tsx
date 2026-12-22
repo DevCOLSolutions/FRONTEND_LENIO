@@ -19,7 +19,8 @@ import {
 import { useDeleteEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
-import { Calendar, ClipboardCheck, FileText, FolderTree, Trash2, type LucideIcon } from "lucide-react"
+import { Calendar, Trash2, type LucideIcon } from "lucide-react"
+import { EjeIcon, InstrumentoIcon, ActividadIcon } from "../evaluation-icons"
 import { cn } from "@workspace/ui/lib/utils"
 
 interface ActivityDetailsSheetProps {
@@ -152,10 +153,10 @@ export function ActivityDetailsSheet({
 
     // Ubicación de la actividad dentro de la estructura: eje > instrumento > actividad
     const path: { icon: LucideIcon; kind: string; name: string; weight?: number }[] = [
-        { icon: FolderTree, kind: "Eje", name: activity.rootGroupName },
-        ...(activity.subgroupName ? [{ icon: ClipboardCheck, kind: "Instrumento", name: activity.subgroupName }] : []),
+        { icon: EjeIcon, kind: "Eje", name: activity.rootGroupName },
+        ...(activity.subgroupName ? [{ icon: InstrumentoIcon, kind: "Instrumento", name: activity.subgroupName }] : []),
         {
-            icon: FileText,
+            icon: ActividadIcon,
             kind: "Actividad",
             name: activity.name,
             weight: activity.localWeightPercentage > 0 ? activity.localWeightPercentage : undefined,

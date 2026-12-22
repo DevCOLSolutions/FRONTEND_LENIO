@@ -7,21 +7,18 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { AcademicPeriodDto } from "@/types/gradebook"
 import {
-    Plus,
     Search,
     Lock,
     Unlock,
     BookTemplate,
     Download,
-    Layers,
     Edit3,
     Save,
     X,
-    Sparkles,
     CloudOff,
     Award,
     Ellipsis,
-    ClipboardList,
+    FileChartColumn,
 } from "lucide-react"
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 import { findCurrentAcademicPeriod } from "@/lib/academic-periods"
@@ -258,7 +255,7 @@ export function GradebookToolbar({
                                 {isCurrentClosed ? (
                                     <>
                                         <DropdownMenuItem onSelect={onOpenConsolidatedDialog}>
-                                            <ClipboardList className="size-4" />
+                                            <FileChartColumn className="size-4" />
                                             Ver consolidado
                                         </DropdownMenuItem>
                                         <DropdownMenuItem onSelect={onReopenPeriod}>

@@ -16,7 +16,8 @@ import { Label } from "@workspace/ui/components/label"
 import { useUpdateNodeWeight } from "@/hooks/evaluations/use-evaluation-nodes"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
-import { Sparkles, CheckCircle2, AlertTriangle, Equal, FolderTree, Layers, Sliders, ArrowRight, Loader2, Check, Percent } from "lucide-react"
+import { CheckCircle2, AlertTriangle, Equal, Loader2, Check, Percent } from "lucide-react"
+import { EjeIcon } from "../evaluation-icons"
 
 interface RebalanceNodeItem {
     id: string
@@ -214,7 +215,7 @@ export function PostDeleteRebalanceDialog({
                                 className="flex items-center justify-between gap-3 p-2.5 bg-muted rounded-lg border border-slate-200/80 dark:border-slate-800"
                             >
                                 <div className="flex items-center gap-2 min-w-0 flex-1">
-                                    <FolderTree className="size-3.5  shrink-0" />
+                                    <EjeIcon className="size-3.5  shrink-0" />
                                     <span
                                         className="text-xs  truncate"
                                         title={item.name}

@@ -16,7 +16,8 @@ import { Button } from "@workspace/ui/components/button"
 import { ListEmptyState } from "@/components/application/layouts"
 import { AddressBookIcon } from "@/components/application/icons/address-book-icon"
 import { type NodeAction } from "./gradebook-node-menu"
-import { ClipboardCheck, Copy, Trash2, Plus, FolderTree, FileText, Pencil, Eye, EyeOff, PencilLine } from "lucide-react"
+import { Copy, Trash2, Pencil, Eye, EyeOff } from "lucide-react"
+import { EjeIcon, InstrumentoIcon, ActividadIcon } from "./evaluation-icons"
 import { StudentObservationDialog } from "./dialogs/student-observation-dialog"
 import { usePeriodObservations } from "@/hooks/evaluations/use-period-observations"
 import { usePeriodDescriptors } from "@/hooks/evaluations/use-period-descriptors"
@@ -1013,24 +1014,24 @@ export function GradebookSpreadsheet({
     })
 
     const ejeActions = (rootGroup: GradebookColumn): NodeAction[] => [
-        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 0, icon: Plus, label: "Agregar instrumento", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
-        ...(onAddRootGroup ? [{ key: "add-eje", group: 0, icon: FolderTree, label: "Agregar otro eje", onSelect: onAddRootGroup }] : []),
+        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 0, icon: InstrumentoIcon, label: "Agregar instrumento", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
+        ...(onAddRootGroup ? [{ key: "add-eje", group: 0, icon: EjeIcon, label: "Agregar otro eje", onSelect: onAddRootGroup }] : []),
         { ...editAction(rootGroup, "Editar eje de evaluación"), group: 1 },
         ...summaryActions(rootGroup).map((a) => ({ ...a, group: 2 })),
         { key: "delete", group: 3, icon: Trash2, label: "Eliminar eje de evaluación", destructive: true, onSelect: () => handleDeleteColumn(rootGroup) },
     ]
 
     const instrumentoActions = (rootGroup: GradebookColumn, subgroup: GradebookColumn): NodeAction[] => [
-        ...(onAddActivityInGroup ? [{ key: "add-actividad", group: 0, icon: Plus, label: "Agregar actividad", onSelect: () => onAddActivityInGroup(subgroup.id, subgroup.colorHex || getNodeColorTheme(subgroup.colorHex).hex) }] : []),
-        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 0, icon: ClipboardCheck, label: "Agregar otro instrumento al eje", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
+        ...(onAddActivityInGroup ? [{ key: "add-actividad", group: 0, icon: ActividadIcon, label: "Agregar actividad", onSelect: () => onAddActivityInGroup(subgroup.id, subgroup.colorHex || getNodeColorTheme(subgroup.colorHex).hex) }] : []),
+        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 0, icon: InstrumentoIcon, label: "Agregar otro instrumento al eje", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
         { ...editAction(subgroup, "Editar instrumento de evaluación"), group: 1 },
         ...summaryActions(subgroup).map((a) => ({ ...a, group: 2 })),
         { key: "delete", group: 3, icon: Trash2, label: "Eliminar instrumento de evaluación", destructive: true, onSelect: () => handleDeleteColumn(subgroup) },
     ]
 
     const actividadActions = (col: DisplayCol, parentGroupId?: string | null): NodeAction[] => [
-        { key: "details", group: 0, icon: FileText, label: "Ver detalles y notas", onSelect: () => handleOpenActivityDetails(col) },
-        ...(!isPeriodClosed && onAddActivityInGroup && parentGroupId ? [{ key: "add-actividad", group: 1, icon: Plus, label: "Añadir actividad", onSelect: () => onAddActivityInGroup(parentGroupId) }] : []),
+        { key: "details", group: 0, icon: ActividadIcon, label: "Ver detalles y notas", onSelect: () => handleOpenActivityDetails(col) },
+        ...(!isPeriodClosed && onAddActivityInGroup && parentGroupId ? [{ key: "add-actividad", group: 1, icon: ActividadIcon, label: "Añadir actividad", onSelect: () => onAddActivityInGroup(parentGroupId) }] : []),
         ...(!isPeriodClosed && col.originalCol ? [{ key: "delete", group: 2, icon: Trash2, label: "Eliminar actividad", destructive: true, onSelect: () => handleDeleteColumn(col.originalCol!) }] : []),
     ]
 

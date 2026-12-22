@@ -4,7 +4,7 @@ import React from "react"
 import { GradebookColumn, GradebookStudent } from "@/types/gradebook"
 import { getNodeColorTheme } from "./gradebook-layout"
 import { formatPercent, type DisplayCol, type RootGroupTreeItem } from "./gradebook-calculations"
-import { ClipboardCheck } from "lucide-react"
+import { EjeIcon, InstrumentoIcon, ActividadIcon } from "./evaluation-icons"
 import { NodeMenuItems, type NodeAction } from "./gradebook-node-menu"
 import { Plus, FolderTree, MoreHorizontal, Eye, EyeOff } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
@@ -85,11 +85,11 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                                     className="p-2 text-center select-none bg-muted/15 align-middle border-b border-r border-border"
                                 >
                                     <div className="flex items-center justify-center gap-3 px-4">
-                                        <FolderTree className="size-4 shrink-0 text-primary" />
+                                        <EjeIcon className="size-4 shrink-0 text-primary" />
                                         <p className="text-xs text-muted-foreground">Aún no hay ejes de evaluación en este periodo.</p>
                                         {!isPeriodClosed && onAddRootGroup && (
                                             <Button type="button" size="sm" variant="outline" onClick={onAddRootGroup} className="gap-1.5">
-                                                <Plus className="size-3.5" />
+                                                <EjeIcon className="size-3.5" />
                                                 Crear eje
                                             </Button>
                                         )}
@@ -102,7 +102,7 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                                         onClick={onAddRootGroup}
                                         className="cursor-pointer gap-2 font-medium"
                                     >
-                                        <Plus className="size-3.5" />
+                                        <EjeIcon className="size-3.5" />
                                         <span>Crear eje de evaluación</span>
                                     </ContextMenuItem>
                                 </ContextMenuContent>
@@ -273,7 +273,7 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                                                                 className="inline-flex cursor-pointer items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs text-primary hover:bg-primary/10"
                                                                 title="Añadir actividad directamente a este eje"
                                                             >
-                                                                <Plus className="size-2.5" />
+                                                                <ActividadIcon className="size-2.5" />
                                                                 <span>Actividad</span>
                                                             </button>
                                                         )}
@@ -286,7 +286,7 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                                                         onClick={() => onAddActivityInGroup(rootGroup.id)}
                                                         className="cursor-pointer gap-2"
                                                     >
-                                                        <Plus className="size-3.5" />
+                                                        <ActividadIcon className="size-3.5" />
                                                         <span>Añadir actividad</span>
                                                     </ContextMenuItem>
                                                 </ContextMenuContent>
@@ -319,7 +319,7 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                                                                     title={`Crear instrumento de evaluación dentro de ${rootGroup.name}`}
                                                                     className="h-7 w-full truncate text-xs"
                                                                 >
-                                                                    <Plus className="size-3.5" />
+                                                                    <InstrumentoIcon className="size-3.5" />
                                                                     <span>Instrumento</span>
                                                                 </Button>
                                                             )}
@@ -338,7 +338,7 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                                                     onClick={() => onAddSubcomponent(rootGroup.id)}
                                                     className="cursor-pointer gap-2 font-medium"
                                                 >
-                                                    <ClipboardCheck className="size-3.5 " />
+                                                    <InstrumentoIcon className="size-3.5 " />
                                                     <span>Añadir instrumento de evaluación</span>
                                                 </ContextMenuItem>
                                             </ContextMenuContent>
@@ -420,7 +420,7 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                                                         className="h-full w-full gap-1 overflow-hidden px-1 text-xs font-normal text-muted-foreground hover:text-primary"
                                                         title={`Añadir actividad a ${col.subgroupName || col.rootGroupName}`}
                                                     >
-                                                        <Plus className="size-3 shrink-0" />
+                                                        <ActividadIcon className="size-3 shrink-0" />
                                                         <span className="truncate hidden sm:inline">Act.</span>
                                                     </Button>
                                                 ) : (
@@ -434,7 +434,7 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                                                     onClick={() => onAddActivityInGroup(parentTargetId)}
                                                     className="cursor-pointer gap-2"
                                                 >
-                                                    <Plus className="size-3.5" />
+                                                    <ActividadIcon className="size-3.5" />
                                                     <span>Añadir actividad</span>
                                                 </ContextMenuItem>
                                             </ContextMenuContent>

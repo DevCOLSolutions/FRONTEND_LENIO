@@ -5,7 +5,8 @@ import { Dialog, DialogContent, DialogFooter } from "@workspace/ui/components/di
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import { Layers, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
+import { EjeIcon, InstrumentoIcon } from "../evaluation-icons"
 import { lenioPalette } from "@/lib/palette"
 import { GradebookColumn } from "@/types/gradebook"
 import { getApiErrorMessage } from "@/lib/api/translator"
@@ -105,7 +106,7 @@ export function EditEvaluationGroupDialog({
                 })
             }
 
-            notify.success(group.parentId ? "Actualizamos el instrumento" : "Actualizamos el eje", `Guardamos los cambios de ${name.trim()}.`, { icon: <Layers className="size-5 text-primary" /> })
+            notify.success(group.parentId ? "Actualizamos el instrumento" : "Actualizamos el eje", `Guardamos los cambios de ${name.trim()}.`, { icon: group.parentId ? <InstrumentoIcon className="size-5 text-primary" /> : <EjeIcon className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: any) {
             console.error("[EditEvaluationGroupDialog Error]", err)

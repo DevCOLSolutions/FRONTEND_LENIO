@@ -59,7 +59,8 @@ const PeriodDescriptorsDialog = dynamic(
     () => import("./dialogs/period-descriptors-dialog").then((m) => m.PeriodDescriptorsDialog),
     { ssr: false }
 )
-import { Copy, BookTemplate, Undo2, PencilLine, Layers, Unlock } from "lucide-react"
+import { Copy, BookTemplate, Undo2, PencilLine, Unlock } from "lucide-react"
+import { EjeIcon } from "./evaluation-icons"
 import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
 import { useReopenAcademicPeriod } from "@/hooks/evaluations/use-academic-period-actions"
 import { notify } from "@/store/alert-store"
@@ -341,7 +342,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 }
             }
 
-            notify.success("Creamos los ejes iniciales", "Se crearon los ejes de evaluación iniciales.", { icon: <Layers className="size-5 text-primary" /> })
+            notify.success("Creamos los ejes iniciales", "Se crearon los ejes de evaluación iniciales.", { icon: <EjeIcon className="size-5 text-primary" /> })
         } catch (err: any) {
             notify.error("Algo salió mal", getApiErrorMessage(err, "Intenta de nuevo."))
         }
