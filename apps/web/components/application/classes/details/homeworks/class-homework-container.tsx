@@ -14,12 +14,22 @@ import { useDeleteTarea, usePurgeTarea, useRestoreTarea, useTareaAction, useTare
 import { ListEmptyState } from "@/components/application/layouts"
 import { ShredderIcon } from "@/components/application/icons/shredder-icon"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
+import { canManageAcademicYears } from "@/lib/academic/year-actions"
+import { useWorkspaceStore } from "@/store/workspace-store"
 import { SchedulePublishForm } from "./schedule-publish-form"
 import { NewHomeworkWizard } from "./new-homework-wizard"
-import { ESTADO_LABEL, TareaCard, type TareaCardAction } from "./class-homework-card"
+import { TareaCard, type TareaCardAction } from "./class-homework-card"
 
 type EstadoFilter = "all" | "trash" | EstadoTarea
 type SortOption = "due" | "recent" | "title"
+
+const ESTADO_FILTER_LABEL: Record<EstadoTarea, string> = {
+    draft: "Borradores",
+    scheduled: "Programadas",
+    published: "Publicadas",
+    closed: "Cerradas",
+    archived: "Archivadas",
+}
 
 const SORT_LABEL: Record<SortOption, string> = {
     due: "Fecha de entrega",
@@ -29,6 +39,7 @@ const SORT_LABEL: Record<SortOption, string> = {
 
 export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
     const [estado, setEstado] = useState<EstadoFilter>("all")
+    const hasGeneralTrash = canManageAcademicYears(useWorkspaceStore((s) => s.active?.myRole))
     const enPapelera = estado === "trash"
     const { data, isLoading, isFetching, refetch } = useTareas(clase.id, { deleted: enPapelera })
     const restoreTarea = useRestoreTarea(clase.id)
@@ -170,12 +181,13 @@ export default function ClassHomeworksContainer({ clase }: { clase: Clase }) {
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">Todas las tareas</SelectItem>
-                        {(Object.keys(ESTADO_LABEL) as EstadoTarea[]).map((e) => (
+                        {(Object.keys(ESTADO_FILTER_LABEL) as EstadoTarea[]).map((e) => (
                             <SelectItem key={e} value={e}>
-                                {ESTADO_LABEL[e]}s
+                                {ESTADO_FILTER_LABEL[e]}
                             </SelectItem>
                         ))}
-                        <SelectItem value="trash">Papelera</SelectItem>
+                        {/* Propietario y administradores restauran desde la papelera general */}
+                        {!hasGeneralTrash && <SelectItem value="trash">Papelera</SelectItem>}
                     </SelectContent>
                 </Select>
 

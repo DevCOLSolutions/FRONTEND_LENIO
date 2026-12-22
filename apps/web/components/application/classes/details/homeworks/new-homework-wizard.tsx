@@ -375,35 +375,45 @@ export function NewHomeworkWizard({ open, claseId, clase, onClose }: NewHomework
                                                     )}
                                                 </Block>
                     <Block title="Archivos adjuntos" hint="Material de apoyo para los estudiantes">
-                                                <div
-                                                    onDragOver={(e) => { e.preventDefault(); setIsDragOver(true) }}
-                                                    onDragLeave={() => setIsDragOver(false)}
-                                                    onDrop={(e) => { e.preventDefault(); setIsDragOver(false); addFiles(e.dataTransfer.files) }}
-                                                    className={cn("flex flex-col items-center gap-2 rounded-lg border border-dashed p-6 text-center transition-colors", isDragOver ? "border-primary bg-primary/5" : "border-border")}
-                                                >
-                                                    <Upload className="size-5 text-muted-foreground" />
-                                                    <p className="text-xs text-muted-foreground">Arrastra archivos aquí o</p>
-                                                    <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
-                                                        <Paperclip className="size-4" />
-                                                        Elegir archivos
-                                                    </Button>
-                                                    <input ref={fileInputRef} type="file" multiple className="hidden" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = "" }} />
-                                                </div>
-                                                {files.length > 0 && (
-                                                    <ul className="divide-y divide-border rounded-lg border border-border">
-                                                        {files.map((f, i) => (
-                                                            <li key={`${f.name}-${i}`} className="flex items-center gap-3 px-3 py-2 text-sm">
-                                                                <FileText className="size-4 shrink-0 text-muted-foreground" />
-                                                                <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                                                                <span className="shrink-0 text-xs text-muted-foreground">{formatBytes(f.size)}</span>
-                                                                <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" aria-label={`Quitar ${f.name}`} onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}>
-                                                                    <Trash2 className="size-4" />
-                                                                </Button>
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-                                                )}
-                                            </Block>
+                        {/* Se puede soltar en todo el bloque, con o sin archivos ya elegidos */}
+                        <div
+                            onDragOver={(e) => { e.preventDefault(); setIsDragOver(true) }}
+                            onDragLeave={() => setIsDragOver(false)}
+                            onDrop={(e) => { e.preventDefault(); setIsDragOver(false); addFiles(e.dataTransfer.files) }}
+                            className="space-y-2"
+                        >
+                            {files.length === 0 ? (
+                                <div className={cn("flex flex-col items-center gap-2 rounded-lg border border-dashed p-6 text-center transition-colors", isDragOver ? "border-primary bg-primary/5" : "border-border")}>
+                                    <Upload className="size-5 text-muted-foreground" />
+                                    <p className="text-xs text-muted-foreground">Arrastra archivos aquí o</p>
+                                    <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+                                        <Paperclip className="size-4" />
+                                        Elegir archivos
+                                    </Button>
+                                </div>
+                            ) : (
+                                <>
+                                    <ul className="divide-y divide-border rounded-lg border border-border">
+                                        {files.map((f, i) => (
+                                            <li key={`${f.name}-${i}`} className="flex items-center gap-3 px-3 py-2 text-sm">
+                                                <FileText className="size-4 shrink-0 text-muted-foreground" />
+                                                <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                                                <span className="shrink-0 text-xs text-muted-foreground">{formatBytes(f.size)}</span>
+                                                <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" aria-label={`Quitar ${f.name}`} onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}>
+                                                    <Trash2 className="size-4" />
+                                                </Button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <Button type="button" variant="ghost" size="sm" className={cn("gap-1.5 text-muted-foreground", isDragOver && "bg-primary/5 text-primary")} onClick={() => fileInputRef.current?.click()}>
+                                        <Plus className="size-4" />
+                                        Agregar más archivos
+                                    </Button>
+                                </>
+                            )}
+                            <input ref={fileInputRef} type="file" multiple className="hidden" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = "" }} />
+                        </div>
+                    </Block>
                 </div>
             ),
         },

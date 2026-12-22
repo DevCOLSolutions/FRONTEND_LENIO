@@ -6,6 +6,14 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
+### Tareas de la clase
+
+*Estado: en la rama `feat/tareas-clase`, sin publicar.*
+
+- [ ] El filtro dice «Borradores».
+- [ ] Propietario y administradores ya no ven «Papelera» en el filtro (restauran desde la papelera general); los demás sí.
+- [ ] En «Nueva tarea», al adjuntar un archivo queda de primero y debajo solo «Agregar más archivos»; se puede seguir arrastrando.
+
 ### Planeación de la clase: elegir formato
 
 *Estado: probada en local y cerrada el 2026-12-22; rama `feat/planeaciones-clase` (solo frontend), falta publicar y revisar en producción.*
