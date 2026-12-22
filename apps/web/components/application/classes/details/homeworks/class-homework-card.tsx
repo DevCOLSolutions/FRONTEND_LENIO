@@ -87,7 +87,7 @@ export function TareaCard({ tarea, actions = [], showEstado = true, preview = fa
     const [menuOpen, setMenuOpen] = useState(false)
 
     return (
-        <article className="group/card flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+        <article className="group/card flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs transition-all duration-200 hover:shadow-md">
             <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate rounded-full px-2.5 py-0.5 text-xs font-medium text-foreground" style={{ backgroundColor: tint(22) }}>
                     {TIPO_ENTREGA_LABEL[tarea.tipoEntrega]}
@@ -167,7 +167,7 @@ export function TareaCard({ tarea, actions = [], showEstado = true, preview = fa
                 )}
             </div>
 
-            <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
                 <div className="flex min-w-0 items-center gap-2">
                     <span className="shrink-0 text-xs text-muted-foreground">Asignada a</span>
                     {faces.length > 0 && (
@@ -181,11 +181,11 @@ export function TareaCard({ tarea, actions = [], showEstado = true, preview = fa
                             ))}
                         </div>
                     )}
-                    <span className="truncate text-xs text-muted-foreground">
+                    <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">
                         {faces.length === 0 ? `${total} ${total === 1 ? "estudiante" : "estudiantes"}` : total > faces.length ? `+${total - faces.length}` : ""}
                     </span>
                 </div>
-                {showEstado && <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium", ESTADO_STYLE[tarea.estado])}>{ESTADO_LABEL[tarea.estado]}</span>}
+                {showEstado && <span className={cn("ml-auto shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium", ESTADO_STYLE[tarea.estado])}>{ESTADO_LABEL[tarea.estado]}</span>}
             </div>
 
             {tarea.editadaEn && !preview && (
