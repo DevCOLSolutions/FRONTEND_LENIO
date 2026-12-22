@@ -53,7 +53,8 @@ export function EditEvaluationGroupDialog({ open, onOpenChange, group, columns =
 
     if (!group) return null
 
-    const isInstrument = Boolean(group.parentId && columns.some((c) => c.id === group.parentId))
+    const parentEje = group.parentId ? columns.find((c) => c.id === group.parentId) : undefined
+    const isInstrument = Boolean(parentEje)
     const noun = isInstrument ? "instrumento" : "eje"
     const NounIcon = isInstrument ? InstrumentoIcon : EjeIcon
     const total = Number(drafts.reduce((sum, d) => sum + d.weight, 0).toFixed(2))
@@ -110,6 +111,13 @@ export function EditEvaluationGroupDialog({ open, onOpenChange, group, columns =
                 <NodeDialogHeader tag="Estructura de evaluación" title={`Editar ${noun}s de evaluación`} help={nodeHelp[noun]} />
                 <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col gap-4">
                     <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-2 py-1">
+                        {parentEje && (
+                            <div className="flex items-center gap-2 text-sm">
+                                <span className="text-muted-foreground">Eje de evaluación</span>
+                                <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: currentColor(parentEje) }} />
+                                <span className="min-w-0 font-medium break-words text-foreground">{parentEje.name}</span>
+                            </div>
+                        )}
                         <ul className="space-y-2">
                             {drafts.map((d) => (
                                 <li key={d.node.id} className="flex items-center gap-2">
