@@ -421,7 +421,7 @@ export function ClassStudentsEmptyState({ claseId, className, onRegistered }: Cl
                     ) : (
                         <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src="/iconos-lenio/teams.png" alt="" aria-hidden="true" width={128} height={107} className="w-32 object-contain mix-blend-multiply dark:mix-blend-normal" />
+                            <img src="/iconos-lenio/configsclase/estudiantes.png" alt="" aria-hidden="true" width={144} height={117} className="w-36 object-contain" />
                             <p className="text-sm font-medium text-foreground">Aún no hay estudiantes</p>
                             <p className="max-w-xs text-xs text-muted-foreground">
                                 Pega tu lista a la izquierda y verás aquí cómo quedan los apellidos y nombres.

@@ -13,6 +13,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Una clase sin estudiantes dice «Simplemente copia tu lista y pégala aquí…», sin nombrar Excel ni Google Sheets.
 - [ ] Los avisos de Estudiantes salen abajo al centro con texto cercano: pegar la lista, registrar, agregar uno, editar, sacar de la clase (uno o varios), foto (subir, quitar, muy pesada, formato), descargar la lista y trasladar.
 - [ ] Un código repetido al agregar un estudiante sigue marcando el campo.
+- [ ] Los estudiantes sin foto tienen un color de Lenio distinto según su nombre, igual en la lista, el panel, el tablero y las herramientas, y no cambia al recargar.
 - [ ] Al registrar la lista pegada se ve la tabla cargando y luego los estudiantes, sin saltar ni volver a la pantalla de pegar. Al cambiar de periodo la tabla no parpadea.
 - [ ] Sacar a un estudiante (desde su panel) o a varios (desde la lista) abre el diálogo de confirmación. Sin notas basta con confirmar; si tiene notas en algún periodo lo dice y pide escribir el nombre (o «Sacar estudiantes» si son varios).
 - [ ] Sacar a alguien con notas y volver a agregarlo: las notas siguen ahí.

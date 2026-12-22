@@ -19,6 +19,7 @@ import { formatDate } from '@/lib/dateFormat'
 import { Avatar, AvatarFallback, AvatarImage } from '@workspace/ui/components/avatar'
 import { desempenoConfig, sinNotasConfig } from './student-performance-config'
 import { cn } from '@workspace/ui/lib/utils'
+import { studentColor } from '@/lib/student-color'
 import { RemoveStudentsDialog } from './remove-students-dialog'
 import { useRemoveStudentFromClass } from '@/hooks/classes/use-remove-student-from-class'
 import { useUploadStudentPhoto, useDeleteStudentPhoto, useStudentPhotoUrl, getStudentPhotoSource } from '@/hooks/classes/use-student-photo'
@@ -218,7 +219,7 @@ const ClassStudentsDetailStudent = ({
                                             className="object-cover"
                                         />
                                     ) : null}
-                                    <AvatarFallback className="bg-muted text-base font-medium text-foreground">
+                                    <AvatarFallback className="text-base font-medium" style={studentColor(estudiante.nombre, estudiante.apellido)}>
                                         {(estudiante.nombre?.[0] || "") + (estudiante.apellido?.[0] || "") || "E"}
                                     </AvatarFallback>
                                 </Avatar>
