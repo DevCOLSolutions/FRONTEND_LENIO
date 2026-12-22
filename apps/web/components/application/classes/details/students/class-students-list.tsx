@@ -8,7 +8,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
-import { EllipsisIcon, Plus, Check, Trash2, X, Eye, Pencil, Settings2, ArrowRightLeft } from "lucide-react"
+import { EllipsisIcon, Plus, Check, Trash2, X, Eye, Pencil, Settings2, ArrowRightLeft, Copy } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { DesempenoAcademico, Estudiante, getStudentStatusInfo } from "@/types/student"
@@ -17,6 +17,7 @@ import ClassStudentsDetailStudent from "./class-students-detail-student"
 import { EditStudentModal } from "./edit-student-modal"
 import { RemoveStudentsDialog } from "./remove-students-dialog"
 import { isStudentActive } from "@/lib/student-active"
+import { studentNotices } from "@/lib/student-notices"
 import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import { TransferStudentsDialog } from "./transfer-students-dialog"
 import { StudentAvatar } from "./student-avatar"
@@ -41,11 +42,13 @@ const COL_GRADE = "w-16 text-right"
 const COL_PERFORMANCE = "w-28"
 const COL_ATTENDANCE = "w-32"
 const COL_STATUS = "w-20"
+const COL_EMAIL = "w-56"
 
 // Columnas opcionales: el usuario decide cuáles ver desde el ícono de ajustes de la cabecera
-type ColumnKey = "code" | "grade" | "performance" | "attendance" | "status"
+type ColumnKey = "code" | "grade" | "performance" | "attendance" | "status" | "email"
 
 const COLUMN_OPTIONS: { key: ColumnKey; label: string }[] = [
+    { key: "email", label: "Correo" },
     { key: "code", label: "Código" },
     { key: "grade", label: "Nota" },
     { key: "performance", label: "Desempeño" },
@@ -59,6 +62,7 @@ const DEFAULT_COLUMNS: Record<ColumnKey, boolean> = {
     performance: true,
     attendance: true,
     status: true,
+    email: false,
 }
 
 const COLUMNS_STORAGE_KEY = "lenio:class-students:columns"
@@ -97,6 +101,15 @@ export function ClassStudentsList({
             // sin acceso al almacenamiento: la preferencia vale solo para esta sesión
         }
     }, [columns, columnsLoaded])
+
+    const copyEmail = async (email: string) => {
+        try {
+            await navigator.clipboard.writeText(email)
+            studentNotices.emailCopied(email)
+        } catch {
+            studentNotices.emailCopyFailed()
+        }
+    }
 
     const toggleColumn = (key: ColumnKey, visible: boolean) =>
         setColumns((prev) => ({ ...prev, [key]: visible }))
@@ -233,6 +246,7 @@ export function ClassStudentsList({
                 <div className="hidden items-center gap-5 border-b border-border bg-muted/30 px-3 py-1.5 text-xs text-muted-foreground @2xl:flex">
                     <span className="w-[4.75rem] shrink-0" />
                     <span className="min-w-0 flex-1">Estudiante</span>
+                    {columns.email && <span className={cn("shrink-0", COL_EMAIL)}>Correo</span>}
                     {showCode && <span className={cn("shrink-0", COL_CODE)}>Código</span>}
                     {columns.grade && <span className={cn("shrink-0", COL_GRADE)}>Nota</span>}
                     {columns.performance && <span className={cn("shrink-0", COL_PERFORMANCE)}>Desempeño</span>}
@@ -354,6 +368,28 @@ export function ClassStudentsList({
                                         </p>
                                     )}
                                 </div>
+
+                                {columns.email && (
+                                    <span className={cn("hidden shrink-0 items-center gap-1 text-sm text-muted-foreground @2xl:flex", COL_EMAIL)} title={estudiante.email || "Sin correo"}>
+                                        <span className="min-w-0 truncate">{estudiante.email || "—"}</span>
+                                        {estudiante.email && (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                className="shrink-0 text-muted-foreground"
+                                                aria-label={`Copiar el correo de ${estudiante.nombre} ${estudiante.apellido}`}
+                                                title="Copiar correo"
+                                                onClick={(e) => {
+                                                    e.stopPropagation()
+                                                    void copyEmail(estudiante.email!)
+                                                }}
+                                            >
+                                                <Copy className="size-3.5" />
+                                            </Button>
+                                        )}
+                                    </span>
+                                )}
 
                                 {showCode && (
                                     <span className={cn("hidden shrink-0 truncate text-sm text-muted-foreground @2xl:inline", COL_CODE)} title="Código">

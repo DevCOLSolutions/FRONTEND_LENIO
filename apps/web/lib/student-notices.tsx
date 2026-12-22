@@ -1,4 +1,4 @@
-import { Camera, ClipboardPaste, Download, Hash, ImageOff, PencilLine, UserMinus, UserPlus } from "lucide-react"
+import { Camera, ClipboardPaste, Copy, Download, Hash, ImageOff, PencilLine, UserMinus, UserPlus } from "lucide-react"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
 
@@ -66,6 +66,12 @@ export const studentNotices = {
     },
     photoFormat() {
         notify.warning("Ese formato no nos sirve", "Usa una imagen .jpg, .png, .webp o .gif.")
+    },
+    emailCopied(email: string) {
+        notify.success("Correo copiado", email, primary(Copy))
+    },
+    emailCopyFailed() {
+        notify.error("No pudimos copiar el correo", "Selecciónalo y cópialo a mano.")
     },
     codeSuggested(code: string) {
         notify.info("Te pusimos un código", `${code} es el siguiente de la serie.`, primary(Hash))
