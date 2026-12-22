@@ -2,6 +2,7 @@ import type {
     AssignmentAudienceApi,
     AssignmentDto,
     AssignmentSubmissionTypeApi,
+    CreateAssignmentPayload,
     Tarea,
     TipoEntrega,
 } from "@/types/homeworks"
@@ -69,4 +70,13 @@ export function mapAssignmentToTarea(dto: AssignmentDto, claseId: string): Tarea
         entregas: dto.submissionsCount,
         calificadas: dto.gradedCount,
     }
+}
+
+/**
+ * La misma tarea para otra clase. No viaja nada que sea propio de esta: la planilla, ni las ampliaciones de
+ * estudiantes concretos. Solo se copian tareas para todo el curso.
+ */
+export function toCopyPayload(payload: CreateAssignmentPayload): CreateAssignmentPayload {
+    const { academicPeriodPublicId, gradebookParentNodeId, studentIds, ...rest } = payload
+    return { ...rest, assignedTo: "allClass", extensions: payload.extensions?.filter((e) => e.appliesTo === "allClass") }
 }

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { apiClient, ENDPOINTS } from "@/lib/api"
-import { mapAssignmentToTarea } from "@/lib/homeworks"
+import { mapAssignmentToTarea, toCopyPayload } from "@/lib/homeworks"
 import type { AssignmentDto, CreateAssignmentPayload, Tarea } from "@/types/homeworks"
 
 // El prefijo ["tareas", claseId] cubre tanto la lista normal como la papelera
@@ -34,25 +34,45 @@ export function useTareas(claseId: string, { deleted = false }: { deleted?: bool
     })
 }
 
-/** Crea la tarea y, si hay archivos, los sube como adjuntos. Los adjuntos que fallen no deshacen la tarea. */
+/**
+ * Crea la tarea y, si hay archivos, los sube como adjuntos. Los adjuntos que fallen no deshacen la tarea.
+ * Con `copyTo` la crea también en esas clases; una copia que falle no detiene las demás.
+ */
 export function useCreateTarea(claseId: string) {
     const queryClient = useQueryClient()
+
+    const createIn = async (classId: string, payload: CreateAssignmentPayload, files: File[]) => {
+        const created = await apiClient.post<AssignmentDto>(ENDPOINTS.classes.assignments(classId), payload)
+        let attachmentsFailed = false
+        if (files.length > 0) {
+            const form = new FormData()
+            files.forEach((f) => form.append("files", f))
+            try {
+                await apiClient.upload(`${ENDPOINTS.classes.assignments(classId)}/${created.id}/attachments`, form)
+            } catch {
+                attachmentsFailed = true
+            }
+        }
+        return { created, attachmentsFailed }
+    }
+
     return useMutation({
-        mutationFn: async ({ payload, files }: { payload: CreateAssignmentPayload; files: File[] }) => {
-            const created = await apiClient.post<AssignmentDto>(ENDPOINTS.classes.assignments(claseId), payload)
-            let attachmentsFailed = false
-            if (files.length > 0) {
-                const form = new FormData()
-                files.forEach((f) => form.append("files", f))
+        mutationFn: async ({ payload, files, copyTo = [] }: { payload: CreateAssignmentPayload; files: File[]; copyTo?: string[] }) => {
+            const { created, attachmentsFailed: ownFailed } = await createIn(claseId, payload, files)
+            let attachmentsFailed = ownFailed
+            const failedCopies: string[] = []
+            // Una por una: cada copia vuelve a subir los archivos
+            for (const classId of copyTo) {
                 try {
-                    await apiClient.upload(`${ENDPOINTS.classes.assignments(claseId)}/${created.id}/attachments`, form)
+                    const copy = await createIn(classId, toCopyPayload(payload), files)
+                    attachmentsFailed ||= copy.attachmentsFailed
                 } catch {
-                    attachmentsFailed = true
+                    failedCopies.push(classId)
                 }
             }
-            return { tarea: mapAssignmentToTarea(created, claseId), attachmentsFailed }
+            return { tarea: mapAssignmentToTarea(created, claseId), attachmentsFailed, failedCopies }
         },
-        onSuccess: () => refresh(queryClient, claseId),
+        onSuccess: (_, { copyTo = [] }) => [claseId, ...copyTo].forEach((id) => refresh(queryClient, id)),
     })
 }
 

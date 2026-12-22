@@ -12,6 +12,8 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 - [ ] El filtro dice «Borradores».
 - [ ] Propietario y administradores ya no ven «Papelera» en el filtro (restauran desde la papelera general); los demás sí.
+- [ ] El resumen del último paso muestra el nombre de cada archivo.
+- [ ] «Copiar a otras clases» crea la tarea también en las elegidas, con sus adjuntos y sin vincularla a la planilla; no aparece si es para estudiantes concretos.
 - [ ] En «Nueva tarea», al adjuntar un archivo queda de primero y debajo solo «Agregar más archivos»; se puede seguir arrastrando.
 
 ### Planeación de la clase: elegir formato

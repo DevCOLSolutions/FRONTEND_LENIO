@@ -22,6 +22,7 @@ import { formatDate } from "@/lib/dateFormat"
 import { lenioPalette } from "@/lib/palette"
 import { useAuthStore } from "@/store/auth-store"
 import { useEstudiantes } from "@/hooks/classes/use-students"
+import { useClases } from "@/hooks/classes/use-clases"
 import { useCreateTarea } from "@/hooks/homeworks/use-homeworks"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { useGradebookGrid } from "@/hooks/evaluations/use-gradebook-grid"
@@ -30,6 +31,7 @@ import type { Clase } from "@/types/classes"
 import { AmpliacionTarea, CreateAssignmentPayload, EstadoTarea, Tarea, TipoEntrega } from "@/types/homeworks"
 import { ColorPicker } from "../../../color-picker"
 import { StudentPicker, studentIdOf } from "./homework-student-picker"
+import { HomeworkCopyPicker, classKey } from "./homework-copy-picker"
 import { TIPO_ENTREGA_LABEL, TareaCard } from "./class-homework-card"
 
 type Publicacion = "now" | "schedule" | "draft"
@@ -151,6 +153,12 @@ export function NewHomeworkWizard({ open, claseId, clase, onClose }: NewHomework
     const [scheduledAt, setScheduledAt] = useState("")
     const randomColor = () => lenioPalette[Math.floor(Math.random() * lenioPalette.length)]?.id ?? ""
     const [paletteId, setPaletteId] = useState<string>(randomColor)
+    const [copyTo, setCopyTo] = useState<string[]>([])
+    const { data: clasesData } = useClases()
+    const otherClasses = useMemo(
+        () => (clasesData?.items ?? []).filter((c) => !c.isArchived && c.id !== claseId && c.nanoId !== claseId),
+        [clasesData, claseId]
+    )
 
     const { data: gradingSetup } = useClassGradingSetup(claseId)
     const periodos = useMemo(() => (gradingSetup?.academicPeriods ?? []).filter((p) => !!p.id && !p.isClosed), [gradingSetup])
@@ -311,13 +319,21 @@ export function NewHomeworkWizard({ open, claseId, clase, onClose }: NewHomework
             academicPeriodPublicId: enPlanilla ? periodoEfectivo : undefined,
             gradebookParentNodeId: enPlanilla ? nodoEfectivo : undefined,
         }
+        // Si la tarea es para estudiantes concretos no se copia: en otra clase no existen
+        const copies = audiencia === "todos" ? copyTo : []
         createTarea.mutate(
-            { payload, files },
+            { payload, files, copyTo: copies },
             {
-                onSuccess: ({ tarea, attachmentsFailed }) => {
-                    sileo.success({ title: estado === "draft" ? "Borrador guardado" : "Tarea creada", description: tarea.titulo })
+                onSuccess: ({ tarea, attachmentsFailed, failedCopies }) => {
+                    const copied = copies.length - failedCopies.length
+                    const also = copied > 0 ? ` · también en ${copied} ${copied === 1 ? "clase" : "clases"}` : ""
+                    sileo.success({ title: estado === "draft" ? "Borrador guardado" : "Tarea creada", description: `${tarea.titulo}${also}` })
+                    if (failedCopies.length > 0) {
+                        const names = otherClasses.filter((c) => failedCopies.includes(classKey(c))).map((c) => c.nombre)
+                        sileo.warning({ title: "No se pudo copiar a todas las clases", description: `Faltó en: ${names.join(", ")}.` })
+                    }
                     if (attachmentsFailed) {
-                        sileo.warning({ title: "Los adjuntos no se subieron", description: "La tarea se creó, pero no se pudieron subir los archivos." })
+                        sileo.warning({ title: "Los adjuntos no se subieron", description: "La tarea se creó, pero algunos archivos no se pudieron subir." })
                     }
                     onClose()
                 },
@@ -597,7 +613,20 @@ export function NewHomeworkWizard({ open, claseId, clase, onClose }: NewHomework
                             <SummaryItem label="Los estudiantes entregarán">
                                 {tipoEntrega === "otra" && entregaOtra.trim() ? entregaOtra.trim() : TIPO_RESUMEN[tipoEntrega]}
                             </SummaryItem>
-                            <SummaryItem label="Documentos adjuntos">{files.length === 0 ? "Ninguno" : `${files.length} ${files.length === 1 ? "archivo" : "archivos"}`}</SummaryItem>
+                            <SummaryItem label="Documentos adjuntos">
+                                {files.length === 0 ? (
+                                    "Ninguno"
+                                ) : (
+                                    <ul className="space-y-1">
+                                        {files.map((f, i) => (
+                                            <li key={`${f.name}-${i}`} className="flex items-center gap-1.5">
+                                                <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+                                                <span className="min-w-0 truncate" title={f.name}>{f.name}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </SummaryItem>
                             <SummaryItem label="Fecha de entrega">{fechaLimite ? formatDate(new Date(fechaLimite).toISOString()) : "Sin fecha"}</SummaryItem>
                             <SummaryItem label="Entregas tardías">{permitirTardias ? "Se aceptan" : "No se aceptan"}</SummaryItem>
                             {ampliaciones.length > 0 && <SummaryItem label="Ampliaciones">{ampliaciones.length}</SummaryItem>}
@@ -624,6 +653,20 @@ export function NewHomeworkWizard({ open, claseId, clase, onClose }: NewHomework
                             </div>
                         )}
                     </section>
+
+                    {otherClasses.length > 0 && (
+                        <section className="space-y-3">
+                            <div>
+                                <h4 className="text-sm font-medium text-foreground">Copiar a otras clases</h4>
+                                <p className="text-xs text-muted-foreground">
+                                    {audiencia === "todos"
+                                        ? "Opcional. Se crea igual en las que elijas, sin vincularla a su planilla."
+                                        : "Solo se puede copiar una tarea que es para todo el curso."}
+                                </p>
+                            </div>
+                            {audiencia === "todos" && <HomeworkCopyPicker classes={otherClasses} value={copyTo} onChange={setCopyTo} />}
+                        </section>
+                    )}
                 </div>
             ),
         },
