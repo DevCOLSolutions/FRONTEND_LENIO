@@ -56,6 +56,10 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 
 `.vercelignore` solo descarta `apps/web/app/zz-*`. Las carpetas `zz-*` más adentro (como `w/[nanoId]/zz-abrir-asistente`) se suben con `vercel --prod`. Falta que la regla excluya `zz-*` en cualquier nivel.
 
+## 3f. Estudiantes: datos que se rellenan solos (frontend)
+
+En un espacio institucional, si al estudiante le faltan género o tipo de sangre, «Editar» los muestra como «M» y «O+» y así se guardan. Deben quedar vacíos hasta que alguien los elija.
+
 ## 4. Decisiones abiertas
 
 - **Texto legal de la IA** (consentimiento y redacción): al final, cuando terminen de revisar los abogados.
