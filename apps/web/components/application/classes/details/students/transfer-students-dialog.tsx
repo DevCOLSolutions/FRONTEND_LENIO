@@ -121,7 +121,7 @@ export function TransferStudentsDialog({
                             {destinations.map((c) => (
                                 <SelectItem key={c.id || c.nanoId} value={c.id || c.nanoId}>
                                     <span
-                                        className="flex size-5 shrink-0 items-center justify-center rounded-md text-white"
+                                        className="flex size-5 shrink-0 items-center justify-center rounded-md text-white [&_*]:!text-white"
                                         style={{ backgroundColor: lenioPalette.find((p) => p.id === c.paletteId || p.hex === c.colorHex)?.hex ?? c.colorHex ?? lenioPalette[0]?.hex }}
                                         aria-hidden="true"
                                     >
