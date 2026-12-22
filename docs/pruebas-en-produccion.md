@@ -16,7 +16,8 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] La lista tiene la columna «Estado» y el menú «Filtros» (estado, desempeño y orden); «Limpiar» deja todo como al principio. Los inactivos se ven solo cuando el backend devuelva `isActive` en la lista.
 - [ ] La columna «Correo» está apagada por defecto; al activarla se ve en gris y el ícono copia el correo sin abrir el panel.
 - [ ] En el panel del estudiante, «Modificar información», «Trasladar» y «Eliminar» están arriba; abajo solo «Cerrar».
-- [ ] Al trasladar solo aparecen clases activas del mismo grado y año.
+- [ ] Al trasladar solo aparecen clases activas del mismo grado, materia y año.
+- [ ] El (?) del diálogo de traslado explica qué pasa con las notas y la asistencia. El traslado en sí espera al backend.
 - [ ] Nombres, apellidos y código se escriben en mayúsculas solos, sin que el cursor salte al final.
 - [ ] En un espacio personal no aparecen documento, nacimiento, género, dirección, ciudad, acudiente, emergencia ni datos de salud: ni en el panel del estudiante, ni al editar, ni al agregar, ni como columnas al descargar. En uno institucional sigue todo.
 - [ ] Editar y guardar a un estudiante en un espacio personal no borra ni rellena esos datos ocultos.

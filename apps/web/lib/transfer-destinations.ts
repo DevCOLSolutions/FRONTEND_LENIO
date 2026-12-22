@@ -2,15 +2,19 @@ import { normalizeText } from "@/lib/normalizeText"
 import type { Clase } from "@/types/classes"
 
 /**
- * Clases a las que se puede trasladar desde otra: solo las activas del mismo grado y del mismo año.
- * Si no se sabe el grado de la clase de origen, no se ofrece ninguna.
+ * Clases a las que se puede trasladar desde otra: solo las activas del mismo grado, materia y año.
+ * Si no se sabe el grado o la materia de la clase de origen, no se ofrece ninguna.
  */
 export function transferDestinations(classes: Clase[], currentClaseId?: string) {
     const current = classes.find((c) => c.id === currentClaseId || c.nanoId === currentClaseId)
-    const key = (c: Clase) => normalizeText(c.grado || "").trim().toLowerCase()
-    if (!current || !key(current)) return []
+    const clean = (value?: string) => normalizeText(value || "").trim().toLowerCase()
+    if (!current || !clean(current.grado) || !clean(current.area)) return []
 
     return classes.filter(
-        (c) => c !== current && c.estado !== "archivada" && key(c) === key(current) && c.año === current.año
+        (c) => c !== current &&
+            c.estado !== "archivada" &&
+            clean(c.grado) === clean(current.grado) &&
+            clean(c.area) === clean(current.area) &&
+            c.año === current.año
     )
 }

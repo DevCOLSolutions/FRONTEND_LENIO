@@ -1,7 +1,8 @@
 "use client"
 
 import React, { useEffect, useMemo, useState } from "react"
-import { ArrowRightLeft } from "lucide-react"
+import { CircleHelp } from "lucide-react"
+import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
 import { studentNotices } from "@/lib/student-notices"
 import {
     Dialog,
@@ -61,29 +62,47 @@ export function TransferStudentsDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md">
-                <DialogHeader>
-                    <DialogTitle>Trasladar de curso</DialogTitle>
-                    <DialogDescription>
+            <DialogContent className="gap-4 rounded-2xl bg-popover sm:max-w-md">
+                <DialogHeader className="space-y-2 px-2 pt-2 text-left">
+                    <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Estudiantes</span>
+                    <div className="flex items-center gap-1">
+                        <DialogTitle className="font-heading text-xl font-medium tracking-tight text-foreground">Trasladar de clase</DialogTitle>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Qué pasa con las notas y la asistencia">
+                                    <CircleHelp className="size-4" />
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent align="start" className="w-72 text-sm">
+                                <p className="font-medium">Qué pasa al trasladar</p>
+                                <ul className="mt-2 list-disc space-y-1.5 pl-4 text-muted-foreground">
+                                    <li>De los periodos cerrados pasa la definitiva. Cuenta para el año si las dos clases usan la misma escala.</li>
+                                    <li>El periodo abierto empieza de cero y la asistencia cuenta desde el traslado.</li>
+                                    <li>En esta clase queda como trasladado, con sus notas y asistencia para consultar.</li>
+                                </ul>
+                            </PopoverContent>
+                        </Popover>
+                    </div>
+                    <DialogDescription className="text-sm text-muted-foreground">
                         {currentClassName
-                            ? `Mueve a ${label} desde ${currentClassName} a otro curso.`
-                            : `Mueve a ${label} a otro curso.`}
+                            ? `Mueve a ${label} desde ${currentClassName} a otra clase.`
+                            : `Mueve a ${label} a otra clase.`}
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="flex flex-col gap-1.5 py-2">
+                <div className="flex flex-col gap-1.5 px-2">
                     <label htmlFor="transfer-target" className="text-xs text-muted-foreground">
-                        Curso de destino (mismo grado)
+                        Clase de destino (mismo grado y materia)
                     </label>
                     <Select value={targetId} onValueChange={setTargetId} disabled={isLoading || destinations.length === 0}>
                         <SelectTrigger id="transfer-target" className="w-full">
                             <SelectValue
                                 placeholder={
                                     isLoading
-                                        ? "Cargando cursos…"
+                                        ? "Cargando clases…"
                                         : destinations.length === 0
-                                            ? "No hay otro curso del mismo grado"
-                                            : "Elige un curso"
+                                            ? "No hay otra clase del mismo grado y materia"
+                                            : "Elige una clase"
                                 }
                             />
                         </SelectTrigger>
@@ -102,7 +121,6 @@ export function TransferStudentsDialog({
                         Cancelar
                     </Button>
                     <Button onClick={handleConfirm} disabled={!target}>
-                        <ArrowRightLeft className="size-4" />
                         Trasladar
                     </Button>
                 </DialogFooter>
