@@ -77,6 +77,15 @@ La feature quedó desplegada el 2026-12-17. Lo que dejó abierto:
 - **Archivos recientes** y **Asistencia** siguen como «Próximamente» en el tablero.
 - **Próxima clase** solo calcula horarios semanales; con horario rotativo hace falta el calendario del ciclo (ya existe en Asistencia).
 - Las tarjetas ya no se arrastran ni cambian de tamaño: el orden es fijo. Si se echa de menos, se retoma.
+- **Cargador al entrar a la clase:** antes de que cargue se ve la página en blanco con un recuadro con borde (el esqueleto del progreso). Debe usar el cargador con frases de Lenio.
+
+## 4g. Documentos de Lenio Lab dentro del repositorio: falta probar con el backend
+
+El frontend ya está hecho (rama `feat/documentos-lab-repositorio`); falta probarlo contra el backend `feat/documentos-lab-en-repositorio` y la lista de `docs/pruebas-en-produccion.md`. Se pasa a `main` junto con el backend, nunca solo. Lo que se dejó fuera: mostrar en el repositorio un aviso de «Archivado» en el listado normal (los archivados solo se ven en su filtro) y avisos propios de Lab (siguen con sileo, se migran cuando toque esa pantalla).
+
+## 4f. Avisos: migrar de sileo a Alert (frontend)
+
+El componente `Alert` de shadcn ya está en `packages/ui` y hay un sistema de avisos abajo al centro (`notify` en `store/alert-store.ts`, `AlertViewport` en el layout). Lo usa la subida de archivos; el resto sigue en sileo. Quedan unos 125 archivos con ~500 llamadas a `sileo` (avisos flotantes). Alert es un aviso dentro de la pantalla, no flotante: antes de migrar hay que decidir dónde se muestran (dentro del modal o formulario, arriba de la página, o un contenedor fijo). Se migra por pantallas, no de golpe, y solo las de clases por ahora: al entrar a cada pantalla se hace el inventario de sus `sileo` (componentes y hooks que usa) para que no se escape ninguno. Ya migrado: Archivos de la clase (subida, carpeta creada, papelera, compartir, copiar enlace, descargar, vista previa y crear documentos) y eliminar, archivar y restaurar clase. Por migrar en clases: asistencia, evaluaciones (incluido `delete-evaluation-node-dialog`, que además debe pasar a `ConfirmDialog`), tareas, planeación, estudiantes, ajustes (generales, calificación, periodos), herramientas y compartir. Tono de los textos Tono de los textos: cercano, corto y de persona a persona («Se creó tu carpeta», «No pudimos crear tu carpeta»). Cada aviso lleva el ícono de lo que se hizo (carpeta con su color, tipo de archivo).
 
 ## 5. Volver a la IA (objetivo del producto)
 

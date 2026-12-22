@@ -19,6 +19,8 @@ export interface ModalData {
     resourceName?: string
     resourceType?: "folder" | "document" | "note" | "format"
     deleteMessage?: string
+    /** Cuántos elementos tiene adentro la carpeta que se va a eliminar; sin él (o en 0) no se menciona contenido. */
+    childrenCount?: number
     isPermanent?: boolean
     parentId?: string | null
     paletteId?: string

@@ -350,6 +350,17 @@ export function RepositoryRecents() {
                             <RepoIcon type={node.type} paletteId={node.paletteId} color={node.color} file={node} size={20} />
                         </span>
                     )
+                    if (node.documentTemplateId) {
+                        return (
+                            <ContextPanelItem
+                                key={node.id}
+                                label={node.name}
+                                href={`/w/${nanoId}/lab/${node.documentTemplateId}`}
+                                leading={leading}
+                                linkComponent={Link}
+                            />
+                        )
+                    }
                     if (node.type === "folder") {
                         return (
                             <ContextPanelItem
@@ -509,14 +520,15 @@ export function FavoritesSection() {
                                 />
                             )
                         }
-                        if (fav.type === "document-template") {
-                            const kind = templateKindOf(KIND_BY_API[fav.kind ?? ""])
+                        if (fav.type === "repository-node" && fav.documentTemplateId) {
+                            const kind = templateKindOf(fav.documentKind ?? "formato")
+                            const docId = fav.documentTemplateId
                             return (
                                 <ContextPanelItem
                                     key={key}
                                     label={fav.name}
-                                    href={`/w/${nanoId}/lab/${id}`}
-                                    active={pathname.includes(`/lab/${id}`)}
+                                    href={`/w/${nanoId}/lab/${docId}`}
+                                    active={pathname.includes(`/lab/${docId}`)}
                                     leading={
                                         <span className="flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
                                             <kind.icon className={cn("size-4", kind.accent.text)} />
@@ -567,4 +579,3 @@ export function FavoritesSection() {
 }
 
 /** El `kind` de un documento en la API (en inglés) y su clase en el constructor. */
-const KIND_BY_API: Record<string, TemplateKind> = { format: "formato", guide: "guia", workshop: "taller", task: "tarea" }

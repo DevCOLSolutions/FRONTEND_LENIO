@@ -1,7 +1,14 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { apiClient } from "@/lib/api"
 import { TrashNodeItem, RepositoryNodeItem, ApiResponse } from "@/types/repository"
-import { sileo } from "sileo"
+import { errorText, trashNotices } from "@/lib/repository-notices"
+
+/** Lo que se manda a la papelera o se borra: su id y, para los avisos, su nombre y si es carpeta. */
+export interface TrashTarget {
+    nodeId: string
+    name?: string
+    isFolder?: boolean
+}
 
 /**
  * 1. Listar elementos en la papelera de reciclaje
@@ -27,44 +34,22 @@ export function useMoveToTrash() {
     const restoreMutation = useRestoreTrashNode()
 
     return useMutation({
-        mutationFn: async (nodeId: string) => {
+        mutationFn: async ({ nodeId }: TrashTarget) => {
             await apiClient.delete(`/repository/nodes/${nodeId}`)
             return nodeId
         },
         onSuccess: (nodeId, variables) => {
             queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
             queryClient.invalidateQueries({ queryKey: ["class-files"] })
+            queryClient.invalidateQueries({ queryKey: ["templates"] })
             queryClient.invalidateQueries({ queryKey: ["repository-trash"] })
             queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
 
-            // Toast informativo con opción "Deshacer"
-            sileo.action({
-                title: "Elemento movido a la papelera",
-                description: "Se conservará por 30 días antes de su purga definitiva.",
-                button: {
-                    title: "Deshacer",
-                    onClick: async () => {
-                        try {
-                            await restoreMutation.mutateAsync(nodeId)
-                        } catch (err: any) {
-                            sileo.error({
-                                title: "Error al deshacer",
-                                description: "No se pudo restaurar el elemento.",
-                            })
-                        }
-                    },
-                },
+            trashNotices.moved(variables, () => {
+                restoreMutation.mutate(nodeId, { onError: () => trashNotices.restoreFailed() })
             })
         },
-        onError: (err: any) => {
-            sileo.error({
-                title: "Error al eliminar",
-                description:
-                    err?.response?.data?.message ||
-                    err?.message ||
-                    "No se pudo mover el elemento a la papelera.",
-            })
-        },
+        onError: (err) => trashNotices.moveFailed(errorText(err)),
     })
 }
 
@@ -86,25 +71,13 @@ export function useRestoreTrashNode() {
         onSuccess: (node) => {
             queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
             queryClient.invalidateQueries({ queryKey: ["class-files"] })
+            queryClient.invalidateQueries({ queryKey: ["templates"] })
             queryClient.invalidateQueries({ queryKey: ["repository-trash"] })
             queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
 
-            sileo.success({
-                title: "Elemento restaurado con éxito",
-                description: node?.name
-                    ? `"${node.name}" ha vuelto a su ubicación original.`
-                    : "El elemento ha sido restaurado correctamente.",
-            })
+            trashNotices.restored(node?.name)
         },
-        onError: (err: any) => {
-            sileo.error({
-                title: "Error al restaurar",
-                description:
-                    err?.response?.data?.message ||
-                    err?.message ||
-                    "No se pudo restaurar el elemento de la papelera.",
-            })
-        },
+        onError: () => trashNotices.restoreFailed(),
     })
 }
 
@@ -116,28 +89,17 @@ export function useHardDeleteTrashNode() {
     const queryClient = useQueryClient()
 
     return useMutation({
-        mutationFn: async (nodeId: string) => {
+        mutationFn: async ({ nodeId }: TrashTarget) => {
             await apiClient.delete(`/repository/trash/${nodeId}`)
             return nodeId
         },
-        onSuccess: () => {
+        onSuccess: (_nodeId, variables) => {
             queryClient.invalidateQueries({ queryKey: ["repository-trash"] })
             queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
 
-            sileo.success({
-                title: "Elemento eliminado definitivamente",
-                description: "El elemento y sus datos han sido borrados de forma permanente.",
-            })
+            trashNotices.deleted(variables.name)
         },
-        onError: (err: any) => {
-            sileo.error({
-                title: "Error al eliminar definitivamente",
-                description:
-                    err?.response?.data?.message ||
-                    err?.message ||
-                    "No se pudo eliminar el elemento de la papelera.",
-            })
-        },
+        onError: () => trashNotices.deleteFailed(),
     })
 }
 
@@ -156,19 +118,8 @@ export function useEmptyTrash() {
             queryClient.invalidateQueries({ queryKey: ["repository-trash"] })
             queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
 
-            sileo.success({
-                title: "Papelera vaciada correctamente",
-                description: "Se han eliminado todos los elementos de la papelera de forma permanente.",
-            })
+            trashNotices.emptied()
         },
-        onError: (err: any) => {
-            sileo.error({
-                title: "Error al vaciar la papelera",
-                description:
-                    err?.response?.data?.message ||
-                    err?.message ||
-                    "No se pudo vaciar la papelera en este momento.",
-            })
-        },
+        onError: () => trashNotices.emptyFailed(),
     })
 }

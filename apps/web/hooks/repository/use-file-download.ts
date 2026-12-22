@@ -1,7 +1,7 @@
 import { useQuery, useMutation } from "@tanstack/react-query"
 import { apiClient } from "@/lib/api"
 import { FileDownloadInfo, FilePreviewInfo, ApiResponse } from "@/types/repository"
-import { sileo } from "sileo"
+import { fileNotices } from "@/lib/repository-notices"
 
 /**
  * Hook para descargar un archivo forzando el nombre original
@@ -40,22 +40,9 @@ export function useFileDownload() {
       return data
     },
     onSuccess: (data) => {
-      sileo.success({
-        title: "Descarga iniciada",
-        description: data?.fileName
-          ? `Descargando "${data.fileName}"...`
-          : "La descarga ha comenzado.",
-      })
+      fileNotices.downloadStarted(data?.fileName)
     },
-    onError: (err: any) => {
-      sileo.error({
-        title: "Error al descargar",
-        description:
-          err?.response?.data?.message ||
-          err?.message ||
-          "No se pudo generar el enlace de descarga.",
-      })
-    },
+    onError: () => fileNotices.downloadFailed("Inténtalo otra vez en un momento."),
   })
 }
 

@@ -6,6 +6,7 @@ import { Metadata } from "next";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { MswProvider } from "@/components/providers/msw-provider";
 import { Toaster } from "sileo";
+import { AlertViewport } from "@/components/application/alerts/alert-viewport";
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getLocale, getTranslations } from 'next-intl/server';
 
@@ -57,6 +58,7 @@ export default async function RootLayout({
                 }}
               />
               <ThemeProvider>{children}</ThemeProvider>
+              <AlertViewport />
             </QueryProvider>
           </MswProvider>
         </NextIntlClientProvider>

@@ -1,7 +1,7 @@
 "use client"
 
 import { useParams, useRouter } from "next/navigation"
-import { sileo } from "sileo"
+import { fileNotices } from "@/lib/repository-notices"
 import { useCreateTemplate } from "@/hooks/builderTemplate/use-create-template"
 import { buildInitialDocument } from "@/lib/builderTemplate/initial-document"
 import { CATEGORY_BY_KIND, templateKindOf } from "@/lib/builderTemplate/template-kind"
@@ -13,7 +13,7 @@ export function useCreateBlankDocument() {
     const { nanoId } = useParams<{ nanoId: string }>()
     const createTemplate = useCreateTemplate()
 
-    const create = async (kind: TemplateKind): Promise<void> => {
+    const create = async (kind: TemplateKind, parentNodeId?: string | null): Promise<void> => {
         const def = templateKindOf(kind)
         try {
             const { template } = await createTemplate.mutateAsync({
@@ -23,10 +23,14 @@ export function useCreateBlankDocument() {
                 tipo: kind,
                 generationStrategy: "unico",
                 ...buildInitialDocument(),
+                parentNodeId,
             })
+            // Primero se ve que ya existe y el aviso explica a dónde vamos; un momento después se abre el lienzo.
+            fileNotices.documentCreated(template.nombre, def.label)
+            await new Promise((resolve) => setTimeout(resolve, 1400))
             router.push(`/w/${nanoId}/lab/${template.nanoId}`)
-        } catch {
-            sileo.error({ title: "No se pudo crear el documento", description: "Intenta nuevamente." })
+        } catch (err) {
+            fileNotices.documentCreateFailed(err)
         }
     }
 

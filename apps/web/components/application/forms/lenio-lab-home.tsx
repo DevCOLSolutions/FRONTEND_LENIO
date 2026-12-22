@@ -254,7 +254,7 @@ function DocumentCard({ fmt, onOpen, onDuplicate, onDownload, onDelete, onRestor
                 Restaurar
               </DropdownMenuItem>
             )}
-            <FavoriteMenuItem type="document-template" targetPublicId={fmt.nanoId} name={fmt.title} />
+            {fmt.repositoryNodeId && <FavoriteMenuItem type="repository-node" targetPublicId={fmt.repositoryNodeId} name={fmt.title} />}
             <DropdownMenuItem onClick={() => onDuplicate(fmt)}>
               <Copy className="size-4" />
               Duplicar
@@ -318,5 +318,6 @@ function toFormTemplate(t: DocumentSummary, canManage: boolean): FormTemplate {
     isInstitutional: false,
     canManage,
     archived: t.archivado,
+    repositoryNodeId: t.nodoRepositorioId,
   }
 }

@@ -105,6 +105,7 @@ function RepositoryInner() {
                             onViewChange={setView}
                             onRefresh={refetch}
                             isLoading={isLoading}
+                            showArchived={section === "mine"}
                         />
                         <RepositoryBreadcrumbs crumbs={crumbs} onNavigate={(id) => handleBreadcrumbNavigate(id || null)} />
                         <RepositoryFiles

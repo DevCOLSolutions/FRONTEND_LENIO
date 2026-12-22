@@ -30,15 +30,19 @@ const TYPE_OPTIONS: { value: TypeFilter; label: string }[] = [
     { value: "format", label: "Formatos" },
 ]
 
+/** Solo el repositorio general lo ofrece: los archivados de Lenio Lab. */
+const ARCHIVED_OPTION: { value: TypeFilter; label: string } = { value: "archived", label: "Archivados" }
+
 type RepositoryFilterProps = {
     sortBy: SortBy
     setSortBy: (sortBy: SortBy) => void
     typeFilter: TypeFilter
     setTypeFilter: (typeFilter: TypeFilter) => void
+    showArchived?: boolean
 }
 
 /** Orden y tipo en un solo menú; el botón se marca cuando hay un filtro distinto al de siempre. */
-const RepositoryFilters = ({ sortBy, setSortBy, typeFilter, setTypeFilter }: RepositoryFilterProps) => {
+const RepositoryFilters = ({ sortBy, setSortBy, typeFilter, setTypeFilter, showArchived = false }: RepositoryFilterProps) => {
     const active = typeFilter !== "all" || sortBy !== "name-asc"
     return (
         <DropdownMenu>
@@ -65,7 +69,7 @@ const RepositoryFilters = ({ sortBy, setSortBy, typeFilter, setTypeFilter }: Rep
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel className="text-xs text-muted-foreground">Mostrar</DropdownMenuLabel>
                 <DropdownMenuRadioGroup value={typeFilter} onValueChange={(v) => setTypeFilter(v as TypeFilter)}>
-                    {TYPE_OPTIONS.map((o) => (
+                    {(showArchived ? [...TYPE_OPTIONS, ARCHIVED_OPTION] : TYPE_OPTIONS).map((o) => (
                         <DropdownMenuRadioItem key={o.value} value={o.value} className="text-sm">
                             {o.label}
                         </DropdownMenuRadioItem>

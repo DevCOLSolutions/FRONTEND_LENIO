@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import type { QueryClient } from "@tanstack/react-query"
 import { apiClient } from "@/lib/api"
 import { API_CONFIG } from "@/lib/config/api"
 import { useAuthStore } from "@/store/auth-store"
@@ -10,8 +10,10 @@ import {
   CompleteUploadRequest,
   mapRepositoryNodeDtoToRepoNode,
 } from "@/types/repository"
-import { sileo } from "sileo"
 import { useWorkspaceGuideStore } from "@/store/workspace-guide-store"
+
+/** El servidor recibe directo hasta unos 28 MB por petición; desde 25 MB se usa la subida presignada. */
+const DIRECT_UPLOAD_MAX_BYTES = 25 * 1024 * 1024
 
 export interface UploadOptions {
   file: File
@@ -99,7 +101,7 @@ async function uploadDirectWithProgress({
 }
 
 /**
- * 2. Subida Presignada a Cloudflare R2 (Para archivos pesados hasta 500MB)
+ * 2. Subida presignada al almacenamiento (para archivos pesados)
  */
 async function uploadPresignedToR2({
   file,
@@ -126,10 +128,10 @@ async function uploadPresignedToR2({
       : presignedRes
 
   if (!presigned?.uploadUrl) {
-    throw new Error("No se pudo obtener la URL de subida de Cloudflare R2.")
+    throw new Error("No se pudo preparar la subida del archivo.")
   }
 
-  // Paso 2: Subir binario a Cloudflare R2 vía PUT con XMLHttpRequest
+  // Paso 2: Subir el binario vía PUT con XMLHttpRequest
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open("PUT", presigned.uploadUrl, true)
@@ -146,11 +148,11 @@ async function uploadPresignedToR2({
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve()
       } else {
-        reject(new Error(`Error al subir a Cloudflare R2 (${xhr.status})`))
+        reject(new Error(`No se pudo subir el archivo (${xhr.status})`))
       }
     }
 
-    xhr.onerror = () => reject(new Error("Error de red hacia Cloudflare R2."))
+    xhr.onerror = () => reject(new Error("Error de red durante la subida."))
     xhr.send(file)
   })
 
@@ -176,41 +178,18 @@ async function uploadPresignedToR2({
   return dto
 }
 
-/**
- * Hook Principal de Subida de Archivos con Mutación e Invalidación de Caché
- */
-export function useFileUpload() {
-  const queryClient = useQueryClient()
+/** Sube un archivo (directo o presignado según su tamaño) y devuelve el nodo creado. No depende de ningún componente. */
+export async function uploadOneFile(options: UploadOptions) {
+  // Los archivos grandes van por la subida presignada; los demás, directo por el servidor
+  const dto = options.file.size > DIRECT_UPLOAD_MAX_BYTES ? await uploadPresignedToR2(options) : await uploadDirectWithProgress(options)
+  return mapRepositoryNodeDtoToRepoNode(dto)
+}
 
-  return useMutation({
-    mutationFn: async (options: UploadOptions) => {
-      const { file } = options
-      const isLargeFile = file.size > 50 * 1024 * 1024 // > 50 MB
-
-      // Si es mayor a 50MB usar flujo prefirmado R2; si no, subida directa multipart
-      const dto = isLargeFile
-        ? await uploadPresignedToR2(options)
-        : await uploadDirectWithProgress(options)
-
-      return mapRepositoryNodeDtoToRepoNode(dto)
-    },
-    onSuccess: (node) => {
-      queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
-      queryClient.invalidateQueries({ queryKey: ["class-files"] })
-      queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
-      const activeNanoId = useWorkspaceStore.getState().active?.nanoId
-      if (activeNanoId) useWorkspaceGuideStore.getState().mark(activeNanoId, "resourceAdded")
-
-      sileo.success({
-        title: "Archivo subido con éxito",
-        description: node?.name ? `"${node.name}" está disponible en el repositorio.` : "El archivo se ha subido correctamente.",
-      })
-    },
-    onError: (err: any) => {
-      sileo.error({
-        title: "Error en la subida",
-        description: err?.message || "No se pudo subir el archivo.",
-      })
-    },
-  })
+/** Refresca lo que depende de los archivos y marca el paso de la guía. */
+export function refreshAfterUpload(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
+  queryClient.invalidateQueries({ queryKey: ["class-files"] })
+  queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
+  const activeNanoId = useWorkspaceStore.getState().active?.nanoId
+  if (activeNanoId) useWorkspaceGuideStore.getState().mark(activeNanoId, "resourceAdded")
 }

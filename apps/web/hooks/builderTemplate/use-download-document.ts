@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { sileo } from "sileo"
+import { fileNotices } from "@/lib/repository-notices"
 import { documentApi } from "@/lib/builderTemplate/document-api"
 import { lenioFileName } from "@/lib/repository/file-kind"
 
@@ -26,7 +26,7 @@ export function useDownloadDocument() {
             link.remove()
             URL.revokeObjectURL(url)
         } catch {
-            sileo.error({ title: "No se pudo descargar el documento", description: "Intenta nuevamente." })
+            fileNotices.documentDownloadFailed()
         } finally {
             setDownloadingId(null)
         }

@@ -1,3 +1,4 @@
+import { invalidateRepositoryViews } from "@/lib/repository/invalidate-repository"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { TemplateNode } from "@/types/builderTemplate/template-node"
 import { TemplateVariable } from "@/types/builderTemplate/template-variable"
@@ -25,6 +26,7 @@ export function useSaveDraft() {
             queryClient.invalidateQueries({ queryKey: ["templates", templateId, "versions"] })
             queryClient.invalidateQueries({ queryKey: ["templates", templateId] })
             queryClient.invalidateQueries({ queryKey: ["templates", "list"] })
+            invalidateRepositoryViews(queryClient)
             queryClient.invalidateQueries({ queryKey: ["planning"] })
         },
     })

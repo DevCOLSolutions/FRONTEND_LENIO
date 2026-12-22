@@ -13,12 +13,13 @@ import { RepoNode } from "@/types/RepoNode"
  * 2.A: Listar archivos y carpetas dentro de un nodo/carpeta del repositorio.
  * GET /api/v1/repository/nodes?parentId={folderNodePublicId}
  */
-export function useRepositoryNodes(parentId?: string | null, enabled = true) {
+export function useRepositoryNodes(parentId?: string | null, enabled = true, archived = false) {
     return useQuery({
         enabled,
-        queryKey: ["repository-nodes", parentId ?? "root"],
+        queryKey: ["repository-nodes", archived ? "archived" : (parentId ?? "root")],
         queryFn: async () => {
-            const params = parentId && parentId !== "null" && parentId !== "" ? { parentId } : undefined
+            // Archivados: lista aplanada de todo el repositorio, sin carpeta.
+            const params = archived ? { archived: true } : parentId && parentId !== "null" && parentId !== "" ? { parentId } : undefined
             const res = await apiClient.get<RepositoryNodeDto[] | { data: RepositoryNodeDto[] }>("/repository/nodes", {
                 params,
             })
@@ -102,8 +103,63 @@ export function useCreateFolder() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
             queryClient.invalidateQueries({ queryKey: ["class-files"] })
+            queryClient.invalidateQueries({ queryKey: ["templates"] })
             queryClient.invalidateQueries({ queryKey: ["repository-storage"] })
             queryClient.invalidateQueries({ queryKey: ["repository-breadcrumbs"] })
+        },
+    })
+}
+
+/** Lo que se guarda al editar una carpeta. El servidor reemplaza todo: por eso también va la descripción y el ícono actuales. */
+export interface UpdateFolderDto {
+    folderId: string
+    name: string
+    description?: string | null
+    color?: string | null
+    icon?: string | null
+}
+
+/**
+ * Editar una carpeta (nombre y color).
+ * PUT /api/v1/repository/folders/{folderId}
+ */
+export function useUpdateFolder() {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: async ({ folderId, ...payload }: UpdateFolderDto) => {
+            const res = await apiClient.put<RepositoryNodeDto | { data: RepositoryNodeDto }>(`/repository/folders/${folderId}`, payload)
+            const dto: RepositoryNodeDto = res && "data" in res && (res as any).data ? (res as any).data : res
+            return dto ? mapRepositoryNodeDtoToRepoNode(dto) : null
+        },
+        onSuccess: (_node, variables) => {
+            queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
+            queryClient.invalidateQueries({ queryKey: ["class-files"] })
+            queryClient.invalidateQueries({ queryKey: ["templates"] })
+            queryClient.invalidateQueries({ queryKey: ["repository-breadcrumbs"] })
+            queryClient.invalidateQueries({ queryKey: ["repository-node-detail", variables.folderId] })
+        },
+    })
+}
+
+/**
+ * Renombrar un archivo o un documento (no carpetas).
+ * PUT /api/v1/repository/nodes/{nodeId}/rename
+ */
+export function useRenameNode() {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: async ({ nodeId, name }: { nodeId: string; name: string }) => {
+            const res = await apiClient.put<RepositoryNodeDto | { data: RepositoryNodeDto }>(`/repository/nodes/${nodeId}/rename`, { name })
+            const dto: RepositoryNodeDto = res && "data" in res && (res as any).data ? (res as any).data : res
+            return dto ? mapRepositoryNodeDtoToRepoNode(dto) : null
+        },
+        onSuccess: (_node, variables) => {
+            queryClient.invalidateQueries({ queryKey: ["repository-nodes"] })
+            queryClient.invalidateQueries({ queryKey: ["class-files"] })
+            queryClient.invalidateQueries({ queryKey: ["templates"] })
+            queryClient.invalidateQueries({ queryKey: ["repository-node-detail", variables.nodeId] })
         },
     })
 }

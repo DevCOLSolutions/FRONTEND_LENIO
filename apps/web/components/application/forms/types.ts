@@ -29,6 +29,8 @@ export interface FormTemplate {
   /** Si la persona actual puede editarlo, publicarlo y eliminarlo. */
   canManage?: boolean
   archived?: boolean
+  /** Id de su nodo en el repositorio (favoritos). */
+  repositoryNodeId?: string | null
   courseName?: string
   createdAt: string
   updatedAt: string
