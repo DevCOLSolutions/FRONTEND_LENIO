@@ -45,12 +45,12 @@ const STEPS = [
     {
         title: "Ejes",
         question: "¿Qué evalúo?",
-        text: "Un eje es el gran criterio desde el que valoras el aprendizaje en el periodo, y cada uno pesa un porcentaje de la nota. Puede ser una dimensión (Saber, Hacer, Ser), una competencia, un desempeño o un solo eje que reúna todo.",
+        text: "Un eje es el gran criterio desde el que valoras el aprendizaje en el periodo. Cada uno pesa un porcentaje de la nota. Puede ser una dimensión (Saber, Hacer, Ser), una competencia, un desempeño o un solo eje que reúna todo.",
     },
     {
         title: "Instrumentos",
         question: "¿Con qué tipo de evidencia evalúo?",
-        text: "Un instrumento agrupa actividades del mismo tipo dentro de un eje, como talleres, tareas, evaluaciones, proyectos o autoevaluación, y pesa un porcentaje del eje. Crea los de un eje y cópialos a los demás.",
+        text: "Un instrumento agrupa actividades del mismo tipo dentro de un eje, como talleres, tareas, evaluaciones, proyectos o autoevaluación. Cada uno pesa un porcentaje del eje. Crea los de un eje y cópialos a los demás.",
     },
     {
         title: "Actividades",

@@ -507,8 +507,8 @@ export function CreateEvaluationGroupDialog({
     )
 
     const parentSelect = isSubGroup && availableParentGroups.length > 1 && (
-        <div className="space-y-1.5">
-            <Label>Eje</Label>
+        <div className="flex items-center gap-3">
+            <Label className="shrink-0">Eje</Label>
             <Select value={selectedParentId} onValueChange={handleParentChange}>
                 <SelectTrigger className="w-full">
                     <SelectValue />
@@ -534,8 +534,8 @@ export function CreateEvaluationGroupDialog({
                         isCopying
                             ? undefined
                             : isSubGroup
-                              ? "Un instrumento agrupa actividades del mismo tipo dentro de un eje, como talleres, tareas, evaluaciones, proyectos o autoevaluación, y pesa un porcentaje del eje."
-                              : "Un eje es el gran criterio desde el que valoras el aprendizaje en el periodo, y cada uno pesa un porcentaje de la nota. Puede ser una dimensión (Saber, Hacer, Ser), una competencia, un desempeño o un solo eje que reúna todo."
+                              ? "Un instrumento agrupa actividades del mismo tipo dentro de un eje, como talleres, tareas, evaluaciones, proyectos o autoevaluación. Cada uno pesa un porcentaje del eje."
+                              : "Un eje es el gran criterio desde el que valoras el aprendizaje en el periodo. Cada uno pesa un porcentaje de la nota. Puede ser una dimensión (Saber, Hacer, Ser), una competencia, un desempeño o un solo eje que reúna todo."
                     }
                 />
 
