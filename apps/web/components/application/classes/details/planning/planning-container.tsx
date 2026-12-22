@@ -14,13 +14,15 @@ import {
     useClassPlans,
     usePlanningFormats,
     useSetClassPlanningTemplate,
+    useStartPlan,
 } from "@/hooks/planning/use-class-planning"
-import { findCurrentAcademicPeriod } from "@/lib/academic-periods"
+import { isPeriodActiveDate } from "@/lib/academic-periods"
 import type { DocumentSummary } from "@/lib/builderTemplate/document-api"
 import { planningNotices } from "@/lib/planning-notices"
 import type { Clase } from "@/types/classes"
 import { ChooseFormatDialog } from "./choose-format-dialog"
 import { PlanSheet } from "./plan-sheet"
+import { PeriodStart, type PlanningPeriod } from "./period-start"
 import { PlanningStart } from "./planning-start"
 
 /** Pestaña Planeación: una hoja por periodo, con el formato de la clase, siempre lista para llenar. */
@@ -33,12 +35,15 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
     const { data: plans = [], isLoading: loadingPlans } = useClassPlans(classId)
     const { data: gradingSetup, isLoading: loadingSetup } = useClassGradingSetup(classId)
     const setTemplate = useSetClassPlanningTemplate(classId)
+    const startPlan = useStartPlan(classId)
 
     const [chooseOpen, setChooseOpen] = useState(false)
     const [selected, setSelected] = useState<string | null>(null)
 
     const periods = (gradingSetup?.academicPeriods ?? []).filter((p): p is typeof p & { id: string } => Boolean(p.id))
-    const period = periods.find((p) => p.id === selected) ?? findCurrentAcademicPeriod(periods)
+    // En curso: hoy cae en sus fechas y no está cerrado. Es el único que se abre solo.
+    const current = periods.find((p) => !p.isClosed && isPeriodActiveDate(p))
+    const period = periods.find((p) => p.id === selected) ?? current
 
     if (loadingFormats || loadingTemplate || loadingPlans || loadingSetup) {
         return <LenioLoader area="planning" />
@@ -60,7 +65,7 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
         return <PlanningStart formats={formats} pendingId={pendingId} onChoose={chooseFormat} createHref={`/w/${nanoId}/lab?crear=1`} />
     }
 
-    if (!period) {
+    if (periods.length === 0) {
         return (
             <ListEmptyState
                 illustration={<PlanningIcon />}
@@ -75,10 +80,32 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
         )
     }
 
+    const startedIds = new Set(plans.flatMap((p) => (p.periodId ? [p.periodId] : [])))
+    const start = async (target: PlanningPeriod) => {
+        if (!template) return
+        try {
+            await startPlan.mutateAsync({ templateId: template.id, title: target.name, periodId: target.id })
+            setSelected(target.id)
+        } catch (err) {
+            planningNotices.startFailed(err)
+        }
+    }
+    const periodStart = (list: PlanningPeriod[]) => (
+        <PeriodStart
+            periods={list}
+            startedIds={startedIds}
+            pendingId={startPlan.isPending ? startPlan.variables?.periodId : null}
+            canStart={Boolean(template)}
+            onStart={start}
+            onOpen={(target) => setSelected(target.id)}
+        />
+    )
+    const plan = plans.find((p) => p.periodId === period?.id) ?? null
+
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-                <Tabs value={period.id} onValueChange={setSelected}>
+                <Tabs value={period?.id ?? ""} onValueChange={setSelected}>
                     <TabsList className="h-10">
                         {periods.map((p) => (
                             <TabsTrigger key={p.id} value={p.id} className="px-4 text-sm">
@@ -95,14 +122,21 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
                 </p>
             </div>
 
-            <PlanSheet
-                // Cada periodo tiene su hoja; al cambiar de formato, las que no se han escrito toman el nuevo
-                key={`${period.id}-${template?.id ?? ""}`}
-                classId={classId}
-                templateId={template?.id ?? null}
-                period={period}
-                plan={plans.find((p) => p.periodId === period.id) ?? null}
-            />
+            {!period ? (
+                // Aún no empieza ningún periodo: se muestran todos para comenzar el que se quiera
+                periodStart(periods)
+            ) : !plan && period.id !== current?.id ? (
+                periodStart([period])
+            ) : (
+                <PlanSheet
+                    // Cada periodo tiene su hoja; al cambiar de formato, las que no se han escrito toman el nuevo
+                    key={`${period.id}-${template?.id ?? ""}`}
+                    classId={classId}
+                    templateId={template?.id ?? null}
+                    period={period}
+                    plan={plan}
+                />
+            )}
 
             <ChooseFormatDialog
                 open={chooseOpen}

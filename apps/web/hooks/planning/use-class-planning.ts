@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { documentApi, planApi, type DocumentSummary } from "@/lib/builderTemplate/document-api"
 import { planningFormats } from "@/lib/planning-formats"
+import type { ClassPlan } from "@/types/planning"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
 
 /** Formatos del docente para planear, incluidos los que aún no se han publicado. */
@@ -48,5 +49,17 @@ export function usePlan(classId: string, planId: string) {
         queryKey: ["planning", "plan", planId],
         queryFn: () => planApi.get(classId, planId),
         enabled: Boolean(classId) && Boolean(planId),
+    })
+}
+
+/** Crea la planeación de un periodo antes de escribir en ella («Comenzar»). */
+export function useStartPlan(classId: string) {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: (input: { templateId: string; title: string; periodId: string }) => planApi.create(classId, input),
+        onSuccess: (plan) => {
+            queryClient.setQueryData(["planning", "plan", plan.id], plan)
+            queryClient.setQueryData<ClassPlan[]>(["planning", "plans", classId], (plans = []) => [plan, ...plans])
+        },
     })
 }

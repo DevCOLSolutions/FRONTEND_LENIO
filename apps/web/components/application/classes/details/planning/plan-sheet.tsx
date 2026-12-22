@@ -74,9 +74,6 @@ export function PlanSheet({ classId, templateId, period, plan }: PlanSheetProps)
 
     const version = versions?.items.find((v) => (initial ? v.id === initial.versionId : v.status === "published"))
 
-    if (!initial && period.isClosed) {
-        return <Message text={`${period.name} ya está cerrado y no tiene planeación.`} />
-    }
     if (!version) {
         return <Message text="No encontramos el formato de esta planeación. Elige otro con «Cambiar»." />
     }

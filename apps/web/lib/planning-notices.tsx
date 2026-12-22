@@ -12,6 +12,9 @@ export const planningNotices = {
     formatFailed(err: unknown) {
         notify.error("No pudimos usar ese formato", getApiErrorMessage(err, RETRY))
     },
+    startFailed(err: unknown) {
+        notify.error("No pudimos comenzar tu planeación", getApiErrorMessage(err, RETRY))
+    },
     saveFailed(err: unknown) {
         notify.error("No pudimos guardar tu planeación", getApiErrorMessage(err, RETRY))
     },
