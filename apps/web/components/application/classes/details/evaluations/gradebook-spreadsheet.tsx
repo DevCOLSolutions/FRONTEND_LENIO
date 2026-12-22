@@ -1014,11 +1014,9 @@ export function GradebookSpreadsheet({
         { key: "delete", group: 3, icon: Trash2, label: "Eliminar eje de evaluación", destructive: true, onSelect: () => handleDeleteColumn(rootGroup) },
     ]
 
-    const instrumentoActions = (rootGroup: GradebookColumn, subgroup: GradebookColumn): NodeAction[] => [
+    const instrumentoActions = (_rootGroup: GradebookColumn, subgroup: GradebookColumn): NodeAction[] => [
         editAction(subgroup, "Editar instrumento de evaluación"),
         ...(onAddActivityInGroup ? [{ key: "add-actividad", group: 1, icon: ActividadIcon, label: "Agregar actividad", onSelect: () => onAddActivityInGroup(subgroup.id, subgroup.colorHex || getNodeColorTheme(subgroup.colorHex).hex) }] : []),
-        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 1, icon: InstrumentoIcon, label: "Agregar otro instrumento al eje", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
-        ...summaryActions(subgroup).map((a) => ({ ...a, group: 2 })),
         { key: "delete", group: 3, icon: Trash2, label: "Eliminar instrumento de evaluación", destructive: true, onSelect: () => handleDeleteColumn(subgroup) },
     ]
 
