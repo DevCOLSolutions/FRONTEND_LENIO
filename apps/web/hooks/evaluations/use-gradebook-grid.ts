@@ -11,6 +11,7 @@ import {
     EvaluationSchemeDto,
     GradebookCellEntry,
 } from "@/types/gradebook"
+import { hasLeft } from "@/lib/student-active"
 import { useParams } from "next/navigation"
 
 function flattenTreeToColumns(nodes: any[], parentId: string | null = null, depth = 0): GradebookColumn[] {
@@ -163,7 +164,8 @@ export function useGradebookGrid(classId?: string, periodId?: string, specificSc
                     rawItemsSample: rawItems.slice(0, 3),
                 })
 
-                studentsList = normalizeStudentsList(rawItems)
+                // Trasladados y retirados no entran en la planilla: sus notas no llegan en la cuadrícula
+                studentsList = normalizeStudentsList(rawItems.filter((s: { status?: string | number | null }) => !hasLeft(s)))
             } catch (studentsErr) {
                 studentsList = []
             }
