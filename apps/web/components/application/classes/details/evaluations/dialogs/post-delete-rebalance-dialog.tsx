@@ -117,9 +117,6 @@ export function PostDeleteRebalanceDialog({ open, onOpenChange, classId, schemeI
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
-                            Dejar así
-                        </Button>
                         <Button type="submit" disabled={isSaving || !canSave}>
                             {isSaving && <Loader2 className="size-4 animate-spin" />}
                             Guardar
