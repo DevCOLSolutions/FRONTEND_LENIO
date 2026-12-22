@@ -84,6 +84,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Borrar notas | Hecho | Pestaña Evaluaciones | No |
 | Tareas: crear, programar, publicar, cerrar, reabrir, archivar, papelera | Hecho | Pestaña Tareas | No |
 | Tareas: entregas, calificar, prórrogas, adjuntos | Hecho | Pestaña Tareas | No |
+| Tareas: editar (con quién y cuándo), copias conectadas entre clases y adjuntar desde el repositorio | Hecho (desde 2026-12-22) | Pestaña Tareas | No |
 | Anuncios de la clase | Hecho | Pestaña Anuncios | No |
 | Planeación de clase: elegir un formato propio y una planeación por periodo en una hoja que se guarda sola (abre la del periodo en curso; las demás con «Comenzar»), imprimir, vaciar y eliminar. Periodos cerrados en solo lectura | Hecho (desde 2026-12-22; tabla e impresión por mejorar) | Pestaña Planeación | No |
 | Documentos de Lenio Lab en el repositorio (se crean en la carpeta abierta, se abren en el lienzo, se mueven, comparten, favoritean y van a la papelera como un archivo; filtro «Archivados») | Hecho | Repositorio, Lenio Lab | Lee (`search_repository`) |

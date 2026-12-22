@@ -6,42 +6,6 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
-### Tareas de la clase
-
-*Estado: en la rama `feat/tareas-clase`, sin publicar.*
-
-- [ ] El filtro dice «Borradores».
-- [ ] Propietario y administradores ya no ven «Papelera» en el filtro (restauran desde la papelera general); los demás sí.
-- [ ] El «+» ofrece «Tarea en blanco» y «Copiar de otra clase»; al copiar, el asistente abre con título, instrucciones, forma de entrega, fecha de entrega, color y archivos (que se pueden descargar después).
-- [ ] «Editar» aparece en borradores, programadas y publicadas; al guardar, la tarjeta dice «Editada el … por …». Editar no borra la fecha, la nota máxima ni el vínculo a la planilla.
-- [ ] Editar una tarea con copias pregunta «Solo esta / Esta y sus copias»; a las copias llega solo lo cambiado.
-- [ ] «De tu repositorio» deja navegar carpetas, marcar solo archivos y adjuntarlos; el adjunto sigue aunque se borre el original.
-- [ ] Las fechas de la tarea (entrega, ampliación y publicación) usan el calendario y la lista de horas de Lenio; «Programar publicación» abre un modal.
-- [ ] La tarjeta de tarea muestra la forma de entrega en color, la barra «Entregas» (no en borradores, programadas, «Sin entrega» ni «En el cuaderno»), «Asignada a» con las iniciales y «+N», y el estado.
-- [ ] Los avisos de Tareas salen abajo al centro, con su ícono.
-- [ ] El resumen del último paso muestra el nombre de cada archivo.
-- [ ] «Copiar a otras clases» crea la tarea también en las elegidas, con sus adjuntos y sin vincularla a la planilla; no aparece si es para estudiantes concretos.
-- [ ] En «Nueva tarea», al adjuntar un archivo queda de primero y debajo solo «Agregar más archivos»; se puede seguir arrastrando.
-
-### Planeación de la clase: elegir formato
-
-*Estado: probada en local y cerrada el 2026-12-22; rama `feat/planeaciones-clase` (solo frontend), falta publicar y revisar en producción.*
-
-- [ ] Sin formatos: ilustración de Lenio y «Crear mi formato».
-- [ ] Crear un formato en Lenio Lab, guardar y volver: aparece en la clase para elegirlo, aunque no se haya publicado.
-- [ ] Al elegir un formato sin publicar, se publica solo, sale el aviso y se puede crear una planeación.
-- [ ] «Cambiar» abre la lista con el formato actual marcado.
-- [ ] La pestaña abre la hoja del periodo en curso, sin crear nada hasta escribir. Los demás periodos muestran «Comenzar», que crea su planeación.
-- [ ] Si ningún periodo está en curso (año en planeación), salen todos los periodos con «Comenzar», y «Abrir» en los ya comenzados.
-- [ ] Escribir guarda solo («Guardando…», «Guardado»); al cambiar de periodo y volver, o recargar, sigue ahí, y los periodos no se mezclan.
-- [ ] Un periodo cerrado queda en solo lectura; si no tenía planeación dice «Cerrado sin planeación».
-- [ ] Un periodo sin comenzar muestra el estado vacío de Lenio (borde a trazos) con «Comenzar».
-- [ ] Arriba se ve «Guardado a las…» con la hora (o la fecha, si no fue hoy).
-- [ ] Menú «…»: «Vaciar hoja» deja la planeación en blanco y «Eliminar planeación» la quita; con contenido piden escribir el nombre del periodo.
-- [ ] Eliminar en Lenio Lab un formato con planeaciones abre «Documento en uso»: explica qué hacer y ofrece «Archivar»; no archiva sin preguntar.
-- [ ] En las tablas de la hoja el texto largo baja de línea dentro de su celda.
-- [ ] Una clase sin periodos lleva a definirlos.
-
 ### Ajustes de interfaz: hero, barra de IA y sidebar
 
 *Estado: en la rama `feat/ajustes-ui-hero-y-sidebar` (solo frontend), sin publicar.*
@@ -54,6 +18,8 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Ya probado en producción
 
+- Tareas de la clase (editar borradores, programadas y publicadas con «Editada el … por …»; copiar de otra clase o a otras clases con adjuntos y fechas; copias conectadas con «Solo esta / Esta y sus copias»; adjuntar desde el repositorio; fechas con los controles de Lenio; tarjeta nueva con entregas y «Asignada a»; avisos abajo al centro; filtro «Borradores»). Publicado el 2026-12-22 con el backend; el usuario confirmó que funciona en producción.
+- Planeación de la clase (elegir un formato propio, una planeación por periodo en una hoja que se guarda sola con la hora, «Comenzar» en los demás periodos, periodos cerrados en solo lectura, imprimir, vaciar, eliminar y aviso de «Documento en uso»). Publicado el 2026-12-22, solo web (PR #58 y #59); el usuario confirmó que funciona en producción. La tabla y la impresión quedan por mejorar (pendientes, 3h).
 - Estudiantes de la clase (agregar uno a uno o pegando la lista, datos del colegio solo en espacios institucionales, filtros, columna de correo, color por estudiante, retirar, reincorporar, eliminar solo sin historial, traslado entre clases del mismo grado y asignatura con definitivas traídas, e historial con fecha, hora, quién y motivo). Publicado el 2026-12-22 con el backend (PR #30 y #56); el usuario confirmó que funciona en producción.
 - Archivos de la clase (cargador al entrar, botón «Subir», menú de la carpeta, modal de subir con espacio del plan, avisos nuevos abajo al centro, diálogos de eliminar estándar con confirmación escrita, editar carpetas, nombres de carpeta repetidos y renombrar archivos) y documentos de Lenio Lab dentro del repositorio (crear en la carpeta abierta, abrir en el lienzo, filtro «Archivados», favoritos y aviso del tope del plan). Publicado el 2026-12-22 con el backend (PR #28 y #53); el usuario confirmó que funciona en producción.
 - Tablero de la clase con progreso de configuración (tarjeta «Configura tu clase» con ocho pasos que enlazan a cada pendiente, calculada con una sola consulta `setup-progress` que se actualiza sola, y que desaparece al completarlos) y siete tarjetas con imagen cuando la clase está configurada (datos de la clase con periodo actual y área completa, próxima clase, estudiantes, tareas por vencer, periodos con la escala en los decimales de la clase). Planilla, horario y descriptores cuentan con un solo periodo. Probado el 2026-12-20 en producción, backend y frontend. Queda un detalle visual: el recuadro en blanco antes de entrar a la clase (falta el cargador de Lenio).
