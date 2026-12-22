@@ -24,7 +24,7 @@ import {
 import { Estudiante, UpdateStudentPayload } from "@/types/student"
 import { useUpdateStudent } from "@/hooks/students/use-update-student"
 import { getNextStudentCode } from "@/hooks/students/use-next-student-code"
-import { User, CreditCard, ShieldAlert, HeartPulse, Loader2, Save, Sparkles, Wand2, AlertCircle } from "lucide-react"
+import { User, CreditCard, ShieldAlert, HeartPulse, Loader2, Sparkles, Wand2, AlertCircle } from "lucide-react"
 import { studentNotices } from "@/lib/student-notices"
 import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 
@@ -143,7 +143,7 @@ export function EditStudentModal({
         const newErrors: Record<string, string> = {}
         if (!firstName.trim()) newErrors.firstName = "El nombre es obligatorio."
         if (!lastName.trim()) newErrors.lastName = "El apellido es obligatorio."
-        if (!studentCode.trim()) {
+        if (isInstitutional && !studentCode.trim()) {
             newErrors.studentCode = "El estudiante no puede quedarse sin código."
         }
         setErrors(newErrors)
@@ -154,7 +154,7 @@ export function EditStudentModal({
         e.preventDefault()
         if (!estudiante) return
         if (!validate()) {
-            if (!studentCode.trim()) {
+            if (isInstitutional && !studentCode.trim()) {
                 studentNotices.codeRequired()
             }
             setActiveTab("personal")
@@ -190,6 +190,7 @@ export function EditStudentModal({
         // Lo que no se muestra se devuelve tal como estaba, sin rellenarlo con valores por defecto
         if (!isInstitutional) {
             Object.assign(payload, {
+                studentCode: estudiante.codigo ?? "",
                 documentType: Number(estudiante.documentType) || 0,
                 documentNumber: estudiante.documentNumber ?? null,
                 birthDate: estudiante.birthDate ?? null,
@@ -238,33 +239,14 @@ export function EditStudentModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="min-w-2xl min-h-[60vh] p-0">
-                <form onSubmit={handleSave} className="flex flex-col h-full overflow-hidden p-4 rounded-xl">
-                    <DialogHeader className="">
-                        <div className="flex items-center justify-between gap-4 mb-4">
-                            <div>
-                                <DialogTitle className="text-xl font-medium">
-                                    Editar Estudiante
-                                </DialogTitle>
-                                <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                                    {isInstitutional
-                                        ? "Actualiza los datos personales, académicos y médicos del estudiante."
-                                        : "Actualiza los datos del estudiante."}
-                                </DialogDescription>
-                            </div>
-
-                            {/* Switch rápido de Activo/Inactivo */}
-                            <div className="flex items-center gap-2 px-3 py-1.5 !mr-6 rounded-lg bg-muted/60 border text-xs">
-                                <Label htmlFor="student-active-switch" className="cursor-pointer text-xs font-medium">
-                                    {isActive ? "Activo" : "Inactivo"}
-                                </Label>
-                                <Switch
-                                    id="student-active-switch"
-                                    checked={isActive}
-                                    onCheckedChange={setIsActive}
-                                />
-                            </div>
-                        </div>
+            <DialogContent className="flex h-[min(40rem,90vh)] flex-col gap-4 rounded-2xl bg-popover sm:max-w-2xl">
+                <form onSubmit={handleSave} className="flex min-h-0 flex-1 flex-col gap-4">
+                    <DialogHeader className="space-y-2 px-2 pt-2 text-left">
+                        <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Estudiantes</span>
+                        <DialogTitle className="font-heading text-xl font-medium tracking-tight text-foreground">Editar datos</DialogTitle>
+                        <DialogDescription className="text-sm text-muted-foreground">
+                            {[estudiante.nombre, estudiante.apellido].filter(Boolean).join(" ")}
+                        </DialogDescription>
                     </DialogHeader>
 
                     <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
@@ -303,7 +285,7 @@ export function EditStudentModal({
                             </div>
                         )}
 
-                        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-2 py-1">
                             {/* PESTAÑA 1: DATOS PERSONALES */}
                             <TabsContent value="personal" className="m-0 space-y-4">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -341,72 +323,74 @@ export function EditStudentModal({
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div className="space-y-1.5">
-                                        <div className="flex items-center justify-between">
-                                            <Label htmlFor="studentCode" className="text-xs font-medium">
-                                                Código de Estudiante <span className="text-destructive">*</span>
-                                            </Label>
-                                            <button
-                                                type="button"
-                                                onClick={handleAssignNextCode}
-                                                disabled={isFetchingNextCode}
-                                                className="text-[11px] text-primary hover:underline flex items-center gap-1 cursor-pointer font-normal"
-                                                title="Regenerar / Siguiente código"
-                                            >
-                                                {isFetchingNextCode ? (
-                                                    <Loader2 className="size-3 animate-spin" />
-                                                ) : (
-                                                    <Wand2 className="size-3 text-amber-500" />
-                                                )}
-                                                <span>Siguiente código</span>
-                                            </button>
+                                    {isInstitutional && (
+                                        <div className="space-y-1.5">
+                                            <div className="flex items-center justify-between">
+                                                <Label htmlFor="studentCode" className="text-xs font-medium">
+                                                    Código de Estudiante <span className="text-destructive">*</span>
+                                                </Label>
+                                                <button
+                                                    type="button"
+                                                    onClick={handleAssignNextCode}
+                                                    disabled={isFetchingNextCode}
+                                                    className="text-[11px] text-primary hover:underline flex items-center gap-1 cursor-pointer font-normal"
+                                                    title="Regenerar / Siguiente código"
+                                                >
+                                                    {isFetchingNextCode ? (
+                                                        <Loader2 className="size-3 animate-spin" />
+                                                    ) : (
+                                                        <Wand2 className="size-3 text-amber-500" />
+                                                    )}
+                                                    <span>Siguiente código</span>
+                                                </button>
+                                            </div>
+                                            <div className="relative flex items-center">
+                                                <Input
+                                                    id="studentCode"
+                                                    value={studentCode}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value.toUpperCase()
+                                                        setStudentCode(val)
+                                                        if (!val.trim()) {
+                                                            setErrors((prev) => ({
+                                                                ...prev,
+                                                                studentCode: "El estudiante no puede quedarse sin código.",
+                                                            }))
+                                                        } else if (errors.studentCode) {
+                                                            setErrors((prev) => {
+                                                                const next = { ...prev }
+                                                                delete next.studentCode
+                                                                return next
+                                                            })
+                                                        }
+                                                    }}
+                                                    placeholder="Código del colegio"
+                                                    className={`font-mono pr-9 ${errors.studentCode ? "border-destructive focus-visible:ring-destructive" : ""}`}
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={handleAssignNextCode}
+                                                    disabled={isFetchingNextCode}
+                                                    className="absolute right-1 size-7 text-muted-foreground hover:text-foreground"
+                                                    title="Regenerar / Siguiente código"
+                                                >
+                                                    {isFetchingNextCode ? (
+                                                        <Loader2 className="size-3 animate-spin" />
+                                                    ) : (
+                                                        <Wand2 className="size-3.5 text-primary" />
+                                                    )}
+                                                </Button>
+                                            </div>
+                                            {errors.studentCode && (
+                                                <p className="text-[11px] text-destructive leading-tight flex items-center gap-1 mt-1">
+                                                    <AlertCircle className="size-3 shrink-0" />
+                                                    <span>{errors.studentCode}</span>
+                                                </p>
+                                            )}
                                         </div>
-                                        <div className="relative flex items-center">
-                                            <Input
-                                                id="studentCode"
-                                                value={studentCode}
-                                                onChange={(e) => {
-                                                    const val = e.target.value.toUpperCase()
-                                                    setStudentCode(val)
-                                                    if (!val.trim()) {
-                                                        setErrors((prev) => ({
-                                                            ...prev,
-                                                            studentCode: "El estudiante no puede quedarse sin código.",
-                                                        }))
-                                                    } else if (errors.studentCode) {
-                                                        setErrors((prev) => {
-                                                            const next = { ...prev }
-                                                            delete next.studentCode
-                                                            return next
-                                                        })
-                                                    }
-                                                }}
-                                                placeholder="Ej. EST-0001"
-                                                className={`font-mono pr-9 ${errors.studentCode ? "border-destructive focus-visible:ring-destructive" : ""}`}
-                                            />
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={handleAssignNextCode}
-                                                disabled={isFetchingNextCode}
-                                                className="absolute right-1 size-7 text-muted-foreground hover:text-foreground"
-                                                title="Regenerar / Siguiente código"
-                                            >
-                                                {isFetchingNextCode ? (
-                                                    <Loader2 className="size-3 animate-spin" />
-                                                ) : (
-                                                    <Wand2 className="size-3.5 text-primary" />
-                                                )}
-                                            </Button>
-                                        </div>
-                                        {errors.studentCode && (
-                                            <p className="text-[11px] text-destructive leading-tight flex items-center gap-1 mt-1">
-                                                <AlertCircle className="size-3 shrink-0" />
-                                                <span>{errors.studentCode}</span>
-                                            </p>
-                                        )}
-                                    </div>
+                                    )}
 
                                     <div className="space-y-1.5">
                                         <Label htmlFor="email" className="text-xs font-medium">
@@ -665,6 +649,15 @@ export function EditStudentModal({
                                     />
                                 </div>
                             </TabsContent>
+                            {activeTab === "personal" && (
+                                <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-3">
+                                    <div>
+                                        <Label htmlFor="student-active-switch" className="cursor-pointer text-sm font-medium">Activo</Label>
+                                        <p className="text-xs text-muted-foreground">Si lo apagas, queda marcado como inactivo.</p>
+                                    </div>
+                                    <Switch id="student-active-switch" checked={isActive} onCheckedChange={setIsActive} />
+                                </div>
+                            )}
                         </div>
                     </Tabs>
 
@@ -679,19 +672,15 @@ export function EditStudentModal({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={updateMutation.isPending || !studentCode.trim()}
-                            className="gap-1.5"
-                        >
+                            disabled={updateMutation.isPending || (isInstitutional && !studentCode.trim())}
+                            >
                             {updateMutation.isPending ? (
                                 <>
                                     <Loader2 className="size-4 animate-spin" />
                                     <span>Guardando...</span>
                                 </>
                             ) : (
-                                <>
-                                    <Save className="size-4" />
-                                    <span>Guardar cambios</span>
-                                </>
+                                "Guardar cambios"
                             )}
                         </Button>
                     </DialogFooter>

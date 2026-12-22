@@ -208,7 +208,7 @@ export function StudentCodeInputWithOnboarding({
                         onChange(e.target.value.toUpperCase())
                         if (error) onErrorClear?.()
                     }}
-                    placeholder={nextStudentCode || "EST-0001"}
+                    placeholder="Código del colegio"
                     className={`font-mono pr-10 ${ error ? "border-red-500 focus-visible:ring-red-500" : "" }`}
                     disabled={disabled}
                     required

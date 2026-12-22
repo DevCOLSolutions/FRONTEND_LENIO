@@ -23,6 +23,7 @@ import { BatchStudentItemDto } from "@/types/student"
 import { studentNotices } from "@/lib/student-notices"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { useModalStore } from "@/store/modal-store"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import { cn } from "@workspace/ui/lib/utils"
 import {
     Table,
@@ -39,6 +40,8 @@ interface ClassStudentsEmptyStateProps {
     className: string
     /** Avisa que se registraron, para mostrar la tabla cargando. */
     onRegistered?: () => void
+    /** Dentro de un modal: sin título y ocupando solo el alto disponible. */
+    compact?: boolean
 }
 
 interface ParsedStudentRow extends BatchStudentItemDto {
@@ -54,7 +57,9 @@ Pérez López\tCarlos Mario\t103\tcarlos.perez@colegio.edu.co
 García Rodríguez\tValentina\t104\tvalentina.garcia@colegio.edu.co
 Martínez Castro\tSantiago\t105\tsantiago.martinez@colegio.edu.co`
 
-export function ClassStudentsEmptyState({ claseId, className, onRegistered }: ClassStudentsEmptyStateProps) {
+export function ClassStudentsEmptyState({ claseId, className, onRegistered, compact = false }: ClassStudentsEmptyStateProps) {
+    // Solo una institución trae su numeración en la lista; en un espacio personal el código lo asigna el servidor
+    const isInstitutional = useIsInstitutionalWorkspace()
     const [rawText, setRawText] = useState("")
     const [mode, setMode] = useState<"excel" | "manual">("excel")
     const [nameOrder, setNameOrder] = useState<NameOrder>("last_first") // Default: 2 primeros apellidos, restantes nombres
@@ -262,6 +267,8 @@ export function ClassStudentsEmptyState({ claseId, className, onRegistered }: Cl
         })
     }, [mode, parsedStudents, manualList])
 
+    const showCodes = isInstitutional && activeList.some((s) => s.newStudentCode)
+
     const handlePasteFromClipboard = async () => {
         try {
             if (navigator?.clipboard?.readText) {
@@ -335,7 +342,7 @@ export function ClassStudentsEmptyState({ claseId, className, onRegistered }: Cl
                 studentPublicId: null,
                 newStudentFirstName: s.newStudentFirstName.trim().toUpperCase(),
                 newStudentLastName: s.newStudentLastName.trim().toUpperCase(),
-                newStudentCode: s.newStudentCode ? s.newStudentCode.trim().toUpperCase() : null,
+                newStudentCode: isInstitutional && s.newStudentCode ? s.newStudentCode.trim().toUpperCase() : null,
                 newStudentEmail: s.newStudentEmail ? s.newStudentEmail.trim().toLowerCase() : null,
                 classObservations: s.classObservations || null,
             }))
@@ -353,16 +360,21 @@ export function ClassStudentsEmptyState({ claseId, className, onRegistered }: Cl
     }
 
     return (
-        <div className="mx-auto flex h-full min-h-[28rem] w-full max-w-4xl flex-col gap-4 py-4">
+        <div className={cn("mx-auto flex h-full w-full max-w-4xl flex-col gap-4", !compact && "min-h-[28rem] py-4")}>
             <div className="shrink-0 space-y-1">
-                <h3 className="text-lg font-semibold text-foreground">Registra a tus estudiantes</h3>
+                {!compact && <h3 className="text-lg font-semibold text-foreground">Registra a tus estudiantes</h3>}
                 <p className="text-sm text-muted-foreground">
                     Simplemente copia tu lista y pégala aquí. Detectamos los dos primeros
                     términos como apellidos y los siguientes como nombres.
                 </p>
             </div>
 
-            <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[repeat(2,minmax(14rem,1fr))] gap-4 lg:grid-cols-2 lg:grid-rows-1">
+            <div
+                className={cn(
+                    "grid min-h-0 flex-1 grid-cols-1 gap-4",
+                    compact ? "grid-rows-2" : "grid-rows-[repeat(2,minmax(14rem,1fr))] lg:grid-cols-2 lg:grid-rows-1"
+                )}
+            >
                 {/* Lista pegada */}
                 <div className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-card">
                     <div className="flex items-center justify-between border-b border-border px-4 py-2">
@@ -405,6 +417,7 @@ export function ClassStudentsEmptyState({ claseId, className, onRegistered }: Cl
                                         <TableHead className="w-12 text-center">No.</TableHead>
                                         <TableHead>Apellidos</TableHead>
                                         <TableHead>Nombres</TableHead>
+                                        {showCodes && <TableHead>Código</TableHead>}
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -413,6 +426,7 @@ export function ClassStudentsEmptyState({ claseId, className, onRegistered }: Cl
                                             <TableCell className="text-center text-muted-foreground">{idx + 1}</TableCell>
                                             <TableCell>{st.newStudentLastName}</TableCell>
                                             <TableCell>{st.newStudentFirstName}</TableCell>
+                                            {showCodes && <TableCell>{st.newStudentCode ?? "—"}</TableCell>}
                                         </TableRow>
                                     ))}
                                 </TableBody>
@@ -421,10 +435,10 @@ export function ClassStudentsEmptyState({ claseId, className, onRegistered }: Cl
                     ) : (
                         <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src="/iconos-lenio/configsclase/estudiantes.png" alt="" aria-hidden="true" width={144} height={117} className="w-36 object-contain" />
+                            <img src="/iconos-lenio/configsclase/estudiantes.png" alt="" aria-hidden="true" width={144} height={117} className={cn("object-contain", compact ? "w-20" : "w-36")} />
                             <p className="text-sm font-medium text-foreground">Aún no hay estudiantes</p>
                             <p className="max-w-xs text-xs text-muted-foreground">
-                                Pega tu lista a la izquierda y verás aquí cómo quedan los apellidos y nombres.
+                                Pega tu lista {compact ? "arriba" : "a la izquierda"} y verás aquí cómo quedan los apellidos y nombres.
                             </p>
                         </div>
                     )}
@@ -437,7 +451,7 @@ export function ClassStudentsEmptyState({ claseId, className, onRegistered }: Cl
                         ? "Verifica que apellidos y nombres estén en las columnas correctas antes de registrar."
                         : "Cuando pegues la lista, podrás revisarla antes de registrarla."}
                 </p>
-                <Button onClick={handleEnrollAll} disabled={enrollMutation.isPending || activeList.length === 0}>
+                <Button className="ml-auto" onClick={handleEnrollAll} disabled={enrollMutation.isPending || activeList.length === 0}>
                     {enrollMutation.isPending ? (
                         <>
                             <Loader2 className="size-4 animate-spin" />
@@ -445,7 +459,7 @@ export function ClassStudentsEmptyState({ claseId, className, onRegistered }: Cl
                         </>
                     ) : (
                         <>
-                            <UserPlus className="size-4" />
+                            {!compact && <UserPlus className="size-4" />}
                             Registrar estudiantes{activeList.length > 0 ? ` (${activeList.length})` : ""}
                         </>
                     )}

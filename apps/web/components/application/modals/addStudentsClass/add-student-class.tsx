@@ -21,7 +21,7 @@ export function AddStudentClassModal() {
                 }
             }}
         >
-            <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="flex h-[min(44rem,90vh)] flex-col gap-4 rounded-2xl bg-popover sm:max-w-2xl">
                 <ManualMethod onClose={close} data={data} />
             </DialogContent>
         </Dialog>

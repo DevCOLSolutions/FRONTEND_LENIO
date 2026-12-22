@@ -15,6 +15,8 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Un código repetido al agregar un estudiante sigue marcando el campo.
 - [ ] En un espacio personal no aparecen documento, nacimiento, género, dirección, ciudad, acudiente, emergencia ni datos de salud: ni en el panel del estudiante, ni al editar, ni al agregar, ni como columnas al descargar. En uno institucional sigue todo.
 - [ ] Editar y guardar a un estudiante en un espacio personal no borra ni rellena esos datos ocultos.
+- [ ] En un espacio personal el código no aparece (lista, panel, editar, agregar, pegar lista ni descarga); el servidor lo asigna solo. En uno institucional se puede traer la numeración del colegio, solo número o con prefijo.
+- [ ] «Agregar estudiantes» permite ir uno a uno o pegar la lista, y la lista separa apellidos y nombres igual que en la clase vacía.
 - [ ] Los estudiantes sin foto tienen un color de Lenio distinto según su nombre, igual en la lista, el panel, el tablero y las herramientas, y no cambia al recargar.
 - [ ] Al registrar la lista pegada se ve la tabla cargando y luego los estudiantes, sin saltar ni volver a la pantalla de pegar. Al cambiar de periodo la tabla no parpadea.
 - [ ] Sacar a un estudiante (desde su panel) o a varios (desde la lista) abre el diálogo de confirmación. Sin notas basta con confirmar; si tiene notas en algún periodo lo dice y pide escribir el nombre (o «Sacar estudiantes» si son varios).

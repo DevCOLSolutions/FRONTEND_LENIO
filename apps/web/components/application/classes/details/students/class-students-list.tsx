@@ -16,6 +16,7 @@ import { desempenoConfig, sinNotasConfig } from "./student-performance-config"
 import ClassStudentsDetailStudent from "./class-students-detail-student"
 import { EditStudentModal } from "./edit-student-modal"
 import { RemoveStudentsDialog } from "./remove-students-dialog"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import { TransferStudentsDialog } from "./transfer-students-dialog"
 import { StudentAvatar } from "./student-avatar"
 import { getStudentPhotoSource } from "@/hooks/classes/use-student-photo"
@@ -69,6 +70,9 @@ export function ClassStudentsList({
     const open = useModalStore((s) => s.open)
     const [columns, setColumns] = useState<Record<ColumnKey, boolean>>(DEFAULT_COLUMNS)
     const [columnsLoaded, setColumnsLoaded] = useState(false)
+    // El código es de la numeración del colegio: en un espacio personal no se muestra
+    const isInstitutional = useIsInstitutionalWorkspace()
+    const showCode = isInstitutional && columns.code
 
     // La preferencia de columnas se recuerda en este navegador
     useEffect(() => {
@@ -225,7 +229,7 @@ export function ClassStudentsList({
                 <div className="hidden items-center gap-5 border-b border-border bg-muted/30 px-3 py-1.5 text-xs text-muted-foreground @2xl:flex">
                     <span className="w-[4.75rem] shrink-0" />
                     <span className="min-w-0 flex-1">Estudiante</span>
-                    {columns.code && <span className={cn("shrink-0", COL_CODE)}>Código</span>}
+                    {showCode && <span className={cn("shrink-0", COL_CODE)}>Código</span>}
                     {columns.grade && <span className={cn("shrink-0", COL_GRADE)}>Nota</span>}
                     {columns.performance && <span className={cn("shrink-0", COL_PERFORMANCE)}>Desempeño</span>}
                     {columns.attendance && <span className={cn("shrink-0", COL_ATTENDANCE)}>Asistencia</span>}
@@ -245,7 +249,7 @@ export function ClassStudentsList({
                         <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Columnas</DropdownMenuLabel>
                             <DropdownMenuSeparator />
-                            {COLUMN_OPTIONS.map((c) => (
+                            {COLUMN_OPTIONS.filter((c) => isInstitutional || c.key !== "code").map((c) => (
                                 <DropdownMenuCheckboxItem
                                     key={c.key}
                                     checked={columns[c.key]}
@@ -344,7 +348,7 @@ export function ClassStudentsList({
                                     )}
                                 </div>
 
-                                {columns.code && (
+                                {showCode && (
                                     <span className={cn("hidden shrink-0 truncate text-sm text-muted-foreground @2xl:inline", COL_CODE)} title="Código">
                                         {estudiante.codigo || "—"}
                                     </span>

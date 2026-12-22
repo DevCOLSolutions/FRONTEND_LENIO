@@ -278,7 +278,7 @@ const ClassStudentsDetailStudent = ({
                                     {`${estudiante.apellido} ${estudiante.nombre}`.trim()}
                                 </SheetTitle>
                                 <SheetDescription className="truncate text-xs text-muted-foreground">
-                                    {[estudiante.codigo, `En la clase desde ${formatDate(estudiante.enrolledAtUtc || estudiante.creadoEn)}`].filter(Boolean).join(" · ")}
+                                    {[isInstitutional ? estudiante.codigo : null, `En la clase desde ${formatDate(estudiante.enrolledAtUtc || estudiante.creadoEn)}`].filter(Boolean).join(" · ")}
                                 </SheetDescription>
                                 <div className="flex items-center gap-2 pt-2">
                                     <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(true)}>
