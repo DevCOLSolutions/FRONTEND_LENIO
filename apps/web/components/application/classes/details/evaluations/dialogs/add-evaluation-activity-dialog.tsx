@@ -1,19 +1,11 @@
 "use client"
 
 import React, { useState, useEffect, useMemo } from "react"
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from "@workspace/ui/components/dialog"
+import { Dialog, DialogContent, DialogFooter } from "@workspace/ui/components/dialog"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import { Textarea } from "@workspace/ui/components/textarea"
-import { Badge } from "@workspace/ui/components/badge"
 import {
     Select,
     SelectContent,
@@ -25,8 +17,8 @@ import { GradebookColumn, SiblingWeightAdjustmentDto } from "@/types/gradebook"
 import { useCreateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
-import { CheckSquare, Calendar, AlertCircle, Sparkles, FolderTree, Layers, Equal, ListPlus } from "lucide-react"
-import { formatPercent } from "../gradebook-calculations"
+import { ListPlus, Loader2 } from "lucide-react"
+import { NodeDialogHeader, nodeDialogClass } from "./node-dialog-parts"
 
 interface AddEvaluationActivityDialogProps {
     open: boolean
@@ -53,9 +45,7 @@ export function AddEvaluationActivityDialog({
 
     const [name, setName] = useState("")
     const [selectedParentId, setSelectedParentId] = useState<string>("")
-    const [dueDate, setDueDate] = useState<string>("")
     const [description, setDescription] = useState("")
-    const [serverError, setServerError] = useState<string | null>(null)
 
     // Instrumentos disponibles con sus rutas jerárquicas (Eje ➜ Instrumento) y color del nodo padre
     const availableGroups = useMemo(() => {
@@ -103,9 +93,7 @@ export function AddEvaluationActivityDialog({
         if (open) {
             setName("")
             setSelectedParentId(defaultParentId || (availableGroups[0]?.id ?? ""))
-            setDueDate("")
             setDescription("")
-            setServerError(null)
         }
     }, [open, defaultParentId, availableGroups])
 
@@ -135,19 +123,16 @@ export function AddEvaluationActivityDialog({
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
-        setServerError(null)
 
         const trimmed = name.trim()
         if (!trimmed) {
             const msg = "Ingresa el nombre de la actividad evaluativa."
-            setServerError(msg)
             notify.error("Falta un dato", msg)
             return
         }
 
         if (!effectiveParentId) {
             const msg = "Debes seleccionar el instrumento de evaluación donde se ubicará la actividad."
-            setServerError(msg)
             notify.error("Falta el instrumento", msg)
             return
         }
@@ -168,156 +153,82 @@ export function AddEvaluationActivityDialog({
                 weightPercentage: weightCalculation.percentagePerItem,
                 localWeightPercentage: weightCalculation.percentagePerItem,
                 orderIndex: existingSiblings.length,
-                dueDate: dueDate ? new Date(dueDate).toISOString() : null,
                 siblingWeightAdjustments: weightCalculation.siblingAdjustments,
                 description: description.trim() || null,
                 color: inheritedColor,
                 colorHex: inheritedColor,
             })
 
-            notify.success("Creamos tu actividad", `"${trimmed}" se ha añadido correctamente a ${selectedGroupObj?.name || "el instrumento de evaluación"}.`, { icon: <ListPlus className="size-5 text-primary" /> })
+            notify.success("Creamos tu actividad", `${trimmed} quedó en ${selectedGroupObj?.name || "el instrumento"}.`, { icon: <ListPlus className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: any) {
             console.error("[AddEvaluationActivityDialog Error]", err)
 
             const exactErrorMsg = getApiErrorMessage(err, "Intenta de nuevo.")
-            setServerError(exactErrorMsg)
             notify.error("No pudimos crear la actividad", exactErrorMsg)
         }
     }
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-lg  shadow-2xl">
-                <DialogHeader className="">
-                    <DialogTitle className="">
-                        Nueva Actividad Calificable
-                    </DialogTitle>
-                    <DialogDescription className="">
-                        Crea una columna en el calificador. Todas las actividades de este eje o instrumento se promedian de forma equitativa automáticamente.
-                    </DialogDescription>
-                </DialogHeader>
+            <DialogContent className={`${nodeDialogClass} sm:max-w-md`}>
+                <NodeDialogHeader tag={selectedGroupObj?.name ?? "Valoraciones"} title="Nueva actividad" />
 
-                <form onSubmit={handleSubmit} className="space-y-4 ">
-                    {/* Alerta de Error del Servidor */}
-                    {serverError && (
-                        <div className="p-3.5 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-2xl flex items-start gap-2.5 text-xs text-red-700 dark:text-red-300 animate-in fade-in">
-                            <AlertCircle className="size-4 text-red-500 shrink-0 mt-0.5" />
-                            <div className="flex-1 whitespace-pre-wrap leading-relaxed">
-                                <span className="font-bold block text-red-800 dark:text-red-200 mb-0.5">
-                                    Error del Servidor:
-                                </span>
-                                {serverError}
+                {availableGroups.length === 0 ? (
+                    <>
+                        <p className="px-2 text-sm text-muted-foreground">Las actividades van dentro de un instrumento. Crea uno primero.</p>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                                Cancelar
+                            </Button>
+                            {onCreateComponentRequest && (
+                                <Button type="button" onClick={onCreateComponentRequest}>
+                                    Crear instrumento
+                                </Button>
+                            )}
+                        </DialogFooter>
+                    </>
+                ) : (
+                    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                        <div className="space-y-4 px-2">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="act-name">Nombre</Label>
+                                <Input id="act-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label>Instrumento</Label>
+                                <Select value={selectedParentId} onValueChange={setSelectedParentId}>
+                                    <SelectTrigger className="w-full">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent className="max-h-56">
+                                        {availableGroups.map((group) => (
+                                            <SelectItem key={group.id} value={group.id}>
+                                                <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: group.colorHex || "#3E8B76" }} />
+                                                <span className="truncate">{group.pathLabel}</span>
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="act-desc">
+                                    Criterio <span className="font-normal text-muted-foreground">(opcional)</span>
+                                </Label>
+                                <Textarea id="act-desc" value={description} onChange={(e) => setDescription(e.target.value)} className="min-h-20 resize-none text-sm" />
                             </div>
                         </div>
-                    )}
-
-                    {/* Selector de Eje / Instrumento Padre */}
-                    <div className="space-y-1.5">
-                        <div className="flex items-center justify-between">
-                            <Label className="text-xs flex items-center gap-1.5">
-                                <FolderTree className="size-3.5 " />
-                                <span>Instrumento Contenedor <span className="text-red-500">*</span></span>
-                            </Label>
-                        </div>
-
-                        {availableGroups.length === 0 ? (
-                            <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-xl text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between">
-                                <span>No hay instrumentos de evaluación creados aún en este periodo.</span>
-                                {onCreateComponentRequest && (
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={onCreateComponentRequest}
-                                        className="h-7 text-xs border-amber-300 font-bold"
-                                    >
-                                        Crear Instrumento
-                                    </Button>
-                                )}
-                            </div>
-                        ) : (
-                            <Select value={selectedParentId} onValueChange={setSelectedParentId}>
-                                <SelectTrigger className="rounded-lg">
-                                    <SelectValue placeholder="Seleccionar instrumento de evaluación..." />
-                                </SelectTrigger>
-                                <SelectContent className="rounded-lg max-h-56">
-                                    {availableGroups.map((grp) => (
-                                        <SelectItem key={grp.id} value={grp.id} className="text-xs">
-                                            <div className="flex items-center gap-2 min-w-0">
-                                                <span
-                                                    className="size-2.5 rounded-full shrink-0 ring-1 ring-black/10 dark:ring-white/20"
-                                                    style={{ backgroundColor: grp.colorHex || "#3E8B76" }}
-                                                />
-                                                <span className="truncate">{grp.pathLabel}</span>
-                                                <span className="text-muted-foreground text-[11px] shrink-0 font-normal">
-                                                    ({formatPercent(grp.localWeightPercentage)})
-                                                </span>
-                                            </div>
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        )}
-                    </div>
-
-                    {/* Nombre de la Actividad */}
-                    <div className="space-y-1.5">
-                        <Label htmlFor="act-name" className="text-xs">
-                            Nombre de la Actividad <span className="text-red-500">*</span>
-                        </Label>
-                        <Input
-                            id="act-name"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            placeholder="Nombre de la actividad"
-                            className="rounded-lg"
-                            autoFocus
-                            required
-                        />
-                    </div>
-
-                    {/* Banner Informativo de Promedio Equitativo Automático */}
-
-
-                    {/* Fecha de Entrega Opcional */}
-
-
-                    {/* Descripción del Desempeño / Criterio */}
-                    <div className="space-y-1.5">
-                        <Label htmlFor="act-desc" className="text-xs  flex items-center justify-between">
-                            <span>Descripción / Criterio del Desempeño</span>
-                            <span className="text-[10px] text-muted-foreground font-normal">Opcional</span>
-                        </Label>
-                        <Textarea
-                            id="act-desc"
-                            value={description}
-                            onChange={(e) => setDescription(e.target.value)}
-                            placeholder=""
-                            rows={3}
-                            className="text-xs rounded-lg resize-none font-normal"
-                        />
-                    </div>
-
-                    <DialogFooter className="gap-2">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => onOpenChange(false)}
-                            disabled={createNode.isPending}
-                            className="px-4 text-xs rounded-lg"
-                        >
-                            Cancelar
-                        </Button>
-                        <Button
-                            type="submit"
-                            disabled={createNode.isPending || !name.trim() || availableGroups.length === 0}
-                            className="px-5 text-xs  rounded-lg !bg-[#19303E] dark:!bg-emerald-600 !text-white gap-1.5 shadow-xs cursor-pointer"
-                        >
-                            <span>{createNode.isPending ? "Añadiendo..." : "Añadir Actividad"}</span>
-                        </Button>
-                    </DialogFooter>
-                </form>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={createNode.isPending}>
+                                Cancelar
+                            </Button>
+                            <Button type="submit" disabled={createNode.isPending || !name.trim()}>
+                                {createNode.isPending && <Loader2 className="size-4 animate-spin" />}
+                                Crear actividad
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                )}
             </DialogContent>
         </Dialog>
     )

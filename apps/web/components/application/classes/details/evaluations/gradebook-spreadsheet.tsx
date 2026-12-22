@@ -1358,7 +1358,6 @@ export function GradebookSpreadsheet({
                 open={isEditDialogOpen}
                 onOpenChange={setIsEditDialogOpen}
                 group={editingGroup}
-                activities={gridData.columns?.filter((c) => c.type === "Leaf") || []}
                 schemeId={gridData.schemeId || undefined}
                 classId={gridData.classId || undefined}
                 onSave={(updated) => {
@@ -1401,6 +1400,7 @@ export function GradebookSpreadsheet({
                 schemeId={gridData.schemeId || ""}
                 nodeToDelete={nodeToDelete}
                 allColumns={gridData.columns || []}
+                grades={localGrades}
                 onDeleteSuccess={(deleted, siblings) => {
                     // El rebalanceo porcentual sólo aplica a nodos no-leaf (Ejes o Instrumentos)
                     const isNonLeaf = deleted.type === "Group" || deleted.type !== "Leaf"
