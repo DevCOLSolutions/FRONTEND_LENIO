@@ -39,6 +39,7 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
 
     const [chooseOpen, setChooseOpen] = useState(false)
     const [selected, setSelected] = useState<string | null>(null)
+    const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null)
 
     const periods = (gradingSetup?.academicPeriods ?? []).filter((p): p is typeof p & { id: string } => Boolean(p.id))
     // En curso: hoy cae en sus fechas y no está cerrado. Es el único que se abre solo.
@@ -114,12 +115,15 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
                         ))}
                     </TabsList>
                 </Tabs>
-                <p className="text-xs text-muted-foreground">
-                    Formato: {template?.nombre ?? "sin elegir"}
-                    <button type="button" onClick={() => setChooseOpen(true)} className="ml-2 text-primary underline-offset-4 hover:underline">
-                        Cambiar
-                    </button>
-                </p>
+                <div className="flex flex-wrap items-center gap-4">
+                    <div ref={setActionsSlot} className="flex items-center gap-3" />
+                    <p className="text-xs text-muted-foreground">
+                        Formato: {template?.nombre ?? "sin elegir"}
+                        <button type="button" onClick={() => setChooseOpen(true)} className="ml-2 text-primary underline-offset-4 hover:underline">
+                            Cambiar
+                        </button>
+                    </p>
+                </div>
             </div>
 
             {!period ? (
@@ -135,6 +139,7 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
                     templateId={template?.id ?? null}
                     period={period}
                     plan={plan}
+                    actionsSlot={actionsSlot}
                 />
             )}
 

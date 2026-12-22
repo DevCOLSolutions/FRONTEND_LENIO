@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Check, Loader2, Printer } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
@@ -58,13 +59,15 @@ interface PlanSheetProps {
     templateId: string | null
     period: { id: string; name: string; isClosed?: boolean }
     plan: ClassPlan | null
+    /** Lugar de la fila de arriba donde van el estado de guardado e Imprimir. */
+    actionsSlot: HTMLElement | null
 }
 
 /**
  * La hoja de la planeación de un periodo, lista para llenar. No se crea nada hasta que se escribe.
  * Se monta una vez por periodo (key), así que lo que había al entrar no cambia mientras se escribe.
  */
-export function PlanSheet({ classId, templateId, period, plan }: PlanSheetProps) {
+export function PlanSheet({ classId, templateId, period, plan, actionsSlot }: PlanSheetProps) {
     const [initial] = useState(plan)
     const { data: saved, isLoading } = usePlan(classId, initial?.id ?? "")
     const formatId = initial?.templateId ?? templateId ?? ""
@@ -86,6 +89,7 @@ export function PlanSheet({ classId, templateId, period, plan }: PlanSheetProps)
             planId={initial?.id ?? null}
             initialValues={saved?.values ?? initial?.values ?? {}}
             version={version}
+            actionsSlot={actionsSlot}
         />
     )
 }
@@ -101,9 +105,10 @@ interface SheetProps {
     planId: string | null
     initialValues: Record<string, TemplateFieldValueData>
     version: NonNullable<ReturnType<typeof useTemplateVersions>["data"]>["items"][number]
+    actionsSlot: HTMLElement | null
 }
 
-function Sheet({ classId, templateId, period, planId, initialValues, version }: SheetProps) {
+function Sheet({ classId, templateId, period, planId, initialValues, version, actionsSlot }: SheetProps) {
     const queryClient = useQueryClient()
     const clase = useClaseStore((s) => s.active)
     const user = useAuthStore((s) => s.user)
@@ -203,17 +208,21 @@ function Sheet({ classId, templateId, period, planId, initialValues, version }: 
               : null
 
     return (
-        <div className="space-y-3">
-            <div className="flex h-10 items-center justify-end gap-4 print:hidden">
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
-                    {saving ? <Loader2 className="size-3.5 animate-spin" /> : status === "Guardado" ? <Check className="size-3.5" /> : null}
-                    {status}
-                </span>
-                <Button type="button" variant="outline" className="h-10 gap-2 px-4 text-sm" onClick={() => window.print()}>
-                    <Printer className="size-4" />
-                    Imprimir
-                </Button>
-            </div>
+        <>
+            {actionsSlot &&
+                createPortal(
+                    <>
+                        <span className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
+                            {saving ? <Loader2 className="size-3.5 animate-spin" /> : status === "Guardado" ? <Check className="size-3.5" /> : null}
+                            {status}
+                        </span>
+                        <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-xs text-muted-foreground" onClick={() => window.print()}>
+                            <Printer className="size-3.5" />
+                            Imprimir
+                        </Button>
+                    </>,
+                    actionsSlot
+                )}
             <div data-print-area className="overflow-x-auto rounded-lg bg-muted/40 p-4 sm:p-8 print:overflow-visible print:bg-white print:p-0">
                 <FillContext.Provider value={fill}>
                     {/* w-max + mx-auto: se centra cuando cabe y, si no, se puede desplazar sin recortar el borde izquierdo. */}
@@ -222,6 +231,6 @@ function Sheet({ classId, templateId, period, planId, initialValues, version }: 
                     </div>
                 </FillContext.Provider>
             </div>
-        </div>
+        </>
     )
 }

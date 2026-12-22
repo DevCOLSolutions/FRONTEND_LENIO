@@ -21,7 +21,7 @@ export function PlanningStart({ formats, pendingId, onChoose, createHref }: Plan
                     // eslint-disable-next-line @next/next/no-img-element -- ilustración local de Lenio
                     <img src="/iconos-lenio/formato.png" alt="" aria-hidden="true" className="h-32 w-auto max-w-none object-contain" />
                 }
-                className="border-none bg-transparent py-16 [&>div:first-child]:size-32"
+                className="py-16 [&>div:first-child]:size-32"
                 title="Aún no tienes un formato de planeación"
                 description="Diséñalo una vez en Lenio Lab. Cuando vuelvas, aparece aquí para que lo elijas."
                 action={
