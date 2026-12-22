@@ -290,7 +290,7 @@ const ClassStudentsDetailStudent = ({
                             </div>
 
                             <div className="min-w-0 flex-1 space-y-1">
-                                <SheetTitle className="truncate text-lg font-semibold">
+                                <SheetTitle className="break-words text-lg font-semibold">
                                     {`${estudiante.apellido} ${estudiante.nombre}`.trim()}
                                 </SheetTitle>
                                 <SheetDescription className="truncate text-xs text-muted-foreground">
@@ -299,7 +299,7 @@ const ClassStudentsDetailStudent = ({
                                 <div className="flex flex-wrap items-center gap-2 pt-2">
                                     <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(true)}>
                                         <Pencil className="size-4" />
-                                        Modificar información
+                                        Editar
                                     </Button>
                                     {!gone && (
                                         <>
@@ -320,9 +320,8 @@ const ClassStudentsDetailStudent = ({
                                         </Button>
                                     )}
                                     {!estudiante.hasHistory && (
-                                        <Button type="button" variant="destructive" onClick={() => setIsConfirmingDelete(true)}>
+                                        <Button type="button" variant="destructive" size="icon" aria-label="Eliminar" title="Eliminar" onClick={() => setIsConfirmingDelete(true)}>
                                             <Trash2 className="size-4" />
-                                            Eliminar
                                         </Button>
                                     )}
                                 </div>

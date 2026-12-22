@@ -268,12 +268,11 @@ export function ClassStudentsList({
                                 </Button>
                             )}
                             {canRemoveSelected && (
-                                <Button variant="destructive" size="sm" onClick={() => {
+                                <Button variant="destructive" size="icon-sm" aria-label="Eliminar" title="Eliminar" onClick={() => {
                                         setRemoving(selected.map(asTarget))
                                         setIsConfirmingBatchDelete(true)
                                     }}>
                                     <Trash2 className="size-4" />
-                                    Eliminar{selected.length > 1 ? ` (${selected.length})` : ""}
                                 </Button>
                             )}
                         </div>
