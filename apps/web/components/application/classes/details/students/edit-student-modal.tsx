@@ -13,7 +13,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/componen
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import { Switch } from "@workspace/ui/components/switch"
 import {
     Select,
     SelectContent,
@@ -653,10 +652,16 @@ export function EditStudentModal({
                             {activeTab === "personal" && (
                                 <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-3">
                                     <div>
-                                        <Label htmlFor="student-active-switch" className="cursor-pointer text-sm font-medium">Activo</Label>
-                                        <p className="text-xs text-muted-foreground">Si lo apagas, queda marcado como inactivo.</p>
+                                        <p className="text-sm font-medium">Estado</p>
+                                        <p className="text-xs text-muted-foreground">Un inactivo sigue en la clase y conserva sus notas.</p>
                                     </div>
-                                    <Switch id="student-active-switch" checked={isActive} onCheckedChange={setIsActive} />
+                                    {/* Selector y no interruptor: el Switch dentro de un formulario dispara "flushSync" al cambiar */}
+                                    <Tabs value={isActive ? "active" : "inactive"} onValueChange={(v) => setIsActive(v === "active")}>
+                                        <TabsList aria-label="Estado del estudiante">
+                                            <TabsTrigger value="active">Activo</TabsTrigger>
+                                            <TabsTrigger value="inactive">Inactivo</TabsTrigger>
+                                        </TabsList>
+                                    </Tabs>
                                 </div>
                             )}
                         </div>
