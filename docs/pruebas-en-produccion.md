@@ -16,6 +16,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] «Cerrar periodo» pide escribir «Cerrar» y el nombre del periodo antes de poder confirmar.
 - [ ] Ningún mensaje de error sale en inglés; cerrar un periodo no se puede repetir mientras la pantalla se actualiza; la etiqueta «Periodo cerrado» mide igual que los botones.
 - [ ] En un periodo cerrado, «…» ofrece «Reabrir periodo», pide confirmación y deja editar otra vez.
+- [ ] Descriptores: cada nivel muestra su rango con los decimales de la clase, el juicio a la vista y «Recomendación» en un desplegable; al guardar y volver a abrir siguen ahí.
 - [ ] Los avisos de Valoraciones salen abajo al centro, con textos cortos e ícono.
 
 ### Ajustes de interfaz: hero, barra de IA y sidebar

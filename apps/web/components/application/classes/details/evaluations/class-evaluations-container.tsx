@@ -649,6 +649,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 periodId={selectedPeriodId !== "all" ? selectedPeriodId : null}
                 periodName={currentPeriod?.name || "Periodo Actual"}
                 performanceLevels={gridData?.performanceLevels || gradingSetup?.performanceLevels || []}
+                decimalPlaces={gradingSetup?.decimalPlaces ?? gridData?.decimalPlaces ?? 1}
             />
         </div>
     )
