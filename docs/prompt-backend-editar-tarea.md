@@ -38,13 +38,19 @@ poder actualizarlas juntas.
    lo crea, y la nueva queda en ese grupo. La web nunca envía el identificador del grupo.
 3. **Saber cuáles son:** el detalle de la tarea devuelve `copies: [{ classId, className, assignmentId, status }]`,
    sin incluirse a sí misma, sin las de la papelera y solo de clases que la persona puede administrar.
-4. **Aplicar a las copias:** `POST .../assignments/{assignmentId}/sync-copies` con `{ assignmentIds: [] }`. Deja en
-   cada destino **igual que la tarea de origen**: título, instrucciones, forma de entrega (y su descripción) y
-   adjuntos (copiando los archivos en el almacenamiento y quitando los que ya no estén, con control de cuota).
-   **No** toca fechas, ampliaciones, estudiantes, planilla, estado ni color.
-   - Los destinos deben ser del mismo grupo. Se llenan `EditedAtUtc`/`EditedByUserId` en cada uno.
-   - Si cambia el título, actualizar el nombre en la planilla y en el calendario igual que hace el `PUT`.
-   - Las cerradas, archivadas o en papelera se saltan; la respuesta dice cuáles se actualizaron y cuáles no, y por qué.
+4. **Aplicar a las copias:** la persona elige al guardar «Solo esta» o «Esta y sus copias». El `PUT` de la tarea,
+   la subida de adjuntos y el borrado de un adjunto aceptan `applyToCopies` (por defecto `false`).
+   **A las copias llega solo lo que se cambió; nada más se toca.**
+   - **`PUT`:** comparar lo anterior con lo nuevo en título, instrucciones y forma de entrega (con su descripción), y
+     escribir en las copias únicamente los campos que cambiaron. Si no cambió ninguno, no tocarlas.
+   - **Subir adjuntos:** se agregan también a cada copia, con su propio archivo en el almacenamiento y control de cuota.
+   - **Borrar un adjunto:** en cada copia se borra el de **mismo nombre y tamaño**, si lo tiene. Los adjuntos propios de
+     una copia se conservan.
+   - **Nunca** se propagan fechas, ampliaciones, estudiantes, planilla, estado ni color.
+   - En las copias que se actualicen se llenan `EditedAtUtc`/`EditedByUserId`. Si cambia el título, actualizar el nombre
+     en la planilla y en el calendario igual que hace el `PUT`.
+   - Las cerradas, archivadas, en papelera o en clases que la persona no administra se saltan; la respuesta dice cuáles
+     se actualizaron y cuáles no, y por qué.
    - Si falla a medias, no dejar tareas apuntando a archivos que no existen ni archivos huérfanos.
 
 ## Parte 3. Adjuntar un archivo del repositorio
@@ -58,8 +64,8 @@ poder actualizarlas juntas.
 
 ## Comprobaciones
 
-- Parte 2: crear dos copias deja las tres en un grupo; `sync-copies` actualiza solo lo indicado, salta las cerradas y
-  rechaza tareas de otro grupo o de otro espacio.
+- Parte 2: crear dos copias deja las tres en un grupo; con `applyToCopies` cambia solo el campo editado, los adjuntos
+  propios de una copia se conservan, se saltan las cerradas y no se toca ninguna tarea de otro grupo o espacio.
 - Parte 3: copia el archivo, respeta permisos y cuota, y sigue ahí si se borra el original.
 - Pruebas: editar borrador, programada y publicada llena los dos campos; publicar o cerrar no los cambia; editar cerrada
   o archivada da 409.
