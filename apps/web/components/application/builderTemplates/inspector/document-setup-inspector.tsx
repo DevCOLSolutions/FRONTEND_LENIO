@@ -2,8 +2,6 @@
 
 import React, { useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { sileo } from "sileo"
-import { useRemoveOrArchiveTemplate } from "@/hooks/builderTemplate/use-delete-template"
 import type { TemplateKind } from "@/types/builderTemplate/template"
 import { TEMPLATE_KINDS, templateKindOf } from "@/lib/builderTemplate/template-kind"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
@@ -109,19 +107,6 @@ export default function DocumentSetupInspector({ soloLectura = false, templateNa
     setEditingName(false)
   }
 
-  const removeTemplate = useRemoveOrArchiveTemplate()
-  const handleDeleteDocument = async () => {
-    if (!templateId) return
-    try {
-      const outcome = await removeTemplate.mutateAsync(templateId)
-      if (outcome === "archived") {
-        sileo.info({ title: "Documento archivado", description: "Ya tiene planeaciones, así que se archivó en lugar de eliminarse." })
-      }
-      router.push(`/w/${workspaceNanoId || ""}/lab`)
-    } catch {
-      sileo.error({ title: "No se pudo eliminar el documento", description: "Intenta nuevamente." })
-    }
-  }
   const page = canvas.page
   const margenes = page.margenes
 
@@ -226,7 +211,7 @@ export default function DocumentSetupInspector({ soloLectura = false, templateNa
         )}
       </div>
 
-      <DeleteDocumentDialog open={confirmDelete} onOpenChange={setConfirmDelete} name={templateName || "Documento"} onConfirm={handleDeleteDocument} isPending={removeTemplate.isPending} />
+      <DeleteDocumentDialog open={confirmDelete} onOpenChange={setConfirmDelete} name={templateName || "Documento"} templateId={templateId ?? ""} onDone={() => router.push(`/w/${workspaceNanoId || ""}/lab`)} />
 
       <InspectorSection title="Página y formato">
         <div className="flex flex-col gap-1.5">

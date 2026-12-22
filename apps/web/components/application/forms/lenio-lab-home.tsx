@@ -14,7 +14,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { FavoriteMenuItem } from "@/components/application/favorites/favorite-menu-item"
 import { useDownloadDocument } from "@/hooks/builderTemplate/use-download-document"
 import { useDuplicateTemplate } from "@/hooks/builderTemplate/use-duplicate-template"
-import { useRemoveOrArchiveTemplate, useUnarchiveTemplate } from "@/hooks/builderTemplate/use-delete-template"
+import { useUnarchiveTemplate } from "@/hooks/builderTemplate/use-delete-template"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
 import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import { useMinimumLoader } from "@/components/application/icons/lenio-lab-loader"
@@ -43,7 +43,6 @@ export function LenioLabHome() {
   const { createFromConfig } = useLabCreate()
   const duplicateTemplate = useDuplicateTemplate()
   const { download: downloadDocument } = useDownloadDocument()
-  const removeTemplate = useRemoveOrArchiveTemplate()
   const unarchiveTemplate = useUnarchiveTemplate()
 
   const allDocs = useMemo(() => (templates ?? []).map((t) => toFormTemplate(t, canManage(t.creadoPorId))), [templates, canManage])
@@ -99,18 +98,6 @@ export function LenioLabHome() {
       sileo.error({ title: "No se pudo restaurar el documento", description: getApiErrorMessage(err, "Intenta nuevamente.") })
     }
   }
-  const confirmRemove = async () => {
-    if (!toDelete) return
-    const target = toDelete
-    setToDelete(null)
-    try {
-      const outcome = await removeTemplate.mutateAsync(target.nanoId)
-      if (outcome === "archived") sileo.info({ title: "Documento archivado", description: "Ya tiene planeaciones, así que se archivó en lugar de eliminarse." })
-    } catch {
-      sileo.error({ title: "No se pudo eliminar el documento", description: "Intenta nuevamente." })
-    }
-  }
-
   if (showLoader) {
     return <LenioLoader area="lab" />
   }
@@ -189,8 +176,8 @@ export function LenioLabHome() {
       <DeleteDocumentDialog
         open={toDelete !== null}
         onOpenChange={(next) => { if (!next) setToDelete(null) }}
+        templateId={toDelete?.nanoId ?? ""}
         name={toDelete?.title ?? ""}
-        onConfirm={confirmRemove}
       />
       <CreateFormatModal
         isOpen={modalOpen}
