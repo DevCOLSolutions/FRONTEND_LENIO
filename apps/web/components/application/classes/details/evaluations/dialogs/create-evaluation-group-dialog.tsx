@@ -44,6 +44,7 @@ interface ExistingSiblingDraft {
     id: string
     name: string
     originalWeight: number
+    color: string
     weightPercentage: number
 }
 
@@ -178,9 +179,9 @@ export function CreateEvaluationGroupDialog({
 
     /** Los que ya existen, tal como los tiene la persona: Lenio no cambia sus porcentajes */
     const toDrafts = (siblings: GradebookColumn[]): ExistingSiblingDraft[] =>
-        siblings.map((s) => {
+        siblings.map((s, index) => {
             const current = Number((s.localWeightPercentage ?? (s.weightBps ? s.weightBps / 100 : 0)).toFixed(2))
-            return { id: resolveNodeId(s), name: s.name, originalWeight: current, weightPercentage: current }
+            return { id: resolveNodeId(s), name: s.name, color: s.colorHex || s.color || getPaletteColor(index), originalWeight: current, weightPercentage: current }
         })
 
     /** Lo que queda libre para los nuevos */
@@ -525,10 +526,17 @@ export function CreateEvaluationGroupDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className={`${nodeDialogClass} h-[min(32rem,calc(100svh-2rem))] sm:max-w-md`}>
+            <DialogContent className={`${nodeDialogClass} max-h-[calc(100svh-2rem)] min-h-[min(36rem,calc(100svh-2rem))] sm:max-w-2xl`}>
                 <NodeDialogHeader
                     tag={isSubGroup ? (effectiveParentGroup?.name ?? "Valoraciones") : "Valoraciones"}
-                    title={isCopying ? "Copiar de otro eje" : `Nuevo ${noun}`}
+                    title={isCopying ? "Copiar de otro eje" : `Nuevo ${noun} de evaluación`}
+                    description={
+                        isCopying
+                            ? undefined
+                            : isSubGroup
+                              ? "Un instrumento agrupa actividades del mismo tipo dentro de un eje, como talleres, tareas, evaluaciones, proyectos o autoevaluación, y pesa un porcentaje del eje."
+                              : "Un eje es el gran criterio desde el que valoras el aprendizaje en el periodo, y cada uno pesa un porcentaje de la nota. Puede ser una dimensión (Saber, Hacer, Ser), una competencia, un desempeño o un solo eje que reúna todo."
+                    }
                 />
 
                 {isCopying ? (
@@ -618,12 +626,15 @@ export function CreateEvaluationGroupDialog({
                                             Repartir por igual
                                         </Button>
                                     </div>
-                                    {existingDrafts.map((sibling) => (
-                                        <div key={sibling.id} className="flex items-center gap-2">
-                                            <span className="min-w-0 flex-1 text-sm break-words text-foreground">{sibling.name}</span>
-                                            {percentInput(sibling.weightPercentage, (value) => handleUpdateExistingWeight(sibling.id, value), `Porcentaje de ${sibling.name}`)}
-                                        </div>
-                                    ))}
+                                    <ul className="divide-y divide-border">
+                                        {existingDrafts.map((sibling) => (
+                                            <li key={sibling.id} className="flex items-center gap-3 py-1.5">
+                                                <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: sibling.color }} />
+                                                <span className="min-w-0 flex-1 text-sm break-words text-foreground">{sibling.name}</span>
+                                                {percentInput(sibling.weightPercentage, (value) => handleUpdateExistingWeight(sibling.id, value), `Porcentaje de ${sibling.name}`)}
+                                            </li>
+                                        ))}
+                                    </ul>
                                 </div>
                             )}
                         </div>
