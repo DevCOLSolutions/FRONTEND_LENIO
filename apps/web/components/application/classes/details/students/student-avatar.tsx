@@ -2,6 +2,7 @@
 
 import React from "react"
 import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar"
+import { studentColor } from "@/lib/student-color"
 import { useStudentPhotoUrl } from "@/hooks/classes/use-student-photo"
 import { cn } from "@workspace/ui/lib/utils"
 
@@ -21,7 +22,7 @@ export function StudentAvatar({
     lastName = "",
     fullName = "",
     className = "size-8.5 shrink-0 ring-1 ring-border/60",
-    fallbackClassName = "text-xs font-semibold bg-muted/80 text-foreground/80",
+    fallbackClassName = "text-xs font-medium",
     alt,
 }: StudentAvatarProps) {
     const photoUrl = useStudentPhotoUrl(src)
@@ -41,7 +42,7 @@ export function StudentAvatar({
                     className="object-cover"
                 />
             ) : null}
-            <AvatarFallback className={cn("select-none", fallbackClassName)}>
+            <AvatarFallback className={cn("select-none", fallbackClassName)} style={studentColor(firstName || displayName, lastName)}>
                 {initials}
             </AvatarFallback>
         </Avatar>

@@ -28,6 +28,8 @@ export interface ConfirmDialogProps {
   variant?: "default" | "destructive"
   isPending?: boolean
   onConfirm: () => void | Promise<void>
+  /** Un dato opcional que acompaña la confirmación, por ejemplo el motivo. */
+  children?: React.ReactNode
 }
 
 /**
@@ -47,6 +49,7 @@ export function ConfirmDialog({
   variant = "default",
   isPending = false,
   onConfirm,
+  children,
 }: ConfirmDialogProps) {
   const destructive = variant === "destructive"
   const label = tag ?? (destructive ? "Eliminar" : undefined)
@@ -94,14 +97,15 @@ export function ConfirmDialog({
           )}
         </DialogHeader>
 
+        {children && <div className="px-2">{children}</div>}
+
         {confirmText && (
           <div className="space-y-2 px-2">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <span>Para confirmar, escribe</span>
-              <span className="max-w-48 truncate rounded-md bg-muted px-2 py-0.5 font-medium text-foreground" title={confirmText}>
-                {confirmText}
-              </span>
-              <Button type="button" variant="ghost" size="icon-sm" onClick={copy} aria-label="Copiar el texto" title="Copiar">
+            <p className="text-sm text-muted-foreground">Para confirmar, escribe</p>
+            {/* Completo, en las líneas que haga falta: no se puede escribir lo que no se ve */}
+            <div className="flex items-center justify-between gap-2 rounded-md bg-muted py-1 pr-1 pl-3 text-sm">
+              <span className="min-w-0 font-medium break-words text-foreground">{confirmText}</span>
+              <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" onClick={copy} aria-label="Copiar el texto" title="Copiar">
                 {copied ? <Check className="size-4 text-primary" /> : <Copy className="size-4" />}
               </Button>
             </div>

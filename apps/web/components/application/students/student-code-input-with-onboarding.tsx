@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from "react"
 import { Wand2, Sparkles, AlertCircle, Loader2, Check } from "lucide-react"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
+import { uppercaseInput } from "@/lib/uppercase-input"
 import { Input } from "@workspace/ui/components/input"
 import { Button } from "@workspace/ui/components/button"
 import { Label } from "@workspace/ui/components/label"
@@ -33,6 +35,7 @@ export function StudentCodeInputWithOnboarding({
     className = "",
     id = "student-code-input",
 }: StudentCodeInputWithOnboardingProps) {
+    const isInstitutional = useIsInstitutionalWorkspace()
     const { nextStudentCode, hasConfiguredCode, isLoading: isLoadingNextCode, refetch: refetchCode } = useNextStudentCode(undefined, workspaceId)
     const updateCodeSettingsMutation = useUpdateStudentCodeSettings()
 
@@ -107,7 +110,7 @@ export function StudentCodeInputWithOnboarding({
                             <span className="text-base leading-none">💡</span>
                             <div className="space-y-1">
                                 <p className="font-medium text-amber-900 dark:text-amber-100">
-                                    ¿Tu institución maneja una numeración propia?
+                                    {isInstitutional ? "¿Tu institución maneja una numeración propia?" : "¿Usas tu propia numeración?"}
                                 </p>
                                 <p className="text-[11px] text-amber-800/90 dark:text-amber-300/90 leading-relaxed">
                                     Puedes usar el formato automático ({nextStudentCode || "EST-0001"}), escribir un código manual para este alumno o{" "}
@@ -203,10 +206,10 @@ export function StudentCodeInputWithOnboarding({
                     id={id}
                     value={value}
                     onChange={(e) => {
-                        onChange(e.target.value.toUpperCase())
+                        onChange(uppercaseInput(e.target))
                         if (error) onErrorClear?.()
                     }}
-                    placeholder={nextStudentCode || "EST-0001"}
+                    placeholder="Código del colegio"
                     className={`font-mono pr-10 ${ error ? "border-red-500 focus-visible:ring-red-500" : "" }`}
                     disabled={disabled}
                     required
