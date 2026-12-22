@@ -23,7 +23,7 @@ import {
 } from "@workspace/ui/components/select"
 import { EvaluationCategoryDto, InitialNodeDraft, AcademicPeriodDto, EvaluationSchemeDto } from "@/types/gradebook"
 import { useCreateEvaluationScheme, useCloneEvaluationScheme } from "@/hooks/evaluations/use-evaluation-schemes"
-import { sileo } from "sileo"
+import { notify } from "@/store/alert-store"
 import { Layers, Sparkles, SlidersHorizontal, Calculator, Check, AlertCircle, Calendar, Copy } from "lucide-react"
 
 interface CreateEvaluationSchemeDialogProps {
@@ -104,14 +104,11 @@ export function CreateEvaluationSchemeDialog({
                 targetPeriodId: academicPeriodId || null,
             })
 
-            sileo.success({
-                title: "Estructura clonada",
-                description: `Se copió la estructura de "${source.name}" para ${currentPeriod?.name || "el periodo"}.`,
-            })
+            notify.success("Copiamos la estructura", `Se copió la estructura de "${source.name}" para ${currentPeriod?.name || "el periodo"}.`, { icon: <Copy className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: any) {
             setServerError(err?.message || "No pudimos clonar la estructura.")
-            sileo.error({ title: "Error al clonar", description: err?.message || "No pudimos duplicar la estructura." })
+            notify.error("No pudimos copiar la estructura", err?.message || "No pudimos duplicar la estructura.")
         }
     }
 
@@ -123,7 +120,7 @@ export function CreateEvaluationSchemeDialog({
         if (!trimmed) {
             const msg = "Escribe el nombre de la estructura de evaluación."
             setServerError(msg)
-            sileo.error({ title: "Campo requerido", description: msg })
+            notify.error("Falta un dato", msg)
             return
         }
 
@@ -160,10 +157,7 @@ export function CreateEvaluationSchemeDialog({
                 initialNodes,
             })
 
-            sileo.success({
-                title: "Estructura de evaluación creada",
-                description: `Se configuró exitosamente "${trimmed}" para ${currentPeriod?.name || "la clase"}.`,
-            })
+            notify.success("Creamos la estructura", `Se configuró exitosamente "${trimmed}" para ${currentPeriod?.name || "la clase"}.`, { icon: <Layers className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: any) {
             console.error("[CreateEvaluationSchemeDialog Error]", {
@@ -213,10 +207,7 @@ export function CreateEvaluationSchemeDialog({
 
             setServerError(exactErrorMsg)
 
-            sileo.error({
-                title: `No pudimos crear la estructura ${err?.status ? `(${err.status})` : ""}`,
-                description: exactErrorMsg,
-            })
+            notify.error("No pudimos crear la estructura", exactErrorMsg)
         }
     }
 

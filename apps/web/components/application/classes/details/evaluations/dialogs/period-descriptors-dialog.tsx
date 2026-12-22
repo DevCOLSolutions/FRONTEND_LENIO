@@ -17,8 +17,8 @@ import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@workspace/ui/components/collapsible"
 import { usePeriodDescriptors, useSavePeriodDescriptors } from "@/hooks/evaluations/use-period-descriptors"
 import { PerformanceDescriptorDto, PerformanceLevelDto } from "@/types/gradebook"
-import { sileo } from "sileo"
-import { Check, ChevronDown, Save } from "lucide-react"
+import { notify } from "@/store/alert-store"
+import { Check, ChevronDown, Save, Award } from "lucide-react"
 
 interface PeriodDescriptorsDialogProps {
     open: boolean
@@ -71,25 +71,16 @@ export function PeriodDescriptorsDialog({
 
     const handleSave = async () => {
         if (!periodId || periodId === "all") {
-            sileo.error({
-                title: "Periodo inválido",
-                description: "Debes seleccionar un periodo académico específico para guardar sus descriptores.",
-            })
+            notify.error("Elige un periodo", "Debes seleccionar un periodo académico específico para guardar sus descriptores.")
             return
         }
 
         try {
             await saveDescriptors.mutateAsync({ descriptors })
-            sileo.success({
-                title: "Descriptores guardados",
-                description: periodName ? `Se actualizaron los descriptores de ${periodName}.` : "Se actualizaron los descriptores del periodo.",
-            })
+            notify.success("Guardamos los descriptores", periodName ? `Se actualizaron los descriptores de ${periodName}.` : "Se actualizaron los descriptores del periodo.", { icon: <Award className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: unknown) {
-            sileo.error({
-                title: "No se pudieron guardar los descriptores",
-                description: err instanceof Error ? err.message : "Intenta nuevamente.",
-            })
+            notify.error("No pudimos guardar los descriptores", err instanceof Error ? err.message : "Intenta nuevamente.")
         }
     }
 

@@ -13,7 +13,7 @@ import { Button } from "@workspace/ui/components/button"
 import { AcademicPeriodDto } from "@/types/gradebook"
 import { useCloseAcademicPeriod } from "@/hooks/evaluations/use-academic-period-actions"
 import { usePeriodObservations } from "@/hooks/evaluations/use-period-observations"
-import { sileo } from "sileo"
+import { notify } from "@/store/alert-store"
 import { Lock, AlertTriangle, CheckCircle2 } from "lucide-react"
 
 interface ClosePeriodDialogProps {
@@ -41,7 +41,7 @@ export function ClosePeriodDialog({
 
     const handleConfirm = async () => {
         if (!period.id) {
-            sileo.error({ title: "Error", description: "Identificador del periodo no disponible." })
+            notify.error("Algo salió mal", "Identificador del periodo no disponible.")
             return
         }
 
@@ -50,17 +50,11 @@ export function ClosePeriodDialog({
                 periodId: period.id,
                 studentObservations: effectiveObservations && effectiveObservations.length > 0 ? effectiveObservations : undefined,
             })
-            sileo.success({
-                title: "Periodo cerrado y consolidado",
-                description: `Las calificaciones de "${period.name}" han sido congeladas y consolidadas.`,
-            })
+            notify.success("Cerramos el periodo", `Las calificaciones de "${period.name}" han sido congeladas y consolidadas.`, { icon: <Lock className="size-5 text-primary" /> })
             onPeriodClosed?.()
             onOpenChange(false)
         } catch (err: any) {
-            sileo.error({
-                title: "Error al cerrar periodo",
-                description: err?.message || "No se pudo cerrar el periodo.",
-            })
+            notify.error("No pudimos cerrar el periodo", err?.message || "No se pudo cerrar el periodo.")
         }
     }
 

@@ -24,7 +24,7 @@ import {
 import { GradebookColumn, SiblingWeightAdjustmentDto, BulkEvaluationNodeItem } from "@/types/gradebook"
 import { useBulkCreateEvaluationNodes, useCreateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@workspace/ui/components/collapsible"
-import { sileo } from "sileo"
+import { notify } from "@/store/alert-store"
 import { lenioPalette } from "@/lib/palette"
 import { cn } from "@workspace/ui/lib/utils"
 
@@ -34,24 +34,7 @@ import {
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
-import {
-    Layers,
-    Sparkles,
-    AlertCircle,
-    CheckCircle2,
-    AlertTriangle,
-    GitFork,
-    FolderTree,
-    Plus,
-    Trash2,
-    Equal,
-    Check,
-    ChevronDown,
-    Palette,
-    Copy,
-    CheckSquare,
-    FileText,
-} from "lucide-react"
+import { Layers, Sparkles, AlertCircle, CheckCircle2, AlertTriangle, GitFork, FolderTree, Plus, Trash2, Equal, Check, ChevronDown, Palette, Copy, CheckSquare, FileText, Percent } from "lucide-react"
 import { formatPercent } from "../gradebook-calculations"
 
 interface CreateEvaluationGroupDialogProps {
@@ -421,15 +404,7 @@ export function CreateEvaluationGroupDialog({
             }))
         )
 
-        sileo.info({
-            title: "Distribución equitativa",
-            description: `Se distribuyó el 100% en partes iguales entre los elementos.`,
-            fill: "#000000",
-            styles: {
-                title: "text-white!",
-                description: "text-white/75!",
-            },
-        })
+        notify.info("Repartimos por igual", `Se distribuyó el 100% en partes iguales entre los elementos.`, { icon: <Percent className="size-5 text-primary" /> })
     }
 
     // Cálculo dinámico de la suma total
@@ -453,24 +428,14 @@ export function CreateEvaluationGroupDialog({
         if (!allNewNamesValid) {
             const msg = "Por favor ingresa un nombre para cada uno de los nuevos elementos."
             setServerError(msg)
-            sileo.error({
-                title: "Nombres requeridos", description: msg, fill: "#000000", styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.error("Faltan nombres", msg)
             return
         }
 
         if (!isSum100) {
             const msg = `La suma de todos los elementos debe ser exactamente 100.0%. Actualmente suma ${totalWeightsSum}%.`
             setServerError(msg)
-            sileo.error({
-                title: "Suma inválida", description: msg, fill: "#000000", styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.error("Los porcentajes no suman 100", msg)
             return
         }
 
@@ -512,25 +477,13 @@ export function CreateEvaluationGroupDialog({
                 },
             })
 
-            sileo.success({
-                title: newGroups.length > 1 ? (isSubGroup ? "Instrumentos creados" : "Ejes de evaluación creados") : (isSubGroup ? "Instrumento creado" : "Eje de evaluación creado"),
-                description: `Se registraron ${newGroups.length} elemento(s) atómicamente con distribución exacta al 100%.`,
-                fill: "#000000", styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.success(newGroups.length > 1 ? (isSubGroup ? "Creamos los instrumentos" : "Creamos los ejes") : (isSubGroup ? "Creamos el instrumento" : "Creamos el eje"), `${newGroups.length} en total, repartidos al 100 %.`, { icon: <Layers className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: any) {
             console.error("[CreateEvaluationGroupDialog Error]", err)
             const exactErrorMsg = err?.detail || err?.data?.detail || err?.message || "No se pudieron guardar los elementos."
             setServerError(exactErrorMsg)
-            sileo.error({
-                title: "Error al guardar", description: exactErrorMsg, fill: "#000000", styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.error("No pudimos guardar", exactErrorMsg)
         } finally {
             setIsSaving(false)
         }
@@ -538,12 +491,7 @@ export function CreateEvaluationGroupDialog({
 
     const handleCopyFromAxis = async () => {
         if (!selectedSourceAxisId || !selectedSourceAxis) {
-            sileo.error({
-                title: "Eje no seleccionado",
-                description: "Por favor selecciona el eje de evaluación del cual deseas copiar.",
-                fill: "#000000",
-                styles: { title: "text-white!", description: "text-white/75!" },
-            })
+            notify.error("Elige el eje", "Por favor selecciona el eje de evaluación del cual deseas copiar.")
             return
         }
 
@@ -646,12 +594,7 @@ export function CreateEvaluationGroupDialog({
             }
 
             if (nodesToCreate.length === 0) {
-                sileo.error({
-                    title: "Nada que copiar",
-                    description: "El eje seleccionado no contiene instrumentos ni actividades para duplicar.",
-                    fill: "#000000",
-                    styles: { title: "text-white!", description: "text-white/75!" },
-                })
+                notify.error("No hay nada que copiar", "El eje seleccionado no contiene instrumentos ni actividades para duplicar.")
                 return
             }
 
@@ -665,24 +608,14 @@ export function CreateEvaluationGroupDialog({
                 },
             })
 
-            sileo.success({
-                title: "Instrumentos y actividades duplicados",
-                description: `Se duplicaron exitosamente ${sourceInsts.length} instrumento(s)${copyActivities ? " con todas sus actividades" : ""} desde ${selectedSourceAxis.name}.`,
-                fill: "#000000",
-                styles: { title: "text-white!", description: "text-white/75!" },
-            })
+            notify.success("Duplicamos los instrumentos", `Se duplicaron exitosamente ${sourceInsts.length} instrumento(s)${copyActivities ? " con todas sus actividades" : ""} desde ${selectedSourceAxis.name}.`, { icon: <Copy className="size-5 text-primary" /> })
 
             onOpenChange(false)
         } catch (err: any) {
             console.error("[CopyFromAxis Error]", err)
             const exactErrorMsg = err?.detail || err?.data?.detail || err?.message || "No se pudieron duplicar los instrumentos."
             setServerError(exactErrorMsg)
-            sileo.error({
-                title: "Error al duplicar",
-                description: exactErrorMsg,
-                fill: "#000000",
-                styles: { title: "text-white!", description: "text-white/75!" },
-            })
+            notify.error("No pudimos duplicar", exactErrorMsg)
         } finally {
             setIsSaving(false)
         }

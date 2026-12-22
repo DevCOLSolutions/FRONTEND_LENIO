@@ -6,6 +6,14 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
+### Valoraciones de la clase
+
+*Estado: en la rama `feat/valoraciones-clase`, sin publicar.*
+
+- [ ] La barra queda con periodos, buscador, «Ingresar valoraciones», «Exportar» y «…».
+- [ ] En «…»: con el periodo abierto «Cerrar periodo»; cerrado, «Ver consolidado». «Guardar como plantilla» solo si aún no está guardada. «Descriptores de desempeño».
+- [ ] Los avisos de Valoraciones salen abajo al centro, con textos cortos e ícono.
+
 ### Ajustes de interfaz: hero, barra de IA y sidebar
 
 *Estado: en la rama `feat/ajustes-ui-hero-y-sidebar` (solo frontend), sin publicar.*

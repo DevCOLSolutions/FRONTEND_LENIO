@@ -12,15 +12,8 @@ import {
 import { Button } from "@workspace/ui/components/button"
 import { GradebookColumn } from "@/types/gradebook"
 import { useDeleteEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
-import { sileo } from "sileo"
-import {
-    Trash2,
-    AlertTriangle,
-    Loader2,
-    FolderTree,
-    Layers,
-    FileText,
-} from "lucide-react"
+import { notify } from "@/store/alert-store"
+import { Trash2, AlertTriangle, Loader2, FolderTree, Layers, FileText } from "lucide-react"
 
 interface DeleteEvaluationNodeDialogProps {
     open: boolean
@@ -68,15 +61,7 @@ export function DeleteEvaluationNodeDialog({
                 nodeId: nodeToDelete.id,
             })
 
-            sileo.success({
-                title: `${nodeTypeName} eliminado`,
-                description: `"${nodeToDelete.name}" fue removido exitosamente.`,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.success(`Eliminamos ${nodeTypeName === "Actividad" ? "la actividad" : "el elemento"}`, `"${nodeToDelete.name}" ya no está en la planilla.`, { icon: <Trash2 className="size-5 text-muted-foreground" /> })
             onOpenChange(false)
 
             // El rebalanceo posterior sólo debe ejecutarse si se elimina un nodo no-leaf (Eje o Instrumento)
@@ -88,15 +73,7 @@ export function DeleteEvaluationNodeDialog({
             console.error("[DeleteEvaluationNode Error]", err)
             const exactMsg = err?.detail || err?.data?.detail || err?.message || "No se pudo eliminar el elemento."
             setServerError(exactMsg)
-            sileo.error({
-                title: "Error al eliminar",
-                description: exactMsg,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.error("No pudimos eliminarla", exactMsg)
         }
     }
 

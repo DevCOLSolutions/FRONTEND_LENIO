@@ -13,21 +13,11 @@ import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import { Badge } from "@workspace/ui/components/badge"
-import {
-    FolderTree,
-    Layers,
-    FileText,
-    Check,
-    Palette,
-    Save,
-    Sigma,
-    Calendar,
-    Sparkles,
-} from "lucide-react"
+import { FolderTree, Layers, FileText, Check, Palette, Save, Sigma, Calendar, Sparkles } from "lucide-react"
 import { lenioPalette } from "@/lib/palette"
 import { GradebookColumn } from "@/types/gradebook"
 import { cn } from "@workspace/ui/lib/utils"
-import { sileo } from "sileo"
+import { notify } from "@/store/alert-store"
 import { useUpdateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
 import { formatPercent } from "../gradebook-calculations"
 
@@ -93,13 +83,7 @@ export function EditEvaluationGroupDialog({
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         if (!name.trim()) {
-            sileo.error({
-                title: "Nombre requerido", description: "Por favor ingresa un nombre para el elemento.", fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.error("Falta el nombre", "Por favor ingresa un nombre para el elemento.")
             return
         }
 
@@ -138,26 +122,12 @@ export function EditEvaluationGroupDialog({
                 })
             }
 
-            sileo.success({
-                title: group.parentId ? "Instrumento actualizado" : "Eje de evaluación actualizado",
-                description: `Se guardaron los cambios de "${name.trim()}".`,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.success(group.parentId ? "Actualizamos el instrumento" : "Actualizamos el eje", `Se guardaron los cambios de "${name.trim()}".`, { icon: <Layers className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: any) {
             console.error("[EditEvaluationGroupDialog Error]", err)
             const exactMsg = err?.detail || err?.data?.detail || err?.message || "No se pudo actualizar el elemento."
-            sileo.error({
-                title: "Error al guardar", description: exactMsg, fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.error("No pudimos guardar", exactMsg)
         } finally {
             setIsSaving(false)
         }

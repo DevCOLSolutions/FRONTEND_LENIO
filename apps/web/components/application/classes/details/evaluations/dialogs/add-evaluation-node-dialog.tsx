@@ -22,8 +22,8 @@ import {
 } from "@workspace/ui/components/select"
 import { GradebookColumn, AcademicPeriodDto, SiblingWeightAdjustmentDto } from "@/types/gradebook"
 import { useCreateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
-import { sileo } from "sileo"
-import { Plus, Sparkles, Calendar, Layers, CheckSquare, AlertCircle, Palette, Check } from "lucide-react"
+import { notify } from "@/store/alert-store"
+import { Plus, Sparkles, Calendar, Layers, CheckSquare, AlertCircle, Palette, Check, ListPlus } from "lucide-react"
 import { lenioPalette } from "@/lib/palette"
 import { cn } from "@workspace/ui/lib/utils"
 import { formatPercent } from "../gradebook-calculations"
@@ -86,7 +86,7 @@ export function AddEvaluationNodeDialog({
         if (!trimmed) {
             const msg = "Ingresa el nombre del elemento."
             setServerError(msg)
-            sileo.error({ title: "Campo requerido", description: msg })
+            notify.error("Falta un dato", msg)
             return
         }
 
@@ -146,10 +146,7 @@ export function AddEvaluationNodeDialog({
                 colorHex: resolvedColor,
             })
 
-            sileo.success({
-                title: nodeType === "Leaf" ? "Actividad creada" : "Eje de evaluación creado",
-                description: `"${trimmed}" se añadió al calificador.`,
-            })
+            notify.success(nodeType === "Leaf" ? "Creamos tu actividad" : "Creamos tu eje", `"${trimmed}" se añadió al calificador.`, { icon: <ListPlus className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: any) {
             console.error("[AddEvaluationNodeDialog Error]", {
@@ -196,10 +193,7 @@ export function AddEvaluationNodeDialog({
             }
 
             setServerError(exactErrorMsg)
-            sileo.error({
-                title: `Error al crear ${nodeType === "Leaf" ? "actividad" : "eje de evaluación"} ${err?.status ? `(${err.status})` : ""}`,
-                description: exactErrorMsg,
-            })
+            notify.error(nodeType === "Leaf" ? "No pudimos crear la actividad" : "No pudimos crear el eje", exactErrorMsg)
         }
     }
 

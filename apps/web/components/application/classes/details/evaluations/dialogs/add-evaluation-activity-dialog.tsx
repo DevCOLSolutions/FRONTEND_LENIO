@@ -23,8 +23,8 @@ import {
 } from "@workspace/ui/components/select"
 import { GradebookColumn, SiblingWeightAdjustmentDto } from "@/types/gradebook"
 import { useCreateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
-import { sileo } from "sileo"
-import { CheckSquare, Calendar, AlertCircle, Sparkles, FolderTree, Layers, Equal } from "lucide-react"
+import { notify } from "@/store/alert-store"
+import { CheckSquare, Calendar, AlertCircle, Sparkles, FolderTree, Layers, Equal, ListPlus } from "lucide-react"
 import { formatPercent } from "../gradebook-calculations"
 
 interface AddEvaluationActivityDialogProps {
@@ -140,14 +140,14 @@ export function AddEvaluationActivityDialog({
         if (!trimmed) {
             const msg = "Ingresa el nombre de la actividad evaluativa."
             setServerError(msg)
-            sileo.error({ title: "Campo requerido", description: msg })
+            notify.error("Falta un dato", msg)
             return
         }
 
         if (!effectiveParentId) {
             const msg = "Debes seleccionar el instrumento de evaluación donde se ubicará la actividad."
             setServerError(msg)
-            sileo.error({ title: "Instrumento de evaluación requerido", description: msg })
+            notify.error("Falta el instrumento", msg)
             return
         }
 
@@ -174,10 +174,7 @@ export function AddEvaluationActivityDialog({
                 colorHex: inheritedColor,
             })
 
-            sileo.success({
-                title: "Actividad creada",
-                description: `"${trimmed}" se ha añadido correctamente a ${selectedGroupObj?.name || "el instrumento de evaluación"}.`,
-            })
+            notify.success("Creamos tu actividad", `"${trimmed}" se ha añadido correctamente a ${selectedGroupObj?.name || "el instrumento de evaluación"}.`, { icon: <ListPlus className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: any) {
             console.error("[AddEvaluationActivityDialog Error]", err)
@@ -218,10 +215,7 @@ export function AddEvaluationActivityDialog({
             }
 
             setServerError(exactErrorMsg)
-            sileo.error({
-                title: `Error al crear actividad ${err?.status ? `(${err.status})` : ""}`,
-                description: exactErrorMsg,
-            })
+            notify.error("No pudimos crear la actividad", exactErrorMsg)
         }
     }
 

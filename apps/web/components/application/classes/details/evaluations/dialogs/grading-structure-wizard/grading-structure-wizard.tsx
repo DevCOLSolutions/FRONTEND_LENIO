@@ -2,8 +2,8 @@
 
 import React, { useMemo, useState } from "react"
 import Image from "next/image"
-import { ArrowLeft, ArrowRight, Check, ClipboardCheck, Copy, FileText, FolderTree, ListChecks, Plus, Save, Scale, Trash2, X } from "lucide-react"
-import { sileo } from "sileo"
+import { ArrowLeft, ArrowRight, Check, ClipboardCheck, Copy, FileText, FolderTree, ListChecks, Plus, Save, Scale, Trash2, X, BookTemplate, Layers } from "lucide-react"
+import { notify } from "@/store/alert-store"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { Dialog, DialogContent, DialogTitle } from "@workspace/ui/components/dialog"
@@ -204,7 +204,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
             return
         }
         if (saveAsTemplate && !templateName.trim()) {
-            sileo.error({ title: "Falta el nombre", description: "Escribe un nombre para la plantilla de estructura." })
+            notify.error("Falta el nombre", "Escribe un nombre para la plantilla de estructura.")
             return
         }
         let targetSchemeId = schemeId
@@ -229,10 +229,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                 payload: { parentNodeId: null, replaceExisting: false, nodes: buildBulkNodes(axes) },
             })
         } catch (err) {
-            sileo.error({
-                title: "No se pudo crear la estructura",
-                description: getApiErrorMessage(err, "Revisa los datos e intenta nuevamente."),
-            })
+            notify.error("No pudimos crear la estructura", getApiErrorMessage(err, "Revisa los datos e intenta nuevamente."))
             return
         }
 
@@ -240,19 +237,13 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
         if (saveAsTemplate) {
             try {
                 await saveTemplate.mutateAsync({ schemeId: targetSchemeId, newName: templateName.trim() })
-                sileo.success({ title: "Guardamos la estructura como plantilla", description: `«${templateName.trim()}» ya está disponible para otras clases.` })
+                notify.success("Guardamos la estructura como plantilla", `«${templateName.trim()}» ya está disponible para otras clases.`, { icon: <BookTemplate className="size-5 text-primary" /> })
             } catch (err) {
-                sileo.error({
-                    title: "Creamos la estructura, pero no pudimos guardarla como plantilla",
-                    description: getApiErrorMessage(err, "Puedes intentarlo de nuevo más tarde."),
-                })
+                notify.error("Creamos la estructura, pero no pudimos guardarla como plantilla", getApiErrorMessage(err, "Puedes intentarlo de nuevo más tarde."))
             }
         }
 
-        sileo.success({
-            title: "Estructura creada",
-            description: periodName ? `Ya puedes calificar en ${periodName}.` : "Ya puedes calificar.",
-        })
+        notify.success("Creamos la estructura", periodName ? `Ya puedes calificar en ${periodName}.` : "Ya puedes calificar.", { icon: <Layers className="size-5 text-primary" /> })
         onOpenChange(false)
     }
 

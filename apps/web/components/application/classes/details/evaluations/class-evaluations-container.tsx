@@ -59,7 +59,8 @@ const PeriodDescriptorsDialog = dynamic(
     () => import("./dialogs/period-descriptors-dialog").then((m) => m.PeriodDescriptorsDialog),
     { ssr: false }
 )
-import { sileo } from "sileo"
+import { Copy, BookTemplate, Undo2, PencilLine, Layers } from "lucide-react"
+import { notify } from "@/store/alert-store"
 import { findCurrentAcademicPeriod, isPeriodActiveDate } from "@/lib/academic-periods"
 import { useRouter } from "next/navigation"
 import { useWorkspaceStore } from "@/store/workspace-store"
@@ -172,15 +173,9 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 targetClassId: classId,
                 targetPeriodId: selectedPeriodId,
             })
-            sileo.success({
-                title: "Estructura clonada",
-                description: `Se copió la estructura evaluativa de ${previousPeriodName} a ${currentPeriod?.name || "este periodo"}.`,
-            })
+            notify.success("Copiamos la estructura", `Se copió la estructura evaluativa de ${previousPeriodName} a ${currentPeriod?.name || "este periodo"}.`, { icon: <Copy className="size-5 text-primary" /> })
         } catch (err: any) {
-            sileo.error({
-                title: "Error al clonar",
-                description: err?.message || "No se pudo duplicar la estructura del periodo anterior.",
-            })
+            notify.error("No pudimos copiar la estructura", err?.message || "No se pudo duplicar la estructura del periodo anterior.")
         }
     }
 
@@ -191,11 +186,11 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         try {
             await cloneScheme.mutateAsync({ schemeId: templateId, newName: name, targetClassId: classId, targetPeriodId: selectedPeriodId })
             void queryClient.invalidateQueries({ queryKey: ["evaluation-templates"] })
-            sileo.success({ title: "Usamos la estructura guardada", description: `Copiamos «${name}» a ${currentPeriod?.name || "este periodo"}.` })
+            notify.success("Usamos la estructura guardada", `Copiamos «${name}» a ${currentPeriod?.name || "este periodo"}.`, { icon: <Copy className="size-5 text-primary" /> })
             setIsUseStructureOpen(false)
         } catch (err) {
             if (err instanceof ApiError && err.code === "EvaluationScheme.DuplicateName") return getApiErrorMessage(err)
-            sileo.error({ title: "No pudimos usar la estructura", description: getApiErrorMessage(err, "Intenta de nuevo.") })
+            notify.error("No pudimos usar la estructura", getApiErrorMessage(err, "Intenta de nuevo."))
         }
     }
 
@@ -203,12 +198,12 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         if (!gridData?.schemeId) return
         try {
             await saveAsTemplate.mutateAsync({ schemeId: gridData.schemeId, newName: name })
-            sileo.success({ title: "Guardamos la plantilla de estructura", description: `Ya puedes usar «${name}» en tus otras clases.` })
+            notify.success("Guardamos la plantilla de estructura", `Ya puedes usar «${name}» en tus otras clases.`, { icon: <BookTemplate className="size-5 text-primary" /> })
             setSavedAsTemplateIds((prev) => new Set(prev).add(gridData.schemeId as string))
             setIsSaveStructureOpen(false)
         } catch (err) {
             if (err instanceof ApiError && err.code === "EvaluationScheme.DuplicateName") return getApiErrorMessage(err)
-            sileo.error({ title: "No pudimos guardar la plantilla", description: getApiErrorMessage(err, "Intenta de nuevo.") })
+            notify.error("No pudimos guardar la plantilla", getApiErrorMessage(err, "Intenta de nuevo."))
         }
     }
 
@@ -240,16 +235,13 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const handleCancelEditMode = () => {
         setPendingGrades(new Map())
         setIsEditMode(false)
-        sileo.info({
-            title: "Modo edición cancelado",
-            description: "Se descartaron los cambios no guardados.",
-        })
+        notify.info("Descartamos los cambios", "Se descartaron los cambios no guardados.", { icon: <Undo2 className="size-5 text-muted-foreground" /> })
     }
 
     // Enviar todas las calificaciones pendientes a la base de datos
     const handleSaveGrades = async () => {
         if (!gridData?.schemeId) {
-            sileo.error({ title: "Error", description: "No se encontró la estructura de evaluación activa." })
+            notify.error("Algo salió mal", "No se encontró la estructura de evaluación activa.")
             return
         }
 
@@ -266,20 +258,13 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 grades: gradesArray,
             })
 
-            sileo.success({
-                title: "Calificaciones guardadas",
-                description: `Se registraron exitosamente ${gradesArray.length} calificación(es) en la base de datos.`,
-            })
+            notify.success("Guardamos las calificaciones", `${gradesArray.length} ${gradesArray.length === 1 ? "calificación" : "calificaciones"}.`, { icon: <PencilLine className="size-5 text-primary" /> })
 
             setPendingGrades(new Map())
             setIsEditMode(false)
         } catch (err: any) {
-            sileo.error({
-                title: "Error al guardar calificaciones",
-                description:
-                    err?.message ||
-                    "Ocurrió un error al persistir las notas en la base de datos. Por favor verifica que las notas estén dentro del rango permitido.",
-            })
+            notify.error("No pudimos guardar las calificaciones", err?.message ||
+                    "Ocurrió un error al persistir las notas en la base de datos. Por favor verifica que las notas estén dentro del rango permitido.")
         }
     }
 
@@ -353,12 +338,9 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 }
             }
 
-            sileo.success({
-                title: "Estructura generada",
-                description: "Se crearon los ejes de evaluación iniciales.",
-            })
+            notify.success("Creamos los ejes iniciales", "Se crearon los ejes de evaluación iniciales.", { icon: <Layers className="size-5 text-primary" /> })
         } catch (err: any) {
-            sileo.error({ title: "Error", description: err?.message || "No se pudo generar la estructura inicial." })
+            notify.error("Algo salió mal", err?.message || "No se pudo generar la estructura inicial.")
         }
     }
 
@@ -488,6 +470,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     onAddActivity={() => handleOpenAddActivity()}
                     onAddComponent={() => handleOpenAddComponent()}
                     onOpenConsolidatedDialog={() => setIsConsolidatedOpen(true)}
+                    onClosePeriod={() => setIsClosePeriodOpen(true)}
                     onOpenDescriptorsDialog={() => setIsDescriptorsOpen(true)}
                     onExportCsv={handleExportCsv}
                     isEditMode={isEditMode}
@@ -499,7 +482,6 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     hasScheme={hasScheme}
                     hasColumns={hasColumns}
                     onSaveAsTemplate={alreadySavedAsTemplate ? undefined : () => setIsSaveStructureOpen(true)}
-                    savedAsTemplate={savedAsTemplate}
                 />
             </div>
 

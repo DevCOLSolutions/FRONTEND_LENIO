@@ -17,7 +17,7 @@ import {
     GradebookCellEntry,
 } from "@/types/gradebook"
 import { useDeleteEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
-import { sileo } from "sileo"
+import { notify } from "@/store/alert-store"
 import { Calendar, ClipboardCheck, FileText, FolderTree, Trash2, type LucideIcon } from "lucide-react"
 import { cn } from "@workspace/ui/lib/utils"
 
@@ -138,26 +138,10 @@ export function ActivityDetailsSheet({
                 schemeId: schemeId || "",
                 nodeId: activity.originalCol.id,
             })
-            sileo.success({
-                title: "Actividad eliminada",
-                description: `"${activity.name}" fue removida de la planilla.`,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.success("Eliminamos la actividad", `"${activity.name}" ya no está en la planilla.`, { icon: <Trash2 className="size-5 text-muted-foreground" /> })
             onOpenChange(false)
         } catch (err: any) {
-            sileo.error({
-                title: "Error al eliminar",
-                description: err?.message || "No se pudo eliminar la actividad.",
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.error("No pudimos eliminarla", err?.message || "No se pudo eliminar la actividad.")
         }
     }
 

@@ -14,19 +14,8 @@ import { Input } from "@workspace/ui/components/input"
 import { Badge } from "@workspace/ui/components/badge"
 import { Label } from "@workspace/ui/components/label"
 import { useUpdateNodeWeight } from "@/hooks/evaluations/use-evaluation-nodes"
-import { sileo } from "sileo"
-import {
-    Sparkles,
-    CheckCircle2,
-    AlertTriangle,
-    Equal,
-    FolderTree,
-    Layers,
-    Sliders,
-    ArrowRight,
-    Loader2,
-    Check,
-} from "lucide-react"
+import { notify } from "@/store/alert-store"
+import { Sparkles, CheckCircle2, AlertTriangle, Equal, FolderTree, Layers, Sliders, ArrowRight, Loader2, Check, Percent } from "lucide-react"
 
 interface RebalanceNodeItem {
     id: string
@@ -122,15 +111,7 @@ export function PostDeleteRebalanceDialog({
             }))
         )
 
-        sileo.info({
-            title: "Distribución equitativa",
-            description: `Se distribuyó el 100% en partes iguales entre los ${count} elementos.`,
-            fill: "black",
-            styles: {
-                title: "text-white!",
-                description: "text-white/75!",
-            },
-        })
+        notify.info("Repartimos por igual", `Se distribuyó el 100% en partes iguales entre los ${count} elementos.`, { icon: <Percent className="size-5 text-primary" /> })
     }
 
     const totalSum = useMemo(() => {
@@ -146,15 +127,7 @@ export function PostDeleteRebalanceDialog({
         if (!schemeId || drafts.length === 0) return
 
         if (!isSum100) {
-            sileo.error({
-                title: "Distribución inválida",
-                description: `Los porcentajes deben sumar exactamente 100.0%. Actualmente suman ${totalSum}%.`,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.error("Los porcentajes no suman 100", `Los porcentajes deben sumar exactamente 100.0%. Actualmente suman ${totalSum}%.`)
             return
         }
 
@@ -185,26 +158,11 @@ export function PostDeleteRebalanceDialog({
                 },
             })
 
-            sileo.success({
-                title: "Porcentajes actualizados",
-                description: `Se reajustaron los pesos de los ${drafts.length} elementos al 100.0% con éxito.`, fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.success("Actualizamos los porcentajes", `Se reajustaron los pesos de los ${drafts.length} elementos al 100.0% con éxito.`, { icon: <Percent className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: any) {
             console.error("[PostDeleteRebalance Error]", err)
-            sileo.error({
-                title: "Error al guardar porcentajes",
-                description: err?.message || "No se pudieron actualizar los pesos.",
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.error("No pudimos guardar los porcentajes", err?.message || "No se pudieron actualizar los pesos.")
         } finally {
             setIsSaving(false)
         }

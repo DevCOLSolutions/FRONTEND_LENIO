@@ -15,13 +15,12 @@ import { EditEvaluationGroupDialog } from "./dialogs/edit-evaluation-group-dialo
 import { Button } from "@workspace/ui/components/button"
 import { ListEmptyState } from "@/components/application/layouts"
 import { AddressBookIcon } from "@/components/application/icons/address-book-icon"
-import { ClipboardCheck } from "lucide-react"
 import { type NodeAction } from "./gradebook-node-menu"
-import { Trash2, Plus, FolderTree, FileText, Pencil, Eye, EyeOff } from "lucide-react"
+import { ClipboardCheck, Copy, Trash2, Plus, FolderTree, FileText, Pencil, Eye, EyeOff, PencilLine } from "lucide-react"
 import { StudentObservationDialog } from "./dialogs/student-observation-dialog"
 import { usePeriodObservations } from "@/hooks/evaluations/use-period-observations"
 import { usePeriodDescriptors } from "@/hooks/evaluations/use-period-descriptors"
-import { sileo } from "sileo"
+import { notify } from "@/store/alert-store"
 import { cn } from "@workspace/ui/lib/utils"
 import { TableBody, TableFooter, TableRow, TableCell } from "@workspace/ui/components/table"
 
@@ -151,30 +150,14 @@ export function GradebookSpreadsheet({
             const isNowHidden = !next.has(nodeId)
             if (isNowHidden) {
                 next.add(nodeId)
-                sileo.info({
-                    title: "Columna de aportes oculta",
-                    description: nodeName
+                notify.info("Ocultamos la columna", nodeName
                         ? `Se ocultó la columna de aportes de "${nodeName}".`
-                        : "Se ocultó la columna de aportes.",
-                    fill: "black",
-                    styles: {
-                        title: "text-white!",
-                        description: "text-white/75!",
-                    },
-                })
+                        : "Se ocultó la columna de aportes.", { icon: <EyeOff className="size-5 text-muted-foreground" /> })
             } else {
                 next.delete(nodeId)
-                sileo.info({
-                    title: "Columna de aportes visible",
-                    description: nodeName
+                notify.info("Mostramos la columna", nodeName
                         ? `Se volvió a mostrar la columna de aportes de "${nodeName}".`
-                        : "Se volvió a mostrar la columna de aportes.",
-                    fill: "black",
-                    styles: {
-                        title: "text-white!",
-                        description: "text-white/75!",
-                    },
-                })
+                        : "Se volvió a mostrar la columna de aportes.", { icon: <Eye className="size-5 text-primary" /> })
             }
             return next
         })
@@ -226,28 +209,12 @@ export function GradebookSpreadsheet({
                 for (const id of allSummaryNodeIds) {
                     next.delete(id)
                 }
-                sileo.info({
-                    title: "Columnas de aportes visibles",
-                    description: "Se volvieron a mostrar todas las columnas de aportes en la planilla.",
-                    fill: "black",
-                    styles: {
-                        title: "text-white!",
-                        description: "text-white/75!",
-                    },
-                })
+                notify.info("Mostramos las columnas", "Se volvieron a mostrar todas las columnas de aportes en la planilla.", { icon: <Eye className="size-5 text-primary" /> })
             } else {
                 for (const id of allSummaryNodeIds) {
                     next.add(id)
                 }
-                sileo.info({
-                    title: "Todas las columnas de aportes ocultas",
-                    description: "Se ocultaron todas las columnas de aportes de todos los ejes e instrumentos.",
-                    fill: "black",
-                    styles: {
-                        title: "text-white!",
-                        description: "text-white/75!",
-                    },
-                })
+                notify.info("Ocultamos las columnas", "Se ocultaron todas las columnas de aportes de todos los ejes e instrumentos.", { icon: <EyeOff className="size-5 text-muted-foreground" /> })
             }
             return next
         })
@@ -567,10 +534,7 @@ export function GradebookSpreadsheet({
         const tsvData = rows.join("\n")
         if (navigator?.clipboard?.writeText) {
             navigator.clipboard.writeText(tsvData).then(() => {
-                sileo.success({
-                    title: "Copiado al portapapeles",
-                    description: `${copiedCellsCount} ${copiedCellsCount === 1 ? "celda copiada" : "celdas copiadas"} en formato tabular.`,
-                })
+                notify.success("Copiamos las celdas", `${copiedCellsCount} ${copiedCellsCount === 1 ? "celda copiada" : "celdas copiadas"} en formato tabular.`, { icon: <Copy className="size-5 text-primary" /> })
             }).catch(() => { })
         }
     }, [selectionBounds, filteredStudents, displayColumns, gradesMap, gridData.decimalPlaces])
@@ -624,15 +588,7 @@ export function GradebookSpreadsheet({
                 }
             })
 
-            sileo.info({
-                title: "Calificaciones eliminadas",
-                description: `Se ${clearedCount === 1 ? "limpió 1 celda" : `limpiaron ${clearedCount} celdas`} seleccionadas.`,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.info("Borramos las calificaciones", `Se ${clearedCount === 1 ? "limpió 1 celda" : `limpiaron ${clearedCount} celdas`} seleccionadas.`, { icon: <Trash2 className="size-5 text-muted-foreground" /> })
         }
     }, [isReadOnlyMode, selectionBounds, filteredStudents, displayColumns, onRecordGrade])
 
@@ -757,15 +713,7 @@ export function GradebookSpreadsheet({
                 const isValidNum = !isBlank && !isExc && !isNaN(parsedNum)
 
                 if (!isBlank && !isExc && (!isValidNum || parsedNum < gridData.scaleMin || parsedNum > gridData.scaleMax)) {
-                    sileo.error({
-                        title: "Calificación fuera de escala",
-                        description: `El valor "${clean}" no es válido o está fuera de la escala (${gridData.scaleMin} - ${gridData.scaleMax}).`,
-                        fill: "black",
-                        styles: {
-                            title: "text-white!",
-                            description: "text-white/75!",
-                        },
-                    })
+                    notify.error("Nota fuera de la escala", `El valor "${clean}" no es válido o está fuera de la escala (${gridData.scaleMin} - ${gridData.scaleMax}).`)
                     return
                 }
 
@@ -821,15 +769,7 @@ export function GradebookSpreadsheet({
                 }
 
                 if (editableColIndices.length === 0) {
-                    sileo.error({
-                        title: "Columna no editable",
-                        description: "La columna seleccionada no permite registrar calificaciones.",
-                        fill: "black",
-                        styles: {
-                            title: "text-white!",
-                            description: "text-white/75!",
-                        },
-                    })
+                    notify.error("Esta columna no se califica", "La columna seleccionada no permite registrar calificaciones.")
                     return
                 }
 
@@ -915,27 +855,11 @@ export function GradebookSpreadsheet({
                     }
                 })
 
-                sileo.success({
-                    title: "Notas pegadas desde Excel",
-                    description: `Se pegaron ${pastedCount} ${pastedCount === 1 ? "calificación" : "calificaciones"} correctamente.`,
-                    fill: "black",
-                    styles: {
-                        title: "text-white!",
-                        description: "text-white/75!",
-                    },
-                })
+                notify.success("Pegamos las notas", `Se pegaron ${pastedCount} ${pastedCount === 1 ? "calificación" : "calificaciones"} correctamente.`, { icon: <Copy className="size-5 text-primary" /> })
             }
 
             if (outOfRangeCount > 0) {
-                sileo.error({
-                    title: "Calificaciones fuera de escala",
-                    description: `${outOfRangeCount} ${outOfRangeCount === 1 ? "nota estaba" : "notas estaban"} fuera de la escala (${gridData.scaleMin} - ${gridData.scaleMax}) y no se ${outOfRangeCount === 1 ? "pegó" : "pegaron"}.`,
-                    fill: "black",
-                    styles: {
-                        title: "text-white!",
-                        description: "text-white/75!",
-                    },
-                })
+                notify.error("Algunas notas están fuera de la escala", `${outOfRangeCount} ${outOfRangeCount === 1 ? "nota estaba" : "notas estaban"} fuera de la escala (${gridData.scaleMin} - ${gridData.scaleMax}) y no se ${outOfRangeCount === 1 ? "pegó" : "pegaron"}.`)
             }
         },
         [isReadOnlyMode, displayColumns, filteredStudents, gridData.scaleMin, gridData.scaleMax, onRecordGrade, selectionBounds]

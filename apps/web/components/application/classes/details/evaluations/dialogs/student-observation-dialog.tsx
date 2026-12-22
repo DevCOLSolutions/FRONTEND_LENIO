@@ -15,8 +15,8 @@ import { Textarea } from "@workspace/ui/components/textarea"
 import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar"
 import { useSavePeriodObservations } from "@/hooks/evaluations/use-period-observations"
 import { GradebookStudent, PerformanceLevelDto, PerformanceDescriptorDto } from "@/types/gradebook"
-import { sileo } from "sileo"
-import { MessageSquareText, Save, ChevronLeft, ChevronRight, BookOpen, Award, Sparkles } from "lucide-react"
+import { notify } from "@/store/alert-store"
+import { MessageSquareText, Save, ChevronLeft, ChevronRight, BookOpen, Award, Sparkles, MessageSquare } from "lucide-react"
 
 interface StudentObservationDialogProps {
     open: boolean
@@ -95,10 +95,7 @@ export function StudentObservationDialog({
 
     const handleSave = async () => {
         if (!periodId || periodId === "all") {
-            sileo.error({
-                title: "Periodo requerido",
-                description: "Debes estar en un periodo específico para registrar la observación.",
-            })
+            notify.error("Elige un periodo", "Debes estar en un periodo específico para registrar la observación.")
             return
         }
 
@@ -107,17 +104,11 @@ export function StudentObservationDialog({
             await saveObservations.mutateAsync({
                 observations: [{ studentId: student.id, observation: trimmed }],
             })
-            sileo.success({
-                title: "Observación guardada",
-                description: `Se registró la nota cualitativa para ${student.fullName}.`,
-            })
+            notify.success("Guardamos la observación", `Se registró la nota cualitativa para ${student.fullName}.`, { icon: <MessageSquare className="size-5 text-primary" /> })
             onObservationSaved?.(student.id, trimmed)
             onOpenChange(false)
         } catch (err: any) {
-            sileo.error({
-                title: "Error al guardar",
-                description: err?.message || "No se pudo registrar la observación del estudiante.",
-            })
+            notify.error("No pudimos guardar", err?.message || "No se pudo registrar la observación del estudiante.")
         }
     }
 
