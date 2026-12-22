@@ -4,6 +4,7 @@ import React from "react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { AcademicPeriodDto } from "@/types/gradebook"
 import {
     Plus,
@@ -47,6 +48,8 @@ interface GradebookToolbarProps {
     pendingChangesCount?: number
     hasScheme?: boolean
     hasColumns?: boolean
+    /** Por qué todavía no se puede calificar; con texto, el botón queda apagado y lo explica */
+    editBlockedReason?: string
     /** Guarda la estructura de este periodo como plantilla del espacio. */
     onSaveAsTemplate?: () => void
 }
@@ -72,6 +75,7 @@ export function GradebookToolbar({
     pendingChangesCount = 0,
     hasScheme = false,
     hasColumns = false,
+    editBlockedReason,
     onSaveAsTemplate,
 }: GradebookToolbarProps) {
     const activePeriod = React.useMemo(() => findCurrentAcademicPeriod(periods), [periods])
@@ -163,12 +167,23 @@ export function GradebookToolbar({
                     {/* BOTÓN PRINCIPAL: INGRESAR VALORACIONES / GUARDAR / CANCELAR */}
                     {canEditGrades && (
                         <>
-                            {!isEditMode ? (
-                                <Button
-                                    type="button"
-                                    onClick={onStartEditMode}
- className="h-10 px-4 text-sm"
-                                >
+                            {!isEditMode && editBlockedReason ? (
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        {/* Un botón apagado no recibe el cursor: lo recibe el contenedor */}
+                                        <TooltipTrigger asChild>
+                                            <span tabIndex={0} className="cursor-not-allowed">
+                                                <Button type="button" disabled className="h-10 px-4 text-sm">
+                                                    <Edit3 className="size-4" />
+                                                    <span>Ingresar Valoraciones</span>
+                                                </Button>
+                                            </span>
+                                        </TooltipTrigger>
+                                        <TooltipContent>{editBlockedReason}</TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
+                            ) : !isEditMode ? (
+                                <Button type="button" onClick={onStartEditMode} className="h-10 px-4 text-sm">
                                     <Edit3 className="size-4" />
                                     <span>Ingresar Valoraciones</span>
                                 </Button>

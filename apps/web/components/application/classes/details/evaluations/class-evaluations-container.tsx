@@ -481,6 +481,13 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     pendingChangesCount={pendingGrades.size}
                     hasScheme={hasScheme}
                     hasColumns={hasColumns}
+                    editBlockedReason={
+                        !gridData?.columns?.some((c) => c.type === "Leaf")
+                            ? "Agrega una actividad para calificar"
+                            : !gridData.students?.length
+                              ? "Agrega estudiantes para calificar"
+                              : undefined
+                    }
                     onSaveAsTemplate={alreadySavedAsTemplate ? undefined : () => setIsSaveStructureOpen(true)}
                 />
             </div>
