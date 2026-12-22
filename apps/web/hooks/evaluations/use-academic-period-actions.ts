@@ -50,12 +50,14 @@ export function useCloseAcademicPeriod(classId?: string) {
             })
             return response?.data || response
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["class-gradebook-grid", effectiveClassId] })
-            queryClient.invalidateQueries({ queryKey: ["annual-gradebook", effectiveClassId] })
-            queryClient.invalidateQueries({ queryKey: ["class-grading-setup", effectiveClassId] })
-            queryClient.invalidateQueries({ queryKey: ["classes"] })
-        },
+        // Se espera a que la pantalla se entere antes de dar la acción por terminada, también si falla:
+        // así no se puede repetir sobre un periodo que ya cambió
+        onSettled: () =>
+            Promise.all(
+                [["class-gradebook-grid", effectiveClassId], ["annual-gradebook", effectiveClassId], ["class-grading-setup", effectiveClassId], ["period-consolidated", effectiveClassId], ["classes"]].map(
+                    (queryKey) => queryClient.invalidateQueries({ queryKey })
+                )
+            ),
     })
 }
 
@@ -95,12 +97,14 @@ export function useReopenAcademicPeriod(classId?: string) {
             })
             return response?.data || response
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["class-gradebook-grid", effectiveClassId] })
-            queryClient.invalidateQueries({ queryKey: ["annual-gradebook", effectiveClassId] })
-            queryClient.invalidateQueries({ queryKey: ["class-grading-setup", effectiveClassId] })
-            queryClient.invalidateQueries({ queryKey: ["classes"] })
-        },
+        // Se espera a que la pantalla se entere antes de dar la acción por terminada, también si falla:
+        // así no se puede repetir sobre un periodo que ya cambió
+        onSettled: () =>
+            Promise.all(
+                [["class-gradebook-grid", effectiveClassId], ["annual-gradebook", effectiveClassId], ["class-grading-setup", effectiveClassId], ["period-consolidated", effectiveClassId], ["classes"]].map(
+                    (queryKey) => queryClient.invalidateQueries({ queryKey })
+                )
+            ),
     })
 }
 

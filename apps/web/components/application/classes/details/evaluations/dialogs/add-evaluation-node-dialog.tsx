@@ -22,6 +22,7 @@ import {
 } from "@workspace/ui/components/select"
 import { GradebookColumn, AcademicPeriodDto, SiblingWeightAdjustmentDto } from "@/types/gradebook"
 import { useCreateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
+import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
 import { Plus, Sparkles, Calendar, Layers, CheckSquare, AlertCircle, Palette, Check, ListPlus } from "lucide-react"
 import { lenioPalette } from "@/lib/palette"
@@ -157,41 +158,7 @@ export function AddEvaluationNodeDialog({
                 message: err?.message,
             })
 
-            let exactErrorMsg = ""
-            if (err?.validationErrors && typeof err.validationErrors === "object") {
-                const parts: string[] = []
-                for (const [key, val] of Object.entries(err.validationErrors)) {
-                    if (Array.isArray(val)) {
-                        parts.push(`${key}: ${val.join(", ")}`)
-                    } else if (val) {
-                        parts.push(`${key}: ${String(val)}`)
-                    }
-                }
-                if (parts.length > 0) exactErrorMsg = parts.join(" • ")
-            } else if (err?.data?.errors && typeof err.data.errors === "object") {
-                const parts: string[] = []
-                for (const [key, val] of Object.entries(err.data.errors)) {
-                    if (Array.isArray(val)) {
-                        parts.push(`${key}: ${val.join(", ")}`)
-                    } else if (val) {
-                        parts.push(`${key}: ${String(val)}`)
-                    }
-                }
-                if (parts.length > 0) exactErrorMsg = parts.join(" • ")
-            } else if (err?.detail) {
-                exactErrorMsg = err.detail
-            } else if (err?.data?.detail) {
-                exactErrorMsg = err.data.detail
-            } else if (err?.data?.message) {
-                exactErrorMsg = err.data.message
-            } else if (err?.data?.title && err.data.title !== "One or more validation errors occurred.") {
-                exactErrorMsg = err.data.title
-            } else if (err?.message) {
-                exactErrorMsg = err.message
-            } else {
-                exactErrorMsg = "No se pudo guardar el elemento evaluable en el servidor."
-            }
-
+            const exactErrorMsg = getApiErrorMessage(err, "Intenta de nuevo.")
             setServerError(exactErrorMsg)
             notify.error(nodeType === "Leaf" ? "No pudimos crear la actividad" : "No pudimos crear el eje", exactErrorMsg)
         }

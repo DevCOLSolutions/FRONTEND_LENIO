@@ -12,6 +12,7 @@ import {
 import { Button } from "@workspace/ui/components/button"
 import { GradebookColumn } from "@/types/gradebook"
 import { useDeleteEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
+import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
 import { Trash2, AlertTriangle, Loader2, FolderTree, Layers, FileText } from "lucide-react"
 
@@ -71,7 +72,7 @@ export function DeleteEvaluationNodeDialog({
             }
         } catch (err: any) {
             console.error("[DeleteEvaluationNode Error]", err)
-            const exactMsg = err?.detail || err?.data?.detail || err?.message || "No se pudo eliminar el elemento."
+            const exactMsg = getApiErrorMessage(err, "No se pudo eliminar el elemento.")
             setServerError(exactMsg)
             notify.error("No pudimos eliminarla", exactMsg)
         }

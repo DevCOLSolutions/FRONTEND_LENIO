@@ -17,6 +17,7 @@ import { FolderTree, Layers, FileText, Check, Palette, Save, Sigma, Calendar, Sp
 import { lenioPalette } from "@/lib/palette"
 import { GradebookColumn } from "@/types/gradebook"
 import { cn } from "@workspace/ui/lib/utils"
+import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
 import { useUpdateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
 import { formatPercent } from "../gradebook-calculations"
@@ -126,7 +127,7 @@ export function EditEvaluationGroupDialog({
             onOpenChange(false)
         } catch (err: any) {
             console.error("[EditEvaluationGroupDialog Error]", err)
-            const exactMsg = err?.detail || err?.data?.detail || err?.message || "No se pudo actualizar el elemento."
+            const exactMsg = getApiErrorMessage(err, "No se pudo actualizar el elemento.")
             notify.error("No pudimos guardar", exactMsg)
         } finally {
             setIsSaving(false)

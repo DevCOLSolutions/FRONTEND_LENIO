@@ -14,6 +14,7 @@ import { Input } from "@workspace/ui/components/input"
 import { Badge } from "@workspace/ui/components/badge"
 import { Label } from "@workspace/ui/components/label"
 import { useUpdateNodeWeight } from "@/hooks/evaluations/use-evaluation-nodes"
+import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
 import { Sparkles, CheckCircle2, AlertTriangle, Equal, FolderTree, Layers, Sliders, ArrowRight, Loader2, Check, Percent } from "lucide-react"
 
@@ -162,7 +163,7 @@ export function PostDeleteRebalanceDialog({
             onOpenChange(false)
         } catch (err: any) {
             console.error("[PostDeleteRebalance Error]", err)
-            notify.error("No pudimos guardar los porcentajes", err?.message || "No se pudieron actualizar los pesos.")
+            notify.error("No pudimos guardar los porcentajes", getApiErrorMessage(err, "Intenta de nuevo."))
         } finally {
             setIsSaving(false)
         }

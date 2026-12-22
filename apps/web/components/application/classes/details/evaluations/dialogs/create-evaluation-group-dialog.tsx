@@ -24,6 +24,7 @@ import {
 import { GradebookColumn, SiblingWeightAdjustmentDto, BulkEvaluationNodeItem } from "@/types/gradebook"
 import { useBulkCreateEvaluationNodes, useCreateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@workspace/ui/components/collapsible"
+import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
 import { lenioPalette } from "@/lib/palette"
 import { cn } from "@workspace/ui/lib/utils"
@@ -481,7 +482,7 @@ export function CreateEvaluationGroupDialog({
             onOpenChange(false)
         } catch (err: any) {
             console.error("[CreateEvaluationGroupDialog Error]", err)
-            const exactErrorMsg = err?.detail || err?.data?.detail || err?.message || "No se pudieron guardar los elementos."
+            const exactErrorMsg = getApiErrorMessage(err, "No se pudieron guardar los elementos.")
             setServerError(exactErrorMsg)
             notify.error("No pudimos guardar", exactErrorMsg)
         } finally {
@@ -613,7 +614,7 @@ export function CreateEvaluationGroupDialog({
             onOpenChange(false)
         } catch (err: any) {
             console.error("[CopyFromAxis Error]", err)
-            const exactErrorMsg = err?.detail || err?.data?.detail || err?.message || "No se pudieron duplicar los instrumentos."
+            const exactErrorMsg = getApiErrorMessage(err, "No se pudieron duplicar los instrumentos.")
             setServerError(exactErrorMsg)
             notify.error("No pudimos duplicar", exactErrorMsg)
         } finally {

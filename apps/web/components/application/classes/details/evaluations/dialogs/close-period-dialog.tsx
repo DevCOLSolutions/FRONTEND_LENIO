@@ -5,6 +5,7 @@ import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
 import { AcademicPeriodDto } from "@/types/gradebook"
 import { useCloseAcademicPeriod } from "@/hooks/evaluations/use-academic-period-actions"
 import { usePeriodObservations } from "@/hooks/evaluations/use-period-observations"
+import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
 import { Lock } from "lucide-react"
 
@@ -46,7 +47,8 @@ export function ClosePeriodDialog({
             onPeriodClosed?.()
             onOpenChange(false)
         } catch (err: any) {
-            notify.error("No pudimos cerrar el periodo", err?.message || "No se pudo cerrar el periodo.")
+            notify.error("No pudimos cerrar el periodo", getApiErrorMessage(err, "Intenta de nuevo."))
+            onOpenChange(false)
         }
     }
 

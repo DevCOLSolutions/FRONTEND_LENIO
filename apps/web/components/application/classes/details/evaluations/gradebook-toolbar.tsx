@@ -159,7 +159,7 @@ export function GradebookToolbar({
                 {/* Acciones de la Barra (Derecha) */}
                 <div className="flex items-center flex-wrap gap-2">
                     {isCurrentClosed && selectedPeriodId !== "all" && (
-                        <div className="flex items-center gap-1.5 rounded-lg border border-border bg-warning-subtle px-3 py-1.5 text-xs font-medium text-warning">
+                        <div className="flex items-center h-10 gap-1.5 rounded-lg border border-border bg-warning-subtle px-4 text-sm font-medium text-warning">
                             <Lock className="size-4" />
                             <span>Periodo cerrado: solo lectura</span>
                         </div>

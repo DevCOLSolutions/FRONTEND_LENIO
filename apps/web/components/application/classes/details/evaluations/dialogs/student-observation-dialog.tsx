@@ -15,6 +15,7 @@ import { Textarea } from "@workspace/ui/components/textarea"
 import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar"
 import { useSavePeriodObservations } from "@/hooks/evaluations/use-period-observations"
 import { GradebookStudent, PerformanceLevelDto, PerformanceDescriptorDto } from "@/types/gradebook"
+import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
 import { MessageSquareText, Save, ChevronLeft, ChevronRight, BookOpen, Award, Sparkles, MessageSquare } from "lucide-react"
 
@@ -108,7 +109,7 @@ export function StudentObservationDialog({
             onObservationSaved?.(student.id, trimmed)
             onOpenChange(false)
         } catch (err: any) {
-            notify.error("No pudimos guardar", err?.message || "No se pudo registrar la observación del estudiante.")
+            notify.error("No pudimos guardar", getApiErrorMessage(err, "Intenta de nuevo."))
         }
     }
 

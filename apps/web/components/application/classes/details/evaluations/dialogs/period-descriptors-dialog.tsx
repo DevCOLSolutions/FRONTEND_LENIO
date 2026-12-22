@@ -17,6 +17,7 @@ import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@workspace/ui/components/collapsible"
 import { usePeriodDescriptors, useSavePeriodDescriptors } from "@/hooks/evaluations/use-period-descriptors"
 import { PerformanceDescriptorDto, PerformanceLevelDto } from "@/types/gradebook"
+import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
 import { Check, ChevronDown, Save, Award } from "lucide-react"
 
@@ -80,7 +81,7 @@ export function PeriodDescriptorsDialog({
             notify.success("Guardamos los descriptores", periodName ? `Se actualizaron los descriptores de ${periodName}.` : "Se actualizaron los descriptores del periodo.", { icon: <Award className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: unknown) {
-            notify.error("No pudimos guardar los descriptores", err instanceof Error ? err.message : "Intenta nuevamente.")
+            notify.error("No pudimos guardar los descriptores", getApiErrorMessage(err, "Intenta de nuevo."))
         }
     }
 

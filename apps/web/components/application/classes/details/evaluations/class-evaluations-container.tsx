@@ -175,7 +175,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
             })
             notify.success("Copiamos la estructura", `Se copió la estructura evaluativa de ${previousPeriodName} a ${currentPeriod?.name || "este periodo"}.`, { icon: <Copy className="size-5 text-primary" /> })
         } catch (err: any) {
-            notify.error("No pudimos copiar la estructura", err?.message || "No se pudo duplicar la estructura del periodo anterior.")
+            notify.error("No pudimos copiar la estructura", getApiErrorMessage(err, "Intenta de nuevo."))
         }
     }
 
@@ -263,8 +263,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
             setPendingGrades(new Map())
             setIsEditMode(false)
         } catch (err: any) {
-            notify.error("No pudimos guardar las calificaciones", err?.message ||
-                    "Ocurrió un error al persistir las notas en la base de datos. Por favor verifica que las notas estén dentro del rango permitido.")
+            notify.error("No pudimos guardar las calificaciones", getApiErrorMessage(err, "Revisa que las notas estén dentro de la escala."))
         }
     }
 
@@ -340,7 +339,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
 
             notify.success("Creamos los ejes iniciales", "Se crearon los ejes de evaluación iniciales.", { icon: <Layers className="size-5 text-primary" /> })
         } catch (err: any) {
-            notify.error("Algo salió mal", err?.message || "No se pudo generar la estructura inicial.")
+            notify.error("Algo salió mal", getApiErrorMessage(err, "Intenta de nuevo."))
         }
     }
 
@@ -440,7 +439,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     No se pudo cargar el calificador de la clase
                 </p>
                 <p className="text-xs text-slate-500">
-                    {error?.message || "Ocurrió un error inesperado al consultar la sábana de notas."}
+                    {getApiErrorMessage(error, "Intenta recargar la página.")}
                 </p>
             </div>
         )
