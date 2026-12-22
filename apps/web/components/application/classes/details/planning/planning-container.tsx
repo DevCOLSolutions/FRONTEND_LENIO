@@ -3,10 +3,11 @@
 import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import { useState } from "react"
 import { useParams, useRouter } from "next/navigation"
-import Link from "next/link"
 import { Plus, Trash2 } from "lucide-react"
 import { PlanningIcon } from "@/components/application/icons/planning-icon"
-import { sileo } from "sileo"
+import { planningNotices } from "@/lib/planning-notices"
+import type { DocumentSummary } from "@/lib/builderTemplate/document-api"
+import { PlanningStart } from "./planning-start"
 import { Button } from "@workspace/ui/components/button"
 import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
@@ -54,51 +55,30 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
         return <LenioLoader area="planning" />
     }
 
-    // Las planeaciones ya hechas se muestran siempre; los estados vacíos solo aplican si aún no hay ninguna.
-    if (formats.length === 0 && plans.length === 0) {
-        return (
-            <ListEmptyState
-                illustration={<PlanningIcon />}
-                title="Primero, crea tu formato de planeación"
-                description="Diséñalo una vez en Lenio Lab. Después lo eliges aquí y lo diligencias cuando quieras."
-                action={
-                    <Button asChild className="h-10 px-5 text-sm">
-                        <Link href={`/w/${nanoId}/lab?crear=1`}>Crear formato</Link>
-                    </Button>
-                }
-            />
-        )
+    const chooseFormat = async (format: DocumentSummary) => {
+        try {
+            await setTemplate.mutateAsync(format)
+            setChooseOpen(false)
+            planningNotices.formatChosen(format.nombre)
+        } catch (err) {
+            planningNotices.formatFailed(err)
+        }
     }
+    const pendingId = setTemplate.isPending ? setTemplate.variables?.id : null
 
     const chooseDialog = (
         <ChooseFormatDialog
             open={chooseOpen}
             onOpenChange={setChooseOpen}
             currentTemplateId={template?.id ?? null}
-            isPending={setTemplate.isPending}
-            onChoose={async (templateId) => {
-                await setTemplate.mutateAsync(templateId)
-                setChooseOpen(false)
-            }}
+            pendingId={pendingId}
+            onChoose={chooseFormat}
         />
     )
 
+    // Las planeaciones ya hechas se muestran siempre; elegir formato es el primer paso cuando no hay ninguna.
     if (!template && plans.length === 0) {
-        return (
-            <>
-                <ListEmptyState
-                    illustration={<PlanningIcon />}
-                    title="Elige el formato de planeación de esta clase"
-                    description="Con él vas a crear todas las planeaciones de la clase. Puedes cambiarlo cuando quieras."
-                    action={
-                        <Button className="h-10 px-5 text-sm" onClick={() => setChooseOpen(true)}>
-                            Elegir formato
-                        </Button>
-                    }
-                />
-                {chooseDialog}
-            </>
-        )
+        return <PlanningStart formats={formats} pendingId={pendingId} onChoose={chooseFormat} createHref={`/w/${nanoId}/lab?crear=1`} />
     }
 
     // Una planeación nueva necesita un formato elegido, publicado y no archivado.
@@ -117,16 +97,20 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
             const plan = await createPlan.mutateAsync({ templateId: template.id, ...input })
             setNewOpen(false)
             router.push(`${base}/${plan.id}`)
-        } catch {
-            sileo.error({ title: "No se pudo crear la planeación", description: "Intenta nuevamente." })
+        } catch (err) {
+            planningNotices.createFailed(err)
         }
     }
 
     const handleDelete = async () => {
         if (!toDelete) return
-        await deletePlan.mutateAsync(toDelete.id)
-        setToDelete(null)
-        sileo.success({ title: "Planeación eliminada" })
+        try {
+            await deletePlan.mutateAsync(toDelete.id)
+            setToDelete(null)
+            planningNotices.deleted()
+        } catch (err) {
+            planningNotices.deleteFailed(err)
+        }
     }
 
     return (
@@ -220,10 +204,11 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
                 title="¿Eliminar la planeación?"
                 description={
                     <>
-                        Vas a eliminar <strong>{toDelete?.title}</strong> con todo lo que escribiste. No se puede deshacer.
+                        Vas a eliminar {toDelete?.title} con todo lo que escribiste. No se puede deshacer.
                     </>
                 }
-                confirmLabel="Sí, eliminar"
+                tag="Planeación"
+                confirmLabel="Eliminar"
                 variant="destructive"
                 isPending={deletePlan.isPending}
                 onConfirm={handleDelete}

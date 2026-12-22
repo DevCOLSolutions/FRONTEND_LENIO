@@ -6,6 +6,16 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
+### Planeación de la clase: elegir formato
+
+*Estado: en la rama `feat/planeaciones-clase` (solo frontend), sin publicar.*
+
+- [ ] Sin formatos: ilustración de Lenio y «Crear mi formato».
+- [ ] Crear un formato en Lenio Lab, guardar y volver: aparece en la clase para elegirlo, aunque no se haya publicado.
+- [ ] Al elegir un formato sin publicar, se publica solo, sale el aviso y se puede crear una planeación.
+- [ ] «Cambiar» abre la lista con el formato actual marcado.
+- [ ] Crear y eliminar una planeación avisan abajo al centro.
+
 ### Ajustes de interfaz: hero, barra de IA y sidebar
 
 *Estado: en la rama `feat/ajustes-ui-hero-y-sidebar` (solo frontend), sin publicar.*
