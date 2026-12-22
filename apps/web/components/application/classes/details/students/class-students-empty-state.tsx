@@ -6,7 +6,6 @@ import { Textarea } from "@workspace/ui/components/textarea"
 import { Input } from "@workspace/ui/components/input"
 import {
     FileSpreadsheet,
-    Users,
     Sparkles,
     CheckCircle2,
     Trash2,
@@ -421,7 +420,8 @@ export function ClassStudentsEmptyState({ claseId, className, onRegistered }: Cl
                         </div>
                     ) : (
                         <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-                            <Users className="size-6 text-muted-foreground" />
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src="/iconos-lenio/teams.png" alt="" aria-hidden="true" width={128} height={107} className="w-32 object-contain mix-blend-multiply dark:mix-blend-normal" />
                             <p className="text-sm font-medium text-foreground">Aún no hay estudiantes</p>
                             <p className="max-w-xs text-xs text-muted-foreground">
                                 Pega tu lista a la izquierda y verás aquí cómo quedan los apellidos y nombres.

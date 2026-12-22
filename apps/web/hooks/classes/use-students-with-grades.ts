@@ -21,12 +21,12 @@ export function useStudentsWithGrades(claseId: string, enabled: boolean) {
             queryKey: ["estudiantes-notas", claseId, workspaceId, periodId],
             queryFn: () => apiClient.get<unknown>(ENDPOINTS.classes.students(claseId, periodId), { workspaceId }),
             enabled,
-            staleTime: 0,
+            staleTime: 30_000,
             retry: false,
         })),
     })
 
-    const isChecking = enabled && (setup.isLoading || queries.some((q) => q.isFetching))
+    const isChecking = enabled && (setup.isLoading || queries.some((q) => q.isLoading))
     const unknown = setup.isError || queries.some((q) => q.isError)
     const ids = studentIdsWithGrades(queries.map((q) => q.data))
 

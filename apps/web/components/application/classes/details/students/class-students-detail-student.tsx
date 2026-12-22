@@ -398,6 +398,7 @@ const ClassStudentsDetailStudent = ({
 
             <RemoveStudentsDialog
                 open={isConfirmingDelete}
+                prefetch={open}
                 onOpenChange={setIsConfirmingDelete}
                 claseId={estudiante.claseId}
                 students={[{ id: estudiante.id || estudiante.studentId || estudiante.nanoId || "", name: `${estudiante.nombre} ${estudiante.apellido}` }]}

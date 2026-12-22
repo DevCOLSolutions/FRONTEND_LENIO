@@ -109,6 +109,8 @@ export function ClassStudentsList({
     const [editingStudent, setEditingStudent] = useState<Estudiante | null>(null)
     const [isConfirmingBatchDelete, setIsConfirmingBatchDelete] = useState(false)
     const [isTransferOpen, setIsTransferOpen] = useState(false)
+    // Foto de a quiénes se va a sacar: no cambia mientras el diálogo se cierra.
+    const [removing, setRemoving] = useState<{ id: string; name: string }[]>([])
     const bulkRemoveMutation = useBulkRemoveStudentsFromClass(claseId)
 
     const allIds = useMemo(
@@ -203,7 +205,14 @@ export function ClassStudentsList({
                                 <ArrowRightLeft className="size-4" />
                                 Trasladar de curso
                             </Button>
-                            <Button variant="destructive" size="sm" onClick={() => setIsConfirmingBatchDelete(true)}>
+                            <Button variant="destructive" size="sm" onClick={() => {
+                                    setRemoving(
+                                        items
+                                            .map((s, idx) => ({ id: s.id || s.studentId || s.nanoId || String(idx), name: `${s.nombre} ${s.apellido}` }))
+                                            .filter((s) => selectedIds.has(s.id))
+                                    )
+                                    setIsConfirmingBatchDelete(true)
+                                }}>
                                 <Trash2 className="size-4" />
                                 Eliminar{selectedIds.size > 1 ? ` (${selectedIds.size})` : ""}
                             </Button>
@@ -415,9 +424,8 @@ export function ClassStudentsList({
                 open={isConfirmingBatchDelete}
                 onOpenChange={setIsConfirmingBatchDelete}
                 claseId={claseId ?? ""}
-                students={items
-                    .map((s, idx) => ({ id: s.id || s.studentId || s.nanoId || String(idx), name: `${s.nombre} ${s.apellido}` }))
-                    .filter((s) => selectedIds.has(s.id))}
+                prefetch={selectedIds.size > 0}
+                students={removing}
                 isPending={bulkRemoveMutation.isPending}
                 onConfirm={handleBulkRemove}
             />
