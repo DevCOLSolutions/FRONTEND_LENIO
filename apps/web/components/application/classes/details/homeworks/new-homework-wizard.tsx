@@ -26,7 +26,7 @@ import { useClases } from "@/hooks/classes/use-clases"
 import { useCreateTarea } from "@/hooks/homeworks/use-homeworks"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { useGradebookGrid } from "@/hooks/evaluations/use-gradebook-grid"
-import { AUDIENCIA_TO_API, TIPO_TO_API } from "@/lib/homeworks"
+import { AUDIENCIA_TO_API, TIPO_TO_API, toDateTimeInput } from "@/lib/homeworks"
 import type { Clase } from "@/types/classes"
 import { AmpliacionTarea, CreateAssignmentPayload, EstadoTarea, Tarea, TipoEntrega } from "@/types/homeworks"
 import { ColorPicker } from "../../../color-picker"
@@ -137,9 +137,12 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
     const [tipoEntrega, setTipoEntrega] = useState<TipoEntrega>(base?.tarea.tipoEntrega ?? "archivo")
     const [entregaOtra, setEntregaOtra] = useState(base?.tarea.entregaOtra ?? "")
     // Paso 2
-    const [fechaLimite, setFechaLimite] = useState("")
+    const [fechaLimite, setFechaLimite] = useState(() => toDateTimeInput(base?.tarea.fechaLimite))
     const [permitirTardias, setPermitirTardias] = useState(base?.tarea.permitirTardias ?? false)
-    const [ampliaciones, setAmpliaciones] = useState<AmpliacionTarea[]>([])
+    // De la tarea copiada solo pasan las ampliaciones para todo el curso: los estudiantes son otros
+    const [ampliaciones, setAmpliaciones] = useState<AmpliacionTarea[]>(() =>
+        (base?.tarea.ampliaciones ?? []).filter((a) => a.para === "todos").map((a) => ({ ...a, hasta: toDateTimeInput(a.hasta) }))
+    )
     const [extPara, setExtPara] = useState<Destinatarios>("todos")
     const [extHasta, setExtHasta] = useState("")
     const [extIds, setExtIds] = useState<string[]>([])
@@ -663,7 +666,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
                                 <h4 className="text-sm font-medium text-foreground">Copiar a otras clases</h4>
                                 <p className="text-xs text-muted-foreground">
                                     {audiencia === "todos"
-                                        ? "Opcional. Se crea igual en las que elijas, sin vincularla a su planilla."
+                                        ? "Opcional. Se crea igual en las que elijas. No queda vinculada a sus valoraciones: puedes hacerlo después."
                                         : "Solo se puede copiar una tarea que es para todo el curso."}
                                 </p>
                             </div>

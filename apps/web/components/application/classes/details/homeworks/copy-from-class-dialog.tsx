@@ -71,7 +71,7 @@ export function CopyFromClassDialog({ open, onOpenChange, classes, onCopy }: Cop
                     <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Tareas</span>
                     <DialogTitle className="font-heading text-xl font-medium tracking-tight text-foreground">Copiar de otra clase</DialogTitle>
                     <DialogDescription className="text-sm text-muted-foreground">
-                        Se copian el título, las instrucciones, la forma de entrega y los archivos. Las fechas las eliges de nuevo.
+                        Se copian el título, las instrucciones, la forma de entrega, las fechas y los archivos. No queda vinculada a tus valoraciones: puedes hacerlo después.
                     </DialogDescription>
                 </DialogHeader>
 
