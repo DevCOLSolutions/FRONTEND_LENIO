@@ -318,6 +318,26 @@ export const apiClient = {
         return request<T>(endpoint, { ...options, method: "DELETE", body: bodyOrOptions })
     },
 
+    /** Descarga un archivo (GET) como Blob. Renueva la sesión una vez si el servidor responde 401. */
+    async blob(endpoint: string, options: RequestOptions = {}): Promise<Blob> {
+        const { params, authToken, workspaceId, headers = {}, signal } = options
+        const url = resolveUrl(endpoint, params)
+        const send = (token?: string) =>
+            fetch(url, {
+                credentials: "include",
+                signal,
+                headers: buildRequestHeaders(endpoint, { headers, authToken: token ?? authToken, workspaceId }, false),
+            })
+
+        let response = await send()
+        if (response.status === 401) {
+            const refreshed = await performSilentRefresh()
+            if (refreshed) response = await send(refreshed.accessToken)
+        }
+        if (!response.ok) await handleResponse<unknown>(response, url)
+        return response.blob()
+    },
+
     /**
      * Petición POST cuya respuesta se lee como flujo (por ejemplo SSE). Devuelve la Response sin consumir el cuerpo.
      * Renueva la sesión una vez si el servidor responde 401.

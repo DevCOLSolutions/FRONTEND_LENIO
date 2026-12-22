@@ -41,10 +41,16 @@ export interface Tarea {
     creadoEn: string
     modificadoEn: string
     creadoPor: string
+    notaMaxima?: number
+    /** Solo si alguien la editó después de crearla */
+    editadaEn?: string
+    editadaPor?: string
     /** Solo si está en la papelera: cuándo se eliminó y cuándo se borrará definitivamente */
     eliminadaEn?: string
     purgaEn?: string
     entregas?: number
+    /** Cuántos estudiantes la tienen asignada, según el servidor */
+    destinatarios?: number
     calificadas?: number
 }
 
@@ -67,6 +73,38 @@ export interface AssignmentExtensionDto {
     studentIds: string[]
     newDueAtUtc: string
     createdAtUtc: string
+}
+
+/** El PUT reemplaza: lo que no se envía (instrucciones, fecha, nota máxima, planilla) se borra */
+export interface UpdateAssignmentPayload {
+    title: string
+    description?: string
+    dueAtUtc?: string
+    maxScore?: number
+    submissionType: AssignmentSubmissionTypeApi
+    submissionOtherDescription?: string
+    allowLateSubmissions: boolean
+    assignedTo: AssignmentAudienceApi
+    studentIds?: string[]
+    paletteId?: string
+    academicPeriodPublicId?: string
+    gradebookParentNodeId?: string
+}
+
+export interface AssignmentCopyDto {
+    classId: string
+    className: string
+    assignmentId: string
+    status: EstadoTarea
+}
+
+/** Qué pasó con cada copia al pedir «Esta y sus copias» */
+export interface CopyResultDto {
+    classId: string
+    className: string
+    assignmentId: string
+    updated: boolean
+    reason: string | null
 }
 
 export interface AssignmentDto {
@@ -94,6 +132,10 @@ export interface AssignmentDto {
     createdByName: string
     createdAtUtc: string
     lastModifiedAtUtc: string | null
+    editedAtUtc?: string | null
+    editedByName?: string | null
+    /** Solo en el detalle: las otras tareas de su grupo de copias */
+    copies?: AssignmentCopyDto[] | null
     /** Solo si está en la papelera */
     deletedAtUtc?: string | null
     purgeAtUtc?: string | null
@@ -118,4 +160,6 @@ export interface CreateAssignmentPayload {
     /** Periodo y eje o instrumento de la planilla donde se crea la actividad; sin ellos la tarea no se califica en la planilla */
     academicPeriodPublicId?: string
     gradebookParentNodeId?: string
+    /** La tarea de la que sale: quedan conectadas como copias */
+    copiedFrom?: { classId: string; assignmentId: string }
 }
