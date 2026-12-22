@@ -1021,8 +1021,7 @@ export function GradebookSpreadsheet({
     ]
 
     const actividadActions = (col: DisplayCol, parentGroupId?: string | null): NodeAction[] => [
-        { key: "details", group: 0, icon: ActividadIcon, label: "Ver detalles y notas", onSelect: () => handleOpenActivityDetails(col) },
-        ...(!isPeriodClosed && onAddActivityInGroup && parentGroupId ? [{ key: "add-actividad", group: 1, icon: ActividadIcon, label: "Añadir actividad", onSelect: () => onAddActivityInGroup(parentGroupId) }] : []),
+        { key: "details", group: 0, icon: ActividadIcon, label: "Ver detalles", onSelect: () => handleOpenActivityDetails(col) },
         ...(!isPeriodClosed && col.originalCol ? [{ key: "delete", group: 2, icon: Trash2, label: "Eliminar actividad", destructive: true, onSelect: () => handleDeleteColumn(col.originalCol!) }] : []),
     ]
 
