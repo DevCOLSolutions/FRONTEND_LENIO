@@ -13,7 +13,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Una clase sin estudiantes dice «Simplemente copia tu lista y pégala aquí…», sin nombrar Excel ni Google Sheets.
 - [ ] Los avisos de Estudiantes salen abajo al centro con texto cercano: pegar la lista, registrar, agregar uno, editar, sacar de la clase (uno o varios), foto (subir, quitar, muy pesada, formato), descargar la lista y trasladar.
 - [ ] Un código repetido al agregar un estudiante sigue marcando el campo.
-- [ ] La lista tiene la columna «Estado» y el menú «Filtros» (estado, desempeño y orden); «Limpiar» deja todo como al principio. Los inactivos se ven solo cuando el backend devuelva `isActive` en la lista.
+- [ ] La lista tiene la columna «Estado» y el menú «Filtros» (estado, desempeño y orden); «Limpiar» deja todo como al principio.
 - [ ] La columna «Correo» está apagada por defecto; al activarla se ve en gris y el ícono copia el correo sin abrir el panel.
 - [ ] En el panel del estudiante, «Modificar información», «Trasladar» y «Eliminar» están arriba; abajo solo «Cerrar».
 - [ ] Al trasladar solo aparecen clases activas del mismo grado, asignatura y año.
