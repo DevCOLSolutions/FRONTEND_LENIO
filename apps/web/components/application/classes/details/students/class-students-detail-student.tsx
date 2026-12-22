@@ -280,10 +280,18 @@ const ClassStudentsDetailStudent = ({
                                 <SheetDescription className="truncate text-xs text-muted-foreground">
                                     {[isInstitutional ? estudiante.codigo : null, `En la clase desde ${formatDate(estudiante.enrolledAtUtc || estudiante.creadoEn)}`].filter(Boolean).join(" · ")}
                                 </SheetDescription>
-                                <div className="flex items-center gap-2 pt-2">
+                                <div className="flex flex-wrap items-center gap-2 pt-2">
                                     <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(true)}>
                                         <Pencil className="size-4" />
-                                        Editar datos
+                                        Modificar información
+                                    </Button>
+                                    <Button type="button" variant="outline" onClick={() => setIsTransferOpen(true)}>
+                                        <ArrowRightLeft className="size-4" />
+                                        Trasladar
+                                    </Button>
+                                    <Button type="button" variant="destructive" onClick={() => setIsConfirmingDelete(true)}>
+                                        <Trash2 className="size-4" />
+                                        Eliminar
                                     </Button>
                                 </div>
                             </div>
@@ -390,20 +398,10 @@ const ClassStudentsDetailStudent = ({
                     </div>
 
                     <SheetFooter className="border-t border-border p-4">
-                        <div className="flex w-full items-center justify-between gap-2">
-                            <Button type="button" variant="destructive" onClick={() => setIsConfirmingDelete(true)}>
-                                <Trash2 className="size-4" />
-                                Eliminar de la clase
-                            </Button>
-                            <div className="flex items-center gap-2">
-                                <Button type="button" variant="outline" onClick={() => setIsTransferOpen(true)}>
-                                    <ArrowRightLeft className="size-4" />
-                                    Trasladar de curso
-                                </Button>
-                                <SheetClose asChild>
-                                    <Button variant="outline">Cerrar</Button>
-                                </SheetClose>
-                            </div>
+                        <div className="flex w-full justify-end">
+                            <SheetClose asChild>
+                                <Button variant="outline">Cerrar</Button>
+                            </SheetClose>
                         </div>
                     </SheetFooter>
                 </SheetContent>

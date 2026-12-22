@@ -15,6 +15,7 @@ import { Button } from "@workspace/ui/components/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { useClases } from "@/hooks/classes/use-clases"
 import { Estudiante } from "@/types/student"
+import { transferDestinations } from "@/lib/transfer-destinations"
 
 interface TransferStudentsDialogProps {
     open: boolean
@@ -43,13 +44,7 @@ export function TransferStudentsDialog({
         if (!open) setTargetId("")
     }, [open])
 
-    const destinations = useMemo(
-        () =>
-            (data?.items ?? []).filter(
-                (c) => c.estado !== "archivada" && c.id !== currentClaseId && c.nanoId !== currentClaseId
-            ),
-        [data, currentClaseId]
-    )
+    const destinations = useMemo(() => transferDestinations(data?.items ?? [], currentClaseId), [data, currentClaseId])
 
     const target = destinations.find((c) => (c.id || c.nanoId) === targetId)
     const count = students.length
@@ -78,7 +73,7 @@ export function TransferStudentsDialog({
 
                 <div className="flex flex-col gap-1.5 py-2">
                     <label htmlFor="transfer-target" className="text-xs text-muted-foreground">
-                        Curso de destino
+                        Curso de destino (mismo grado)
                     </label>
                     <Select value={targetId} onValueChange={setTargetId} disabled={isLoading || destinations.length === 0}>
                         <SelectTrigger id="transfer-target" className="w-full">
@@ -87,7 +82,7 @@ export function TransferStudentsDialog({
                                     isLoading
                                         ? "Cargando cursos…"
                                         : destinations.length === 0
-                                            ? "No hay otros cursos disponibles"
+                                            ? "No hay otro curso del mismo grado"
                                             : "Elige un curso"
                                 }
                             />
