@@ -355,7 +355,7 @@ export function CreateEvaluationGroupDialog({
                 },
             })
 
-            notify.success(newGroups.length > 1 ? (isSubGroup ? "Creamos los instrumentos" : "Creamos los ejes") : (isSubGroup ? "Creamos el instrumento" : "Creamos el eje"), `${newGroups.length} en total, repartidos al 100 %.`, { icon: <Layers className="size-5 text-primary" /> })
+            notify.success(`Creamos ${newGroups.length > 1 ? (isSubGroup ? "los instrumentos" : "los ejes") : isSubGroup ? "el instrumento" : "el eje"} de evaluación`, newGroups.map((g) => g.name.trim()).join(", "), { icon: <Layers className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: any) {
             console.error("[CreateEvaluationGroupDialog Error]", err)
