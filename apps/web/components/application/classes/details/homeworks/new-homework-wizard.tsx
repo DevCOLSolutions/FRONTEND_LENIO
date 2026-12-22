@@ -330,7 +330,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
         createTarea.mutate(
             { payload, files, copyTo: copies },
             {
-                onSuccess: ({ tarea, attachmentsFailed, failedCopies }) => {
+                onSuccess: ({ tarea, attachmentsError, failedCopies }) => {
                     const copied = copies.length - failedCopies.length
                     const also = copied > 0 ? ` · también en ${copied} ${copied === 1 ? "clase" : "clases"}` : ""
                     sileo.success({ title: estado === "draft" ? "Borrador guardado" : "Tarea creada", description: `${tarea.titulo}${also}` })
@@ -338,8 +338,8 @@ export function NewHomeworkWizard({ open, claseId, clase, base, onClose }: NewHo
                         const names = otherClasses.filter((c) => failedCopies.includes(classKey(c))).map((c) => c.nombre)
                         sileo.warning({ title: "No se pudo copiar a todas las clases", description: `Faltó en: ${names.join(", ")}.` })
                     }
-                    if (attachmentsFailed) {
-                        sileo.warning({ title: "Los adjuntos no se subieron", description: "La tarea se creó, pero algunos archivos no se pudieron subir." })
+                    if (attachmentsError) {
+                        sileo.warning({ title: "Los adjuntos no se subieron", description: `La tarea se creó, pero algunos archivos no se pudieron subir: ${attachmentsError}`, duration: 15000 })
                     }
                     onClose()
                 },

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { apiClient, ENDPOINTS } from "@/lib/api"
+import { getApiErrorMessage } from "@/lib/api/translator"
 import { mapAssignmentToTarea, toCopyPayload } from "@/lib/homeworks"
 import type { AssignmentDto, CreateAssignmentPayload, Tarea } from "@/types/homeworks"
 
@@ -43,34 +44,36 @@ export function useCreateTarea(claseId: string) {
 
     const createIn = async (classId: string, payload: CreateAssignmentPayload, files: File[]) => {
         const created = await apiClient.post<AssignmentDto>(ENDPOINTS.classes.assignments(classId), payload)
-        let attachmentsFailed = false
+        // Motivo que dio el servidor si los archivos no subieron
+        let attachmentsError: string | null = null
         if (files.length > 0) {
             const form = new FormData()
             files.forEach((f) => form.append("files", f))
             try {
                 await apiClient.upload(`${ENDPOINTS.classes.assignments(classId)}/${created.id}/attachments`, form)
-            } catch {
-                attachmentsFailed = true
+            } catch (err) {
+                attachmentsError = getApiErrorMessage(err, "El servidor no los recibió.")
             }
         }
-        return { created, attachmentsFailed }
+        return { created, attachmentsError }
     }
 
     return useMutation({
         mutationFn: async ({ payload, files, copyTo = [] }: { payload: CreateAssignmentPayload; files: File[]; copyTo?: string[] }) => {
-            const { created, attachmentsFailed: ownFailed } = await createIn(claseId, payload, files)
-            let attachmentsFailed = ownFailed
+            const own = await createIn(claseId, payload, files)
+            const { created } = own
+            let attachmentsError = own.attachmentsError
             const failedCopies: string[] = []
             // Una por una: cada copia vuelve a subir los archivos
             for (const classId of copyTo) {
                 try {
                     const copy = await createIn(classId, toCopyPayload(payload), files)
-                    attachmentsFailed ||= copy.attachmentsFailed
+                    attachmentsError ??= copy.attachmentsError
                 } catch {
                     failedCopies.push(classId)
                 }
             }
-            return { tarea: mapAssignmentToTarea(created, claseId), attachmentsFailed, failedCopies }
+            return { tarea: mapAssignmentToTarea(created, claseId), attachmentsError, failedCopies }
         },
         onSuccess: (_, { copyTo = [] }) => [claseId, ...copyTo].forEach((id) => refresh(queryClient, id)),
     })
