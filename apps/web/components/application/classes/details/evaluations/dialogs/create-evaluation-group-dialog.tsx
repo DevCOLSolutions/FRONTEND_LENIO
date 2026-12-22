@@ -19,7 +19,7 @@ import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
 import { lenioPalette } from "@/lib/palette"
 import { Copy, Loader2, X } from "lucide-react"
-import { EjeIcon, InstrumentoIcon } from "../evaluation-icons"
+import { ActividadIcon, EjeIcon, InstrumentoIcon } from "../evaluation-icons"
 import { ColorDot, NodeDialogHeader, nodeDialogClass } from "./node-dialog-parts"
 
 const getPaletteColor = (index: number) => lenioPalette[index % lenioPalette.length]?.hex || "#3E8B76"
@@ -198,6 +198,7 @@ export function CreateEvaluationGroupDialog({
             setIsSaving(false)
             setCreationMode("manual")
             setCopyActivities(true)
+            setCopyWeights({})
 
             const targetParent = initialIsSub ? initialParent : null
             const siblings = getSiblings(targetParent)
@@ -302,6 +303,23 @@ export function CreateEvaluationGroupDialog({
     const allWeightsSet = [...existingDrafts, ...newGroups].every((g) => g.weightPercentage > 0)
     const allNewNamesValid = newGroups.every((g) => g.name.trim().length > 0)
 
+    // Lo que se copia del otro eje: sus instrumentos y, si tiene actividades sueltas, también esas
+    const [copyWeights, setCopyWeights] = useState<Record<string, number>>({})
+    const activitiesOf = (nodeId: string) => columns.filter((c) => c.type === "Leaf" && (c.parentId === nodeId || c.parentNodeId === nodeId))
+    const copyRows = [...(selectedSourceAxis?.instruments ?? []), ...(copyActivities ? (selectedSourceAxis?.directActivities ?? []) : [])]
+    const copyWeightOf = (row: GradebookColumn) => copyWeights[row.id] ?? Number((row.localWeightPercentage ?? (row.weightBps ? row.weightBps / 100 : 0)).toFixed(2))
+    const copyTotal = Number(([...existingDrafts.map((d) => d.weightPercentage), ...copyRows.map(copyWeightOf)].reduce((sum, w) => sum + w, 0)).toFixed(2))
+    const canCopy = copyRows.length > 0 && Math.abs(copyTotal - 100) < 0.1 && copyRows.every((r) => copyWeightOf(r) > 0) && existingDrafts.every((d) => d.weightPercentage > 0)
+
+    const handleCopyEqually = () => {
+        const count = existingDrafts.length + copyRows.length
+        if (count === 0) return
+        const base = Math.floor(100 / count)
+        const last = 100 - base * (count - 1)
+        setExistingDrafts((prev) => prev.map((item) => ({ ...item, weightPercentage: base })))
+        setCopyWeights(Object.fromEntries(copyRows.map((row, i) => [row.id, i === copyRows.length - 1 ? last : base])))
+    }
+
     // Guardado masivo y atómico en el Backend
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -380,46 +398,17 @@ export function CreateEvaluationGroupDialog({
             const validExistingDrafts = existingDrafts.filter((d) => d.id && !isSyntheticId(d.id))
             const hasRealExisting = validExistingDrafts.length > 0
 
-            let instWeights: number[] = []
-            let siblingAdjustments: SiblingWeightAdjustmentDto[] | null = null
-
-            if (sourceInsts.length > 0) {
-                if (hasRealExisting) {
-                    const totalCount = validExistingDrafts.length + sourceInsts.length
-                    const basePct = Math.floor(100 / totalCount)
-                    const remainder = 100 - basePct * totalCount
-
-                    siblingAdjustments = validExistingDrafts.map((existing) => ({
-                        nodeId: existing.id,
-                        weightBps: Math.round(basePct * 100),
-                        newWeightBps: Math.round(basePct * 100),
-                    }))
-
-                    instWeights = sourceInsts.map((_, idx) =>
-                        idx === sourceInsts.length - 1 ? basePct + remainder : basePct
-                    )
-                } else {
-                    const totalSourceWeight = sourceInsts.reduce(
-                        (sum, inst) => sum + (inst.localWeightPercentage ?? (inst.weightBps ? inst.weightBps / 100 : 0)),
-                        0
-                    )
-                    if (totalSourceWeight > 0 && Math.abs(totalSourceWeight - 100) < 0.1) {
-                        instWeights = sourceInsts.map((inst) =>
-                            inst.localWeightPercentage ?? (inst.weightBps ? inst.weightBps / 100 : Math.round(100 / sourceInsts.length))
-                        )
-                    } else {
-                        const basePct = Math.floor(100 / Math.max(1, sourceInsts.length))
-                        const remainder = 100 - basePct * sourceInsts.length
-                        instWeights = sourceInsts.map((_, idx) =>
-                            idx === sourceInsts.length - 1 ? basePct + remainder : basePct
-                        )
-                    }
-                }
-            }
+            const siblingAdjustments: SiblingWeightAdjustmentDto[] | null = hasRealExisting
+                ? validExistingDrafts.map((existing) => ({
+                    nodeId: existing.id,
+                    weightBps: Math.round(existing.weightPercentage * 100),
+                    newWeightBps: Math.round(existing.weightPercentage * 100),
+                }))
+                : null
 
             const nodesToCreate: BulkEvaluationNodeItem[] = sourceInsts.map((inst, idx) => {
                 const effectiveColor = inst.colorHex || inst.color || getPaletteColor(validExistingDrafts.length + idx)
-                const instWeight = instWeights[idx] ?? (100 / Math.max(1, sourceInsts.length))
+                const instWeight = copyWeightOf(inst)
 
                 const instActivities = columns.filter(
                     (c) => c.type === "Leaf" && (c.parentId === inst.id || c.parentNodeId === inst.id)
@@ -456,12 +445,12 @@ export function CreateEvaluationGroupDialog({
             // Si el eje origen también tiene actividades directas y está activo copyActivities:
             if (copyActivities && selectedSourceAxis.directActivities.length > 0) {
                 selectedSourceAxis.directActivities.forEach((act, aIdx) => {
-                    const actWeight = act.localWeightPercentage ?? (act.weightBps ? act.weightBps / 100 : 100)
+                    const actWeight = copyWeightOf(act)
                     nodesToCreate.push({
                         name: act.name,
                         weightBps: Math.round(actWeight * 100),
                         nodeType: 2,
-                        orderIndex: nodesToCreate.length + aIdx,
+                        orderIndex: (hasRealExisting ? validExistingDrafts.length : 0) + sourceInsts.length + aIdx,
                         description: act.description || null,
                         dueDate: act.dueDate || null,
                         color: act.colorHex || act.color || undefined,
@@ -563,20 +552,57 @@ export function CreateEvaluationGroupDialog({
                                 <Checkbox checked={copyActivities} onCheckedChange={(checked) => setCopyActivities(checked === true)} />
                                 Con sus actividades
                             </label>
-                            <ul className="space-y-2">
-                                {selectedSourceAxis?.instruments.map((instrument) => (
-                                    <li key={instrument.id} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
-                                        <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: instrument.colorHex || instrument.color || getPaletteColor(0) }} />
-                                        <span className="min-w-0 break-words text-foreground">{instrument.name}</span>
+
+                            <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+                                <p className="text-xs text-muted-foreground">Se copian</p>
+                                <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={handleCopyEqually}>
+                                    Repartir por igual
+                                </Button>
+                            </div>
+                            <ul className="divide-y divide-border">
+                                {copyRows.map((row) => (
+                                    <li key={row.id} className="flex items-center gap-3 py-1.5">
+                                        {row.type === "Group" ? (
+                                            <InstrumentoIcon className="size-4 shrink-0" style={{ color: row.colorHex || row.color || getPaletteColor(0) }} />
+                                        ) : (
+                                            <ActividadIcon className="size-4 shrink-0 text-muted-foreground" />
+                                        )}
+                                        <span className="min-w-0 flex-1 text-sm break-words text-foreground">
+                                            {row.name}
+                                            {copyActivities && row.type === "Group" && activitiesOf(row.id).length > 0 && (
+                                                <span className="block text-xs text-muted-foreground">{activitiesOf(row.id).map((act) => act.name).join(", ")}</span>
+                                            )}
+                                        </span>
+                                        {percentInput(copyWeightOf(row), (value) => setCopyWeights((prev) => ({ ...prev, [row.id]: value })), `Porcentaje de ${row.name}`)}
                                     </li>
                                 ))}
                             </ul>
+
+                            {existingDrafts.length > 0 && (
+                                <div className="space-y-2 border-t border-border pt-3">
+                                    <p className="text-xs text-muted-foreground">Los instrumentos que ya tienes</p>
+                                    <ul className="divide-y divide-border">
+                                        {existingDrafts.map((sibling) => (
+                                            <li key={sibling.id} className="flex items-center gap-3 py-1.5">
+                                                <InstrumentoIcon className="size-4 shrink-0" style={{ color: sibling.color }} />
+                                                <span className="min-w-0 flex-1 text-sm break-words text-foreground">{sibling.name}</span>
+                                                {percentInput(sibling.weightPercentage, (value) => handleUpdateExistingWeight(sibling.id, value), `Porcentaje de ${sibling.name}`)}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
                         </div>
+
+                        <p className={`flex justify-between px-2 text-sm tabular-nums ${Math.abs(copyTotal - 100) < 0.1 ? "text-muted-foreground" : "text-destructive"}`} aria-live="polite">
+                            <span>{Math.abs(copyTotal - 100) < 0.1 ? "Total" : copyTotal > 100 ? `Sobra ${Number((copyTotal - 100).toFixed(2))} %` : `Falta ${Number((100 - copyTotal).toFixed(2))} %`}</span>
+                            <span className="font-medium">{copyTotal} %</span>
+                        </p>
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={() => setCreationMode("manual")} disabled={isSaving}>
                                 Volver
                             </Button>
-                            <Button type="button" onClick={handleCopyFromAxis} disabled={isSaving || !selectedSourceAxis}>
+                            <Button type="button" onClick={handleCopyFromAxis} disabled={isSaving || !canCopy}>
                                 {isSaving && <Loader2 className="size-4 animate-spin" />}
                                 Copiar
                             </Button>
@@ -611,11 +637,14 @@ export function CreateEvaluationGroupDialog({
                                         <NounIcon className="size-3.5" />
                                         Agregar otro
                                     </Button>
-                                    {isSubGroup && candidateSourceAxes.length > 0 && (
-                                        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setCreationMode("copy")}>
+                                    {isSubGroup && (
+                                        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setCreationMode("copy")} disabled={candidateSourceAxes.length === 0}>
                                             <Copy className="size-3.5" />
                                             Copiar de otro eje
                                         </Button>
+                                    )}
+                                    {isSubGroup && candidateSourceAxes.length === 0 && (
+                                        <span className="text-xs text-muted-foreground">Ningún otro eje tiene instrumentos todavía.</span>
                                     )}
                                 </div>
                             </div>
