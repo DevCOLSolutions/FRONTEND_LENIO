@@ -18,7 +18,8 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Si ningún periodo está en curso (año en planeación), salen todos los periodos con «Comenzar», y «Abrir» en los ya comenzados.
 - [ ] Escribir guarda solo («Guardando…», «Guardado»); al cambiar de periodo y volver, o recargar, sigue ahí, y los periodos no se mezclan.
 - [ ] Un periodo cerrado queda en solo lectura; si no tenía planeación dice «Cerrado sin planeación».
-- [ ] «Imprimir» está arriba, junto al formato, y saca solo la hoja.
+- [ ] Un periodo sin comenzar muestra el estado vacío de Lenio (borde a trazos) con «Comenzar».
+- [ ] Arriba se ve «Guardado a las…» con la hora (o la fecha, si no fue hoy).
 - [ ] En las tablas de la hoja el texto largo baja de línea dentro de su celda.
 - [ ] Una clase sin periodos lleva a definirlos.
 

@@ -1,5 +1,6 @@
 import { Loader2 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
+import { ListEmptyState } from "@/components/application/layouts"
 
 export interface PlanningPeriod {
     id: string
@@ -20,6 +21,36 @@ interface PeriodStartProps {
 
 /** Periodos que no están en curso: cada uno se comienza (o se abre) cuando el docente quiera. */
 export function PeriodStart({ periods, startedIds, pendingId, canStart, onStart, onOpen }: PeriodStartProps) {
+    const startButton = (period: PlanningPeriod) => (
+        <Button className="h-10 px-5 text-sm" disabled={!canStart || Boolean(pendingId)} onClick={() => onStart(period)}>
+            {pendingId === period.id && <Loader2 className="size-4 animate-spin" />}
+            Comenzar
+        </Button>
+    )
+
+    // Un solo periodo por comenzar: el estado vacío de Lenio
+    const only = periods.length === 1 && !startedIds.has(periods[0]!.id) ? periods[0]! : null
+    if (only) {
+        return (
+            <ListEmptyState
+                illustration={
+                    // eslint-disable-next-line @next/next/no-img-element -- ilustración local de Lenio
+                    <img src="/iconos-lenio/planeador.png" alt="" aria-hidden="true" className="h-32 w-auto max-w-none object-contain" />
+                }
+                className="py-16 [&>div:first-child]:size-32"
+                title={only.isClosed ? `${only.name} cerró sin planeación` : `Planeación de ${only.name}`}
+                description={
+                    only.isClosed
+                        ? "Este periodo ya está cerrado."
+                        : canStart
+                          ? "Aún no la has comenzado. Hazlo cuando quieras."
+                          : "Elige primero un formato con «Cambiar»."
+                }
+                action={only.isClosed ? undefined : startButton(only)}
+            />
+        )
+    }
+
     return (
         <ul className="mx-auto w-full max-w-xl divide-y divide-border rounded-lg border border-border bg-card">
             {periods.map((period) => {
@@ -36,10 +67,7 @@ export function PeriodStart({ periods, startedIds, pendingId, canStart, onStart,
                         ) : period.isClosed ? (
                             <span className="text-xs text-muted-foreground">Cerrado sin planeación</span>
                         ) : (
-                            <Button className="h-10 text-sm" disabled={!canStart || Boolean(pendingId)} onClick={() => onStart(period)}>
-                                {pendingId === period.id && <Loader2 className="size-4 animate-spin" />}
-                                Comenzar
-                            </Button>
+                            startButton(period)
                         )}
                     </li>
                 )

@@ -48,3 +48,10 @@ export function formatDateWithWeekday(isoDate: string): string {
     const text = toDate(isoDate).toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" })
     return text.charAt(0).toUpperCase() + text.slice(1)
 }
+
+/** «Guardado a las 3:15 p. m.»; si no fue hoy, con la fecha. */
+export function formatSavedAt(isoDate: string, now = new Date()): string {
+    const date = new Date(isoDate)
+    if (date.toDateString() !== now.toDateString()) return `Guardado el ${formatDateTime(isoDate)}`
+    return `Guardado a las ${date.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}`
+}

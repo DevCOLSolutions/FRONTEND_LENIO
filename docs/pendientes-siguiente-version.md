@@ -64,6 +64,11 @@ En un espacio institucional, si al estudiante le faltan género o tipo de sangre
 
 Que Lenio proponga un borrador de la planeación del periodo según la asignatura y el grado. Acordado para más adelante (2026-12-22).
 
+## 3h. Lenio Lab: tabla e impresión (al retocar el Lab)
+
+- **Escribir en las tablas es incómodo.** Solo se escribe sobre la línea de texto de la celda. Un clic en cualquier parte de la celda debe dejar escribir.
+- **«Imprimir» de la planeación sale mal.** Revisar cómo se ve la hoja horizontal en papel.
+
 ## 4. Decisiones abiertas
 
 - **Texto legal de la IA** (consentimiento y redacción): al final, cuando terminen de revisar los abogados.

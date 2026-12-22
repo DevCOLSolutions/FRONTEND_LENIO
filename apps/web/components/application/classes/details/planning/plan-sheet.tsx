@@ -12,7 +12,7 @@ import { useTemplateVersions } from "@/hooks/builderTemplate/use-template-versio
 import { usePlan } from "@/hooks/planning/use-class-planning"
 import { useToday } from "@/hooks/use-today"
 import { planApi } from "@/lib/builderTemplate/document-api"
-import { formatDate } from "@/lib/dateFormat"
+import { formatDate, formatSavedAt } from "@/lib/dateFormat"
 import { planningNotices } from "@/lib/planning-notices"
 import { useAuthStore } from "@/store/auth-store"
 import { useClaseStore } from "@/store/class-store"
@@ -87,6 +87,7 @@ export function PlanSheet({ classId, templateId, period, plan, actionsSlot }: Pl
             templateId={formatId}
             period={period}
             planId={initial?.id ?? null}
+            lastSavedAt={saved?.updatedAt ?? initial?.updatedAt ?? null}
             initialValues={saved?.values ?? initial?.values ?? {}}
             version={version}
             actionsSlot={actionsSlot}
@@ -103,12 +104,13 @@ interface SheetProps {
     templateId: string
     period: PlanSheetProps["period"]
     planId: string | null
+    lastSavedAt: string | null
     initialValues: Record<string, TemplateFieldValueData>
     version: NonNullable<ReturnType<typeof useTemplateVersions>["data"]>["items"][number]
     actionsSlot: HTMLElement | null
 }
 
-function Sheet({ classId, templateId, period, planId, initialValues, version, actionsSlot }: SheetProps) {
+function Sheet({ classId, templateId, period, planId, lastSavedAt, initialValues, version, actionsSlot }: SheetProps) {
     const queryClient = useQueryClient()
     const clase = useClaseStore((s) => s.active)
     const user = useAuthStore((s) => s.user)
@@ -197,14 +199,15 @@ function Sheet({ classId, templateId, period, planId, initialValues, version, ac
     )
 
     const saving = dirty || save.isPending
+    const savedAt = save.data?.updatedAt ?? lastSavedAt
     const status = readOnly
         ? "Periodo cerrado · solo lectura"
         : saving
           ? "Guardando…"
           : save.isError
             ? "No se guardó"
-            : save.isSuccess
-              ? "Guardado"
+            : savedAt
+              ? formatSavedAt(savedAt)
               : null
 
     return (
@@ -213,7 +216,7 @@ function Sheet({ classId, templateId, period, planId, initialValues, version, ac
                 createPortal(
                     <>
                         <span className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
-                            {saving ? <Loader2 className="size-3.5 animate-spin" /> : status === "Guardado" ? <Check className="size-3.5" /> : null}
+                            {saving ? <Loader2 className="size-3.5 animate-spin" /> : status?.startsWith("Guardado") ? <Check className="size-3.5" /> : null}
                             {status}
                         </span>
                         <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-xs text-muted-foreground" onClick={() => window.print()}>

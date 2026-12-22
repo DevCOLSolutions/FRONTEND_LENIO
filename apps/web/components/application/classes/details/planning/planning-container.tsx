@@ -119,7 +119,7 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
                     <div ref={setActionsSlot} className="flex items-center gap-3" />
                     <p className="text-xs text-muted-foreground">
                         Formato: {template?.nombre ?? "sin elegir"}
-                        <button type="button" onClick={() => setChooseOpen(true)} className="ml-2 text-primary underline-offset-4 hover:underline">
+                        <button type="button" onClick={() => setChooseOpen(true)} className="ml-2 cursor-pointer text-primary underline-offset-4 hover:underline">
                             Cambiar
                         </button>
                     </p>
