@@ -1,10 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { sileo } from "sileo"
+import { CalendarClock } from "lucide-react"
+import { notify } from "@/store/alert-store"
 import { Button } from "@workspace/ui/components/button"
-import { Input } from "@workspace/ui/components/input"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
 import { Label } from "@workspace/ui/components/label"
+import { DateTimePicker } from "@/components/ui/date-time-picker"
+import { toDateTimeInput } from "@/lib/homeworks"
 import { useScheduleTarea } from "@/hooks/homeworks/use-homeworks"
 import type { Tarea } from "@/types/homeworks"
 
@@ -13,24 +16,16 @@ function isFuture(local: string) {
     return new Date(local).getTime() > Date.now()
 }
 
-/** ISO (UTC) → valor local para un input datetime-local */
-function toLocalInput(iso?: string) {
-    if (!iso) return ""
-    const d = new Date(iso)
-    const pad = (n: number) => String(n).padStart(2, "0")
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
 interface SchedulePublishFormProps {
     claseId: string
     tarea: Tarea
     onDone: () => void
 }
 
-/** Formulario pequeño para programar o cambiar la fecha de publicación; vive dentro del menú de la tarjeta. */
+/** Programar o cambiar la fecha de publicación de una tarea. */
 export function SchedulePublishForm({ claseId, tarea, onDone }: SchedulePublishFormProps) {
     const schedule = useScheduleTarea(claseId)
-    const [value, setValue] = useState(() => toLocalInput(tarea.scheduledAt))
+    const [value, setValue] = useState(() => toDateTimeInput(tarea.scheduledAt))
     const [touched, setTouched] = useState(false)
     const error = !value ? "Elige la fecha y la hora" : !isFuture(value) ? "Debe ser una fecha futura" : null
 
@@ -40,29 +35,33 @@ export function SchedulePublishForm({ claseId, tarea, onDone }: SchedulePublishF
             { id: tarea.id, scheduledAtUtc: new Date(value).toISOString() },
             {
                 onSuccess: () => {
-                    sileo.success({ title: "Publicación programada", description: tarea.titulo })
+                    notify.success("Programamos tu tarea", tarea.titulo, { icon: <CalendarClock className="size-5 text-primary" /> })
                     onDone()
                 },
                 onError: (err) =>
-                    sileo.error({
-                        title: "No se pudo programar",
-                        description: (err as { data?: { detail?: string }; message?: string })?.data?.detail ?? (err as { message?: string })?.message ?? "Inténtalo de nuevo.",
-                    }),
+                    notify.error("No pudimos programarla", (err as { data?: { detail?: string }; message?: string })?.data?.detail ?? (err as { message?: string })?.message ?? "Inténtalo de nuevo."),
             }
         )
     }
 
     return (
-        // Dentro de un menú, las teclas se usan para navegar: se frenan para poder escribir en el campo
-        <div className="w-64 space-y-3 p-2" onKeyDown={(e) => e.stopPropagation()}>
-            <div className="space-y-1.5">
-                <Label htmlFor={`publish-at-${tarea.id}`}>Se publica el</Label>
-                <Input id={`publish-at-${tarea.id}`} type="datetime-local" value={value} onChange={(e) => setValue(e.target.value)} aria-invalid={touched && !!error} />
-                {touched && error && <p className="text-xs text-destructive">{error}</p>}
-            </div>
-            <Button type="button" className="w-full" onClick={save} disabled={schedule.isPending}>
-                Guardar
-            </Button>
-        </div>
+        <Dialog open onOpenChange={(open) => !open && onDone()}>
+            <DialogContent className="gap-4 rounded-2xl bg-popover sm:max-w-md">
+                <DialogHeader className="space-y-2 px-2 pt-2 text-left">
+                    <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Tareas</span>
+                    <DialogTitle className="font-heading text-xl font-medium tracking-tight text-foreground">Programar publicación</DialogTitle>
+                    <DialogDescription className="text-sm text-muted-foreground">{tarea.titulo}</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-1.5 px-2">
+                    <Label htmlFor={`publish-at-${tarea.id}`}>Se publica el</Label>
+                    <DateTimePicker id={`publish-at-${tarea.id}`} value={value} onChange={setValue} defaultTime="07:00" minDate={new Date(new Date().setHours(0, 0, 0, 0))} />
+                    {touched && error && <p className="text-xs text-destructive">{error}</p>}
+                </div>
+                <DialogFooter>
+                    <Button type="button" variant="outline" onClick={onDone}>Cancelar</Button>
+                    <Button type="button" onClick={save} disabled={schedule.isPending}>Guardar</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     )
 }

@@ -2,6 +2,8 @@ import type {
     AssignmentAudienceApi,
     AssignmentDto,
     AssignmentSubmissionTypeApi,
+    CopyResultDto,
+    CreateAssignmentPayload,
     Tarea,
     TipoEntrega,
 } from "@/types/homeworks"
@@ -64,9 +66,48 @@ export function mapAssignmentToTarea(dto: AssignmentDto, claseId: string): Tarea
         creadoEn: dto.createdAtUtc,
         modificadoEn: dto.lastModifiedAtUtc ?? dto.createdAtUtc,
         creadoPor: "",
+        notaMaxima: dto.maxScore ?? undefined,
+        editadaEn: dto.editedAtUtc ?? undefined,
+        editadaPor: dto.editedByName ?? undefined,
         eliminadaEn: dto.deletedAtUtc ?? undefined,
         purgaEn: dto.purgeAtUtc ?? undefined,
         entregas: dto.submissionsCount,
+        destinatarios: dto.targetCount,
         calificadas: dto.gradedCount,
     }
+}
+
+const COPY_SKIP_REASON: Record<string, string> = {
+    notAllowed: "no la administras",
+    classArchived: "la clase está archivada",
+    inTrash: "está en la papelera",
+    closed: "está cerrada",
+    archived: "está archivada",
+    quotaExceeded: "no hay espacio",
+}
+
+/** Copias que no recibieron el cambio, con el porqué. Vacío si todo llegó. */
+export function copyProblems(results: CopyResultDto[]) {
+    const problems = results
+        // Que una copia no tuviera el archivo borrado no es un problema
+        .filter((r) => !r.updated && r.reason !== "noMatchingAttachment")
+        .map((r) => `${r.className} (${COPY_SKIP_REASON[r.reason ?? ""] ?? "no se pudo"})`)
+    return [...new Set(problems)].join(", ")
+}
+
+/** Fecha del servidor en el formato de un campo `datetime-local` (hora local). Vacío si no hay. */
+export function toDateTimeInput(iso?: string) {
+    if (!iso) return ""
+    const d = new Date(iso)
+    const pad = (n: number) => String(n).padStart(2, "0")
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/**
+ * La misma tarea para otra clase. No viaja nada que sea propio de esta: la planilla, ni las ampliaciones de
+ * estudiantes concretos. Solo se copian tareas para todo el curso.
+ */
+export function toCopyPayload(payload: CreateAssignmentPayload): CreateAssignmentPayload {
+    const { academicPeriodPublicId, gradebookParentNodeId, studentIds, ...rest } = payload
+    return { ...rest, assignedTo: "allClass", extensions: payload.extensions?.filter((e) => e.appliesTo === "allClass") }
 }
