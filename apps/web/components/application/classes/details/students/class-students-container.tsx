@@ -3,7 +3,8 @@
 import { Clase } from "@/types/classes"
 import { useState, useMemo, useEffect } from "react"
 import { normalizeText } from "@/lib/normalizeText"
-import { isStudentActive } from "@/lib/student-active"
+import { isStudentActive, isTransferred } from "@/lib/student-active"
+import { useTransferPeriods } from "@/hooks/classes/use-transfer-periods"
 import { useEstudiantes } from "@/hooks/classes/use-students"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { ClassStudentsList } from "./class-students-list"
@@ -37,6 +38,8 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
     const [isArriving, setIsArriving] = useState(false)
 
     const items = data?.items ?? []
+    // Quien se trasladó solo aparece cuando se pide con el filtro
+    const enrolled = items.filter((s) => !isTransferred(s))
 
     // Obtener periodos reales de la clase desde el backend mediante TanStack Query
     const periods: AcademicPeriodOption[] = useMemo(() => {
@@ -73,6 +76,12 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
 
     const showSkeleton = isLoading || (isArriving && items.length === 0)
 
+    const transferPeriods = useTransferPeriods(
+        classId,
+        items.filter(isTransferred).map((s) => s.id),
+        periods
+    )
+
     const activePeriod = periods.find((p) => p.id === selectedPeriodId)
     const activePeriodName = selectedPeriodId === "all"
         ? "Todos los periodos (Anual)"
@@ -94,7 +103,7 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
 
     // Filtrar y ordenar la lista de estudiantes
     const filtered = useMemo(() => {
-        let result = [...items]
+        let result = items.filter((s) => isTransferred(s) === (estado === "trasladados"))
 
         // 1. Filtro por búsqueda (nombre, apellido, código, email)
         if (search.trim()) {
@@ -126,7 +135,7 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
             })
         }
 
-        if (estado !== "todos") {
+        if (estado === "activos" || estado === "inactivos") {
             result = result.filter((e) => isStudentActive(e) === (estado === "activos"))
         }
 
@@ -162,7 +171,7 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
                     setSearch={setSearch}
                     className={clase.nombre}
                     claseId={classId}
-                    students={items}
+                    students={enrolled}
                     filteredStudents={filtered}
                     desempeno={desempeno}
                     setDesempeno={setDesempeno}
@@ -187,6 +196,7 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
                 ) : (
                     <ClassStudentsList
                         items={filtered}
+                        transferPeriods={transferPeriods}
                         className={clase.nombre}
                         claseId={classId}
                         periodName={activePeriodName}

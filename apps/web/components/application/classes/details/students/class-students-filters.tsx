@@ -20,7 +20,7 @@ import {
 } from '@workspace/ui/components/select'
 
 export type SortOption = "name-asc" | "name-desc" | "apellido-asc" | "promedio" | "asistencia"
-export type StatusFilter = "todos" | "activos" | "inactivos"
+export type StatusFilter = "todos" | "activos" | "inactivos" | "trasladados"
 
 import {
     isPeriodActiveDate,
@@ -59,6 +59,7 @@ const estadoOptions: { value: StatusFilter; label: string }[] = [
     { value: "todos", label: "Todos" },
     { value: "activos", label: "Solo activos" },
     { value: "inactivos", label: "Solo inactivos" },
+    { value: "trasladados", label: "Trasladados" },
 ]
 
 const sortOptions: { value: SortOption; label: string }[] = [

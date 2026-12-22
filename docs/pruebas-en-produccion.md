@@ -19,6 +19,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 - [ ] Al trasladar solo aparecen clases activas del mismo grado, asignatura y año.
 - [ ] El (?) del diálogo de traslado explica qué pasa con las notas y la asistencia. Requiere el backend con los traslados desplegado.
 - [ ] Trasladar a uno o varios: aviso, salen de asistencia, planilla y dinámicas del origen, quedan como «Trasladado» en la lista y aparecen en la clase destino.
+- [ ] Los trasladados no salen en la lista principal ni en el conteo; se ven en Filtros → «Trasladados», con «Trasladado en <periodo>», sin nota, desempeño, asistencia ni riesgo.
 - [ ] Con un periodo cerrado: la definitiva llega al destino y el panel muestra «Historial de traslados» con «Cuenta» o «Referencia».
 - [ ] Nombres, apellidos y código se escriben en mayúsculas solos, sin que el cursor salte al final.
 - [ ] En un espacio personal no aparecen documento, nacimiento, género, dirección, ciudad, acudiente, emergencia ni datos de salud: ni en el panel del estudiante, ni al editar, ni al agregar, ni como columnas al descargar. En uno institucional sigue todo.

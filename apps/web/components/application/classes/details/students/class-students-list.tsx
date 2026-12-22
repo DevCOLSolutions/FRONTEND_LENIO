@@ -34,6 +34,8 @@ interface ClassStudentsListProps {
     periodName?: string
     hasActiveFilters?: boolean
     onResetFilters?: () => void
+    /** Periodo en que salió cada trasladado, por id. */
+    transferPeriods?: Record<string, string>
 }
 
 // Anchos de las columnas de datos: la cabecera y las filas comparten los mismos para quedar alineadas
@@ -74,6 +76,7 @@ export function ClassStudentsList({
     periodName,
     hasActiveFilters = false,
     onResetFilters,
+    transferPeriods = {},
 }: ClassStudentsListProps) {
     const open = useModalStore((s) => s.open)
     const [columns, setColumns] = useState<Record<ColumnKey, boolean>>(DEFAULT_COLUMNS)
@@ -190,9 +193,9 @@ export function ClassStudentsList({
 
         return (
             <div className="flex flex-col items-center justify-center gap-2 py-20 text-center">
-                <p className="text-sm font-medium text-foreground">No hay estudiantes registrados</p>
+                <p className="text-sm font-medium text-foreground">Aquí no queda nadie</p>
                 <p className="text-xs text-muted-foreground">
-                    Agrega estudiantes para comenzar a registrar su progreso
+                    Agrega estudiantes, o mira en Filtros → Trasladados a quienes se fueron
                 </p>
                 <Button
                     className="mt-2"
@@ -294,7 +297,9 @@ export function ClassStudentsList({
                         const isSelected = selectedIds.has(studentId)
                         const rawDesempeno = (estudiante.desempeno || "").toLowerCase()
                         const finalGrade = typeof estudiante.finalGrade === "number" ? estudiante.finalGrade : (typeof estudiante.promedio === "number" ? estudiante.promedio : 0)
-                        const hasGrade = finalGrade > 0
+                        // A quien se trasladó no se le muestran notas ni riesgo: aquí ya no se le evalúa
+                        const transferred = isTransferred(estudiante)
+                        const hasGrade = !transferred && finalGrade > 0
                         const desempeno = !hasGrade ? sinNotasConfig : desempenoConfig[rawDesempeno as DesempenoAcademico] || (
                             estudiante.performanceLevel?.toLowerCase().includes("super") ? desempenoConfig.superior :
                             estudiante.performanceLevel?.toLowerCase().includes("alt") ? desempenoConfig.alto :
@@ -302,17 +307,24 @@ export function ClassStudentsList({
                             desempenoConfig.bajo
                         )
                         const performanceLabel = hasGrade ? (estudiante.performanceLevel || desempeno.label) : sinNotasConfig.label
+                        const period = transferPeriods[studentId]
                         const isReprobando = estudiante.isPassing === false && hasGrade
-                        const isEnRiesgo = isReprobando || estudiante.estado === "en-riesgo"
+                        const isEnRiesgo = !transferred && (isReprobando || estudiante.estado === "en-riesgo")
                         const isActive = isStudentActive(estudiante)
+                        // El estado de la matrícula manda: "Inactivo" es solo de quien sigue en la clase
+                        const enrollmentStatus = getStudentStatusInfo(estudiante.status)
                         const statusLabel = isActive
-                            ? getStudentStatusInfo(true).label
-                            : getStudentStatusInfo(estudiante.isActive === false ? false : estudiante.status).label
+                            ? enrollmentStatus.label
+                            : transferred || enrollmentStatus.label !== getStudentStatusInfo(true).label
+                                ? enrollmentStatus.label
+                                : getStudentStatusInfo(false).label
                         const attendance = typeof estudiante.asistencia === "number" ? estudiante.asistencia : 0
 
                         const subtitle = [
                             // "Activo" es lo normal: bajo el nombre solo se avisa otro estado cuando su columna está oculta
-                            !isActive && !columns.status ? statusLabel : null,
+                            transferred
+                                ? [statusLabel, period].filter(Boolean).join(" en ")
+                                : !isActive && !columns.status ? statusLabel : null,
                             estudiante.isTransferredGrade && estudiante.transferredFromClassName
                                 ? `Definitiva de ${estudiante.transferredFromClassName}`
                                 : null,
@@ -421,14 +433,19 @@ export function ClassStudentsList({
 
                                 {columns.performance && (
                                     <span className={cn("hidden shrink-0 @2xl:block", COL_PERFORMANCE)}>
-                                        <span className={cn("inline-flex rounded-md px-2 py-0.5 text-xs font-medium", desempeno.className)}>
-                                            {performanceLabel}
-                                        </span>
+                                        {transferred ? (
+                                            <span className="text-sm text-muted-foreground">—</span>
+                                        ) : (
+                                            <span className={cn("inline-flex rounded-md px-2 py-0.5 text-xs font-medium", desempeno.className)}>
+                                                {performanceLabel}
+                                            </span>
+                                        )}
                                     </span>
                                 )}
 
                                 {columns.attendance && (
                                 <span className={cn("hidden shrink-0 items-center gap-2 @2xl:flex", COL_ATTENDANCE)} title="Asistencia">
+                                    {transferred ? <span className="text-sm text-muted-foreground">—</span> : (<>
                                     <span className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-muted">
                                         <span
                                             className="block h-full rounded-full bg-primary"
@@ -436,6 +453,7 @@ export function ClassStudentsList({
                                         />
                                     </span>
                                     <span className="text-sm tabular-nums text-foreground">{attendance}%</span>
+                                    </>)}
                                 </span>
                                 )}
 

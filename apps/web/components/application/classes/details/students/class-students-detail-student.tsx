@@ -310,46 +310,48 @@ const ClassStudentsDetailStudent = ({
                     </SheetHeader>
 
                     <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-6">
-                        <Section
-                            title="Rendimiento"
-                            hint={periodName}
-                            open={openSection === "rendimiento"}
-                            onOpenChange={(o) => setOpenSection(o ? "rendimiento" : null)}
-                        >
-                            {estudiante.isTransferredGrade && estudiante.transferredFromClassName && (
-                                <p className="py-3 text-xs text-muted-foreground">La definitiva de este periodo viene de {estudiante.transferredFromClassName}.</p>
-                            )}
-                            <DataRow label="Nota final">
-                                <span className={cn("tabular-nums", isPassing === false && hasGrade && "text-destructive")}>
-                                    {hasGrade ? finalGrade.toFixed(1) : "—"}
-                                </span>
-                            </DataRow>
-                            <DataRow label="Aprobación">
-                                {!hasGrade || isPassing === null ? (
-                                    <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                                        Sin evaluar
-                                    </span>
-                                ) : isPassing ? (
-                                    <span className="rounded-md bg-success-subtle px-2 py-0.5 text-xs font-medium text-success">Aprobado</span>
-                                ) : (
-                                    <span className="rounded-md bg-destructive-subtle px-2 py-0.5 text-xs font-medium text-destructive">Reprobado</span>
+                        {!transferred && (
+                            <Section
+                                title="Rendimiento"
+                                hint={periodName}
+                                open={openSection === "rendimiento"}
+                                onOpenChange={(o) => setOpenSection(o ? "rendimiento" : null)}
+                            >
+                                {estudiante.isTransferredGrade && estudiante.transferredFromClassName && (
+                                    <p className="py-3 text-xs text-muted-foreground">La definitiva de este periodo viene de {estudiante.transferredFromClassName}.</p>
                                 )}
-                            </DataRow>
-                            <DataRow label="Desempeño">
-                                <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium", desempeno.className)}>
-                                    {performanceLabel}
-                                </span>
-                            </DataRow>
-                            <DataRow label="Asistencia">
-                                <span className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-muted">
-                                    <span
-                                        className="block h-full rounded-full bg-primary"
-                                        style={{ width: `${Math.min(100, Math.max(0, estudiante.asistencia ?? 0))}%` }}
-                                    />
-                                </span>
-                                <span className="tabular-nums">{estudiante.asistencia ?? 0}%</span>
-                            </DataRow>
-                        </Section>
+                                <DataRow label="Nota final">
+                                    <span className={cn("tabular-nums", isPassing === false && hasGrade && "text-destructive")}>
+                                        {hasGrade ? finalGrade.toFixed(1) : "—"}
+                                    </span>
+                                </DataRow>
+                                <DataRow label="Aprobación">
+                                    {!hasGrade || isPassing === null ? (
+                                        <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                                            Sin evaluar
+                                        </span>
+                                    ) : isPassing ? (
+                                        <span className="rounded-md bg-success-subtle px-2 py-0.5 text-xs font-medium text-success">Aprobado</span>
+                                    ) : (
+                                        <span className="rounded-md bg-destructive-subtle px-2 py-0.5 text-xs font-medium text-destructive">Reprobado</span>
+                                    )}
+                                </DataRow>
+                                <DataRow label="Desempeño">
+                                    <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium", desempeno.className)}>
+                                        {performanceLabel}
+                                    </span>
+                                </DataRow>
+                                <DataRow label="Asistencia">
+                                    <span className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-muted">
+                                        <span
+                                            className="block h-full rounded-full bg-primary"
+                                            style={{ width: `${Math.min(100, Math.max(0, estudiante.asistencia ?? 0))}%` }}
+                                        />
+                                    </span>
+                                    <span className="tabular-nums">{estudiante.asistencia ?? 0}%</span>
+                                </DataRow>
+                            </Section>
+                        )}
 
                         <Section
                             title="Matrícula"
@@ -412,7 +414,8 @@ const ClassStudentsDetailStudent = ({
                         {transfers.length > 0 && (
                             <Section
                                 title="Historial de traslados"
-                                open={openSection === "traslados"}
+                                // Para un trasladado es lo principal: abre de entrada
+                                open={openSection === "traslados" || (transferred && openSection === "rendimiento")}
                                 onOpenChange={(o) => setOpenSection(o ? "traslados" : null)}
                             >
                                 <StudentTransferHistory transfers={transfers} />

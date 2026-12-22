@@ -15,6 +15,7 @@ export interface TransferPeriodGrade {
 
 export interface StudentTransfer {
     transferId: string
+    sourceClassId: string
     transferredAtUtc: string
     sourceClassName: string
     targetClassName: string
@@ -22,13 +23,8 @@ export interface StudentTransfer {
     periodGrades: TransferPeriodGrade[]
 }
 
-/** Historial de traslados de un estudiante, del más reciente al más antiguo. */
-export function useStudentTransfers(studentId?: string, enabled = true) {
-    const routeParams = useParams<{ nanoId?: string }>()
-    const activeWorkspace = useWorkspaceStore((s) => s.active)
-    const workspaceId = routeParams?.nanoId ?? activeWorkspace?.publicId ?? activeWorkspace?.nanoId
-
-    return useQuery({
+export function studentTransfersQuery(studentId: string | undefined, workspaceId?: string) {
+    return {
         queryKey: ["student-transfers", studentId, workspaceId],
         queryFn: async () => {
             const res = await apiClient.get<StudentTransfer[] | { data?: StudentTransfer[] }>(
@@ -37,7 +33,15 @@ export function useStudentTransfers(studentId?: string, enabled = true) {
             )
             return Array.isArray(res) ? res : (res?.data ?? [])
         },
-        enabled: Boolean(studentId) && enabled,
         retry: false,
-    })
+    }
+}
+
+/** Historial de traslados de un estudiante, del más reciente al más antiguo. */
+export function useStudentTransfers(studentId?: string, enabled = true) {
+    const routeParams = useParams<{ nanoId?: string }>()
+    const activeWorkspace = useWorkspaceStore((s) => s.active)
+    const workspaceId = routeParams?.nanoId ?? activeWorkspace?.publicId ?? activeWorkspace?.nanoId
+
+    return useQuery({ ...studentTransfersQuery(studentId, workspaceId), enabled: Boolean(studentId) && enabled })
 }
