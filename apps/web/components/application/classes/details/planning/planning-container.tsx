@@ -39,8 +39,8 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
 
     const [chooseOpen, setChooseOpen] = useState(false)
     const [selected, setSelected] = useState<string | null>(null)
-    // Sube al eliminar, para que la hoja del periodo en curso vuelva a montarse en blanco
-    const [removed, setRemoved] = useState(0)
+    // Recién eliminadas: aunque sea el periodo en curso, se muestra el estado vacío y no la hoja en blanco
+    const [deleted, setDeleted] = useState<string[]>([])
     const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null)
 
     const periods = (gradingSetup?.academicPeriods ?? []).filter((p): p is typeof p & { id: string } => Boolean(p.id))
@@ -131,18 +131,18 @@ export function PlanningContainer({ clase }: { clase: Clase }) {
             {!period ? (
                 // Aún no empieza ningún periodo: se muestran todos para comenzar el que se quiera
                 periodStart(periods)
-            ) : !plan && period.id !== current?.id ? (
+            ) : !plan && (period.id !== current?.id || deleted.includes(period.id)) ? (
                 periodStart([period])
             ) : (
                 <PlanSheet
                     // Cada periodo tiene su hoja; al cambiar de formato, las que no se han escrito toman el nuevo
-                    key={`${period.id}-${template?.id ?? ""}-${removed}`}
+                    key={`${period.id}-${template?.id ?? ""}`}
                     classId={classId}
                     templateId={template?.id ?? null}
                     period={period}
                     plan={plan}
                     actionsSlot={actionsSlot}
-                    onDeleted={() => setRemoved((n) => n + 1)}
+                    onDeleted={() => setDeleted((ids) => [...ids, period.id])}
                 />
             )}
 
