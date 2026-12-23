@@ -3,7 +3,6 @@
 import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import React, { useMemo, useState } from "react"
 import { Plus, Undo2, Trash2 } from "lucide-react"
-import { sileo } from "sileo"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
@@ -26,6 +25,8 @@ import {
 import type { ClassGradingSetup, PeriodDateChangeWarning } from "@/types/gradebook"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { buildGradingSetupRequest } from "../grading-setup-request"
+import { notify } from "@/store/alert-store"
+import { SettingsFooter } from "../settings-footer"
 import { RemovePeriodDialog } from "../dialogs/remove-period-dialog"
 
 /** "2 tareas y 3 registros de asistencia quedan fuera de las fechas nuevas de «Trimestre 2»." */
@@ -75,7 +76,7 @@ function PeriodsForm({ classId, setup }: { classId: string; setup: ClassGradingS
         if (hasErrors) {
             setShowErrors(true)
             const first = kept.length === 0 ? "La clase necesita al menos un periodo." : (Object.values(nameWeight.byPeriod)[0] ?? nameWeight.totalError ?? Object.values(dateErrors)[0])
-            sileo.error({ title: "Revisa los periodos", description: first })
+            notify.error("Revisa los periodos", first)
             return
         }
         try {
@@ -86,15 +87,15 @@ function PeriodsForm({ classId, setup }: { classId: string; setup: ClassGradingS
                     ...(confirmDataLossPeriodIds.length > 0 ? { confirmDataLossPeriodIds } : {}),
                 })
             )
-            sileo.success({ title: "Periodos guardados", description: "Se actualizaron los periodos de la clase." })
+            notify.success("Guardamos los periodos", "Ya quedaron los cambios en tu clase.")
             const result = saved as ClassGradingSetup | undefined
             if (result?.academicPeriods?.length) setRows(periodRowsFrom(result.academicPeriods))
             setShowErrors(false)
             for (const w of result?.dateChangeWarnings ?? []) {
-                sileo.warning({ title: "Revisa las fechas de un periodo", description: dateWarningText(w) })
+                notify.warning("Revisa las fechas de un periodo", dateWarningText(w))
             }
         } catch (err) {
-            sileo.error({ title: "No se pudieron guardar los periodos", description: getApiErrorMessage(err, "Intenta nuevamente.") })
+            notify.error("No pudimos guardar los periodos", getApiErrorMessage(err, "Intenta nuevamente."))
         }
     }
 
@@ -103,7 +104,7 @@ function PeriodsForm({ classId, setup }: { classId: string; setup: ClassGradingS
     }
 
     return (
-        <div className="space-y-4">
+        <div className="flex flex-1 flex-col gap-4">
             <p className="text-sm text-muted-foreground">
                 Con las fechas de tus periodos, Lenio sabe en cuál estás y organiza la asistencia por periodo.
                 {yearStart && yearEnd && <> Deben estar dentro del año escolar ({formatPeriodDate(yearStart)} al {formatPeriodDate(yearEnd)}).</>}
@@ -196,11 +197,11 @@ function PeriodsForm({ classId, setup }: { classId: string; setup: ClassGradingS
                 )}
             </div>
 
-            <div className="flex justify-end">
+            <SettingsFooter>
                 <Button type="button" onClick={handleSave} disabled={updateSetup.isPending || !hasChanges}>
                     {updateSetup.isPending ? "Guardando…" : "Guardar periodos"}
                 </Button>
-            </div>
+            </SettingsFooter>
 
             <RemovePeriodDialog
                 open={removing !== null}

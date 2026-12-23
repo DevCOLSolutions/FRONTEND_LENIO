@@ -1,11 +1,9 @@
 "use client"
 
 import React, { useMemo, useState } from "react"
-import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import { Textarea } from "@workspace/ui/components/textarea"
 import {
     Select,
     SelectContent,
@@ -22,6 +20,8 @@ import { useClaseStore } from "@/store/class-store"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { formatDate } from "@/lib/dateFormat"
 import { normalizeText } from "@/lib/normalizeText"
+import { notify } from "@/store/alert-store"
+import { SettingsFooter } from "../settings-footer"
 
 const CURRENT = "__current__"
 
@@ -49,8 +49,6 @@ export function GeneralSection({ clase }: { clase: Clase }) {
         [curriculum?.areas]
     )
 
-    const [name, setName] = useState(clase.nombre ?? "")
-    const [description, setDescription] = useState(clase.descripcion ?? clase.description ?? "")
     // Elección del docente; mientras no cambie nada se muestra la que ya tiene la clase
     const [gradeChoice, setGradeChoice] = useState<string | null>(null)
     const [subjectChoice, setSubjectChoice] = useState<string | null>(null)
@@ -66,27 +64,24 @@ export function GeneralSection({ clase }: { clase: Clase }) {
     const selectedSubject = selectedArea?.subjects.find((s) => s.id === subjectValue)
 
     const updateClass = useUpdateClass(classId)
-    const canSave = name.trim() !== "" && gradeValue !== "" && subjectValue !== ""
+    const canSave = gradeValue !== "" && subjectValue !== ""
 
     const handleSave = async (event: React.FormEvent) => {
         event.preventDefault()
         if (!canSave) return
         const gradeName = selectedGrade?.name ?? clase.grado
         const subjectName = selectedSubject?.name ?? clase.area
-        const trimmedDescription = description.trim() || null
         try {
             await updateClass.mutateAsync({
-                name: name.trim(),
+                name: clase.nombre,
                 subject: subjectName,
                 grade: gradeName,
                 ...(selectedGrade && { gradeLevelId: selectedGrade.id }),
                 ...(selectedSubject && selectedArea && { subjectId: selectedSubject.id, areaId: selectedArea.id }),
-                description: trimmedDescription,
+                description: clase.descripcion || null,
             })
             useClaseStore.getState().setActive({
                 ...clase,
-                nombre: name.trim(),
-                name: name.trim(),
                 area: subjectName,
                 subject: subjectName,
                 grado: gradeName,
@@ -94,28 +89,18 @@ export function GeneralSection({ clase }: { clase: Clase }) {
                 gradeLevelPublicId: selectedGrade?.id ?? clase.gradeLevelPublicId,
                 subjectPublicId: selectedSubject?.id ?? clase.subjectPublicId,
                 curriculumAreaPublicId: selectedArea?.id ?? clase.curriculumAreaPublicId,
-                descripcion: trimmedDescription,
-                description: trimmedDescription,
             })
             setGradeChoice(null)
             setSubjectChoice(null)
-            sileo.success({ title: "Clase actualizada", description: "Los datos de la clase se guardaron." })
+            notify.success("Guardamos los cambios", "Actualizamos los datos de tu clase.")
         } catch (err) {
-            sileo.error({
-                title: "No se pudo guardar la clase",
-                description: getApiErrorMessage(err, "Intenta nuevamente."),
-            })
+            notify.error("No pudimos guardar", getApiErrorMessage(err, "Inténtalo otra vez en un momento."))
         }
     }
 
     return (
-        <form onSubmit={handleSave} className="space-y-6">
+        <form onSubmit={handleSave} className="flex flex-1 flex-col gap-6">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                    <Label htmlFor="class-name">Nombre de la clase</Label>
-                    <Input id="class-name" value={name} onChange={(e) => setName(e.target.value)} />
-                </div>
-
                 <div className="space-y-2">
                     <Label htmlFor="class-subject">Asignatura</Label>
                     <Select value={subjectValue} onValueChange={(v) => v && setSubjectChoice(v)} disabled={isLoadingCurriculum}>
@@ -161,24 +146,15 @@ export function GeneralSection({ clase }: { clase: Clase }) {
                 </div>
             </div>
 
-            <div className="space-y-2">
-                <Label htmlFor="class-description">Descripción</Label>
-                <Textarea
-                    id="class-description"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    className="min-h-24 resize-y text-sm"
-                />
-            </div>
+            <p className="text-xs text-muted-foreground">
+                {clase.codigo ? `Código ${clase.codigo} · ` : ""}Creada el {formatDate(clase.creadoEn)}
+            </p>
 
-            <div className="flex items-center justify-between gap-3">
-                <p className="text-xs text-muted-foreground">
-                    {clase.codigo ? `Código ${clase.codigo} · ` : ""}Creada el {formatDate(clase.creadoEn)}
-                </p>
+            <SettingsFooter>
                 <Button type="submit" disabled={!canSave || updateClass.isPending}>
                     {updateClass.isPending ? "Guardando…" : "Guardar cambios"}
                 </Button>
-            </div>
+            </SettingsFooter>
         </form>
     )
 }

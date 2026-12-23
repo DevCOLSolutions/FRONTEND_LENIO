@@ -2,7 +2,6 @@
 
 import { LenioLoader } from "@/components/application/icons/lenio-loader"
 import React, { useState } from "react"
-import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
@@ -16,7 +15,8 @@ import { ClassScaleHeader } from "./class-scale-header"
 import { ChangeScaleDialog } from "../dialogs/change-scale-dialog"
 import { SaveScaleDialog } from "../dialogs/save-scale-dialog"
 import { buildGradingSetupRequest } from "../grading-setup-request"
-import { PeriodDescriptorsDialog } from "../../evaluations/dialogs/period-descriptors-dialog"
+import { notify } from "@/store/alert-store"
+import { SettingsFooter } from "../settings-footer"
 
 interface EditableLevel {
     name: string
@@ -35,7 +35,9 @@ const ROUNDING_OPTIONS = [
     { value: "ceiling", label: "Siempre hacia arriba" },
 ]
 
-function GradingForm({ classId, setup }: { classId: string; setup: ClassGradingSetup }) {
+export type GradingView = "scale" | "levels"
+
+function GradingForm({ classId, setup, view }: { classId: string; setup: ClassGradingSetup; view: GradingView }) {
     const updateSetup = useUpdateClassGradingSetup(classId)
 
     const [decimals, setDecimals] = useState(setup.decimalPlaces ?? 1)
@@ -54,7 +56,6 @@ function GradingForm({ classId, setup }: { classId: string; setup: ClassGradingS
             maxScore: Number(l.maxScore).toFixed(setup.decimalPlaces ?? 1),
         }))
     )
-    const [descriptorsPeriod, setDescriptorsPeriod] = useState<{ id: string; name: string } | null>(null)
     const [changeOpen, setChangeOpen] = useState(false)
     const [saveOpen, setSaveOpen] = useState(false)
     const { data: templates = [], isLoading: templatesLoading } = useGradingTemplates()
@@ -82,15 +83,15 @@ function GradingForm({ classId, setup }: { classId: string; setup: ClassGradingS
         const max = Number(maxGrade)
         const pass = Number(passingGrade)
         if ([min, max, pass].some(isNaN)) {
-            sileo.error({ title: "Valores inválidos", description: "Revisa los valores numéricos de la escala." })
+            notify.error("Valores inválidos", "Revisa los números de la escala.")
             return
         }
         if (min >= max) {
-            sileo.error({ title: "Escala inválida", description: "La nota mínima debe ser menor a la máxima." })
+            notify.error("Escala inválida", "La nota mínima debe ser menor a la máxima.")
             return
         }
         if (pass < min || pass > max) {
-            sileo.error({ title: "Nota aprobatoria inválida", description: "La nota aprobatoria debe estar dentro de la escala." })
+            notify.error("Nota aprobatoria inválida", "La nota aprobatoria debe estar dentro de la escala.")
             return
         }
         const performanceLevels: PerformanceLevelDto[] = levels.map((l) => ({
@@ -113,37 +114,36 @@ function GradingForm({ classId, setup }: { classId: string; setup: ClassGradingS
                     performanceLevels,
                 })
             )
-            sileo.success({ title: "Guardamos los cambios", description: "Actualizamos la escala y los niveles de desempeño de esta clase." })
+            notify.success("Guardamos los cambios", "Actualizamos la escala y los niveles de desempeño de esta clase.")
         } catch (err) {
-            sileo.error({ title: "No pudimos guardar", description: getApiErrorMessage(err, "Intenta nuevamente.") })
+            notify.error("No pudimos guardar", getApiErrorMessage(err, "Intenta nuevamente."))
         }
     }
-
-    const periods = setup.academicPeriods.filter((p) => !!p.id)
 
     const handleChangeScale = async (templateId: string) => {
         try {
             await applyTemplate.mutateAsync({ templateId })
-            sileo.success({ title: "Cambiamos la escala de valoración", description: "La clase ya usa la escala y los niveles que elegiste." })
+            notify.success("Cambiamos la escala de valoración", "La clase ya usa la escala y los niveles que elegiste.")
             setChangeOpen(false)
         } catch (err) {
-            sileo.error({ title: "No pudimos cambiar la escala", description: getApiErrorMessage(err, "Intenta de nuevo.") })
+            notify.error("No pudimos cambiar la escala", getApiErrorMessage(err, "Intenta de nuevo."))
         }
     }
 
     const handleSaveScale = async (values: { name: string; description: string | null }): Promise<string | void> => {
         try {
             await saveTemplate.mutateAsync({ name: values.name, description: values.description ?? undefined })
-            sileo.success({ title: "Guardamos la escala de valoración", description: `Ya puedes usar «${values.name}» en tus otras clases.` })
+            notify.success("Guardamos la escala de valoración", `Ya puedes usar ${values.name} en tus otras clases.`)
             setSaveOpen(false)
         } catch (err) {
             if (err instanceof ApiError && err.code === "GradingTemplate.DuplicateName") return getApiErrorMessage(err)
-            sileo.error({ title: "No pudimos guardar la escala", description: getApiErrorMessage(err, "Intenta de nuevo.") })
+            notify.error("No pudimos guardar la escala", getApiErrorMessage(err, "Intenta de nuevo."))
         }
     }
 
     return (
-        <div className="space-y-10">
+        <div className="flex flex-1 flex-col gap-6">
+            {view === "scale" && (
             <section className="space-y-4">
                 <ClassScaleHeader origin={origin} onChange={() => setChangeOpen(true)} onSave={() => setSaveOpen(true)} />
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -201,12 +201,10 @@ function GradingForm({ classId, setup }: { classId: string; setup: ClassGradingS
                     </div>
                 </div>
             </section>
+            )}
 
-            <section className="space-y-4">
-                <div className="space-y-1">
-                    <h3 className="text-sm font-medium text-foreground">Niveles de desempeño de esta clase</h3>
-                    <p className="text-xs text-muted-foreground">Rango de notas que corresponde a cada nivel.</p>
-                </div>
+            {view === "levels" && (
+            <section>
                 {levels.length === 0 ? (
                     <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
                         Esta clase no tiene niveles de desempeño configurados.
@@ -247,34 +245,13 @@ function GradingForm({ classId, setup }: { classId: string; setup: ClassGradingS
                 )}
             </section>
 
-            <div className="flex justify-end">
+            )}
+
+            <SettingsFooter>
                 <Button type="button" onClick={handleSave} disabled={updateSetup.isPending}>
                     {updateSetup.isPending ? "Guardando…" : "Guardar cambios"}
                 </Button>
-            </div>
-
-            <section className="space-y-4">
-                <div className="space-y-1">
-                    <h3 className="text-sm font-medium text-foreground">Descriptores de desempeño</h3>
-                    <p className="text-xs text-muted-foreground">El juicio valorativo que recibe cada estudiante según su nivel, por periodo.</p>
-                </div>
-                {periods.length === 0 ? (
-                    <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                        Esta clase aún no tiene periodos.
-                    </p>
-                ) : (
-                    <ul className="divide-y divide-border rounded-lg border border-border">
-                        {periods.map((p) => (
-                            <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                                <span className="text-sm font-medium text-foreground">{p.name}</span>
-                                <Button type="button" variant="outline" size="sm" onClick={() => setDescriptorsPeriod({ id: p.id as string, name: p.name })}>
-                                    Editar descriptores
-                                </Button>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </section>
+            </SettingsFooter>
 
             <ChangeScaleDialog
                 open={changeOpen}
@@ -296,20 +273,11 @@ function GradingForm({ classId, setup }: { classId: string; setup: ClassGradingS
                         .map((l) => ({ name: l.name, from: l.minScore, to: l.maxScore, colorHex: l.colorHex })),
                 }}
                 open={saveOpen} onOpenChange={setSaveOpen} pending={saveTemplate.isPending} onSubmit={handleSaveScale} />
-
-            <PeriodDescriptorsDialog
-                open={descriptorsPeriod !== null}
-                onOpenChange={(open) => !open && setDescriptorsPeriod(null)}
-                classId={classId}
-                periodId={descriptorsPeriod?.id}
-                periodName={descriptorsPeriod?.name}
-                performanceLevels={setup.performanceLevels}
-            />
         </div>
     )
 }
 
-export function GradingSection({ classId }: { classId: string }) {
+export function GradingSection({ classId, view }: { classId: string; view: GradingView }) {
     const { data: setup, isLoading } = useClassGradingSetup(classId)
     if (isLoading || !setup) {
         return <LenioLoader inline area="classSettings" minHeight="12rem" />
@@ -317,5 +285,5 @@ export function GradingSection({ classId }: { classId: string }) {
     // Si la escala cambia en el servidor (por ejemplo al elegir otra), se vuelve a montar el formulario con los valores nuevos.
     // La llave depende de los valores y no de la hora de la consulta, para no borrar lo que se está editando al refrescar.
     const signature = JSON.stringify([setup.minGrade, setup.maxGrade, setup.passingGrade, setup.decimalPlaces, setup.roundingMethod, setup.performanceLevels, setup.sourceTemplate?.id])
-    return <GradingForm key={signature} classId={classId} setup={setup} />
+    return <GradingForm key={signature} classId={classId} setup={setup} view={view} />
 }
