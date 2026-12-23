@@ -160,32 +160,6 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         : (activePeriod?.name || "")
     const isCurrentDateActive = activePeriod ? isPeriodActiveDate(activePeriod) : false
 
-    // Esquema de otro periodo disponible para clonar hacia el periodo actual
-    const previousScheme = useMemo(() => {
-        return allSchemes.find((s) => s.academicPeriodId && s.academicPeriodId !== selectedPeriodId)
-    }, [allSchemes, selectedPeriodId])
-
-    const previousPeriodName = useMemo(() => {
-        if (!previousScheme) return undefined
-        const p = periods.find((x) => x.id === previousScheme.academicPeriodId)
-        return p?.name || previousScheme.name
-    }, [previousScheme, periods])
-
-    const handleCloneFromPreviousPeriod = async () => {
-        if (!previousScheme || !selectedPeriodId || selectedPeriodId === "all") return
-        try {
-            await cloneScheme.mutateAsync({
-                schemeId: previousScheme.id,
-                newName: `Estructura de evaluación - ${currentPeriod?.name || "Periodo"}`,
-                targetClassId: classId,
-                targetPeriodId: selectedPeriodId,
-            })
-            notify.success("Copiamos la estructura", `Se copió la estructura evaluativa de ${previousPeriodName} a ${currentPeriod?.name || "este periodo"}.`, { icon: <Copy className="size-5 text-primary" /> })
-        } catch (err: any) {
-            notify.error("No pudimos copiar la estructura", getApiErrorMessage(err, "Intenta de nuevo."))
-        }
-    }
-
     const defaultStructureName = `Estructura de evaluación - ${currentPeriod?.name || "Periodo"}`
 
     const handleUseStructure = async ({ templateId, name }: { templateId: string; name: string }): Promise<string | void> => {
@@ -534,9 +508,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
             {selectedPeriodId !== "all" && !hasColumns ? (
                 <GradebookEmptyState
                     onStartWizard={() => setIsWizardOpen(true)}
-                    onCloneFromPreviousPeriod={previousScheme ? handleCloneFromPreviousPeriod : undefined}
                     onUseSavedStructure={savedStructures.length > 0 ? () => setIsUseStructureOpen(true) : undefined}
-                    previousPeriodName={previousPeriodName}
                 />
             ) : selectedPeriodId === "all" ? (
                 <AnnualGradebookSpreadsheet
