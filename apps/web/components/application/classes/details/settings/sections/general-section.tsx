@@ -111,7 +111,7 @@ export function GeneralSection({ clase }: { clase: Clase }) {
     return (
         <div className="flex flex-1 flex-col gap-4">
             <div className="divide-y divide-border">
-                <SettingsRow label="Área" htmlFor="class-area" help="El área de la clase.">
+                <SettingsRow label="Área" htmlFor="class-area" help="Área del plan de estudios.">
                     <Select value={areaValue} onValueChange={handleAreaChange} disabled={isLoading}>
                         <SelectTrigger id="class-area" className="w-full">
                             <SelectValue placeholder={isLoading ? "Cargando…" : "Elige el área"} />
@@ -126,7 +126,7 @@ export function GeneralSection({ clase }: { clase: Clase }) {
                     </Select>
                 </SettingsRow>
 
-                <SettingsRow label="Asignatura" htmlFor="class-subject" help="La que dictas.">
+                <SettingsRow label="Asignatura" htmlFor="class-subject" help="Asignatura de esta clase.">
                     <Select value={subjectValue} onValueChange={(v) => {
                         if (!v) return
                         setSubjectChoice(v)
@@ -149,7 +149,7 @@ export function GeneralSection({ clase }: { clase: Clase }) {
                     )}
                 </SettingsRow>
 
-                <SettingsRow label="Grado" htmlFor="class-grade" help="El de tus estudiantes.">
+                <SettingsRow label="Grado" htmlFor="class-grade" help="Grado de los estudiantes.">
                     <Select value={gradeValue} onValueChange={(v) => {
                         if (!v) return
                         setGradeChoice(v)
@@ -169,7 +169,7 @@ export function GeneralSection({ clase }: { clase: Clase }) {
                     </Select>
                 </SettingsRow>
 
-                <SettingsRow label="Grupo o curso" htmlFor="class-group" help="Opcional.">
+                <SettingsRow label="Grupo o curso" htmlFor="class-group" help="Opcional. Identifica el grupo.">
                     <Input id="class-group" value={group} maxLength={50} placeholder="Ej: 9A, 6-1" className="uppercase placeholder:normal-case" onChange={(e) => {
                         groupTouched.current = true
                         setGroup(e.target.value)
@@ -177,7 +177,7 @@ export function GeneralSection({ clase }: { clase: Clase }) {
                     }} />
                 </SettingsRow>
 
-                <SettingsRow label="Año escolar" htmlFor="class-year" help="No se puede cambiar.">
+                <SettingsRow label="Año escolar" htmlFor="class-year" help="No es posible modificarlo.">
                     <Input id="class-year" value={String(clase.academicYear || clase.año || "")} disabled readOnly />
                 </SettingsRow>
             </div>

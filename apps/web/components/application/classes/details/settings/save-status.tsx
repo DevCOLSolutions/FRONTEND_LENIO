@@ -6,7 +6,7 @@ import type { SaveState } from "./use-autosave"
 export function SaveStatus({ state, onRetry }: { state: SaveState; onRetry: () => void }) {
     return (
         <div role="status" className="flex min-h-9 items-center gap-2 text-xs text-muted-foreground">
-            {state.kind === "idle" && "Los cambios se guardan solos"}
+            {state.kind === "idle" && "Los cambios se guardan automáticamente"}
             {state.kind === "saving" && (
                 <>
                     <Loader2 className="size-3.5 animate-spin" />

@@ -28,8 +28,8 @@ const GROUPS: { label: string; icon: LucideIcon; views: View[] }[] = [
         label: "General",
         icon: IdCard,
         views: [
-            { id: "identity", label: "Identidad", description: "Nombre, descripción, color e ícono de tu clase." },
-            { id: "academic", label: "Datos académicos", description: "Qué enseñas y a quién." },
+            { id: "identity", label: "Identidad", description: "Nombre, descripción y apariencia de la clase." },
+            { id: "academic", label: "Datos académicos", description: "Información académica de la clase." },
         ],
     },
     {

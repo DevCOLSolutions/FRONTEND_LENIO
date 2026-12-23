@@ -72,25 +72,25 @@ export function IdentitySection({ clase }: { clase: Clase }) {
                     <p className="truncate text-sm font-medium text-foreground">{name.trim() || "Tu clase"}</p>
                     <p className="truncate text-xs text-muted-foreground">{[clase.area, clase.grado].filter(Boolean).join(" · ")}</p>
                 </div>
-                <p className="hidden text-xs text-muted-foreground sm:block">Así se ve en tu lista</p>
+                <p className="hidden text-xs text-muted-foreground sm:block">Vista previa</p>
             </div>
 
             <div className="divide-y divide-border">
-                <SettingsRow label="Nombre" htmlFor="class-name" help="Con este nombre encuentras tu clase.">
+                <SettingsRow label="Nombre" htmlFor="class-name" help="Nombre con el que se muestra la clase.">
                     <Input id="class-name" value={name} maxLength={100} onChange={(e) => {
                         setName(e.target.value)
                         save({ name: e.target.value }, 800)
                     }} />
                 </SettingsRow>
 
-                <SettingsRow label="Descripción" htmlFor="class-description" help="Opcional. Cuenta en pocas palabras de qué trata.">
+                <SettingsRow label="Descripción" htmlFor="class-description" help="Opcional. Breve resumen de la clase.">
                     <Textarea id="class-description" value={description} onChange={(e) => {
                         setDescription(e.target.value)
                         save({ description: e.target.value }, 800)
                     }} className="min-h-16 resize-y text-sm" />
                 </SettingsRow>
 
-                <SettingsRow label="Color" help="Para distinguirla de un vistazo.">
+                <SettingsRow label="Color" help="Color que identifica la clase.">
                     <div className="flex flex-wrap gap-2">
                         {lenioPalette.map((c) => (
                             <button
@@ -112,7 +112,7 @@ export function IdentitySection({ clase }: { clase: Clase }) {
                     </div>
                 </SettingsRow>
 
-                <SettingsRow label="Ícono" help="El dibujo que acompaña a tu clase.">
+                <SettingsRow label="Ícono" help="Ícono que identifica la clase.">
                     <Popover>
                         <PopoverTrigger asChild>
                             <Button type="button" variant="outline">
