@@ -12,9 +12,6 @@ import { ActivityDetailsSheet } from "./dialogs/activity-details-sheet"
 import { DeleteEvaluationNodeDialog } from "./dialogs/delete-evaluation-node-dialog"
 import { PostDeleteRebalanceDialog } from "./dialogs/post-delete-rebalance-dialog"
 import { EditEvaluationGroupDialog } from "./dialogs/edit-evaluation-group-dialog"
-import { Button } from "@workspace/ui/components/button"
-import { ListEmptyState } from "@/components/application/layouts"
-import { AddressBookIcon } from "@/components/application/icons/address-book-icon"
 import { type NodeAction } from "./gradebook-node-menu"
 import { Copy, Trash2, Pencil, Eye, EyeOff } from "lucide-react"
 import { EjeIcon, InstrumentoIcon, ActividadIcon } from "./evaluation-icons"
@@ -34,8 +31,6 @@ interface GradebookSpreadsheetProps {
     onAddActivityInGroup?: (groupId: string, colorHex?: string) => void
     onAddSubcomponent?: (groupId: string) => void
     onAddRootGroup?: () => void
-    /** Lleva a la pestaña de estudiantes cuando la clase aún no tiene ninguno. */
-    onAddStudents?: () => void
 }
 
 /** Con un id fijo, el aviso nuevo reemplaza al anterior en vez de apilarse */
@@ -62,7 +57,6 @@ export function GradebookSpreadsheet({
     onAddActivityInGroup,
     onAddSubcomponent,
     onAddRootGroup,
-    onAddStudents,
 }: GradebookSpreadsheetProps) {
 
     // Observaciones y Descriptores del periodo
@@ -1145,23 +1139,7 @@ export function GradebookSpreadsheet({
                                     colSpan={1 + displayColumns.length + (hasRootGroups ? 1 : 0)}
                                     className="whitespace-normal border-b border-r border-border p-0 text-center"
                                 >
-                                    {(gridData.students?.length ?? 0) === 0 ? (
-                                        <ListEmptyState
-                                            illustration={<AddressBookIcon />}
-                                            title="Aún no hay estudiantes en esta clase"
-                                            description="Cuando los agregues, aquí podrás registrar sus valoraciones."
-                                            className="rounded-none border-0 py-10"
-                                            action={
-                                                onAddStudents && (
-                                                    <Button className="h-10 px-5 text-sm" onClick={onAddStudents}>
-                                                        Agregar estudiantes
-                                                    </Button>
-                                                )
-                                            }
-                                        />
-                                    ) : (
-                                        <p className="text-xs text-muted-foreground">Ningún estudiante coincide con la búsqueda.</p>
-                                    )}
+                                    <p className="text-xs text-muted-foreground">Ningún estudiante coincide con la búsqueda.</p>
                                 </TableCell>
                             </TableRow>
                         ) : (
