@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react"
 import Image from "next/image"
-import { ArrowLeft, ArrowRight, Check, CircleHelp, Copy, ListChecks, Trash2, X, BookTemplate, Layers } from "lucide-react"
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, ListChecks, Trash2, X, BookTemplate, Layers } from "lucide-react"
 import { EjeIcon, InstrumentoIcon, ActividadIcon } from "../../evaluation-icons"
 import { notify } from "@/store/alert-store"
 import { Button } from "@workspace/ui/components/button"
@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogTitle } from "@workspace/ui/components/dia
 import { FieldError } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 import { Switch } from "@workspace/ui/components/switch"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@workspace/ui/components/collapsible"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { ColorDot, PercentInput, nodeHelp } from "../node-dialog-parts"
 import { cn } from "@workspace/ui/lib/utils"
@@ -31,7 +31,7 @@ import {
     validateStructure,
     withEqualWeights,
     type DraftNode,
-    type NodeErrors,
+    pruneToDepth,
 } from "./structure-utils"
 
 interface GradingStructureWizardProps {
@@ -113,7 +113,6 @@ export function GradingStructureWizard(props: GradingStructureWizardProps) {
 
 interface RowProps {
     node: DraftNode
-    errors?: NodeErrors
     namePlaceholder: string
     nameLabel: string
     weightLabel: string
@@ -124,9 +123,9 @@ interface RowProps {
 }
 
 /** Una fila simple: color, nombre, porcentaje y quitar. */
-function Row({ node, errors, namePlaceholder, nameLabel, weightLabel, color, onChange, onRemove }: RowProps) {
+function Row({ node, namePlaceholder, nameLabel, weightLabel, color, onChange, onRemove }: RowProps) {
     return (
-        <li className="space-y-1 py-1.5">
+        <li className="py-1.5">
             <div className="flex items-center gap-2">
                 {color && <ColorDot value={node.colorHex || color} onChange={(colorHex) => onChange({ colorHex })} />}
                 <Input
@@ -134,7 +133,6 @@ function Row({ node, errors, namePlaceholder, nameLabel, weightLabel, color, onC
                     value={node.name}
                     onChange={(e) => onChange({ name: e.target.value })}
                     placeholder={namePlaceholder}
-                    aria-invalid={Boolean(errors?.name)}
                     className="h-10 min-w-0 flex-1 text-sm"
                 />
                 <PercentInput label={weightLabel} value={parseWeight(node.weight) ?? 0} onChange={(value) => onChange({ weight: value ? String(value) : "" })} />
@@ -142,7 +140,6 @@ function Row({ node, errors, namePlaceholder, nameLabel, weightLabel, color, onC
                     <Trash2 className="size-4" />
                 </Button>
             </div>
-            {(errors?.name || errors?.weight) && <FieldError>{errors.name || errors.weight}</FieldError>}
         </li>
     )
 }
@@ -183,6 +180,26 @@ function BlockTitle({ kind, node, icon: Icon, color }: { kind: string; node: Dra
             <span className="min-w-0 font-medium break-words text-foreground">{node.name.trim() || "Sin nombre"}</span>
             {node.weight && <span className="text-muted-foreground tabular-nums">{round2(parseWeight(node.weight) ?? 0)} %</span>}
         </div>
+    )
+}
+
+/** Un eje o instrumento plegado: cerrado se ve qué lleva y si le falta algo */
+function Section({ node, icon: Icon, items, one, many, open, onOpenChange, children }: { node: DraftNode; icon: typeof EjeIcon; items: DraftNode[]; one: string; many: string; open: boolean; onOpenChange: (open: boolean) => void; children: React.ReactNode }) {
+    const total = round2(sumWeights(items))
+    const unnamed = items.some((item) => !item.name.trim())
+    const problem = items.length === 0 ? "" : unnamed ? "Falta un nombre" : !isSum100(items) ? `Suma ${total} %` : ""
+    return (
+        <Collapsible open={open} onOpenChange={onOpenChange} className="rounded-xl border border-border">
+            <CollapsibleTrigger className="flex w-full items-center gap-2 px-3 py-3 text-left text-sm">
+                <Icon className="size-4 shrink-0" style={{ color: node.colorHex }} />
+                <span className="min-w-0 flex-1 font-medium break-words text-foreground">{node.name.trim()}</span>
+                <span className={cn("shrink-0", problem ? "text-destructive" : "text-muted-foreground")}>
+                    {problem || (items.length === 0 ? `Sin ${many}` : `${items.length} ${items.length === 1 ? one : many}`)}
+                </span>
+                <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+            </CollapsibleTrigger>
+            <CollapsibleContent className="border-t border-border px-3 py-2">{children}</CollapsibleContent>
+        </Collapsible>
     )
 }
 
@@ -230,7 +247,8 @@ function ReviewInstruments({ instruments }: { instruments: DraftNode[] }) {
 
 function WizardBody({ onOpenChange, classId, className, schemeId, periodId, periodName, setup }: GradingStructureWizardProps) {
     const [step, setStep] = useState(1)
-    const [showErrors, setShowErrors] = useState(false)
+    const [openAxis, setOpenAxis] = useState<string>()
+    const [openInstrument, setOpenInstrument] = useState<string>()
     const [axes, setAxes] = useState<DraftNode[]>(() => initialAxes(setup))
     // Lo más común: cada eje lleva los mismos instrumentos y actividades. Entonces se escriben una sola vez.
     const [sameForAll, setSameForAll] = useState(true)
@@ -249,7 +267,8 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
     const tree = useMemo(() => (isShared ? axes.map((axis) => ({ ...axis, children: shared })) : axes), [isShared, axes, shared])
     const validation = useMemo(() => validateStructure(tree), [tree])
     const canCreateScheme = Boolean(schemeId) || Boolean(setup)
-    const errorsFor = (id: string) => (showErrors ? validation.byNode[id] : undefined)
+    /** Solo cuenta lo que ya se ha pedido: en el paso de ejes no importa lo que haya más abajo */
+    const stepIsValid = useMemo(() => validateStructure(pruneToDepth(tree, step)).isValid, [tree, step])
 
     const update = (id: string, patch: Partial<DraftNode>) => {
         setAxes((prev) => mapNode(prev, id, (n) => ({ ...n, ...patch })))
@@ -289,19 +308,11 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
     const stepInfo = STEPS[step - 1]!
 
     function handleNext() {
-        if (!validation.isValid) {
-            setShowErrors(true)
-            return
-        }
-        setShowErrors(false)
-        setStep((s) => Math.min(LAST_STEP, s + 1))
+        if (stepIsValid) setStep((s) => Math.min(LAST_STEP, s + 1))
     }
 
     async function handleCreate() {
-        if (!validation.isValid || !canCreateScheme) {
-            setShowErrors(true)
-            return
-        }
+        if (!validation.isValid || !canCreateScheme) return
         if (saveAsTemplate && !templateName.trim()) {
             notify.error("Falta el nombre", "Escribe un nombre para la plantilla de estructura.")
             return
@@ -367,7 +378,6 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                         key={instrument.id}
                         node={instrument}
                         color={axisColor || lenioPalette[0]!.hex}
-                        errors={errorsFor(instrument.id)}
                         nameLabel={`Nombre del instrumento ${index + 1}`}
                         weightLabel={`Porcentaje del instrumento ${index + 1}`}
                         namePlaceholder="Ej: Talleres"
@@ -388,15 +398,15 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
         </div>
     )
 
-    const activityList = (instrument: DraftNode) => (
-        <div key={instrument.id} className="space-y-1">
-            <BlockTitle kind="Instrumento" node={instrument} icon={InstrumentoIcon} color={instrument.colorHex} />
+    const activityList = (instrument: DraftNode, index: number) => {
+        const open = openInstrument === undefined ? index === 0 && instrument.id === tree.find((a) => a.children.length > 0)?.children[0]?.id : openInstrument === instrument.id
+        return (
+        <Section key={instrument.id} node={instrument} icon={InstrumentoIcon} items={instrument.children} one="actividad" many="actividades" open={open} onOpenChange={(value) => setOpenInstrument(value ? instrument.id : "")}>
             <ul>
                 {instrument.children.map((activity, index) => (
                     <Row
                         key={activity.id}
                         node={activity}
-                        errors={errorsFor(activity.id)}
                         nameLabel={`Nombre de la actividad ${index + 1}`}
                         weightLabel={`Porcentaje de la actividad ${index + 1}`}
                         namePlaceholder="Ej: Taller 1"
@@ -409,13 +419,13 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                 {!isShared && instrument.children.length > 0 && hasNamesake(axes, instrument) && (
                     <Button type="button" variant="ghost" size="sm" onClick={() => setAxes((prev) => copyActivitiesToNamesakes(prev, instrument.id, newId))}>
                         <Copy className="size-4" />
-                        Copiar a {instrument.name.trim()} de los otros ejes
+                        Copiar a los otros ejes
                     </Button>
                 )}
             </ListFooter>
-            {errorsFor(instrument.id)?.children && <FieldError>{errorsFor(instrument.id)?.children}</FieldError>}
-        </div>
-    )
+        </Section>
+        )
+    }
 
     return (
         <>
@@ -478,18 +488,9 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                 </div>
 
             <div className="flex-1 space-y-6 overflow-x-hidden overflow-y-auto px-6 py-6 sm:px-8">
-                <div className="flex items-center gap-2">
+                <div className="space-y-1.5 pr-6">
                     <h3 className="font-heading text-xl font-medium tracking-tight">{stepInfo.heading}</h3>
-                    <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <button type="button" aria-label="¿Qué es?" className="shrink-0 rounded-full text-muted-foreground">
-                                    <CircleHelp className="size-4" />
-                                </button>
-                            </TooltipTrigger>
-                            <TooltipContent className="max-w-xs text-sm leading-relaxed">{stepInfo.help}</TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
+                    <p className="text-sm text-muted-foreground">{stepInfo.help}</p>
                 </div>
 
                 {step === 1 && (
@@ -500,7 +501,6 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                                     key={axis.id}
                                     node={axis}
                                     color={paletteHex(index) || lenioPalette[0]!.hex}
-                                    errors={errorsFor(axis.id)}
                                     nameLabel={`Nombre del eje ${index + 1}`}
                                     weightLabel={`Porcentaje del eje ${index + 1}`}
                                     namePlaceholder="Ej: Saber"
@@ -516,25 +516,31 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                             onAdd={() => setAxes((prev) => [...prev, nextNode(prev, paletteHex(prev.length))])}
                             onShare={() => setAxes(withEqualWeights)}
                         />
-                        {showErrors && validation.list && <FieldError>{validation.list}</FieldError>}
                     </div>
                 )}
 
                 {step === 2 && (
-                    <div className="space-y-6">
+                    <div className="space-y-3">
                         {sameSwitch}
                         {isShared ? (
                             <div className="space-y-3">
                                 <AxisNames axes={axes} />
                                 {instrumentList(null, shared, undefined)}
-                                {showErrors && validation.byNode[axes[0]!.id]?.children && <FieldError>{validation.byNode[axes[0]!.id]!.children}</FieldError>}
                             </div>
                         ) : (
                             axes.map((axis) => {
                                 const sources = axes.filter((a) => a.id !== axis.id && a.children.length > 0)
                                 return (
-                                    <section key={axis.id} className="space-y-2">
-                                        <BlockTitle kind="Eje" node={axis} icon={EjeIcon} color={axis.colorHex} />
+                                    <Section
+                                        key={axis.id}
+                                        node={axis}
+                                        icon={EjeIcon}
+                                        items={axis.children}
+                                        one="instrumento"
+                                        many="instrumentos"
+                                        open={(openAxis ?? axes[0]?.id) === axis.id}
+                                        onOpenChange={(value) => setOpenAxis(value ? axis.id : "")}
+                                    >
                                         {instrumentList(
                                             axis.id,
                                             axis.children,
@@ -557,8 +563,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                                                 </DropdownMenu>
                                             )
                                         )}
-                                        {errorsFor(axis.id)?.children && <FieldError>{errorsFor(axis.id)?.children}</FieldError>}
-                                    </section>
+                                    </Section>
                                 )
                             })
                         )}
@@ -566,7 +571,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                 )}
 
                 {step === 3 && (
-                    <div className="space-y-6">
+                    <div className="space-y-3">
                         {tree.every((axis) => axis.children.length === 0) ? (
                             <p className="text-sm text-muted-foreground">Aún no hay instrumentos, así que no hay dónde agregar actividades. Puedes volver al paso anterior o dejarlo así.</p>
                         ) : isShared ? (
@@ -576,9 +581,9 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                             </>
                         ) : (
                             axes.filter((axis) => axis.children.length > 0).map((axis) => (
-                                <section key={axis.id} className="space-y-3">
+                                <section key={axis.id} className="space-y-2">
                                     <BlockTitle kind="Eje" node={axis} icon={EjeIcon} color={axis.colorHex} />
-                                    <div className="space-y-5 border-l-2 border-border pl-4" style={{ borderColor: axis.colorHex }}>
+                                    <div className="space-y-2">
                                         {axis.children.map(activityList)}
                                     </div>
                                 </section>
@@ -650,12 +655,12 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                     {step === 1 ? "Cancelar" : "Volver"}
                 </Button>
                 {step < LAST_STEP ? (
-                    <Button type="button" onClick={handleNext}>
+                    <Button type="button" onClick={handleNext} disabled={!stepIsValid}>
                         Continuar
                         <ArrowRight className="size-4" />
                     </Button>
                 ) : (
-                    <Button type="button" onClick={handleCreate} disabled={isSubmitting || !canCreateScheme}>
+                    <Button type="button" onClick={handleCreate} disabled={isSubmitting || !canCreateScheme || !validation.isValid}>
                         {isSubmitting ? "Creando..." : "Crear estructura"}
                     </Button>
                 )}

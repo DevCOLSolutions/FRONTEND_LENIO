@@ -58,6 +58,11 @@ function checkWeight(raw: string): string | undefined {
     return undefined
 }
 
+/** Deja solo los primeros niveles: 1 son los ejes, 2 añade instrumentos, 3 las actividades. */
+export function pruneToDepth(nodes: DraftNode[], depth: number): DraftNode[] {
+    return nodes.map((node) => ({ ...node, children: depth > 1 ? pruneToDepth(node.children, depth - 1) : [] }))
+}
+
 export function validateStructure(axes: DraftNode[]): StructureValidation {
     const byNode: Record<string, NodeErrors> = {}
     let valid = true
