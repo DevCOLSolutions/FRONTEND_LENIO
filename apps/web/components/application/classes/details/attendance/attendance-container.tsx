@@ -10,7 +10,6 @@ import { useToday } from "@/hooks/use-today"
 import { suggestPeriod } from "@/lib/current-period"
 import { Button } from "@workspace/ui/components/button"
 import { ListEmptyState } from "@/components/application/layouts"
-import { NotesNotepadIcon } from "@/components/application/icons/notes-notepad-icon"
 import AttendanceWeekView from "./attendance-week-view"
 import AttendanceListModal from "./attendance-list-modal"
 import RecordAttendanceDialog, { RecordAttendanceModalData } from "./record-attendance-dialog"
@@ -95,7 +94,11 @@ export default function AttendanceContainer({ clase }: AttendanceContainerProps)
                 <LenioLoader area="attendance" />
             ) : !hasConfiguredSchedule ? (
                 <ListEmptyState
-                    illustration={<NotesNotepadIcon />}
+                    illustration={
+                        // eslint-disable-next-line @next/next/no-img-element -- ilustración local de Lenio
+                        <img src="/iconos-lenio/calendario.png" alt="" aria-hidden="true" className="h-32 w-auto max-w-none object-contain" />
+                    }
+                    className="py-16 [&>div:first-child]:size-32"
                     title="Define el horario para tomar asistencia"
                     description="Indica los días y horas en que das esta clase. Con eso Lenio prepara cada sesión y puedes pasar lista en un clic."
                     action={
