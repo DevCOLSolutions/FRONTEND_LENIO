@@ -110,7 +110,7 @@ function Body({ onOpenChange, classId, periods, selectedPeriodId, onSelectPeriod
                 <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
                     {isFormOpen
                         ? "Solo cambia esta clase, por ejemplo una salida pedagógica del curso."
-                        : "Los festivos los define el colegio. Aquí agregas lo que solo pasa en esta clase."}
+                        : "Ya están los festivos de tu país. Si esta clase tiene otro día distinto, como una salida pedagógica, agrégalo como excepción."}
                 </DialogDescription>
             </DialogHeader>
 
