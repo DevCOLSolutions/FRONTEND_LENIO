@@ -6,6 +6,12 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
+### Estudiantes, Valoraciones y Asistencia
+
+- [ ] Eliminar a un estudiante trasladado o retirado pide escribir su nombre; en la clase de destino sigue con sus datos.
+- [ ] Una clase con estructura y sin estudiantes invita a agregarlos en Valoraciones.
+- [ ] Lista de asistencia por periodos, con alto fijo, y días sin clase en una sola lista.
+
 ### Ajustes de interfaz: hero, barra de IA y sidebar
 
 *Estado: en la rama `feat/ajustes-ui-hero-y-sidebar` (solo frontend), sin publicar.*
