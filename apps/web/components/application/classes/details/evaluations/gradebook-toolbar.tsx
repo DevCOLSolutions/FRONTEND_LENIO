@@ -3,7 +3,7 @@
 import React from "react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { AcademicPeriodDto } from "@/types/gradebook"
 import {
@@ -18,6 +18,7 @@ import {
     CloudOff,
     Award,
     Ellipsis,
+    Trash2,
     FileChartColumn,
 } from "lucide-react"
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
@@ -51,6 +52,10 @@ interface GradebookToolbarProps {
     editBlockedReason?: string
     /** Guarda la estructura de este periodo como plantilla del espacio. */
     onSaveAsTemplate?: () => void
+    /** De dónde viene la estructura; va junto a los periodos para que la tabla no salte al cambiar de uno a otro */
+    originLine?: string | null
+    /** Elimina la estructura del periodo que se está viendo */
+    onDeleteStructure?: () => void
 }
 
 export function GradebookToolbar({
@@ -77,6 +82,8 @@ export function GradebookToolbar({
     hasColumns = false,
     editBlockedReason,
     onSaveAsTemplate,
+    originLine,
+    onDeleteStructure,
 }: GradebookToolbarProps) {
     const activePeriod = React.useMemo(() => findCurrentAcademicPeriod(periods), [periods])
     const effectiveSelectedId = selectedPeriodId || activePeriod?.id || periods[0]?.id || "all"
@@ -94,7 +101,7 @@ export function GradebookToolbar({
     return (
         <div className="flex flex-col gap-3 w-full">
             {/* Fila 1: Pestañas de Periodos y Acciones Principales */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
                 <Tabs
                     value={effectiveSelectedId}
                     onValueChange={(val) => onSelectPeriod(val)}
@@ -123,7 +130,7 @@ export function GradebookToolbar({
                     </TabsList>
                 </Tabs>
 
-
+                {originLine && selectedPeriodId !== "all" && <p className="text-xs text-muted-foreground">{originLine}</p>}
             </div>
 
             {/* Fila 2: Buscador en vivo de estudiantes y guía de modo edición */}
@@ -281,6 +288,15 @@ export function GradebookToolbar({
                                         <Award className="size-4" />
                                         Descriptores de desempeño
                                     </DropdownMenuItem>
+                                )}
+                                {!isCurrentClosed && hasScheme && hasColumns && onDeleteStructure && (
+                                    <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem variant="destructive" onSelect={onDeleteStructure}>
+                                            <Trash2 className="size-4" />
+                                            Eliminar estructura
+                                        </DropdownMenuItem>
+                                    </>
                                 )}
                             </DropdownMenuContent>
                         </DropdownMenu>

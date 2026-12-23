@@ -118,3 +118,8 @@ La **recomendación** de cada nivel se guarda, pero todavía no se muestra en ni
 ## 5. Volver a la IA (objetivo del producto)
 
 Más herramientas (editar y eliminar clases, escalas y estructuras; crear tareas desde el chat), documentos en el lienzo, memoria y proactividad. Las herramientas nuevas se escriben sobre el molde.
+
+
+## Protección de borrados irreversibles
+
+Hoy, eliminar ejes, instrumentos, actividades o la estructura de un periodo no se puede deshacer: basta con que alguien tenga la sesión abierta. Propuesta: que lo eliminado quede recuperable durante 30 días (papelera en el servidor, requiere migración). Se descartó pedir un código por correo en cada borrado porque estorba a quien solo está probando.

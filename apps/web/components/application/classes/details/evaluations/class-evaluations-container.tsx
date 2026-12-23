@@ -10,7 +10,7 @@ import { useAnnualGradebook } from "@/hooks/evaluations/use-annual-gradebook"
 import { useRecordGrade, useBulkRecordGrades } from "@/hooks/evaluations/use-record-grade"
 import { useCreateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
-import { useClassEvaluationSchemes, useCloneEvaluationScheme } from "@/hooks/evaluations/use-evaluation-schemes"
+import { useClassEvaluationSchemes, useCloneEvaluationScheme, useDeleteClassScheme } from "@/hooks/evaluations/use-evaluation-schemes"
 import { useQueryClient } from "@tanstack/react-query"
 import { ApiError, getApiErrorMessage } from "@/lib/api"
 import { useEvaluationTemplateMutations, useEvaluationTemplates } from "@/hooks/evaluations/use-evaluation-templates"
@@ -59,7 +59,7 @@ const PeriodDescriptorsDialog = dynamic(
     () => import("./dialogs/period-descriptors-dialog").then((m) => m.PeriodDescriptorsDialog),
     { ssr: false }
 )
-import { Copy, BookTemplate, Undo2, PencilLine, Unlock } from "lucide-react"
+import { Copy, BookTemplate, Undo2, PencilLine, Unlock, Trash2 } from "lucide-react"
 import { EjeIcon } from "./evaluation-icons"
 import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
 import { useReopenAcademicPeriod } from "@/hooks/evaluations/use-academic-period-actions"
@@ -108,6 +108,8 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
 
     const [isClosePeriodOpen, setIsClosePeriodOpen] = useState(false)
     const [isReopenOpen, setIsReopenOpen] = useState(false)
+    const [isDeleteStructureOpen, setIsDeleteStructureOpen] = useState(false)
+    const deleteScheme = useDeleteClassScheme()
     const reopenPeriod = useReopenAcademicPeriod(classId)
     const [isConsolidatedOpen, setIsConsolidatedOpen] = useState(false)
     const [isDescriptorsOpen, setIsDescriptorsOpen] = useState(false)
@@ -444,6 +446,22 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         URL.revokeObjectURL(url)
     }
 
+    // Notas que se perderían al eliminar la estructura del periodo
+    const recordedGrades = (gridData?.grades || []).filter((g) => (g.score !== null && g.score !== undefined) || g.isExcused || g.feedback).length
+
+    const handleDeleteStructure = async () => {
+        if (!gridData?.schemeId) return
+        // Primero la copia de las notas: después ya no hay de dónde sacarlas
+        if (recordedGrades > 0) handleExportCsv()
+        try {
+            await deleteScheme.mutateAsync(gridData.schemeId)
+            notify.success("Eliminamos la estructura", `${currentPeriod?.name || "El periodo"} quedó sin ejes, instrumentos ni actividades.`, { icon: <Trash2 className="size-5 text-muted-foreground" /> })
+            setIsDeleteStructureOpen(false)
+        } catch (err) {
+            notify.error("No pudimos eliminar la estructura", getApiErrorMessage(err, "Intenta de nuevo."))
+        }
+    }
+
     if (isLoading) {
         return <LenioLoader area="evaluations" />
     }
@@ -504,11 +522,11 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                               ? "Agrega estudiantes para calificar"
                               : undefined
                     }
+                    originLine={hasColumns ? originLine : null}
+                    onDeleteStructure={() => setIsDeleteStructureOpen(true)}
                     onSaveAsTemplate={alreadySavedAsTemplate ? undefined : () => setIsSaveStructureOpen(true)}
                 />
             </div>
-
-            {originLine && selectedPeriodId !== "all" && hasColumns && <p className="px-3 text-xs text-muted-foreground">{originLine}</p>}
 
             {/* Vista Sábana Anual (Todos los periodos) o Vista de Periodo Individual */}
             {selectedPeriodId !== "all" && !hasColumns ? (
@@ -611,6 +629,23 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     }}
                 />
             )}
+
+            <ConfirmDialog
+                open={isDeleteStructureOpen}
+                onOpenChange={setIsDeleteStructureOpen}
+                variant="destructive"
+                tag="Estructura de evaluación"
+                title={`¿Eliminar la estructura de ${currentPeriod?.name ?? "este periodo"}?`}
+                description={
+                    recordedGrades > 0
+                        ? `Se eliminan los ejes, instrumentos, actividades y ${recordedGrades === 1 ? "la nota registrada" : `las ${recordedGrades} notas registradas`}. Antes descargamos las notas en un archivo para consultarlas: no sirve para recuperarlas aquí. Esto no se puede deshacer.`
+                        : "Se eliminan los ejes, instrumentos y actividades de este periodo. Esto no se puede deshacer."
+                }
+                confirmText={recordedGrades > 0 ? currentPeriod?.name : undefined}
+                confirmLabel={recordedGrades > 0 ? "Descargar notas y eliminar" : "Eliminar estructura"}
+                isPending={deleteScheme.isPending}
+                onConfirm={handleDeleteStructure}
+            />
 
             <ConfirmDialog
                 open={isReopenOpen}
