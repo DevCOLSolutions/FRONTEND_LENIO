@@ -6,12 +6,6 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
-### Estudiantes, Valoraciones y Asistencia
-
-- [ ] Eliminar a un estudiante trasladado o retirado pide escribir su nombre; en la clase de destino sigue con sus datos.
-- [ ] Una clase con estructura y sin estudiantes invita a agregarlos en Valoraciones.
-- [ ] Lista de asistencia por periodos, con alto fijo, y días sin clase en una sola lista.
-
 ### Ajustes de interfaz: hero, barra de IA y sidebar
 
 *Estado: en la rama `feat/ajustes-ui-hero-y-sidebar` (solo frontend), sin publicar.*
@@ -24,6 +18,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Ya probado en producción
 
+- Estudiantes, Valoraciones y Asistencia: eliminar estudiantes retirados o trasladados escribiendo el nombre, invitación a agregar estudiantes en Valoraciones, lista de asistencia por periodos y días sin clase en una sola lista. Probado el 2026-12-23 en producción.
 - Valoraciones de la clase: barra y menú «…», cerrar y reabrir periodos, asistente de estructura (ejes iguales o distintos), editar y eliminar ejes, instrumentos y actividades, guardar y usar plantillas, eliminar la estructura de un periodo con descarga previa de las notas y avisos. Probado el 2026-12-22 en producción.
 - Tareas de la clase (editar borradores, programadas y publicadas con «Editada el … por …»; copiar de otra clase o a otras clases con adjuntos y fechas; copias conectadas con «Solo esta / Esta y sus copias»; adjuntar desde el repositorio; fechas con los controles de Lenio; tarjeta nueva con entregas y «Asignada a»; avisos abajo al centro; filtro «Borradores»). Publicado el 2026-12-22 con el backend; el usuario confirmó que funciona en producción.
 - Planeación de la clase (elegir un formato propio, una planeación por periodo en una hoja que se guarda sola con la hora, «Comenzar» en los demás periodos, periodos cerrados en solo lectura, imprimir, vaciar, eliminar y aviso de «Documento en uso»). Publicado el 2026-12-22, solo web (PR #58 y #59); el usuario confirmó que funciona en producción. La tabla y la impresión quedan por mejorar (pendientes, 3h).
