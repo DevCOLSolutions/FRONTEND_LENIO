@@ -23,7 +23,8 @@ import {
 } from "@workspace/ui/components/select"
 import { EvaluationCategoryDto, InitialNodeDraft, AcademicPeriodDto, EvaluationSchemeDto } from "@/types/gradebook"
 import { useCreateEvaluationScheme, useCloneEvaluationScheme } from "@/hooks/evaluations/use-evaluation-schemes"
-import { sileo } from "sileo"
+import { getApiErrorMessage } from "@/lib/api/translator"
+import { notify } from "@/store/alert-store"
 import { Layers, Sparkles, SlidersHorizontal, Calculator, Check, AlertCircle, Calendar, Copy } from "lucide-react"
 
 interface CreateEvaluationSchemeDialogProps {
@@ -104,14 +105,11 @@ export function CreateEvaluationSchemeDialog({
                 targetPeriodId: academicPeriodId || null,
             })
 
-            sileo.success({
-                title: "Estructura clonada",
-                description: `Se copió la estructura de "${source.name}" para ${currentPeriod?.name || "el periodo"}.`,
-            })
+            notify.success("Copiamos la estructura", `Se copió la estructura de "${source.name}" para ${currentPeriod?.name || "el periodo"}.`, { icon: <Copy className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: any) {
-            setServerError(err?.message || "No pudimos clonar la estructura.")
-            sileo.error({ title: "Error al clonar", description: err?.message || "No pudimos duplicar la estructura." })
+            setServerError(getApiErrorMessage(err, "Intenta de nuevo."))
+            notify.error("No pudimos copiar la estructura", getApiErrorMessage(err, "Intenta de nuevo."))
         }
     }
 
@@ -123,7 +121,7 @@ export function CreateEvaluationSchemeDialog({
         if (!trimmed) {
             const msg = "Escribe el nombre de la estructura de evaluación."
             setServerError(msg)
-            sileo.error({ title: "Campo requerido", description: msg })
+            notify.error("Falta un dato", msg)
             return
         }
 
@@ -160,10 +158,7 @@ export function CreateEvaluationSchemeDialog({
                 initialNodes,
             })
 
-            sileo.success({
-                title: "Estructura de evaluación creada",
-                description: `Se configuró exitosamente "${trimmed}" para ${currentPeriod?.name || "la clase"}.`,
-            })
+            notify.success("Creamos la estructura", `Se configuró exitosamente "${trimmed}" para ${currentPeriod?.name || "la clase"}.`, { icon: <Layers className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: any) {
             console.error("[CreateEvaluationSchemeDialog Error]", {
@@ -175,48 +170,9 @@ export function CreateEvaluationSchemeDialog({
             })
 
             // Extracción minuciosa del error exacto del backend
-            let exactErrorMsg = ""
-
-            if (err?.validationErrors && typeof err.validationErrors === "object") {
-                const parts: string[] = []
-                for (const [key, val] of Object.entries(err.validationErrors)) {
-                    if (Array.isArray(val)) {
-                        parts.push(`${key}: ${val.join(", ")}`)
-                    } else if (val) {
-                        parts.push(`${key}: ${String(val)}`)
-                    }
-                }
-                if (parts.length > 0) exactErrorMsg = parts.join(" • ")
-            } else if (err?.data?.errors && typeof err.data.errors === "object") {
-                const parts: string[] = []
-                for (const [key, val] of Object.entries(err.data.errors)) {
-                    if (Array.isArray(val)) {
-                        parts.push(`${key}: ${val.join(", ")}`)
-                    } else if (val) {
-                        parts.push(`${key}: ${String(val)}`)
-                    }
-                }
-                if (parts.length > 0) exactErrorMsg = parts.join(" • ")
-            } else if (err?.detail) {
-                exactErrorMsg = err.detail
-            } else if (err?.data?.detail) {
-                exactErrorMsg = err.data.detail
-            } else if (err?.data?.message) {
-                exactErrorMsg = err.data.message
-            } else if (err?.data?.title && err.data.title !== "One or more validation errors occurred.") {
-                exactErrorMsg = err.data.title
-            } else if (err?.message) {
-                exactErrorMsg = err.message
-            } else {
-                exactErrorMsg = "Ocurrió un error inesperado al procesar la solicitud en el servidor."
-            }
-
+            const exactErrorMsg = getApiErrorMessage(err, "Intenta de nuevo.")
             setServerError(exactErrorMsg)
-
-            sileo.error({
-                title: `No pudimos crear la estructura ${err?.status ? `(${err.status})` : ""}`,
-                description: exactErrorMsg,
-            })
+            notify.error("No pudimos crear la estructura", exactErrorMsg)
         }
     }
 

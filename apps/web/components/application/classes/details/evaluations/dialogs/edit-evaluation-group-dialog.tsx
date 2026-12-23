@@ -1,337 +1,157 @@
 "use client"
 
-import React, { useState, useEffect, useMemo } from "react"
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from "@workspace/ui/components/dialog"
+import React, { useState, useEffect } from "react"
+import { Dialog, DialogContent, DialogFooter } from "@workspace/ui/components/dialog"
+import { Alert, AlertDescription } from "@workspace/ui/components/alert"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
-import { Label } from "@workspace/ui/components/label"
-import { Badge } from "@workspace/ui/components/badge"
-import {
-    FolderTree,
-    Layers,
-    FileText,
-    Check,
-    Palette,
-    Save,
-    Sigma,
-    Calendar,
-    Sparkles,
-} from "lucide-react"
+import { Loader2, TriangleAlert } from "lucide-react"
 import { lenioPalette } from "@/lib/palette"
-import { GradebookColumn } from "@/types/gradebook"
-import { cn } from "@workspace/ui/lib/utils"
-import { sileo } from "sileo"
-import { useUpdateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
-import { formatPercent } from "../gradebook-calculations"
+import { GradebookCellEntry, GradebookColumn } from "@/types/gradebook"
+import { getApiErrorMessage } from "@/lib/api/translator"
+import { notify } from "@/store/alert-store"
+import { useUpdateEvaluationNode, useUpdateNodeWeight } from "@/hooks/evaluations/use-evaluation-nodes"
+import { EjeIcon, InstrumentoIcon } from "../evaluation-icons"
+import { countNodeGrades } from "./count-node-grades"
+import { ColorDot, NodeDialogHeader, PercentInput, nodeDialogClass, nodeHelp } from "./node-dialog-parts"
 
 interface EditEvaluationGroupDialogProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     group: GradebookColumn | null
-    activities?: GradebookColumn[]
+    columns?: GradebookColumn[]
+    grades?: GradebookCellEntry[]
     schemeId?: string
     classId?: string
     onSave?: (updatedGroup: { id: string; name: string; colorHex?: string; paletteId?: string }) => void
 }
 
-export function EditEvaluationGroupDialog({
-    open,
-    onOpenChange,
-    group,
-    activities = [],
-    schemeId,
-    classId,
-    onSave,
-}: EditEvaluationGroupDialogProps) {
-    const updateNode = useUpdateEvaluationNode(classId)
+interface NodeDraft {
+    node: GradebookColumn
+    name: string
+    color: string
+    weight: number
+}
 
-    const [name, setName] = useState("")
-    const [selectedPaletteId, setSelectedPaletteId] = useState<string>("sage")
+const currentWeight = (node: GradebookColumn) => Number((node.localWeightPercentage ?? (node.weightBps ? node.weightBps / 100 : 0)).toFixed(2))
+const currentColor = (node: GradebookColumn) => node.colorHex || node.color || lenioPalette[0]!.hex
+
+/** Se editan juntos todos los del mismo nivel: cambiar el porcentaje de uno obliga a ajustar los demás */
+export function EditEvaluationGroupDialog({ open, onOpenChange, group, columns = [], grades = [], schemeId, classId, onSave }: EditEvaluationGroupDialogProps) {
+    const updateNode = useUpdateEvaluationNode(classId)
+    const updateWeight = useUpdateNodeWeight(classId)
+    const [drafts, setDrafts] = useState<NodeDraft[]>([])
     const [isSaving, setIsSaving] = useState(false)
 
-    const isSyntheticId = (id?: string | null) => {
-        if (!id) return true
-        return id === "orphan-group" || id.startsWith("summary_") || id.startsWith("empty_") || id.startsWith("col_")
-    }
-
-    const resolveNodeId = (c: GradebookColumn) => {
-        if (c.publicId && !isSyntheticId(c.publicId)) return c.publicId
-        if (c.nodeId && !isSyntheticId(c.nodeId)) return c.nodeId
-        if (c.evaluationNodeId && !isSyntheticId(c.evaluationNodeId)) return c.evaluationNodeId
-        return c.id
-    }
-
     useEffect(() => {
-        if (group && open) {
-            setName(group.name || "")
-            const groupColor = (group as any).color || group.colorHex
-            const foundPalette = lenioPalette.find(
-                (p) => p.hex.toLowerCase() === groupColor?.toLowerCase() || p.id === groupColor
-            )
-            setSelectedPaletteId(foundPalette?.id || "sage")
-        }
-    }, [group, open])
+        if (!open || !group) return
+        const siblings = columns.filter((c) => c.type === "Group" && (c.parentId || null) === (group.parentId || null))
+        setDrafts(siblings.map((node) => ({ node, name: node.name, color: currentColor(node), weight: currentWeight(node) })))
+        // Se toma la foto al abrir: una recarga de la planilla no debe borrar lo que se está escribiendo
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, group])
 
-    const activeColor = useMemo(() => {
-        return lenioPalette.find((p) => p.id === selectedPaletteId) || lenioPalette[0]
-    }, [selectedPaletteId])
+    if (!group) return null
 
-    const groupActivities = useMemo(() => {
-        if (!group) return []
-        return activities.filter(
-            (a) => a.parentId === group.id || (a as any).parentNodeId === group.id
-        )
-    }, [group, activities])
+    const parentEje = group.parentId ? columns.find((c) => c.id === group.parentId) : undefined
+    const isInstrument = Boolean(parentEje)
+    const noun = isInstrument ? "instrumento" : "eje"
+    const NounIcon = isInstrument ? InstrumentoIcon : EjeIcon
+    const total = Number(drafts.reduce((sum, d) => sum + d.weight, 0).toFixed(2))
+    const isSum100 = Math.abs(total - 100) < 0.1
+    const weightsChanged = drafts.some((d) => d.weight !== currentWeight(d.node))
+    const gradeCount = drafts.reduce((sum, d) => sum + countNodeGrades(d.node, columns, grades), 0)
+    const canSave = drafts.length > 0 && isSum100 && drafts.every((d) => d.name.trim() && d.weight > 0)
+
+    const patch = (id: string, change: Partial<NodeDraft>) => setDrafts((prev) => prev.map((d) => (d.node.id === id ? { ...d, ...change } : d)))
+
+    const shareEqually = () => {
+        const base = Math.floor(100 / drafts.length)
+        setDrafts((prev) => prev.map((d, i) => ({ ...d, weight: i === prev.length - 1 ? 100 - base * (prev.length - 1) : base })))
+    }
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
-        if (!name.trim()) {
-            sileo.error({
-                title: "Nombre requerido", description: "Por favor ingresa un nombre para el elemento.", fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-            return
-        }
-
-        if (!group) return
-
+        if (!schemeId || !canSave) return
         setIsSaving(true)
         try {
-            const effectiveSchemeId = schemeId || (group as any)?.schemeId || (group as any)?.evaluationSchemeId
-            const realNodeId = resolveNodeId(group)
-
-            if (!effectiveSchemeId) {
-                console.error("[EditEvaluationGroupDialog] schemeId no encontrado.", { group, schemeId })
-                throw new Error("No identificamos la estructura de evaluación activa para guardar los cambios.")
-            }
-
-            if (isSyntheticId(realNodeId)) {
-                throw new Error("El elemento seleccionado no tiene un identificador válido en el servidor.")
-            }
-
-            await updateNode.mutateAsync({
-                schemeId: effectiveSchemeId,
-                nodeId: realNodeId,
-                payload: {
-                    name: name.trim(),
-                    color: activeColor?.hex || null,
-                    colorHex: activeColor?.hex || null,
-                },
-            })
-
-            if (onSave) {
-                onSave({
-                    id: group.id,
-                    name: name.trim(),
-                    colorHex: activeColor?.hex,
-                    paletteId: activeColor?.id,
+            if (weightsChanged) {
+                // El servidor exige que sumen exactamente 10000: lo que sobre del redondeo va al mayor
+                const bps = drafts.map((d) => Math.round(d.weight * 100))
+                const largest = bps.indexOf(Math.max(...bps))
+                bps[largest]! += 10000 - bps.reduce((sum, v) => sum + v, 0)
+                await updateWeight.mutateAsync({
+                    schemeId,
+                    nodeId: drafts[0]!.node.id,
+                    payload: {
+                        newWeightBps: bps[0]!,
+                        siblingWeightAdjustments: drafts.slice(1).map((d, i) => ({ nodeId: d.node.id, weightBps: bps[i + 1]!, newWeightBps: bps[i + 1]! })),
+                    },
                 })
             }
-
-            sileo.success({
-                title: group.parentId ? "Instrumento actualizado" : "Eje de evaluación actualizado",
-                description: `Se guardaron los cambios de "${name.trim()}".`,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            for (const d of drafts) {
+                const name = d.name.trim()
+                if (name === d.node.name && d.color === currentColor(d.node)) continue
+                // La descripción se envía tal cual: si falta, el servidor la borra
+                await updateNode.mutateAsync({ schemeId, nodeId: d.node.id, payload: { name, description: d.node.description ?? null, color: d.color, colorHex: d.color } })
+                onSave?.({ id: d.node.id, name, colorHex: d.color, paletteId: lenioPalette.find((c) => c.hex === d.color)?.id })
+            }
+            notify.success(`Actualizamos ${drafts.length > 1 ? `los ${noun}s` : `el ${noun}`} de evaluación`, drafts.map((d) => d.name.trim()).join(", "), { icon: <NounIcon className="size-5 text-primary" /> })
             onOpenChange(false)
-        } catch (err: any) {
-            console.error("[EditEvaluationGroupDialog Error]", err)
-            const exactMsg = err?.detail || err?.data?.detail || err?.message || "No se pudo actualizar el elemento."
-            sileo.error({
-                title: "Error al guardar", description: exactMsg, fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+        } catch (err) {
+            notify.error("No pudimos guardar", getApiErrorMessage(err, "Intenta de nuevo."))
         } finally {
             setIsSaving(false)
         }
     }
 
-    if (!group) return null
-
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-xl  shadow-2xl">
-                <form onSubmit={handleSubmit} className="">
-                    <DialogHeader className="">
-                        <DialogTitle className="">
-                            Editar {group.parentId ? "Instrumento de Evaluación" : "Eje de Evaluación"}
-                        </DialogTitle>
-                        <DialogDescription className="">
-                            Personaliza el nombre, tema de color y visualiza las actividades asociadas.
-                        </DialogDescription>
-                    </DialogHeader>
-
-
-                    {/* NOMBRE DEL GRUPO */}
-                    <div className="space-y-2 my-4">
-                        <Label htmlFor="group-name" className="text-xs">
-                            Nombre del {group.parentId ? "Instrumento de Evaluación" : "Eje de Evaluación"} <span className="text-red-500 ">*</span>
-                        </Label>
-                        <Input
-                            id="group-name"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            placeholder=""
-                            className="rounded-lg focus-visible:ring-1"
-                            autoFocus
-                        />
-                    </div>
-
-                    {/* PALETA DE COLORES LENIO */}
-                    <Label htmlFor="group-" className="text-xs">
-                        Color
-                    </Label>
-                    <div className="mt-2 rounded-lg border">
-
-                        <div className="flex  pt-2 px-3">
-                            <div className="grid grid-cols-6 ">
-
-                                {lenioPalette.map((p) => {
-                                    const isSelected = selectedPaletteId === p.id
-                                    return (
-                                        <button
-                                            key={p.id}
-                                            type="button"
-                                            onClick={() => setSelectedPaletteId(p.id)}
-                                            className={cn(
-                                                "group flex flex-col items-center gap-1 p-1.5 rounded-lg border transition-all cursor-pointer text-left relative",
-                                                isSelected
-                                                    ? "border-transparent   "
-                                                    : "border-transparent "
-                                            )}
-                                            title={p.name}
-                                        >
-                                            <div
-                                                className="size-5 rounded-lg flex items-center justify-center shadow-2xs transition-transform group-hover:scale-110"
-                                                style={{ backgroundColor: p.hex }}
-                                            >
-                                                {isSelected && (
-                                                    <Check
-                                                        className="size-4 drop-shadow-xs"
-                                                        style={{ color: p.text }}
-                                                    />
-                                                )}
-                                            </div>
-
-                                        </button>
-                                    )
-                                })}
-                            </div>
-                            <div className="space-y-2 p-2 rounded-2xl ">
-
-
-                                <div className="flex items-center gap-3 p-2 rounded-xl border" style={{
-                                    backgroundColor: `${activeColor?.hex}10`,
-                                    borderColor: `${activeColor?.hex}30`,
-                                }}>
-                                    <div
-                                        className="w-14 h-12 rounded-lg flex flex-col items-center justify-center font-mono border shadow-2xs"
-                                        style={{
-                                            backgroundColor: `${activeColor?.hex}20`,
-                                            borderColor: `${activeColor?.hex}40`,
-                                            color: activeColor?.hex,
-                                        }}
-                                    >
-                                        <div className="flex items-center gap-0.5 text-[10px] ">
-                                            <span>Total</span>
-                                        </div>
-                                        <span className="text-[9px]  opacity-80">
-                                            {formatPercent(group.localWeightPercentage)}
-                                        </span>
-                                    </div>
-
-                                    <div className="flex-1 min-w-0">
-                                        <div className="text-xs  truncate">
-                                            {name.trim() || group.name}
-                                        </div>
-                                        <div className="text-[11px] text-muted-foreground">
-                                            Aporte neto calculado en tiempo real con este tema visual.
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    {/* VISTA PREVIA DE LA COLUMNA Σ TOTAL */}
-
-                    <Label htmlFor="group-name" className="text-xs pt-3">
-                        Actividades en este {group.parentId ? "instrumento" : "eje"} ({groupActivities.length})
-                    </Label>
-                    {/* ACTIVIDADES ASOCIADAS */}
-                    <div className="border p-2 rounded-lg mt-2 mb-4">
-
-
-                        {groupActivities.length === 0 ? (
-                            <div className="border p-4 rounded-lg border border-dashed border-slate-200 dark:border-slate-800 text-center text-xs text-muted-foreground">
-                                No hay actividades creadas directamente bajo este {group.parentId ? "instrumento" : "eje"} aún.
-                            </div>
-                        ) : (
-                            <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1">
-                                {groupActivities.map((act, idx) => (
-                                    <div
-                                        key={act.id || idx}
-                                        className="flex items-center justify-between p-2 rounded-lg  border bg-muted/50 text-xs"
-                                    >
-                                        <div className="flex items-center gap-2 min-w-0">
-                                            <span className=" truncate">
-                                                {act.name}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center gap-2 shrink-0">
-                                            {act.dueDate && (
-                                                <span className="text-[10px] flex items-center gap-1">
-                                                    <Calendar className="size-2.5" />
-                                                    {new Date(act.dueDate).toLocaleDateString("es-CO", {
-                                                        day: "numeric",
-                                                        month: "short",
-                                                    })}
-                                                </span>
-                                            )}
-
-                                        </div>
-                                    </div>
-                                ))}
+            <DialogContent className={`${nodeDialogClass} max-h-[calc(100svh-2rem)] sm:max-w-2xl`}>
+                <NodeDialogHeader tag="Estructura de evaluación" title={`Editar ${noun}s de evaluación`} help={nodeHelp[noun]} />
+                <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col gap-4">
+                    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-2 py-1">
+                        {parentEje && (
+                            <div className="flex items-center gap-2 text-sm">
+                                <span className="text-muted-foreground">Eje de evaluación</span>
+                                <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: currentColor(parentEje) }} />
+                                <span className="min-w-0 font-medium break-words text-foreground">{parentEje.name}</span>
                             </div>
                         )}
+                        <ul className="space-y-2">
+                            {drafts.map((d) => (
+                                <li key={d.node.id} className="flex items-center gap-2">
+                                    <ColorDot value={d.color} onChange={(color) => patch(d.node.id, { color })} />
+                                    <Input value={d.name} onChange={(e) => patch(d.node.id, { name: e.target.value })} aria-label={`Nombre del ${noun}`} autoFocus={d.node.id === group.id} />
+                                    <PercentInput value={d.weight} onChange={(weight) => patch(d.node.id, { weight })} label={`Porcentaje de ${d.name}`} />
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+                            <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={shareEqually}>
+                                Repartir por igual
+                            </Button>
+                            <p className={`text-sm tabular-nums ${isSum100 ? "text-muted-foreground" : "text-destructive"}`} aria-live="polite">
+                                {isSum100 ? "Total" : total > 100 ? `Sobra ${Number((total - 100).toFixed(2))} % · Total` : `Falta ${Number((100 - total).toFixed(2))} % · Total`}{" "}
+                                <span className="font-medium">{total} %</span>
+                            </p>
+                        </div>
+                        {gradeCount > 0 && (
+                            <Alert className="border-border bg-warning-subtle text-warning">
+                                <TriangleAlert className="size-4" />
+                                <AlertDescription className="text-warning">
+                                    Ya hay {gradeCount} {gradeCount === 1 ? "nota puesta" : "notas puestas"}. Si cambias los porcentajes, se recalculan los aportes y la definitiva de tus estudiantes.
+                                </AlertDescription>
+                            </Alert>
+                        )}
                     </div>
-
-                    <DialogFooter className="flex items-center justify-end gap-2 ">
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={() => onOpenChange(false)}
-                            className="rounded-lg cursor-pointer"
-                        >
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
                             Cancelar
                         </Button>
-                        <Button
-                            type="submit"
-                            disabled={isSaving || !name.trim()}
-                            className="bg-gradient-to-r from-[#19303E] to-[#1D5969] text-white cursor-pointer text-white shadow-xs"
-
-                        >
-                            <Save className="size-4" />
-                            <span>Guardar cambios</span>
+                        <Button type="submit" disabled={isSaving || !canSave}>
+                            {isSaving && <Loader2 className="size-4 animate-spin" />}
+                            Guardar
                         </Button>
                     </DialogFooter>
                 </form>

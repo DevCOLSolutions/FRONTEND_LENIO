@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest"
 import {
     TOTAL_BPS,
     buildBulkNodes,
-    copyInstrumentsToEmptyAxes,
+    cloneNodes,
+    copyActivitiesToNamesakes,
+    hasNamesake,
     percentagesToBps,
     validateStructure,
     withEqualWeights,
@@ -95,22 +97,27 @@ describe("buildBulkNodes", () => {
     })
 })
 
-describe("copyInstrumentsToEmptyAxes", () => {
-    const makeId = (() => {
-        let n = 0
-        return () => `new-${n++}`
-    })()
+describe("copyActivitiesToNamesakes", () => {
+    let n = 0
+    const makeId = () => `copy-${++n}`
+    const axes = [
+        node("a", "50", [node("i1", "100", [node("t1", "100", [], "Taller 1")], "Talleres")]),
+        node("b", "50", [node("i2", "100", [], " talleres "), node("i3", "0", [], "Tareas")]),
+    ]
 
-    it("copia nombres y porcentajes solo a los ejes sin instrumentos, sin actividades", () => {
-        const axes = [
-            node("a", "40", [node("i1", "50", [node("x", "100")], "Taller"), node("i2", "50", [], "Quiz")]),
-            node("b", "30"),
-            node("c", "30", [node("ci", "100", [], "Propio")]),
-        ]
-        const result = copyInstrumentsToEmptyAxes(axes, "a", makeId)
-        expect(result[1]?.children.map((c) => [c.name, c.weight, c.children.length])).toEqual([["Taller", "50", 0], ["Quiz", "50", 0]])
-        expect(result[2]?.children[0]?.name).toBe("Propio")
-        expect(result[0]).toBe(axes[0])
-        expect(new Set(result[1]?.children.map((c) => c.id)).size).toBe(2)
+    it("copia las actividades a los instrumentos con el mismo nombre, con ids nuevos", () => {
+        const result = copyActivitiesToNamesakes(axes, "i1", makeId)
+        expect(result[1]!.children[0]!.children.map((a) => a.name)).toEqual(["Taller 1"])
+        expect(result[1]!.children[0]!.children[0]!.id).not.toBe("t1")
+        expect(result[1]!.children[1]!.children).toEqual([])
+    })
+
+    it("sabe si hay a quién copiar", () => {
+        expect(hasNamesake(axes, axes[0]!.children[0]!)).toBe(true)
+        expect(hasNamesake(axes, axes[1]!.children[1]!)).toBe(false)
+    })
+
+    it("cloneNodes no comparte ids con el original", () => {
+        expect(cloneNodes(axes, makeId)[0]!.children[0]!.id).not.toBe("i1")
     })
 })

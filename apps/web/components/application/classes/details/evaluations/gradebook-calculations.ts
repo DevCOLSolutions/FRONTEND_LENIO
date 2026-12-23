@@ -27,6 +27,8 @@ export interface DisplayCol {
     description?: string | null
     colorHex?: string
     parentColorHex?: string
+    /** Color del eje, también para las actividades que cuelgan de un instrumento */
+    rootColorHex?: string
     originalCol?: GradebookColumn
     widthPercent?: number
 }

@@ -136,6 +136,20 @@ export function useCreateEvaluationScheme(classId?: string) {
     })
 }
 
+/** Elimina la estructura de un periodo de la clase, con sus notas */
+export function useDeleteClassScheme() {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: (schemeId: string) => apiClient.delete(ENDPOINTS.evaluationSchemes.byId(schemeId)),
+        onSuccess: () => {
+            for (const key of ["class-gradebook-grid", "class-evaluation-schemes", "evaluation-schemes", "evaluation-scheme", "annual-gradebook"]) {
+                void queryClient.invalidateQueries({ queryKey: [key] })
+            }
+        },
+    })
+}
+
 export function useCloneEvaluationScheme(classId?: string) {
     const queryClient = useQueryClient()
     const routeParams = useParams<{ nanoId?: string; claseId?: string }>()

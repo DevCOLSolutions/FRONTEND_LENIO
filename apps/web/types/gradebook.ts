@@ -336,6 +336,8 @@ export interface GradebookCellEntry {
 }
 
 export interface ClassGradebookGridResponse {
+    /** Plantilla de la que salió la estructura que se está viendo */
+    sourceTemplate?: { id: string; name: string } | null
     classId: string
     className?: string
     schemeId?: string | null // PublicId del esquema de evaluación (null si no existe esquema)

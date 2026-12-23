@@ -6,6 +6,22 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
+### Valoraciones de la clase
+
+*Estado: en la rama `feat/valoraciones-clase`, sin publicar.*
+
+- [ ] La barra queda con periodos, buscador, «Ingresar valoraciones», «Exportar» y «…».
+- [ ] En «…»: con el periodo abierto «Cerrar periodo»; cerrado, «Ver consolidado». «Guardar como plantilla» solo si aún no está guardada. «Descriptores de desempeño».
+- [ ] Sin actividades (o sin estudiantes) «Ingresar valoraciones» queda apagado y al pasar el mouse dice por qué.
+- [ ] «Cerrar periodo» pide escribir «Cerrar» y el nombre del periodo antes de poder confirmar.
+- [ ] Ningún mensaje de error sale en inglés; cerrar un periodo no se puede repetir mientras la pantalla se actualiza; la etiqueta «Periodo cerrado» mide igual que los botones.
+- [ ] En un periodo cerrado, «…» ofrece «Reabrir periodo», pide confirmación y deja editar otra vez.
+- [ ] Descriptores: cada nivel muestra su rango con los decimales de la clase, el juicio a la vista y «Recomendación» en un desplegable; al guardar y volver a abrir siguen ahí.
+- [ ] Crear eje, instrumento (también copiando de otro eje) y actividad; editar nombre y color; eliminar sin notas pide solo confirmar y con notas pide escribir el nombre.
+- [ ] «+ Eje» está en la cabecera de estudiantes (no en el menú de cada eje) y no aparece en periodos cerrados.
+- [ ] «Editar» un eje o instrumento muestra todos los del mismo nivel con color, nombre y porcentaje; guardar exige que sumen 100 y, si hay notas, lo avisa. La descripción que ya tenían se conserva.
+- [ ] Los avisos de Valoraciones salen abajo al centro, con textos cortos e ícono.
+
 ### Ajustes de interfaz: hero, barra de IA y sidebar
 
 *Estado: en la rama `feat/ajustes-ui-hero-y-sidebar` (solo frontend), sin publicar.*

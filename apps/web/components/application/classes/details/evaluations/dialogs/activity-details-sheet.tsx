@@ -10,16 +10,16 @@ import {
     SheetFooter,
 } from "@workspace/ui/components/sheet"
 import { Button } from "@workspace/ui/components/button"
-import { Badge } from "@workspace/ui/components/badge"
 import {
     GradebookColumn,
     GradebookStudent,
     GradebookCellEntry,
 } from "@/types/gradebook"
 import { useDeleteEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
-import { sileo } from "sileo"
-import { Calendar, ClipboardCheck, FileText, FolderTree, Trash2, type LucideIcon } from "lucide-react"
-import { cn } from "@workspace/ui/lib/utils"
+import { getApiErrorMessage } from "@/lib/api/translator"
+import { notify } from "@/store/alert-store"
+import { Calendar, Trash2, type LucideIcon } from "lucide-react"
+import { EjeIcon, InstrumentoIcon, ActividadIcon } from "../evaluation-icons"
 
 interface ActivityDetailsSheetProps {
     open: boolean
@@ -38,6 +38,7 @@ interface ActivityDetailsSheetProps {
         description?: string | null
         colorHex?: string
         parentColorHex?: string
+        rootColorHex?: string
         originalCol?: GradebookColumn
     } | null
     students: GradebookStudent[]
@@ -138,26 +139,10 @@ export function ActivityDetailsSheet({
                 schemeId: schemeId || "",
                 nodeId: activity.originalCol.id,
             })
-            sileo.success({
-                title: "Actividad eliminada",
-                description: `"${activity.name}" fue removida de la planilla.`,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.success("Eliminamos la actividad", `"${activity.name}" ya no está en la planilla.`, { icon: <Trash2 className="size-5 text-muted-foreground" /> })
             onOpenChange(false)
         } catch (err: any) {
-            sileo.error({
-                title: "Error al eliminar",
-                description: err?.message || "No se pudo eliminar la actividad.",
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.error("No pudimos eliminarla", getApiErrorMessage(err, "Intenta de nuevo."))
         }
     }
 
@@ -166,13 +151,14 @@ export function ActivityDetailsSheet({
         : null
 
     // Ubicación de la actividad dentro de la estructura: eje > instrumento > actividad
-    const path: { icon: LucideIcon; kind: string; name: string; weight?: number }[] = [
-        { icon: FolderTree, kind: "Eje", name: activity.rootGroupName },
-        ...(activity.subgroupName ? [{ icon: ClipboardCheck, kind: "Instrumento", name: activity.subgroupName }] : []),
+    const path: { icon: LucideIcon; kind: string; name: string; color?: string; weight?: number }[] = [
+        { icon: EjeIcon, kind: "Eje", name: activity.rootGroupName, color: activity.rootColorHex },
+        ...(activity.subgroupName ? [{ icon: InstrumentoIcon, kind: "Instrumento", name: activity.subgroupName, color: activity.parentColorHex }] : []),
         {
-            icon: FileText,
+            icon: ActividadIcon,
             kind: "Actividad",
             name: activity.name,
+            color: activity.colorHex,
             weight: activity.localWeightPercentage > 0 ? activity.localWeightPercentage : undefined,
         },
     ]
@@ -197,32 +183,21 @@ export function ActivityDetailsSheet({
                 <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
                     <section className="space-y-3">
                         <h3 className="text-sm font-medium text-foreground">Ubicación</h3>
-                        <ol className="space-y-1">
-                            {path.map((node, depth) => {
+                        <ul className="divide-y divide-border">
+                            {path.map((node) => {
                                 const Icon = node.icon
-                                const isCurrent = depth === path.length - 1
                                 return (
-                                    <li key={`${node.kind}-${node.name}`} style={{ marginLeft: depth * 16 }}>
-                                        <div
-                                            className={cn(
-                                                "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm",
-                                                isCurrent ? "bg-muted font-medium text-foreground" : "text-muted-foreground",
-                                                depth > 0 && "border-l-2 border-border pl-3"
-                                            )}
-                                        >
-                                            <Icon className="size-4 shrink-0" />
-                                            <span className="min-w-0 flex-1 truncate" title={node.name}>
-                                                {node.name}
-                                            </span>
-                                            <span className="shrink-0 text-xs font-normal text-muted-foreground">{node.kind}</span>
-                                            {node.weight !== undefined && (
-                                                <Badge variant="secondary">{node.weight}%</Badge>
-                                            )}
+                                    <li key={`${node.kind}-${node.name}`} className="flex items-center gap-3 py-2.5">
+                                        <Icon className="size-4 shrink-0 text-muted-foreground" style={{ color: node.color }} />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-xs text-muted-foreground">{node.kind}</p>
+                                            <p className="text-sm break-words text-foreground">{node.name}</p>
                                         </div>
+                                        {node.weight !== undefined && <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{node.weight} %</span>}
                                     </li>
                                 )
                             })}
-                        </ol>
+                        </ul>
                     </section>
 
                     {activity.description && (

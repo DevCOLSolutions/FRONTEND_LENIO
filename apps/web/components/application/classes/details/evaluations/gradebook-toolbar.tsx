@@ -3,22 +3,23 @@
 import React from "react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
-import { Badge } from "@workspace/ui/components/badge"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { AcademicPeriodDto } from "@/types/gradebook"
 import {
-    Plus,
     Search,
     Lock,
+    Unlock,
     BookTemplate,
     Download,
-    Layers,
     Edit3,
     Save,
     X,
-    Sparkles,
     CloudOff,
     Award,
-    Check,
+    Ellipsis,
+    Trash2,
+    FileChartColumn,
 } from "lucide-react"
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 import { findCurrentAcademicPeriod } from "@/lib/academic-periods"
@@ -35,6 +36,8 @@ interface GradebookToolbarProps {
     onAddActivity: () => void
     onAddComponent: () => void
     onOpenConsolidatedDialog: () => void
+    onClosePeriod: () => void
+    onReopenPeriod: () => void
     onOpenDescriptorsDialog?: () => void
     onExportCsv?: () => void
     isEditMode?: boolean
@@ -45,10 +48,14 @@ interface GradebookToolbarProps {
     pendingChangesCount?: number
     hasScheme?: boolean
     hasColumns?: boolean
+    /** Por qué todavía no se puede calificar; con texto, el botón queda apagado y lo explica */
+    editBlockedReason?: string
     /** Guarda la estructura de este periodo como plantilla del espacio. */
     onSaveAsTemplate?: () => void
-    /** La estructura de este periodo ya se guardó como plantilla: se muestra un aviso en lugar del botón. */
-    savedAsTemplate?: boolean
+    /** De dónde viene la estructura; va junto a los periodos para que la tabla no salte al cambiar de uno a otro */
+    originLine?: string | null
+    /** Elimina la estructura del periodo que se está viendo */
+    onDeleteStructure?: () => void
 }
 
 export function GradebookToolbar({
@@ -61,6 +68,8 @@ export function GradebookToolbar({
     onAddActivity,
     onAddComponent,
     onOpenConsolidatedDialog,
+    onClosePeriod,
+    onReopenPeriod,
     onOpenDescriptorsDialog,
     onExportCsv,
     isEditMode = false,
@@ -71,8 +80,10 @@ export function GradebookToolbar({
     pendingChangesCount = 0,
     hasScheme = false,
     hasColumns = false,
+    editBlockedReason,
     onSaveAsTemplate,
-    savedAsTemplate = false,
+    originLine,
+    onDeleteStructure,
 }: GradebookToolbarProps) {
     const activePeriod = React.useMemo(() => findCurrentAcademicPeriod(periods), [periods])
     const effectiveSelectedId = selectedPeriodId || activePeriod?.id || periods[0]?.id || "all"
@@ -90,7 +101,7 @@ export function GradebookToolbar({
     return (
         <div className="flex flex-col gap-3 w-full">
             {/* Fila 1: Pestañas de Periodos y Acciones Principales */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
                 <Tabs
                     value={effectiveSelectedId}
                     onValueChange={(val) => onSelectPeriod(val)}
@@ -119,7 +130,7 @@ export function GradebookToolbar({
                     </TabsList>
                 </Tabs>
 
-
+                {originLine && selectedPeriodId !== "all" && <p className="text-xs text-muted-foreground">{originLine}</p>}
             </div>
 
             {/* Fila 2: Buscador en vivo de estudiantes y guía de modo edición */}
@@ -154,15 +165,8 @@ export function GradebookToolbar({
 
                 {/* Acciones de la Barra (Derecha) */}
                 <div className="flex items-center flex-wrap gap-2">
-                    {/* Consolidado del periodo: desde ahí también se cierra o reabre */}
-                    {selectedPeriodId !== "all" && currentPeriod && !isEditMode && (
-                        <Button type="button" variant="outline" onClick={onOpenConsolidatedDialog} className="h-10 px-4 text-sm">
-                            {isCurrentClosed && <Lock className="size-4" />}
-                            <span>Ver consolidado</span>
-                        </Button>
-                    )}
                     {isCurrentClosed && selectedPeriodId !== "all" && (
-                        <div className="flex items-center gap-1.5 rounded-lg border border-border bg-warning-subtle px-3 py-1.5 text-xs font-medium text-warning">
+                        <div className="flex items-center h-10 gap-1.5 rounded-lg border border-border bg-warning-subtle px-4 text-sm font-medium text-warning">
                             <Lock className="size-4" />
                             <span>Periodo cerrado: solo lectura</span>
                         </div>
@@ -170,12 +174,23 @@ export function GradebookToolbar({
                     {/* BOTÓN PRINCIPAL: INGRESAR VALORACIONES / GUARDAR / CANCELAR */}
                     {canEditGrades && (
                         <>
-                            {!isEditMode ? (
-                                <Button
-                                    type="button"
-                                    onClick={onStartEditMode}
- className="h-10 px-4 text-sm"
-                                >
+                            {!isEditMode && editBlockedReason ? (
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        {/* Un botón apagado no recibe el cursor: lo recibe el contenedor */}
+                                        <TooltipTrigger asChild>
+                                            <span tabIndex={0} className="cursor-not-allowed">
+                                                <Button type="button" disabled className="h-10 px-4 text-sm">
+                                                    <Edit3 className="size-4" />
+                                                    <span>Ingresar Valoraciones</span>
+                                                </Button>
+                                            </span>
+                                        </TooltipTrigger>
+                                        <TooltipContent>{editBlockedReason}</TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
+                            ) : !isEditMode ? (
+                                <Button type="button" onClick={onStartEditMode} className="h-10 px-4 text-sm">
                                     <Edit3 className="size-4" />
                                     <span>Ingresar Valoraciones</span>
                                 </Button>
@@ -222,38 +237,6 @@ export function GradebookToolbar({
                     )}
 
 
-                    {!isEditMode && selectedPeriodId !== "all" && hasScheme && hasColumns && onSaveAsTemplate && (
-                        <Button type="button" variant="outline" onClick={onSaveAsTemplate} className="h-10 px-4 text-sm" title="Guardar esta estructura para usarla en otras clases">
-                            <BookTemplate className="size-4" />
-                            <span className="hidden sm:inline">Guardar como plantilla</span>
-                        </Button>
-                    )}
-
-                    {!isEditMode && selectedPeriodId !== "all" && savedAsTemplate && (
-                        <Badge variant="secondary" className="h-10 gap-1.5 px-3 text-sm font-normal">
-                            <Check className="size-4" />
-                            Guardada como plantilla
-                        </Badge>
-                    )}
-
-                    {/* Botón Exportar */}
-
-
-                    {/* Botón Descriptores / Logros del Periodo */}
-                    {!isEditMode && selectedPeriodId !== "all" && onOpenDescriptorsDialog && (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onOpenDescriptorsDialog}
-                            className="h-10 px-4 text-sm"
-                            title="Configurar juicios valorativos y logros cualitativos del período"
-                        >
-                            <Award className="size-4 text-primary" />
-                            <span className="hidden sm:inline">Descriptores de desempeño</span>
-                        </Button>
-                    )}
-
-                    {/* Botón Configurar Calificador */}
                     {!isEditMode && onExportCsv && (
                         <Button
                             type="button"
@@ -265,6 +248,58 @@ export function GradebookToolbar({
                             <Download className="size-4" />
                             <span className="hidden sm:inline">Exportar</span>
                         </Button>
+                    )}
+
+                    {/* Lo que se usa de vez en cuando */}
+                    {!isEditMode && selectedPeriodId !== "all" && currentPeriod && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button type="button" variant="outline" size="icon" className="size-10" aria-label="Más opciones del periodo">
+                                    <Ellipsis className="size-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-max">
+                                {isCurrentClosed ? (
+                                    <>
+                                        <DropdownMenuItem onSelect={onOpenConsolidatedDialog}>
+                                            <FileChartColumn className="size-4" />
+                                            Ver consolidado
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onSelect={onReopenPeriod}>
+                                            <Unlock className="size-4" />
+                                            Reabrir periodo
+                                        </DropdownMenuItem>
+                                    </>
+                                ) : (
+                                    <DropdownMenuItem onSelect={onClosePeriod}>
+                                        <Lock className="size-4" />
+                                        Cerrar periodo
+                                    </DropdownMenuItem>
+                                )}
+                                {hasScheme && hasColumns && onSaveAsTemplate && (
+                                    <DropdownMenuItem onSelect={onSaveAsTemplate}>
+                                        <BookTemplate className="size-4" />
+                                        Guardar como plantilla
+                                    </DropdownMenuItem>
+                                )}
+                                {/* Provisional: pasará a la configuración de cada periodo */}
+                                {onOpenDescriptorsDialog && (
+                                    <DropdownMenuItem onSelect={onOpenDescriptorsDialog}>
+                                        <Award className="size-4" />
+                                        Descriptores de desempeño
+                                    </DropdownMenuItem>
+                                )}
+                                {!isCurrentClosed && hasScheme && hasColumns && onDeleteStructure && (
+                                    <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem variant="destructive" onSelect={onDeleteStructure}>
+                                            <Trash2 className="size-4" />
+                                            Eliminar estructura
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     )}
 
                 </div>

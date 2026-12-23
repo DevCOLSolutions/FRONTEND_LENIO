@@ -102,13 +102,24 @@ Que Lenio proponga un borrador de la planeación del periodo según la asignatur
 
 ## 4f. Avisos: migrar de sileo a Alert (frontend)
 
-El componente `Alert` de shadcn ya está en `packages/ui` y hay un sistema de avisos abajo al centro (`notify` en `store/alert-store.ts`, `AlertViewport` en el layout). Lo usa la subida de archivos; el resto sigue en sileo. Quedan unos 125 archivos con ~500 llamadas a `sileo` (avisos flotantes). Alert es un aviso dentro de la pantalla, no flotante: antes de migrar hay que decidir dónde se muestran (dentro del modal o formulario, arriba de la página, o un contenedor fijo). Se migra por pantallas, no de golpe, y solo las de clases por ahora: al entrar a cada pantalla se hace el inventario de sus `sileo` (componentes y hooks que usa) para que no se escape ninguno. Ya migrado: Archivos de la clase (subida, carpeta creada, papelera, compartir, copiar enlace, descargar, vista previa y crear documentos) eliminar, archivar y restaurar clase, Estudiantes y Tareas (menos el asistente de planilla, que es de Evaluaciones). Por migrar en clases: Lenio Lab (inicio y lienzo: duplicar, restaurar, archivar y eliminar), asistencia, evaluaciones (incluido `delete-evaluation-node-dialog`, que además debe pasar a `ConfirmDialog`), planeación, ajustes (generales, calificación, periodos), herramientas y compartir. Tono de los textos: cercano, corto y de persona a persona («Se creó tu carpeta», «No pudimos crear tu carpeta»). Cada aviso lleva el ícono de lo que se hizo (carpeta con su color, tipo de archivo).
+El componente `Alert` de shadcn ya está en `packages/ui` y hay un sistema de avisos abajo al centro (`notify` en `store/alert-store.ts`, `AlertViewport` en el layout). Lo usa la subida de archivos; el resto sigue en sileo. Quedan unos 125 archivos con ~500 llamadas a `sileo` (avisos flotantes). Alert es un aviso dentro de la pantalla, no flotante: antes de migrar hay que decidir dónde se muestran (dentro del modal o formulario, arriba de la página, o un contenedor fijo). Se migra por pantallas, no de golpe, y solo las de clases por ahora: al entrar a cada pantalla se hace el inventario de sus `sileo` (componentes y hooks que usa) para que no se escape ninguno. Ya migrado: Archivos de la clase (subida, carpeta creada, papelera, compartir, copiar enlace, descargar, vista previa y crear documentos) eliminar, archivar y restaurar clase, Estudiantes, Tareas y Valoraciones. Por migrar en clases: Lenio Lab (inicio y lienzo: duplicar, restaurar, archivar y eliminar), asistencia, planeación, ajustes (generales, calificación, periodos), herramientas y compartir. Tono de los textos: cercano, corto y de persona a persona («Se creó tu carpeta», «No pudimos crear tu carpeta»). Cada aviso lleva el ícono de lo que se hizo (carpeta con su color, tipo de archivo).
 
 ## 4g. Tareas: faltantes (backend)
 
 - **Subir o borrar un adjunto no marca la tarea como «Editada»**, tampoco en las copias. La especificación se contradecía en este punto y hoy solo la marca el `PUT` de la tarea (o de sus destinatarios). Falta decidir si un cambio de adjuntos también debe contar.
 - **Cualquier miembro del espacio puede editar tareas de clases que no administra.** Ya era así; solo «Esta y sus copias» exige administrar la clase. Falta exigirlo (profesor de la clase, propietario o administrador) también al editar la tarea y sus adjuntos.
 
+## 4h. Valoraciones: descriptores de desempeño
+
+Son parte de la configuración de cada periodo, no algo de consulta diaria. **Hay que moverlos a la configuración de periodos** cuando se trabaje esa pantalla. Mientras tanto quedan en el menú «…» de Valoraciones para que se puedan escribir.
+
+La **recomendación** de cada nivel se guarda, pero todavía no se muestra en ninguna parte. Usarla cuando se hagan los boletines.
+
 ## 5. Volver a la IA (objetivo del producto)
 
 Más herramientas (editar y eliminar clases, escalas y estructuras; crear tareas desde el chat), documentos en el lienzo, memoria y proactividad. Las herramientas nuevas se escriben sobre el molde.
+
+
+## Protección de borrados irreversibles
+
+Hoy, eliminar ejes, instrumentos, actividades o la estructura de un periodo no se puede deshacer: basta con que alguien tenga la sesión abierta. Propuesta: que lo eliminado quede recuperable durante 30 días (papelera en el servidor, requiere migración). Se descartó pedir un código por correo en cada borrado porque estorba a quien solo está probando.

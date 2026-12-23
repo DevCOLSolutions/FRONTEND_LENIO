@@ -15,13 +15,13 @@ import { EditEvaluationGroupDialog } from "./dialogs/edit-evaluation-group-dialo
 import { Button } from "@workspace/ui/components/button"
 import { ListEmptyState } from "@/components/application/layouts"
 import { AddressBookIcon } from "@/components/application/icons/address-book-icon"
-import { ClipboardCheck } from "lucide-react"
 import { type NodeAction } from "./gradebook-node-menu"
-import { Trash2, Plus, FolderTree, FileText, Pencil, Eye, EyeOff } from "lucide-react"
+import { Copy, Trash2, Pencil, Eye, EyeOff } from "lucide-react"
+import { EjeIcon, InstrumentoIcon, ActividadIcon } from "./evaluation-icons"
 import { StudentObservationDialog } from "./dialogs/student-observation-dialog"
 import { usePeriodObservations } from "@/hooks/evaluations/use-period-observations"
 import { usePeriodDescriptors } from "@/hooks/evaluations/use-period-descriptors"
-import { sileo } from "sileo"
+import { notify, useAlertStore } from "@/store/alert-store"
 import { cn } from "@workspace/ui/lib/utils"
 import { TableBody, TableFooter, TableRow, TableCell } from "@workspace/ui/components/table"
 
@@ -36,6 +36,12 @@ interface GradebookSpreadsheetProps {
     onAddRootGroup?: () => void
     /** Lleva a la pestaña de estudiantes cuando la clase aún no tiene ninguno. */
     onAddStudents?: () => void
+}
+
+/** Con un id fijo, el aviso nuevo reemplaza al anterior en vez de apilarse */
+function announceSummaries(hidden: boolean, title: string, description: string) {
+    const Icon = hidden ? EyeOff : Eye
+    useAlertStore.getState().push("info", { title, description, icon: <Icon className={hidden ? "size-5 text-muted-foreground" : "size-5 text-primary"} /> }, "gradebook-summaries")
 }
 
 /** Fila vacía que ocupa el alto de las filas que no se pintan (virtualización) */
@@ -146,39 +152,16 @@ export function GradebookSpreadsheet({
     const [showInstrumentTotals, setShowInstrumentTotals] = useState(false)
 
     const toggleHideSummary = useCallback((nodeId: string, nodeName?: string) => {
+        const hide = !hiddenSummaryNodeIds.has(nodeId)
         setHiddenSummaryNodeIds((prev) => {
             const next = new Set(prev)
-            const isNowHidden = !next.has(nodeId)
-            if (isNowHidden) {
-                next.add(nodeId)
-                sileo.info({
-                    title: "Columna de aportes oculta",
-                    description: nodeName
-                        ? `Se ocultó la columna de aportes de "${nodeName}".`
-                        : "Se ocultó la columna de aportes.",
-                    fill: "black",
-                    styles: {
-                        title: "text-white!",
-                        description: "text-white/75!",
-                    },
-                })
-            } else {
-                next.delete(nodeId)
-                sileo.info({
-                    title: "Columna de aportes visible",
-                    description: nodeName
-                        ? `Se volvió a mostrar la columna de aportes de "${nodeName}".`
-                        : "Se volvió a mostrar la columna de aportes.",
-                    fill: "black",
-                    styles: {
-                        title: "text-white!",
-                        description: "text-white/75!",
-                    },
-                })
-            }
+            if (hide) next.add(nodeId)
+            else next.delete(nodeId)
             return next
         })
-    }, [])
+        const column = nodeName ? `la columna de aportes de ${nodeName}` : "la columna de aportes"
+        announceSummaries(hide, hide ? "Ocultamos la columna" : "Mostramos la columna", hide ? `Se ocultó ${column}.` : `Se volvió a mostrar ${column}.`)
+    }, [hiddenSummaryNodeIds])
 
     // Filtrar columnas según el periodo seleccionado
     const filteredColumns = useMemo(() => {
@@ -220,37 +203,16 @@ export function GradebookSpreadsheet({
     }, [allSummaryNodeIds, hiddenSummaryNodeIds])
 
     const toggleHideAllSummaries = useCallback(() => {
+        const hide = !areAllSummariesHidden
         setHiddenSummaryNodeIds((prev) => {
             const next = new Set(prev)
-            if (areAllSummariesHidden) {
-                for (const id of allSummaryNodeIds) {
-                    next.delete(id)
-                }
-                sileo.info({
-                    title: "Columnas de aportes visibles",
-                    description: "Se volvieron a mostrar todas las columnas de aportes en la planilla.",
-                    fill: "black",
-                    styles: {
-                        title: "text-white!",
-                        description: "text-white/75!",
-                    },
-                })
-            } else {
-                for (const id of allSummaryNodeIds) {
-                    next.add(id)
-                }
-                sileo.info({
-                    title: "Todas las columnas de aportes ocultas",
-                    description: "Se ocultaron todas las columnas de aportes de todos los ejes e instrumentos.",
-                    fill: "black",
-                    styles: {
-                        title: "text-white!",
-                        description: "text-white/75!",
-                    },
-                })
+            for (const id of allSummaryNodeIds) {
+                if (hide) next.add(id)
+                else next.delete(id)
             }
             return next
         })
+        announceSummaries(hide, hide ? "Ocultamos las columnas" : "Mostramos las columnas", hide ? "Se ocultaron todas las columnas de aportes." : "Se volvieron a mostrar todas las columnas de aportes.")
     }, [allSummaryNodeIds, areAllSummariesHidden])
 
     // Filtrar estudiantes por búsqueda
@@ -567,10 +529,7 @@ export function GradebookSpreadsheet({
         const tsvData = rows.join("\n")
         if (navigator?.clipboard?.writeText) {
             navigator.clipboard.writeText(tsvData).then(() => {
-                sileo.success({
-                    title: "Copiado al portapapeles",
-                    description: `${copiedCellsCount} ${copiedCellsCount === 1 ? "celda copiada" : "celdas copiadas"} en formato tabular.`,
-                })
+                notify.success("Copiamos las celdas", `${copiedCellsCount} ${copiedCellsCount === 1 ? "celda copiada" : "celdas copiadas"} en formato tabular.`, { icon: <Copy className="size-5 text-primary" /> })
             }).catch(() => { })
         }
     }, [selectionBounds, filteredStudents, displayColumns, gradesMap, gridData.decimalPlaces])
@@ -624,15 +583,7 @@ export function GradebookSpreadsheet({
                 }
             })
 
-            sileo.info({
-                title: "Calificaciones eliminadas",
-                description: `Se ${clearedCount === 1 ? "limpió 1 celda" : `limpiaron ${clearedCount} celdas`} seleccionadas.`,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
+            notify.info("Borramos las calificaciones", `Se ${clearedCount === 1 ? "limpió 1 celda" : `limpiaron ${clearedCount} celdas`} seleccionadas.`, { icon: <Trash2 className="size-5 text-muted-foreground" /> })
         }
     }, [isReadOnlyMode, selectionBounds, filteredStudents, displayColumns, onRecordGrade])
 
@@ -757,15 +708,7 @@ export function GradebookSpreadsheet({
                 const isValidNum = !isBlank && !isExc && !isNaN(parsedNum)
 
                 if (!isBlank && !isExc && (!isValidNum || parsedNum < gridData.scaleMin || parsedNum > gridData.scaleMax)) {
-                    sileo.error({
-                        title: "Calificación fuera de escala",
-                        description: `El valor "${clean}" no es válido o está fuera de la escala (${gridData.scaleMin} - ${gridData.scaleMax}).`,
-                        fill: "black",
-                        styles: {
-                            title: "text-white!",
-                            description: "text-white/75!",
-                        },
-                    })
+                    notify.error("Nota fuera de la escala", `El valor "${clean}" no es válido o está fuera de la escala (${gridData.scaleMin} - ${gridData.scaleMax}).`)
                     return
                 }
 
@@ -821,15 +764,7 @@ export function GradebookSpreadsheet({
                 }
 
                 if (editableColIndices.length === 0) {
-                    sileo.error({
-                        title: "Columna no editable",
-                        description: "La columna seleccionada no permite registrar calificaciones.",
-                        fill: "black",
-                        styles: {
-                            title: "text-white!",
-                            description: "text-white/75!",
-                        },
-                    })
+                    notify.error("Esta columna no se califica", "La columna seleccionada no permite registrar calificaciones.")
                     return
                 }
 
@@ -915,27 +850,11 @@ export function GradebookSpreadsheet({
                     }
                 })
 
-                sileo.success({
-                    title: "Notas pegadas desde Excel",
-                    description: `Se pegaron ${pastedCount} ${pastedCount === 1 ? "calificación" : "calificaciones"} correctamente.`,
-                    fill: "black",
-                    styles: {
-                        title: "text-white!",
-                        description: "text-white/75!",
-                    },
-                })
+                notify.success("Pegamos las notas", `Se pegaron ${pastedCount} ${pastedCount === 1 ? "calificación" : "calificaciones"} correctamente.`, { icon: <Copy className="size-5 text-primary" /> })
             }
 
             if (outOfRangeCount > 0) {
-                sileo.error({
-                    title: "Calificaciones fuera de escala",
-                    description: `${outOfRangeCount} ${outOfRangeCount === 1 ? "nota estaba" : "notas estaban"} fuera de la escala (${gridData.scaleMin} - ${gridData.scaleMax}) y no se ${outOfRangeCount === 1 ? "pegó" : "pegaron"}.`,
-                    fill: "black",
-                    styles: {
-                        title: "text-white!",
-                        description: "text-white/75!",
-                    },
-                })
+                notify.error("Algunas notas están fuera de la escala", `${outOfRangeCount} ${outOfRangeCount === 1 ? "nota estaba" : "notas estaban"} fuera de la escala (${gridData.scaleMin} - ${gridData.scaleMax}) y no se ${outOfRangeCount === 1 ? "pegó" : "pegaron"}.`)
             }
         },
         [isReadOnlyMode, displayColumns, filteredStudents, gridData.scaleMin, gridData.scaleMax, onRecordGrade, selectionBounds]
@@ -986,7 +905,7 @@ export function GradebookSpreadsheet({
         (e: React.ClipboardEvent<HTMLDivElement>) => {
             if (isReadOnlyMode) return
             const target = e.target as HTMLElement
-            if (target && target.tagName === "INPUT" && target.getAttribute("type") === "search") {
+            if (target && (target.tagName === "TEXTAREA" || (target.tagName === "INPUT" && target.getAttribute("type") === "search"))) {
                 return
             }
 
@@ -1089,24 +1008,20 @@ export function GradebookSpreadsheet({
     })
 
     const ejeActions = (rootGroup: GradebookColumn): NodeAction[] => [
-        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 0, icon: Plus, label: "Agregar instrumento", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
-        ...(onAddRootGroup ? [{ key: "add-eje", group: 0, icon: FolderTree, label: "Agregar otro eje", onSelect: onAddRootGroup }] : []),
-        { ...editAction(rootGroup, "Editar eje de evaluación"), group: 1 },
+        editAction(rootGroup, "Editar eje de evaluación"),
+        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 1, icon: InstrumentoIcon, label: "Agregar instrumento", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
         ...summaryActions(rootGroup).map((a) => ({ ...a, group: 2 })),
         { key: "delete", group: 3, icon: Trash2, label: "Eliminar eje de evaluación", destructive: true, onSelect: () => handleDeleteColumn(rootGroup) },
     ]
 
-    const instrumentoActions = (rootGroup: GradebookColumn, subgroup: GradebookColumn): NodeAction[] => [
-        ...(onAddActivityInGroup ? [{ key: "add-actividad", group: 0, icon: Plus, label: "Agregar actividad", onSelect: () => onAddActivityInGroup(subgroup.id, subgroup.colorHex || getNodeColorTheme(subgroup.colorHex).hex) }] : []),
-        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 0, icon: ClipboardCheck, label: "Agregar otro instrumento al eje", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
-        { ...editAction(subgroup, "Editar instrumento de evaluación"), group: 1 },
-        ...summaryActions(subgroup).map((a) => ({ ...a, group: 2 })),
+    const instrumentoActions = (_rootGroup: GradebookColumn, subgroup: GradebookColumn): NodeAction[] => [
+        editAction(subgroup, "Editar instrumento de evaluación"),
+        ...(onAddActivityInGroup ? [{ key: "add-actividad", group: 1, icon: ActividadIcon, label: "Agregar actividad", onSelect: () => onAddActivityInGroup(subgroup.id, subgroup.colorHex || getNodeColorTheme(subgroup.colorHex).hex) }] : []),
         { key: "delete", group: 3, icon: Trash2, label: "Eliminar instrumento de evaluación", destructive: true, onSelect: () => handleDeleteColumn(subgroup) },
     ]
 
     const actividadActions = (col: DisplayCol, parentGroupId?: string | null): NodeAction[] => [
-        { key: "details", group: 0, icon: FileText, label: "Ver detalles y notas", onSelect: () => handleOpenActivityDetails(col) },
-        ...(!isPeriodClosed && onAddActivityInGroup && parentGroupId ? [{ key: "add-actividad", group: 1, icon: Plus, label: "Añadir actividad", onSelect: () => onAddActivityInGroup(parentGroupId) }] : []),
+        { key: "details", group: 0, icon: ActividadIcon, label: "Ver detalles", onSelect: () => handleOpenActivityDetails(col) },
         ...(!isPeriodClosed && col.originalCol ? [{ key: "delete", group: 2, icon: Trash2, label: "Eliminar actividad", destructive: true, onSelect: () => handleDeleteColumn(col.originalCol!) }] : []),
     ]
 
@@ -1434,7 +1349,8 @@ export function GradebookSpreadsheet({
                 open={isEditDialogOpen}
                 onOpenChange={setIsEditDialogOpen}
                 group={editingGroup}
-                activities={gridData.columns?.filter((c) => c.type === "Leaf") || []}
+                columns={gridData.columns || []}
+                grades={localGrades}
                 schemeId={gridData.schemeId || undefined}
                 classId={gridData.classId || undefined}
                 onSave={(updated) => {
@@ -1477,6 +1393,7 @@ export function GradebookSpreadsheet({
                 schemeId={gridData.schemeId || ""}
                 nodeToDelete={nodeToDelete}
                 allColumns={gridData.columns || []}
+                grades={localGrades}
                 onDeleteSuccess={(deleted, siblings) => {
                     // El rebalanceo porcentual sólo aplica a nodos no-leaf (Ejes o Instrumentos)
                     const isNonLeaf = deleted.type === "Group" || deleted.type !== "Leaf"
