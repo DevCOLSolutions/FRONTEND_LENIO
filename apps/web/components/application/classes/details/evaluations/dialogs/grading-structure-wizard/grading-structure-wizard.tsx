@@ -2,15 +2,17 @@
 
 import React, { useMemo, useState } from "react"
 import Image from "next/image"
-import { ArrowLeft, ArrowRight, Check, Copy, ListChecks, Save, Scale, Trash2, X, BookTemplate, Layers } from "lucide-react"
+import { ArrowLeft, ArrowRight, Check, CircleHelp, Copy, ListChecks, Trash2, X, BookTemplate, Layers } from "lucide-react"
 import { EjeIcon, InstrumentoIcon, ActividadIcon } from "../../evaluation-icons"
 import { notify } from "@/store/alert-store"
-import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { Dialog, DialogContent, DialogTitle } from "@workspace/ui/components/dialog"
 import { FieldError } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
-import { SegmentedControl } from "@workspace/ui/components/segmented-control"
+import { Switch } from "@workspace/ui/components/switch"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@workspace/ui/components/tooltip"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
+import { ColorDot, PercentInput, nodeHelp } from "../node-dialog-parts"
 import { cn } from "@workspace/ui/lib/utils"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { lenioPalette } from "@/lib/palette"
@@ -21,7 +23,9 @@ import type { ClassGradingSetup } from "@/types/gradebook"
 import { parseWeight, round2 } from "@/components/application/modals/new-class/periods-utils"
 import {
     buildBulkNodes,
-    copyInstrumentsToEmptyAxes,
+    cloneNodes,
+    copyActivitiesToNamesakes,
+    hasNamesake,
     isSum100,
     sumWeights,
     validateStructure,
@@ -43,25 +47,17 @@ interface GradingStructureWizardProps {
 }
 
 const STEPS = [
-    {
-        title: "Ejes",
-        question: "¿Qué evalúo?",
-        text: "Un eje es el gran criterio desde el que valoras el aprendizaje en el periodo. Cada uno pesa un porcentaje de la nota. Puede ser una dimensión (Saber, Hacer, Ser), una competencia, un desempeño o un solo eje que reúna todo.",
-    },
-    {
-        title: "Instrumentos",
-        question: "¿Con qué tipo de evidencia evalúo?",
-        text: "Un instrumento agrupa actividades del mismo tipo dentro de un eje, como talleres, tareas, evaluaciones, proyectos o autoevaluación. Cada uno pesa un porcentaje del eje. Crea los de un eje y cópialos a los demás.",
-    },
+    { title: "Ejes", heading: "Ejes de evaluación", help: nodeHelp.eje },
+    { title: "Instrumentos", heading: "Instrumentos de evaluación", help: nodeHelp.instrumento },
     {
         title: "Actividades",
-        question: "¿En qué momento concreto evalúo?",
-        text: "Una actividad es la tarea con fecha que el estudiante realiza y recibe una calificación, por ejemplo Taller 1: fracciones. Aquí se registran las notas. Puedes agregar solo las que ya conoces.",
+        heading: "Actividades",
+        help: "Una actividad es la tarea con fecha que el estudiante realiza y recibe una calificación, por ejemplo Taller 1: fracciones. Aquí se registran las notas. Puedes agregar solo las que ya conoces.",
     },
     {
         title: "Revisar",
-        question: "Así queda tu estructura",
-        text: "Podrás cambiarla después desde el calificador, y guardarla como plantilla para reutilizarla en otras clases.",
+        heading: "Así queda tu estructura",
+        help: "Podrás cambiarla después desde el calificador, y guardarla como plantilla para reutilizarla en otras clases.",
     },
 ]
 const LAST_STEP = STEPS.length
@@ -121,49 +117,124 @@ interface RowProps {
     namePlaceholder: string
     nameLabel: string
     weightLabel: string
+    /** Color por defecto; sin él la fila no tiene selector de color (actividades) */
+    color?: string
     onChange: (patch: Partial<DraftNode>) => void
     onRemove: () => void
 }
 
-/** Una fila simple: nombre, porcentaje y quitar. */
-function Row({ node, errors, namePlaceholder, nameLabel, weightLabel, onChange, onRemove }: RowProps) {
+/** Una fila simple: color, nombre, porcentaje y quitar. */
+function Row({ node, errors, namePlaceholder, nameLabel, weightLabel, color, onChange, onRemove }: RowProps) {
     return (
-        <div className="space-y-1">
-            <div className="grid grid-cols-[1fr_6rem_auto] items-center gap-2">
+        <li className="space-y-1 py-1.5">
+            <div className="flex items-center gap-2">
+                {color && <ColorDot value={node.colorHex || color} onChange={(colorHex) => onChange({ colorHex })} />}
                 <Input
                     aria-label={nameLabel}
                     value={node.name}
                     onChange={(e) => onChange({ name: e.target.value })}
                     placeholder={namePlaceholder}
                     aria-invalid={Boolean(errors?.name)}
+                    className="h-10 min-w-0 flex-1 text-sm"
                 />
-                <Input
-                    aria-label={weightLabel}
-                    inputMode="decimal"
-                    value={node.weight}
-                    onChange={(e) => onChange({ weight: e.target.value })}
-                    placeholder="%"
-                    aria-invalid={Boolean(errors?.weight)}
-                />
-                <Button type="button" variant="ghost" size="icon" aria-label={`Quitar: ${nameLabel}`} onClick={onRemove}>
+                <PercentInput label={weightLabel} value={parseWeight(node.weight) ?? 0} onChange={(value) => onChange({ weight: value ? String(value) : "" })} />
+                <Button type="button" variant="ghost" size="icon" aria-label={`Quitar: ${nameLabel}`} title="Quitar" onClick={onRemove}>
                     <Trash2 className="size-4" />
                 </Button>
             </div>
             {(errors?.name || errors?.weight) && <FieldError>{errors.name || errors.weight}</FieldError>}
+        </li>
+    )
+}
+
+/** Lo que va debajo de cada lista: agregar, repartir y cuánto suman */
+function ListFooter({ items, addLabel, addIcon: Icon, onAdd, onShare, children }: { items: DraftNode[]; addLabel: string; addIcon: typeof EjeIcon; onAdd: () => void; onShare: () => void; children?: React.ReactNode }) {
+    const total = round2(sumWeights(items))
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1">
+                <Button type="button" variant="ghost" size="sm" onClick={onAdd}>
+                    <Icon className="size-4" />
+                    {addLabel}
+                </Button>
+                {items.length > 1 && (
+                    <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={onShare}>
+                        Repartir por igual
+                    </Button>
+                )}
+                {children}
+            </div>
+            {items.length > 0 && (
+                <p className={cn("text-sm tabular-nums", isSum100(items) ? "text-muted-foreground" : "text-destructive")}>
+                    {isSum100(items) ? "" : total > 100 ? `Sobra ${round2(total - 100)} % · ` : `Falta ${round2(100 - total)} % · `}
+                    Total <span className="font-medium">{total} %</span>
+                </p>
+            )}
         </div>
     )
 }
 
-function TotalBadge({ items }: { items: DraftNode[] }) {
-    if (items.length === 0) return null
-    return <Badge variant={isSum100(items) ? "success" : "warning"}>{round2(sumWeights(items))}% de 100%</Badge>
+/** Encabezado de un bloque: deja claro de qué eje o instrumento es la lista */
+function BlockTitle({ kind, node, icon: Icon, color }: { kind: string; node: DraftNode; icon: typeof EjeIcon; color?: string }) {
+    return (
+        <div className="flex items-center gap-2 text-sm">
+            <Icon className="size-4 shrink-0" style={{ color }} />
+            <span className="text-muted-foreground">{kind}</span>
+            <span className="min-w-0 font-medium break-words text-foreground">{node.name.trim() || "Sin nombre"}</span>
+            {node.weight && <span className="text-muted-foreground tabular-nums">{round2(parseWeight(node.weight) ?? 0)} %</span>}
+        </div>
+    )
+}
+
+/** Los ejes en los que se repite la lista */
+function AxisNames({ axes }: { axes: DraftNode[] }) {
+    return (
+        <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            {axes.map((axis) => (
+                <li key={axis.id} className="flex items-center gap-1.5 text-sm text-foreground">
+                    <span className="size-2.5 shrink-0 rounded-full bg-primary" style={{ backgroundColor: axis.colorHex }} aria-hidden />
+                    {axis.name.trim() || "Sin nombre"}
+                </li>
+            ))}
+        </ul>
+    )
+}
+
+/** Instrumentos con sus actividades, para la revisión */
+function ReviewInstruments({ instruments }: { instruments: DraftNode[] }) {
+    return (
+        <ul className="space-y-2">
+            {instruments.map((instrument) => (
+                <li key={instrument.id}>
+                    <div className="flex items-center gap-2 text-sm">
+                        <InstrumentoIcon className="size-4 shrink-0" style={{ color: instrument.colorHex }} />
+                        <span className="min-w-0 flex-1 break-words text-foreground">{instrument.name.trim()}</span>
+                        <span className="text-muted-foreground tabular-nums">{round2(parseWeight(instrument.weight) ?? 0)} %</span>
+                    </div>
+                    {instrument.children.length > 0 && (
+                        <ul className="mt-1 space-y-0.5 pl-6">
+                            {instrument.children.map((activity) => (
+                                <li key={activity.id} className="flex items-center gap-2 text-xs text-muted-foreground">
+                                    <ActividadIcon className="size-3 shrink-0" />
+                                    <span className="min-w-0 flex-1 break-words">{activity.name.trim()}</span>
+                                    <span className="tabular-nums">{round2(parseWeight(activity.weight) ?? 0)} %</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </li>
+            ))}
+        </ul>
+    )
 }
 
 function WizardBody({ onOpenChange, classId, className, schemeId, periodId, periodName, setup }: GradingStructureWizardProps) {
     const [step, setStep] = useState(1)
     const [showErrors, setShowErrors] = useState(false)
     const [axes, setAxes] = useState<DraftNode[]>(() => initialAxes(setup))
-    const [activeAxisId, setActiveAxisId] = useState<string | undefined>(undefined)
+    // Lo más común: cada eje lleva los mismos instrumentos y actividades. Entonces se escriben una sola vez.
+    const [sameForAll, setSameForAll] = useState(true)
+    const [shared, setShared] = useState<DraftNode[]>([])
     const [saveAsTemplate, setSaveAsTemplate] = useState(false)
     const [templateName, setTemplateName] = useState("")
 
@@ -173,22 +244,49 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
     const { saveAsTemplate: saveTemplate } = useEvaluationTemplateMutations()
     const isSubmitting = createScheme.isPending || bulkCreate.isPending || saveTemplate.isPending
 
-    const validation = useMemo(() => validateStructure(axes), [axes])
+    const isShared = sameForAll && axes.length > 1
+    /** La estructura tal como se va a crear */
+    const tree = useMemo(() => (isShared ? axes.map((axis) => ({ ...axis, children: shared })) : axes), [isShared, axes, shared])
+    const validation = useMemo(() => validateStructure(tree), [tree])
     const canCreateScheme = Boolean(schemeId) || Boolean(setup)
     const errorsFor = (id: string) => (showErrors ? validation.byNode[id] : undefined)
 
-    const activeAxis = axes.find((a) => a.id === activeAxisId) ?? axes[0]
-    const stepInfo = STEPS[step - 1]!
-    const otherAxesWithoutInstruments = activeAxis
-        ? axes.some((a) => a.id !== activeAxis.id && a.children.length === 0)
-        : false
+    const update = (id: string, patch: Partial<DraftNode>) => {
+        setAxes((prev) => mapNode(prev, id, (n) => ({ ...n, ...patch })))
+        setShared((prev) => mapNode(prev, id, (n) => ({ ...n, ...patch })))
+    }
+    const remove = (id: string) => {
+        setAxes((prev) => removeNode(prev, id))
+        setShared((prev) => removeNode(prev, id))
+    }
+    /** El nuevo arranca con el porcentaje que falta */
+    const nextNode = (siblings: DraftNode[], colorHex?: string): DraftNode => {
+        const free = round2(100 - sumWeights(siblings))
+        return { ...blankNode(colorHex), weight: free > 0 ? String(free) : "" }
+    }
+    const addChild = (parentId: string, colorHex?: string) => {
+        const append = (n: DraftNode) => ({ ...n, children: [...n.children, nextNode(n.children, colorHex)] })
+        setAxes((prev) => mapNode(prev, parentId, append))
+        setShared((prev) => mapNode(prev, parentId, append))
+    }
+    const spreadEqually = (parentId: string) => {
+        const share = (n: DraftNode) => ({ ...n, children: withEqualWeights(n.children) })
+        setAxes((prev) => mapNode(prev, parentId, share))
+        setShared((prev) => mapNode(prev, parentId, share))
+    }
 
-    const update = (id: string, patch: Partial<DraftNode>) => setAxes((prev) => mapNode(prev, id, (n) => ({ ...n, ...patch })))
-    const remove = (id: string) => setAxes((prev) => removeNode(prev, id))
-    const addChild = (parentId: string) =>
-        setAxes((prev) => mapNode(prev, parentId, (n) => ({ ...n, children: [...n.children, blankNode()] })))
-    const spreadEqually = (parentId: string) =>
-        setAxes((prev) => mapNode(prev, parentId, (n) => ({ ...n, children: withEqualWeights(n.children) })))
+    function toggleSameForAll(value: boolean) {
+        if (value) {
+            // Se parte de lo que ya tenga el primer eje con instrumentos
+            const first = axes.find((a) => a.children.length > 0)
+            if (first) setShared(cloneNodes(first.children, newId))
+        } else {
+            setAxes((prev) => prev.map((axis) => ({ ...axis, children: cloneNodes(shared, newId) })))
+        }
+        setSameForAll(value)
+    }
+
+    const stepInfo = STEPS[step - 1]!
 
     function handleNext() {
         if (!validation.isValid) {
@@ -227,7 +325,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
 
             await bulkCreate.mutateAsync({
                 schemeId: targetSchemeId,
-                payload: { parentNodeId: null, replaceExisting: false, nodes: buildBulkNodes(axes) },
+                payload: { parentNodeId: null, replaceExisting: false, nodes: buildBulkNodes(tree) },
             })
         } catch (err) {
             notify.error("No pudimos crear la estructura", getApiErrorMessage(err, "Revisa los datos e intenta nuevamente."))
@@ -248,20 +346,75 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
         onOpenChange(false)
     }
 
-    const instrumentCount = axes.reduce((n, a) => n + a.children.length, 0)
-    const activityCount = axes.reduce((n, a) => n + a.children.reduce((m, i) => m + i.children.length, 0), 0)
+    const instrumentCount = tree.reduce((n, a) => n + a.children.length, 0)
+    const activityCount = tree.reduce((n, a) => n + a.children.reduce((m, i) => m + i.children.length, 0), 0)
     const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
     const stepSummary = (n: number) =>
         n === 1 ? plural(axes.length, "eje", "ejes") : n === 2 ? plural(instrumentCount, "instrumento", "instrumentos") : n === 3 ? plural(activityCount, "actividad", "actividades") : ""
 
-    const axisSelector = (
-        <SegmentedControl
-            ariaLabel="Eje"
-            value={activeAxis?.id ?? ""}
-            onValueChange={setActiveAxisId}
-            options={axes.map((axis) => ({ value: axis.id, label: axis.name.trim() || "Sin nombre" }))}
-            className="flex-wrap"
-        />
+    const sameSwitch = axes.length > 1 && (
+        <label className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-3 py-2.5 text-sm text-foreground">
+            Todos los ejes llevan los mismos instrumentos y actividades
+            <Switch checked={sameForAll} onCheckedChange={toggleSameForAll} />
+        </label>
+    )
+
+    const instrumentList = (parentId: string | null, instruments: DraftNode[], axisColor: string | undefined, extra?: React.ReactNode) => (
+        <div className="space-y-1">
+            <ul>
+                {instruments.map((instrument, index) => (
+                    <Row
+                        key={instrument.id}
+                        node={instrument}
+                        color={axisColor || lenioPalette[0]!.hex}
+                        errors={errorsFor(instrument.id)}
+                        nameLabel={`Nombre del instrumento ${index + 1}`}
+                        weightLabel={`Porcentaje del instrumento ${index + 1}`}
+                        namePlaceholder="Ej: Talleres"
+                        onChange={(patch) => update(instrument.id, patch)}
+                        onRemove={() => remove(instrument.id)}
+                    />
+                ))}
+            </ul>
+            <ListFooter
+                items={instruments}
+                addLabel="Agregar instrumento"
+                addIcon={InstrumentoIcon}
+                onAdd={() => (parentId ? addChild(parentId, axisColor) : setShared((prev) => [...prev, nextNode(prev, paletteHex(prev.length))]))}
+                onShare={() => (parentId ? spreadEqually(parentId) : setShared(withEqualWeights))}
+            >
+                {extra}
+            </ListFooter>
+        </div>
+    )
+
+    const activityList = (instrument: DraftNode) => (
+        <div key={instrument.id} className="space-y-1">
+            <BlockTitle kind="Instrumento" node={instrument} icon={InstrumentoIcon} color={instrument.colorHex} />
+            <ul>
+                {instrument.children.map((activity, index) => (
+                    <Row
+                        key={activity.id}
+                        node={activity}
+                        errors={errorsFor(activity.id)}
+                        nameLabel={`Nombre de la actividad ${index + 1}`}
+                        weightLabel={`Porcentaje de la actividad ${index + 1}`}
+                        namePlaceholder="Ej: Taller 1"
+                        onChange={(patch) => update(activity.id, patch)}
+                        onRemove={() => remove(activity.id)}
+                    />
+                ))}
+            </ul>
+            <ListFooter items={instrument.children} addLabel="Agregar actividad" addIcon={ActividadIcon} onAdd={() => addChild(instrument.id)} onShare={() => spreadEqually(instrument.id)}>
+                {!isShared && instrument.children.length > 0 && hasNamesake(axes, instrument) && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setAxes((prev) => copyActivitiesToNamesakes(prev, instrument.id, newId))}>
+                        <Copy className="size-4" />
+                        Copiar a {instrument.name.trim()} de los otros ejes
+                    </Button>
+                )}
+            </ListFooter>
+            {errorsFor(instrument.id)?.children && <FieldError>{errorsFor(instrument.id)?.children}</FieldError>}
+        </div>
     )
 
     return (
@@ -325,18 +478,28 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                 </div>
 
             <div className="flex-1 space-y-6 overflow-x-hidden overflow-y-auto px-6 py-6 sm:px-8">
-                <div className="space-y-1">
-                    <h3 className="font-heading text-xl font-medium tracking-tight">{stepInfo.question}</h3>
-                    <p className="text-sm text-muted-foreground">{stepInfo.text}</p>
+                <div className="flex items-center gap-2">
+                    <h3 className="font-heading text-xl font-medium tracking-tight">{stepInfo.heading}</h3>
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <button type="button" aria-label="¿Qué es?" className="shrink-0 rounded-full text-muted-foreground">
+                                    <CircleHelp className="size-4" />
+                                </button>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-xs text-sm leading-relaxed">{stepInfo.help}</TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
                 </div>
 
                 {step === 1 && (
-                    <div className="space-y-4">
-                        <div className="space-y-2">
+                    <div className="space-y-2">
+                        <ul>
                             {axes.map((axis, index) => (
                                 <Row
                                     key={axis.id}
                                     node={axis}
+                                    color={paletteHex(index) || lenioPalette[0]!.hex}
                                     errors={errorsFor(axis.id)}
                                     nameLabel={`Nombre del eje ${index + 1}`}
                                     weightLabel={`Porcentaje del eje ${index + 1}`}
@@ -345,184 +508,125 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                                     onRemove={() => remove(axis.id)}
                                 />
                             ))}
-                        </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap gap-2">
-                                <Button type="button" variant="outline" onClick={() => setAxes((prev) => [...prev, blankNode(paletteHex(prev.length))])}>
-                                    <EjeIcon className="size-4" />
-                                    Agregar eje
-                                </Button>
-                                {axes.length > 1 && (
-                                    <Button type="button" variant="ghost" onClick={() => setAxes((prev) => withEqualWeights(prev))}>
-                                        <Scale className="size-4" />
-                                        Repartir en partes iguales
-                                    </Button>
-                                )}
-                            </div>
-                            <TotalBadge items={axes} />
-                        </div>
+                        </ul>
+                        <ListFooter
+                            items={axes}
+                            addLabel="Agregar eje"
+                            addIcon={EjeIcon}
+                            onAdd={() => setAxes((prev) => [...prev, nextNode(prev, paletteHex(prev.length))])}
+                            onShare={() => setAxes(withEqualWeights)}
+                        />
                         {showErrors && validation.list && <FieldError>{validation.list}</FieldError>}
                     </div>
                 )}
 
-                {step === 2 && activeAxis && (
-                    <div className="space-y-4">
-                        {axisSelector}
-                        <div className="space-y-2">
-                            {activeAxis.children.map((instrument, index) => (
-                                <Row
-                                    key={instrument.id}
-                                    node={instrument}
-                                    errors={errorsFor(instrument.id)}
-                                    nameLabel={`Nombre del instrumento ${index + 1}`}
-                                    weightLabel={`Porcentaje del instrumento ${index + 1}`}
-                                    namePlaceholder="Ej: Talleres"
-                                    onChange={(patch) => update(instrument.id, patch)}
-                                    onRemove={() => remove(instrument.id)}
-                                />
-                            ))}
-                            {activeAxis.children.length === 0 && (
-                                <p className="text-sm text-muted-foreground">Este eje aún no tiene instrumentos. Puedes dejarlo así.</p>
-                            )}
-                        </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap gap-2">
-                                <Button type="button" variant="outline" onClick={() => addChild(activeAxis.id)}>
-                                    <InstrumentoIcon className="size-4" />
-                                    Agregar instrumento
-                                </Button>
-                                {activeAxis.children.length > 1 && (
-                                    <Button type="button" variant="ghost" onClick={() => spreadEqually(activeAxis.id)}>
-                                        <Scale className="size-4" />
-                                        Repartir en partes iguales
-                                    </Button>
-                                )}
-                                {activeAxis.children.length > 0 && otherAxesWithoutInstruments && (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        onClick={() => setAxes((prev) => copyInstrumentsToEmptyAxes(prev, activeAxis.id, newId))}
-                                    >
-                                        <Copy className="size-4" />
-                                        Copiar a los otros ejes
-                                    </Button>
-                                )}
+                {step === 2 && (
+                    <div className="space-y-6">
+                        {sameSwitch}
+                        {isShared ? (
+                            <div className="space-y-3">
+                                <AxisNames axes={axes} />
+                                {instrumentList(null, shared, undefined)}
+                                {showErrors && validation.byNode[axes[0]!.id]?.children && <FieldError>{validation.byNode[axes[0]!.id]!.children}</FieldError>}
                             </div>
-                            <TotalBadge items={activeAxis.children} />
-                        </div>
-                        {errorsFor(activeAxis.id)?.children && <FieldError>{errorsFor(activeAxis.id)?.children}</FieldError>}
-                        {activeAxis.children.length > 0 && otherAxesWithoutInstruments && (
-                            <p className="text-xs text-muted-foreground">Copiar solo llena los ejes que todavía no tienen instrumentos.</p>
+                        ) : (
+                            axes.map((axis) => {
+                                const sources = axes.filter((a) => a.id !== axis.id && a.children.length > 0)
+                                return (
+                                    <section key={axis.id} className="space-y-2">
+                                        <BlockTitle kind="Eje" node={axis} icon={EjeIcon} color={axis.colorHex} />
+                                        {instrumentList(
+                                            axis.id,
+                                            axis.children,
+                                            axis.colorHex,
+                                            axis.children.length === 0 && sources.length > 0 && (
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button type="button" variant="ghost" size="sm">
+                                                            <Copy className="size-4" />
+                                                            Copiar de otro eje
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="start" className="w-max">
+                                                        {sources.map((source) => (
+                                                            <DropdownMenuItem key={source.id} onSelect={() => update(axis.id, { children: cloneNodes(source.children, newId) })}>
+                                                                {source.name.trim() || "Sin nombre"}
+                                                            </DropdownMenuItem>
+                                                        ))}
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            )
+                                        )}
+                                        {errorsFor(axis.id)?.children && <FieldError>{errorsFor(axis.id)?.children}</FieldError>}
+                                    </section>
+                                )
+                            })
                         )}
                     </div>
                 )}
 
-                {step === 3 && activeAxis && (
-                    <div className="space-y-4">
-                        {axisSelector}
-                        {activeAxis.children.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                Este eje no tiene instrumentos, así que no hay dónde agregar actividades. Puedes volver al paso anterior o dejarlo así.
-                            </p>
+                {step === 3 && (
+                    <div className="space-y-6">
+                        {tree.every((axis) => axis.children.length === 0) ? (
+                            <p className="text-sm text-muted-foreground">Aún no hay instrumentos, así que no hay dónde agregar actividades. Puedes volver al paso anterior o dejarlo así.</p>
+                        ) : isShared ? (
+                            <>
+                                <AxisNames axes={axes} />
+                                {shared.map(activityList)}
+                            </>
                         ) : (
-                            <div className="space-y-6">
-                                {activeAxis.children.map((instrument) => (
-                                    <div key={instrument.id} className="space-y-2">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="text-sm font-medium text-foreground">{instrument.name.trim()}</span>
-                                            <TotalBadge items={instrument.children} />
-                                        </div>
-                                        {instrument.children.map((activity, index) => (
-                                            <Row
-                                                key={activity.id}
-                                                node={activity}
-                                                errors={errorsFor(activity.id)}
-                                                nameLabel={`Nombre de la actividad ${index + 1}`}
-                                                weightLabel={`Porcentaje de la actividad ${index + 1}`}
-                                                namePlaceholder="Ej: Taller 1"
-                                                onChange={(patch) => update(activity.id, patch)}
-                                                onRemove={() => remove(activity.id)}
-                                            />
-                                        ))}
-                                        <div className="flex flex-wrap gap-2">
-                                            <Button type="button" variant="outline" size="sm" onClick={() => addChild(instrument.id)}>
-                                                <ActividadIcon className="size-3.5" />
-                                                Agregar actividad
-                                            </Button>
-                                            {instrument.children.length > 1 && (
-                                                <Button type="button" variant="ghost" size="sm" onClick={() => spreadEqually(instrument.id)}>
-                                                    <Scale className="size-3.5" />
-                                                    Repartir en partes iguales
-                                                </Button>
-                                            )}
-                                        </div>
-                                        {errorsFor(instrument.id)?.children && <FieldError>{errorsFor(instrument.id)?.children}</FieldError>}
+                            axes.filter((axis) => axis.children.length > 0).map((axis) => (
+                                <section key={axis.id} className="space-y-3">
+                                    <BlockTitle kind="Eje" node={axis} icon={EjeIcon} color={axis.colorHex} />
+                                    <div className="space-y-5 border-l-2 border-border pl-4" style={{ borderColor: axis.colorHex }}>
+                                        {axis.children.map(activityList)}
                                     </div>
-                                ))}
-                            </div>
+                                </section>
+                            ))
                         )}
                     </div>
                 )}
 
                 {step === 4 && (
                     <div className="space-y-6">
-                        <div className="space-y-5">
+                        <p className="text-sm text-muted-foreground">
+                            {stepSummary(1)} · {stepSummary(2)} · {stepSummary(3)}
+                        </p>
+                        <ul className="divide-y divide-border">
                             {axes.map((axis) => (
-                                <div key={axis.id} className="space-y-2">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-                                            <span className="size-2.5 shrink-0 rounded-lg" style={{ backgroundColor: axis.colorHex }} aria-hidden />
-                                            {axis.name.trim()}
-                                        </span>
-                                        <span className="text-sm text-muted-foreground">{round2(parseWeight(axis.weight) ?? 0)}%</span>
+                                <li key={axis.id} className="space-y-2 py-3">
+                                    <div className="flex items-center gap-2 text-sm font-medium">
+                                        <EjeIcon className="size-4 shrink-0" style={{ color: axis.colorHex }} />
+                                        <span className="min-w-0 flex-1 break-words text-foreground">{axis.name.trim()}</span>
+                                        <span className="text-foreground tabular-nums">{round2(parseWeight(axis.weight) ?? 0)} %</span>
                                     </div>
-                                    {axis.children.length === 0 ? (
-                                        <p className="pl-4 text-xs text-muted-foreground">Sin instrumentos por ahora.</p>
-                                    ) : (
-                                        <ul className="space-y-1.5 pl-4">
-                                            {axis.children.map((instrument) => (
-                                                <li key={instrument.id} className="text-sm">
-                                                    <div className="flex items-center justify-between gap-2">
-                                                        <span className="text-foreground">{instrument.name.trim()}</span>
-                                                        <span className="text-xs text-muted-foreground">
-                                                            {round2(parseWeight(instrument.weight) ?? 0)}% del eje
-                                                        </span>
-                                                    </div>
-                                                    {instrument.children.length > 0 && (
-                                                        <p className="text-xs text-muted-foreground">
-                                                            {instrument.children.map((a) => a.name.trim()).join(" · ")}
-                                                        </p>
-                                                    )}
-                                                </li>
-                                            ))}
-                                        </ul>
+                                    {!isShared && axis.children.length > 0 && (
+                                        <div className="pl-6">
+                                            <ReviewInstruments instruments={axis.children} />
+                                        </div>
                                     )}
-                                </div>
+                                </li>
                             ))}
-                        </div>
+                        </ul>
+                        {isShared && shared.length > 0 && (
+                            <section className="space-y-2">
+                                <p className="text-sm font-medium text-foreground">Cada eje lleva</p>
+                                <ReviewInstruments instruments={shared} />
+                            </section>
+                        )}
 
-                        <div className="space-y-3 rounded-lg bg-muted/40 p-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div>
-                                    <p className="text-sm font-medium text-foreground">Plantilla de estructura</p>
-                                    <p className="text-xs text-muted-foreground">Guarda esta estructura para usarla en otras clases.</p>
-                                </div>
-                                <Button
-                                    type="button"
-                                    variant={saveAsTemplate ? "secondary" : "outline"}
-                                    aria-pressed={saveAsTemplate}
-                                    onClick={() => setSaveAsTemplate((v) => !v)}
-                                >
-                                    <Save className="size-4" />
-                                    Guardar como plantilla
-                                </Button>
-                            </div>
+                        <div className="space-y-3 border-t border-border pt-4">
+                            <label className="flex items-center justify-between gap-3 text-sm text-foreground">
+                                Guardar como plantilla para otras clases
+                                <Switch checked={saveAsTemplate} onCheckedChange={setSaveAsTemplate} />
+                            </label>
                             {saveAsTemplate && (
                                 <Input
                                     aria-label="Nombre de la plantilla de estructura"
                                     value={templateName}
                                     onChange={(e) => setTemplateName(e.target.value)}
-                                    placeholder="Nombre de la plantilla de estructura"
+                                    placeholder="Nombre de la plantilla"
+                                    className="h-10 text-sm"
                                     autoFocus
                                 />
                             )}

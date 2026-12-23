@@ -128,31 +128,33 @@ export function buildBulkNodes(nodes: DraftNode[], depth = 0): BulkEvaluationNod
             weightBps: bps[index] ?? 0,
             nodeType: isLeaf ? 2 : 1,
             orderIndex: index + 1,
-            colorHex: depth === 0 ? node.colorHex ?? null : null,
+            colorHex: isLeaf ? null : node.colorHex ?? null,
             children: isLeaf ? undefined : buildBulkNodes(node.children, depth + 1),
         }
     })
 }
 
-/**
- * Copia los instrumentos de un eje a los demás ejes que aún no tienen ninguno
- * (nombres y porcentajes; las actividades no se copian).
- */
-export function copyInstrumentsToEmptyAxes(axes: DraftNode[], sourceAxisId: string, makeId: () => string): DraftNode[] {
-    const source = axes.find((a) => a.id === sourceAxisId)
+/** Copia profunda con ids nuevos, para que la copia se pueda cambiar sin tocar el original. */
+export function cloneNodes(nodes: DraftNode[], makeId: () => string): DraftNode[] {
+    return nodes.map((node) => ({ ...node, id: makeId(), children: cloneNodes(node.children, makeId) }))
+}
+
+const sameName = (a: DraftNode, b: DraftNode) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase()
+
+/** true si en otro eje hay un instrumento con el mismo nombre que este. */
+export function hasNamesake(axes: DraftNode[], instrument: DraftNode): boolean {
+    return instrument.name.trim() !== "" && axes.some((axis) => axis.children.some((other) => other.id !== instrument.id && sameName(other, instrument)))
+}
+
+/** Pone las actividades de un instrumento en los instrumentos con el mismo nombre de los otros ejes. */
+export function copyActivitiesToNamesakes(axes: DraftNode[], instrumentId: string, makeId: () => string): DraftNode[] {
+    const source = axes.flatMap((a) => a.children).find((i) => i.id === instrumentId)
     if (!source || source.children.length === 0) return axes
 
-    return axes.map((axis) =>
-        axis.id === sourceAxisId || axis.children.length > 0
-            ? axis
-            : {
-                  ...axis,
-                  children: source.children.map((instrument) => ({
-                      id: makeId(),
-                      name: instrument.name,
-                      weight: instrument.weight,
-                      children: [],
-                  })),
-              }
-    )
+    return axes.map((axis) => ({
+        ...axis,
+        children: axis.children.map((other) =>
+            other.id !== source.id && sameName(other, source) ? { ...other, children: cloneNodes(source.children, makeId) } : other
+        ),
+    }))
 }
