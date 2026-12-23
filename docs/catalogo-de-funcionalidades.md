@@ -79,11 +79,13 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Tablero de la clase: tarjeta «Configura tu clase» con progreso en ocho pasos (desaparece al completarlos) (periodos, escala, estudiantes, planilla, horario, descriptores, recursos, primera tarea) que se calcula con los datos existentes y enlaza a cada pendiente; y, cuando todo está configurado, tarjetas de datos de la clase, próxima clase (horario semanal), estudiantes, tareas por vencer y periodos con valoración | Hecho (Archivos recientes y Asistencia siguen «Próximamente») | `/classes/[id]` | No |
 | Estudiantes de la clase: agregar, importar en lote, foto, filtros, retirar, reincorporar, eliminar y traslado entre clases con historial | Hecho | Pestaña Estudiantes | No |
 | Asistencia: registro por semana, resumen y configuración | Hecho | Pestaña Asistencia | No |
-| Evaluaciones: planilla de notas, estructura por ejes, instrumentos y actividades | Hecho | Pestaña Evaluaciones | No |
-| Guardar una estructura como plantilla | Hecho | Pestaña Evaluaciones | No |
+| Evaluaciones: planilla de notas, estructura por ejes, instrumentos y actividades; asistente para crearla (con ejes iguales o distintos), editar colores, nombres y porcentajes, y copiar entre ejes | Hecho (desde 2026-12-22) | Pestaña Evaluaciones | No |
+| Guardar una estructura como plantilla y usar una guardada en otro periodo | Hecho | Pestaña Evaluaciones | No |
+| Eliminar la estructura de un periodo, descargando antes las notas si las tiene | Hecho (desde 2026-12-22) | Pestaña Evaluaciones | No |
 | Borrar notas | Hecho | Pestaña Evaluaciones | No |
 | Tareas: crear, programar, publicar, cerrar, reabrir, archivar, papelera | Hecho | Pestaña Tareas | No |
 | Tareas: entregas, calificar, prórrogas, adjuntos | Hecho | Pestaña Tareas | No |
+| Tareas: editar (con quién y cuándo), copias conectadas entre clases y adjuntar desde el repositorio | Hecho (desde 2026-12-22) | Pestaña Tareas | No |
 | Anuncios de la clase | Hecho | Pestaña Anuncios | No |
 | Planeación de clase: elegir un formato propio y una planeación por periodo en una hoja que se guarda sola (abre la del periodo en curso; las demás con «Comenzar»), imprimir, vaciar y eliminar. Periodos cerrados en solo lectura | Hecho (desde 2026-12-22; tabla e impresión por mejorar) | Pestaña Planeación | No |
 | Documentos de Lenio Lab en el repositorio (se crean en la carpeta abierta, se abren en el lienzo, se mueven, comparten, favoritean y van a la papelera como un archivo; filtro «Archivados») | Hecho | Repositorio, Lenio Lab | Lee (`search_repository`) |

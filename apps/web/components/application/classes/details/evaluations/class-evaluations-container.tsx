@@ -10,7 +10,7 @@ import { useAnnualGradebook } from "@/hooks/evaluations/use-annual-gradebook"
 import { useRecordGrade, useBulkRecordGrades } from "@/hooks/evaluations/use-record-grade"
 import { useCreateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
-import { useClassEvaluationSchemes, useCloneEvaluationScheme } from "@/hooks/evaluations/use-evaluation-schemes"
+import { useClassEvaluationSchemes, useCloneEvaluationScheme, useDeleteClassScheme } from "@/hooks/evaluations/use-evaluation-schemes"
 import { useQueryClient } from "@tanstack/react-query"
 import { ApiError, getApiErrorMessage } from "@/lib/api"
 import { useEvaluationTemplateMutations, useEvaluationTemplates } from "@/hooks/evaluations/use-evaluation-templates"
@@ -59,7 +59,11 @@ const PeriodDescriptorsDialog = dynamic(
     () => import("./dialogs/period-descriptors-dialog").then((m) => m.PeriodDescriptorsDialog),
     { ssr: false }
 )
-import { sileo } from "sileo"
+import { Copy, BookTemplate, Undo2, PencilLine, Unlock, Trash2 } from "lucide-react"
+import { EjeIcon } from "./evaluation-icons"
+import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
+import { useReopenAcademicPeriod } from "@/hooks/evaluations/use-academic-period-actions"
+import { notify } from "@/store/alert-store"
 import { findCurrentAcademicPeriod, isPeriodActiveDate } from "@/lib/academic-periods"
 import { useRouter } from "next/navigation"
 import { useWorkspaceStore } from "@/store/workspace-store"
@@ -103,6 +107,10 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const [addGroupParentId, setAddGroupParentId] = useState<string | null>(null)
 
     const [isClosePeriodOpen, setIsClosePeriodOpen] = useState(false)
+    const [isReopenOpen, setIsReopenOpen] = useState(false)
+    const [isDeleteStructureOpen, setIsDeleteStructureOpen] = useState(false)
+    const deleteScheme = useDeleteClassScheme()
+    const reopenPeriod = useReopenAcademicPeriod(classId)
     const [isConsolidatedOpen, setIsConsolidatedOpen] = useState(false)
     const [isDescriptorsOpen, setIsDescriptorsOpen] = useState(false)
     const [isWizardOpen, setIsWizardOpen] = useState(false)
@@ -152,38 +160,6 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         : (activePeriod?.name || "")
     const isCurrentDateActive = activePeriod ? isPeriodActiveDate(activePeriod) : false
 
-    // Esquema de otro periodo disponible para clonar hacia el periodo actual
-    const previousScheme = useMemo(() => {
-        return allSchemes.find((s) => s.academicPeriodId && s.academicPeriodId !== selectedPeriodId)
-    }, [allSchemes, selectedPeriodId])
-
-    const previousPeriodName = useMemo(() => {
-        if (!previousScheme) return undefined
-        const p = periods.find((x) => x.id === previousScheme.academicPeriodId)
-        return p?.name || previousScheme.name
-    }, [previousScheme, periods])
-
-    const handleCloneFromPreviousPeriod = async () => {
-        if (!previousScheme || !selectedPeriodId || selectedPeriodId === "all") return
-        try {
-            await cloneScheme.mutateAsync({
-                schemeId: previousScheme.id,
-                newName: `Estructura de evaluación - ${currentPeriod?.name || "Periodo"}`,
-                targetClassId: classId,
-                targetPeriodId: selectedPeriodId,
-            })
-            sileo.success({
-                title: "Estructura clonada",
-                description: `Se copió la estructura evaluativa de ${previousPeriodName} a ${currentPeriod?.name || "este periodo"}.`,
-            })
-        } catch (err: any) {
-            sileo.error({
-                title: "Error al clonar",
-                description: err?.message || "No se pudo duplicar la estructura del periodo anterior.",
-            })
-        }
-    }
-
     const defaultStructureName = `Estructura de evaluación - ${currentPeriod?.name || "Periodo"}`
 
     const handleUseStructure = async ({ templateId, name }: { templateId: string; name: string }): Promise<string | void> => {
@@ -191,11 +167,11 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         try {
             await cloneScheme.mutateAsync({ schemeId: templateId, newName: name, targetClassId: classId, targetPeriodId: selectedPeriodId })
             void queryClient.invalidateQueries({ queryKey: ["evaluation-templates"] })
-            sileo.success({ title: "Usamos la estructura guardada", description: `Copiamos «${name}» a ${currentPeriod?.name || "este periodo"}.` })
+            notify.success("Usamos la estructura guardada", `Copiamos ${name} a ${currentPeriod?.name || "este periodo"}.`, { icon: <Copy className="size-5 text-primary" /> })
             setIsUseStructureOpen(false)
         } catch (err) {
             if (err instanceof ApiError && err.code === "EvaluationScheme.DuplicateName") return getApiErrorMessage(err)
-            sileo.error({ title: "No pudimos usar la estructura", description: getApiErrorMessage(err, "Intenta de nuevo.") })
+            notify.error("No pudimos usar la estructura", getApiErrorMessage(err, "Intenta de nuevo."))
         }
     }
 
@@ -203,12 +179,12 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         if (!gridData?.schemeId) return
         try {
             await saveAsTemplate.mutateAsync({ schemeId: gridData.schemeId, newName: name })
-            sileo.success({ title: "Guardamos la plantilla de estructura", description: `Ya puedes usar «${name}» en tus otras clases.` })
+            notify.success("Guardamos la plantilla de estructura", `Ya puedes usar ${name} en tus otras clases.`, { icon: <BookTemplate className="size-5 text-primary" /> })
             setSavedAsTemplateIds((prev) => new Set(prev).add(gridData.schemeId as string))
             setIsSaveStructureOpen(false)
         } catch (err) {
             if (err instanceof ApiError && err.code === "EvaluationScheme.DuplicateName") return getApiErrorMessage(err)
-            sileo.error({ title: "No pudimos guardar la plantilla", description: getApiErrorMessage(err, "Intenta de nuevo.") })
+            notify.error("No pudimos guardar la plantilla", getApiErrorMessage(err, "Intenta de nuevo."))
         }
     }
 
@@ -240,16 +216,13 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const handleCancelEditMode = () => {
         setPendingGrades(new Map())
         setIsEditMode(false)
-        sileo.info({
-            title: "Modo edición cancelado",
-            description: "Se descartaron los cambios no guardados.",
-        })
+        notify.info("Descartamos los cambios", "Se descartaron los cambios no guardados.", { icon: <Undo2 className="size-5 text-muted-foreground" /> })
     }
 
     // Enviar todas las calificaciones pendientes a la base de datos
     const handleSaveGrades = async () => {
         if (!gridData?.schemeId) {
-            sileo.error({ title: "Error", description: "No se encontró la estructura de evaluación activa." })
+            notify.error("Algo salió mal", "No se encontró la estructura de evaluación activa.")
             return
         }
 
@@ -266,20 +239,12 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 grades: gradesArray,
             })
 
-            sileo.success({
-                title: "Calificaciones guardadas",
-                description: `Se registraron exitosamente ${gradesArray.length} calificación(es) en la base de datos.`,
-            })
+            notify.success("Guardamos las calificaciones", `${gradesArray.length} ${gradesArray.length === 1 ? "calificación" : "calificaciones"}.`, { icon: <PencilLine className="size-5 text-primary" /> })
 
             setPendingGrades(new Map())
             setIsEditMode(false)
         } catch (err: any) {
-            sileo.error({
-                title: "Error al guardar calificaciones",
-                description:
-                    err?.message ||
-                    "Ocurrió un error al persistir las notas en la base de datos. Por favor verifica que las notas estén dentro del rango permitido.",
-            })
+            notify.error("No pudimos guardar las calificaciones", getApiErrorMessage(err, "Revisa que las notas estén dentro de la escala."))
         }
     }
 
@@ -353,12 +318,9 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 }
             }
 
-            sileo.success({
-                title: "Estructura generada",
-                description: "Se crearon los ejes de evaluación iniciales.",
-            })
+            notify.success("Creamos los ejes iniciales", "Se crearon los ejes de evaluación iniciales.", { icon: <EjeIcon className="size-5 text-primary" /> })
         } catch (err: any) {
-            sileo.error({ title: "Error", description: err?.message || "No se pudo generar la estructura inicial." })
+            notify.error("Algo salió mal", getApiErrorMessage(err, "Intenta de nuevo."))
         }
     }
 
@@ -377,6 +339,17 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const handleOpenAddComponent = (parentId?: string | null) => {
         setAddGroupParentId(parentId || null)
         setIsAddGroupOpen(true)
+    }
+
+    const handleReopenPeriod = async () => {
+        if (!currentPeriod?.id) return
+        try {
+            await reopenPeriod.mutateAsync({ periodId: currentPeriod.id })
+            notify.success("Reabrimos el periodo", `Ya puedes editar las notas de ${currentPeriod.name}.`, { icon: <Unlock className="size-5 text-primary" /> })
+        } catch (err) {
+            notify.error("No pudimos reabrir el periodo", getApiErrorMessage(err, "Intenta de nuevo."))
+        }
+        setIsReopenOpen(false)
     }
 
     // Exportar a CSV
@@ -447,6 +420,22 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         URL.revokeObjectURL(url)
     }
 
+    // Notas que se perderían al eliminar la estructura del periodo
+    const recordedGrades = (gridData?.grades || []).filter((g) => (g.score !== null && g.score !== undefined) || g.isExcused || g.feedback).length
+
+    const handleDeleteStructure = async () => {
+        if (!gridData?.schemeId) return
+        // Primero la copia de las notas: después ya no hay de dónde sacarlas
+        if (recordedGrades > 0) handleExportCsv()
+        try {
+            await deleteScheme.mutateAsync(gridData.schemeId)
+            notify.success("Eliminamos la estructura", `${currentPeriod?.name || "El periodo"} quedó sin ejes, instrumentos ni actividades.`, { icon: <Trash2 className="size-5 text-muted-foreground" /> })
+            setIsDeleteStructureOpen(false)
+        } catch (err) {
+            notify.error("No pudimos eliminar la estructura", getApiErrorMessage(err, "Intenta de nuevo."))
+        }
+    }
+
     if (isLoading) {
         return <LenioLoader area="evaluations" />
     }
@@ -458,7 +447,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     No se pudo cargar el calificador de la clase
                 </p>
                 <p className="text-xs text-slate-500">
-                    {error?.message || "Ocurrió un error inesperado al consultar la sábana de notas."}
+                    {getApiErrorMessage(error, "Intenta recargar la página.")}
                 </p>
             </div>
         )
@@ -467,12 +456,14 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const hasScheme = Boolean(gridData?.hasScheme && gridData?.schemeId)
     const hasColumns = (gridData?.columns || []).length > 0
     const currentScheme = allSchemes.find((s) => s.id === gridData?.schemeId)
-    const originLine = hasScheme ? structureOrigin(currentScheme?.sourceTemplate) : null
+    // La cuadrícula trae el origen de la estructura que se ve; la lista de estructuras puede llegar atrasada
+    const sourceTemplate = gridData?.sourceTemplate ?? currentScheme?.sourceTemplate
+    const originLine = hasScheme ? structureOrigin(sourceTemplate) : null
     // Ya hay una plantilla igual (se guardó antes o en esta sesión) o la estructura viene de una: no se ofrece guardarla otra vez.
     const savedAsTemplate =
         (gridData?.schemeId ? savedAsTemplateIds.has(gridData.schemeId) : false) ||
         (currentScheme ? matchesSavedStructure(currentScheme as Parameters<typeof matchesSavedStructure>[0], savedStructures) : false)
-    const alreadySavedAsTemplate = savedAsTemplate || Boolean(currentScheme?.sourceTemplate)
+    const alreadySavedAsTemplate = savedAsTemplate || Boolean(sourceTemplate)
 
     return (
         <div className="w-full space-y-3">
@@ -488,6 +479,8 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     onAddActivity={() => handleOpenAddActivity()}
                     onAddComponent={() => handleOpenAddComponent()}
                     onOpenConsolidatedDialog={() => setIsConsolidatedOpen(true)}
+                    onClosePeriod={() => setIsClosePeriodOpen(true)}
+                    onReopenPeriod={() => setIsReopenOpen(true)}
                     onOpenDescriptorsDialog={() => setIsDescriptorsOpen(true)}
                     onExportCsv={handleExportCsv}
                     isEditMode={isEditMode}
@@ -498,20 +491,24 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     pendingChangesCount={pendingGrades.size}
                     hasScheme={hasScheme}
                     hasColumns={hasColumns}
+                    editBlockedReason={
+                        !gridData?.columns?.some((c) => c.type === "Leaf")
+                            ? "Agrega una actividad para calificar"
+                            : !gridData.students?.length
+                              ? "Agrega estudiantes para calificar"
+                              : undefined
+                    }
+                    originLine={hasColumns ? originLine : null}
+                    onDeleteStructure={() => setIsDeleteStructureOpen(true)}
                     onSaveAsTemplate={alreadySavedAsTemplate ? undefined : () => setIsSaveStructureOpen(true)}
-                    savedAsTemplate={savedAsTemplate}
                 />
             </div>
-
-            {originLine && selectedPeriodId !== "all" && hasColumns && <p className="px-3 text-xs text-muted-foreground">{originLine}</p>}
 
             {/* Vista Sábana Anual (Todos los periodos) o Vista de Periodo Individual */}
             {selectedPeriodId !== "all" && !hasColumns ? (
                 <GradebookEmptyState
                     onStartWizard={() => setIsWizardOpen(true)}
-                    onCloneFromPreviousPeriod={previousScheme ? handleCloneFromPreviousPeriod : undefined}
                     onUseSavedStructure={savedStructures.length > 0 ? () => setIsUseStructureOpen(true) : undefined}
-                    previousPeriodName={previousPeriodName}
                 />
             ) : selectedPeriodId === "all" ? (
                 <AnnualGradebookSpreadsheet
@@ -607,6 +604,33 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 />
             )}
 
+            <ConfirmDialog
+                open={isDeleteStructureOpen}
+                onOpenChange={setIsDeleteStructureOpen}
+                variant="destructive"
+                tag="Estructura de evaluación"
+                title={`¿Eliminar la estructura de ${currentPeriod?.name ?? "este periodo"}?`}
+                description={
+                    recordedGrades > 0
+                        ? `Se eliminan los ejes, instrumentos, actividades y ${recordedGrades === 1 ? "la nota registrada" : `las ${recordedGrades} notas registradas`}. Antes descargamos las notas en un archivo para consultarlas: no sirve para recuperarlas aquí. Esto no se puede deshacer.`
+                        : "Se eliminan los ejes, instrumentos y actividades de este periodo. Esto no se puede deshacer."
+                }
+                confirmText={recordedGrades > 0 ? currentPeriod?.name : undefined}
+                confirmLabel={recordedGrades > 0 ? "Descargar notas y eliminar" : "Eliminar estructura"}
+                isPending={deleteScheme.isPending}
+                onConfirm={handleDeleteStructure}
+            />
+
+            <ConfirmDialog
+                open={isReopenOpen}
+                onOpenChange={setIsReopenOpen}
+                tag="Valoraciones"
+                title={`¿Reabrir ${currentPeriod?.name ?? "el periodo"}?`}
+                description="Las notas vuelven a poder editarse. Las definitivas se fijan de nuevo cuando lo cierres."
+                confirmLabel="Reabrir periodo"
+                isPending={reopenPeriod.isPending}
+                onConfirm={handleReopenPeriod}
+            />
             <ClosePeriodDialog
                 open={isClosePeriodOpen}
                 onOpenChange={setIsClosePeriodOpen}
@@ -635,6 +659,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 periodId={selectedPeriodId !== "all" ? selectedPeriodId : null}
                 periodName={currentPeriod?.name || "Periodo Actual"}
                 performanceLevels={gridData?.performanceLevels || gradingSetup?.performanceLevels || []}
+                decimalPlaces={gradingSetup?.decimalPlaces ?? gridData?.decimalPlaces ?? 1}
             />
         </div>
     )

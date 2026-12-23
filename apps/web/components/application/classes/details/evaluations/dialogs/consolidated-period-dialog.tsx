@@ -13,7 +13,8 @@ import { Button } from "@workspace/ui/components/button"
 import { Badge } from "@workspace/ui/components/badge"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { usePeriodConsolidated, useReopenAcademicPeriod } from "@/hooks/evaluations/use-academic-period-actions"
-import { sileo } from "sileo"
+import { getApiErrorMessage } from "@/lib/api/translator"
+import { notify } from "@/store/alert-store"
 import { Lock, Unlock } from "lucide-react"
 
 interface ConsolidatedPeriodDialogProps {
@@ -59,16 +60,10 @@ export function ConsolidatedPeriodDialog({
     const handleReopen = async () => {
         try {
             await reopenPeriod.mutateAsync({ periodId })
-            sileo.success({
-                title: "Periodo reabierto",
-                description: `El periodo "${periodName || "seleccionado"}" vuelve a estar editable.`,
-            })
+            notify.success("Reabrimos el periodo", `El periodo "${periodName || "seleccionado"}" vuelve a estar editable.`, { icon: <Unlock className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: unknown) {
-            sileo.error({
-                title: "No se pudo reabrir el periodo",
-                description: err instanceof Error ? err.message : "Intenta nuevamente.",
-            })
+            notify.error("No pudimos reabrir el periodo", getApiErrorMessage(err, "Intenta de nuevo."))
         }
     }
 

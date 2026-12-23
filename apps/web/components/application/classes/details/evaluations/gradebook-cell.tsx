@@ -298,6 +298,8 @@ function GradebookCellComponent({
                             const text = e.clipboardData.getData("text")
                             if (text) {
                                 e.preventDefault()
+                                // La tabla también escucha el pegado: sin esto se pegaría dos veces
+                                e.stopPropagation()
                                 // Deja de "editar" para que el valor pegado se refleje aunque la celda tenga el foco
                                 setIsEditing(false)
                                 onPaste?.(text)

@@ -6,6 +6,14 @@ import { ApiError } from "./errors"
 const ERROR_CODE_TRANSLATIONS: Record<string, string> = {
     // Agenda
     "Agenda.EventEnded": "Este evento ya terminó hace más de 24 horas y queda como historial: no se puede editar ni eliminar.",
+    // Valoraciones
+    "ClassAcademicPeriod.AlreadyClosed": "Ese periodo ya está cerrado.",
+    "ClassAcademicPeriod.NotClosed": "Ese periodo ya está abierto.",
+    "ClassAcademicPeriod.NotFound": "Ese periodo ya no existe.",
+    "EvaluationGrade.ScoreOutOfRange": "La nota está fuera de la escala de la clase.",
+    "EvaluationNode.CannotGradeGroupNode": "Las notas se ponen en las actividades, no en los ejes ni instrumentos.",
+    "EvaluationNode.NotFound": "Ese elemento de la planilla ya no existe.",
+    "EvaluationScheme.InvalidWeightDistribution": "Los porcentajes deben sumar 100.",
     // Escalas de valoración
     "EvaluationScheme.DuplicateName": "Ya tienes una estructura con ese nombre.",
     "EvaluationScheme.NotATemplate": "Solo se pueden editar o eliminar estructuras guardadas como plantilla.",
@@ -130,7 +138,15 @@ function translateValidationErrors(errors: Record<string, string[]>): string {
 /**
  * Obtiene un mensaje de error amigable en español a partir de cualquier excepción o ApiError.
  */
+/** El servidor escribe algunos mensajes en inglés: esos nunca se muestran */
+const LOOKS_ENGLISH = /\b(the|is|are|was|were|not|cannot|must|already|with|for|found|failed|invalid|required|occurred)\b/i
+
 export function getApiErrorMessage(err: unknown, defaultFallback = "Ocurrió un error inesperado. Intenta de nuevo."): string {
+    const message = translateApiError(err, defaultFallback)
+    return LOOKS_ENGLISH.test(message) ? defaultFallback : message
+}
+
+function translateApiError(err: unknown, defaultFallback: string): string {
     if (!err) return defaultFallback
 
     if (err instanceof ApiError) {

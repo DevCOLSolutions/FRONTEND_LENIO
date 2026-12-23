@@ -44,7 +44,7 @@ export function structureDeleteMessage(count: number | undefined): string {
 /** "Creada desde «X»" para la estructura de una clase, o null si no viene de una plantilla. */
 export function structureOrigin(sourceTemplate: { name: string } | null | undefined): string | null {
   const name = sourceTemplate?.name?.trim()
-  return name ? `Creada desde «${name}».` : null
+  return name ? `Creada desde ${name}.` : null
 }
 
 /** Huella de una estructura: sus ejes (primer nivel) con su peso y cuántas actividades tiene. */

@@ -104,6 +104,7 @@ export function buildColumnTree({
             description: (leaf as any).description || null,
             colorHex: (leaf as any).color || leaf.colorHex || activeColorHex,
             parentColorHex: activeColorHex,
+            rootColorHex: activeColorHex,
             originalCol: leaf,
             widthPercent: directPercent,
         }))
@@ -159,6 +160,7 @@ export function buildColumnTree({
                 description: (leaf as any).description || null,
                 colorHex: (leaf as any).color || leaf.colorHex || sgColorHex,
                 parentColorHex: sgColorHex,
+                rootColorHex: activeColorHex,
                 originalCol: leaf,
                 widthPercent: leafPercent,
             }))

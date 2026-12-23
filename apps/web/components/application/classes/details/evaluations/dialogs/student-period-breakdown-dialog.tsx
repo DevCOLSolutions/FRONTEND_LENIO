@@ -18,18 +18,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/av
 import {
     CheckCircle2,
     XCircle,
-    Calendar,
-    FolderTree,
-    Layers,
-    FileText,
     TrendingUp,
-    Sparkles,
-    Check,
     Loader2,
-    Percent,
     Calculator,
-    Award,
 } from "lucide-react"
+import { EjeIcon, ActividadIcon } from "../evaluation-icons"
 import { useParams } from "next/navigation"
 import { NodeGradeBreakdownDto } from "@/types/gradebook"
 import { formatPercent } from "../gradebook-calculations"
@@ -199,7 +192,7 @@ export function StudentPeriodBreakdownDialog({
                                                     <div className="flex items-center justify-between gap-2">
                                                         <div className="flex items-center gap-2 min-w-0">
                                                             <div className="size-6 rounded-lg bg-[#19303E]/10 dark:bg-emerald-950/60 text-[#19303E] dark:text-emerald-400 flex items-center justify-center shrink-0">
-                                                                <FolderTree className="size-3.5" />
+                                                                <EjeIcon className="size-3.5" />
                                                             </div>
                                                             <span className="font-black text-xs text-slate-900 dark:text-white truncate">
                                                                 {item.nodeName}
@@ -233,7 +226,7 @@ export function StudentPeriodBreakdownDialog({
                                                         <div className="flex items-center gap-2">
                                                             {item.totalLeavesCount !== undefined && item.totalLeavesCount > 0 && (
                                                                 <span className="inline-flex items-center gap-1 font-medium">
-                                                                    <FileText className="size-3 text-slate-400" />
+                                                                    <ActividadIcon className="size-3 text-slate-400" />
                                                                     {item.totalLeavesCount} {item.totalLeavesCount === 1 ? "actividad" : "actividades"}
                                                                 </span>
                                                             )}
@@ -263,7 +256,7 @@ export function StudentPeriodBreakdownDialog({
                                             >
                                                 <div className="flex flex-col min-w-0">
                                                     <div className="flex items-center gap-1.5">
-                                                        <FileText className="size-3 text-slate-400 shrink-0" />
+                                                        <ActividadIcon className="size-3 text-slate-400 shrink-0" />
                                                         <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
                                                             {item.nodeName}
                                                         </span>

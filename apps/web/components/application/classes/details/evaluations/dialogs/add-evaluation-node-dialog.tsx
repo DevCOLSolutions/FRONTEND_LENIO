@@ -22,8 +22,9 @@ import {
 } from "@workspace/ui/components/select"
 import { GradebookColumn, AcademicPeriodDto, SiblingWeightAdjustmentDto } from "@/types/gradebook"
 import { useCreateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
-import { sileo } from "sileo"
-import { Plus, Sparkles, Calendar, Layers, CheckSquare, AlertCircle, Palette, Check } from "lucide-react"
+import { getApiErrorMessage } from "@/lib/api/translator"
+import { notify } from "@/store/alert-store"
+import { Plus, Sparkles, Calendar, Layers, CheckSquare, AlertCircle, Palette, Check, ListPlus } from "lucide-react"
 import { lenioPalette } from "@/lib/palette"
 import { cn } from "@workspace/ui/lib/utils"
 import { formatPercent } from "../gradebook-calculations"
@@ -86,7 +87,7 @@ export function AddEvaluationNodeDialog({
         if (!trimmed) {
             const msg = "Ingresa el nombre del elemento."
             setServerError(msg)
-            sileo.error({ title: "Campo requerido", description: msg })
+            notify.error("Falta un dato", msg)
             return
         }
 
@@ -146,10 +147,7 @@ export function AddEvaluationNodeDialog({
                 colorHex: resolvedColor,
             })
 
-            sileo.success({
-                title: nodeType === "Leaf" ? "Actividad creada" : "Eje de evaluación creado",
-                description: `"${trimmed}" se añadió al calificador.`,
-            })
+            notify.success(nodeType === "Leaf" ? "Creamos tu actividad" : "Creamos tu eje", `"${trimmed}" se añadió al calificador.`, { icon: <ListPlus className="size-5 text-primary" /> })
             onOpenChange(false)
         } catch (err: any) {
             console.error("[AddEvaluationNodeDialog Error]", {
@@ -160,46 +158,9 @@ export function AddEvaluationNodeDialog({
                 message: err?.message,
             })
 
-            let exactErrorMsg = ""
-            if (err?.validationErrors && typeof err.validationErrors === "object") {
-                const parts: string[] = []
-                for (const [key, val] of Object.entries(err.validationErrors)) {
-                    if (Array.isArray(val)) {
-                        parts.push(`${key}: ${val.join(", ")}`)
-                    } else if (val) {
-                        parts.push(`${key}: ${String(val)}`)
-                    }
-                }
-                if (parts.length > 0) exactErrorMsg = parts.join(" • ")
-            } else if (err?.data?.errors && typeof err.data.errors === "object") {
-                const parts: string[] = []
-                for (const [key, val] of Object.entries(err.data.errors)) {
-                    if (Array.isArray(val)) {
-                        parts.push(`${key}: ${val.join(", ")}`)
-                    } else if (val) {
-                        parts.push(`${key}: ${String(val)}`)
-                    }
-                }
-                if (parts.length > 0) exactErrorMsg = parts.join(" • ")
-            } else if (err?.detail) {
-                exactErrorMsg = err.detail
-            } else if (err?.data?.detail) {
-                exactErrorMsg = err.data.detail
-            } else if (err?.data?.message) {
-                exactErrorMsg = err.data.message
-            } else if (err?.data?.title && err.data.title !== "One or more validation errors occurred.") {
-                exactErrorMsg = err.data.title
-            } else if (err?.message) {
-                exactErrorMsg = err.message
-            } else {
-                exactErrorMsg = "No se pudo guardar el elemento evaluable en el servidor."
-            }
-
+            const exactErrorMsg = getApiErrorMessage(err, "Intenta de nuevo.")
             setServerError(exactErrorMsg)
-            sileo.error({
-                title: `Error al crear ${nodeType === "Leaf" ? "actividad" : "eje de evaluación"} ${err?.status ? `(${err.status})` : ""}`,
-                description: exactErrorMsg,
-            })
+            notify.error(nodeType === "Leaf" ? "No pudimos crear la actividad" : "No pudimos crear el eje", exactErrorMsg)
         }
     }
 
