@@ -109,8 +109,8 @@ function Body({ onOpenChange, classId, periods, selectedPeriodId, onSelectPeriod
                 </DialogTitle>
                 <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
                     {isFormOpen
-                        ? "Solo cambia esta clase, por ejemplo una salida pedagógica del curso."
-                        : "Ya están los festivos de tu país. Si esta clase tiene otro día distinto, como una salida pedagógica, agrégalo como excepción."}
+                        ? "Solo cambia esta clase."
+                        : "Ya están los festivos de tu país. Si esta clase tiene una actividad distinta, puedes agregarla."}
                 </DialogDescription>
             </DialogHeader>
 
@@ -122,7 +122,7 @@ function Body({ onOpenChange, classId, periods, selectedPeriodId, onSelectPeriod
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="exception-reason">Motivo</Label>
-                        <Input id="exception-reason" className="h-10 text-sm" placeholder="Ej: Salida pedagógica al museo" value={reason} maxLength={100} onChange={(e) => setReason(e.target.value)} />
+                        <Input id="exception-reason" className="h-10 text-sm" placeholder="Ej: Jornada cultural" value={reason} maxLength={100} onChange={(e) => setReason(e.target.value)} />
                     </div>
                     <div className="space-y-2">
                         <Label>Qué pasa ese día</Label>
