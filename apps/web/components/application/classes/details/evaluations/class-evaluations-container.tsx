@@ -17,7 +17,7 @@ import { useEvaluationTemplateMutations, useEvaluationTemplates } from "@/hooks/
 import { matchesSavedStructure, structureOrigin } from "@/lib/evaluation-structure"
 import { GradebookToolbar } from "./gradebook-toolbar"
 import { GradebookSpreadsheet } from "./gradebook-spreadsheet"
-import { GradebookEmptyState } from "./gradebook-empty-state"
+import { GradebookEmptyState, GradebookNoStudentsState } from "./gradebook-empty-state"
 
 const AnnualGradebookSpreadsheet = dynamic(
     () => import("./annual-gradebook-spreadsheet").then((m) => m.AnnualGradebookSpreadsheet),
@@ -510,6 +510,14 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     onStartWizard={() => setIsWizardOpen(true)}
                     onUseSavedStructure={savedStructures.length > 0 ? () => setIsUseStructureOpen(true) : undefined}
                 />
+            ) : selectedPeriodId !== "all" && !gridData?.students?.length ? (
+                <GradebookNoStudentsState
+                    axes={(gridData?.columns ?? [])
+                        .filter((c) => c.type === "Group" && !(c.parentId || c.parentNodeId))
+                        .sort((a, b) => a.orderIndex - b.orderIndex)
+                        .map((c) => c.name)}
+                    onAddStudents={handleGoToStudents}
+                />
             ) : selectedPeriodId === "all" ? (
                 <AnnualGradebookSpreadsheet
                     classId={classId}
@@ -525,7 +533,6 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     onRecordGrade={handleRecordGrade}
                     onAddActivityInGroup={(groupId, colorHex) => handleOpenAddActivity(groupId, colorHex)}
                     onAddSubcomponent={(groupId) => handleOpenAddComponent(groupId)}
-                    onAddStudents={handleGoToStudents}
                     onAddRootGroup={() => {
                         if (!hasScheme) {
                             setIsCreateSchemeOpen(true)

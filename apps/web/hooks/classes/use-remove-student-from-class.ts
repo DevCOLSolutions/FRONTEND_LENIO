@@ -20,11 +20,11 @@ export function useRemoveStudentFromClass(classId?: string) {
     const effectiveClassId = classId || routeParams?.claseId || ""
 
     return useMutation({
-        mutationFn: async (studentId: string) => {
+        mutationFn: async ({ studentId, deleteHistory }: { studentId: string; deleteHistory?: boolean }) => {
             if (!effectiveClassId) {
                 throw new Error("El identificador de la clase es requerido.")
             }
-            await apiClient.delete(`/classes/${effectiveClassId}/students/${studentId}`, { workspaceId })
+            await apiClient.delete(`/classes/${effectiveClassId}/students/${studentId}${deleteHistory ? "?deleteHistory=true" : ""}`, { workspaceId })
             return studentId
         },
         onSuccess: () => {
@@ -53,13 +53,13 @@ export function useBulkRemoveStudentsFromClass(classId?: string) {
     const effectiveClassId = classId || routeParams?.claseId || ""
 
     return useMutation({
-        mutationFn: async (studentIds: string[]) => {
+        mutationFn: async ({ studentIds, deleteHistory = false }: { studentIds: string[]; deleteHistory?: boolean }) => {
             if (!effectiveClassId) {
                 throw new Error("El identificador de la clase es requerido.")
             }
             const res = await apiClient.post<any>(
                 `/classes/${effectiveClassId}/students/bulk-remove`,
-                { studentIds },
+                { studentIds, deleteHistory },
                 { workspaceId }
             )
             const data: BulkRemoveStudentsResponse =

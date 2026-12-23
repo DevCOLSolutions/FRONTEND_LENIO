@@ -140,7 +140,7 @@ export function ClassStudentsList({
     // Foto de a quiénes se va a trasladar: no cambia cuando la lista se actualiza
     const [moving, setMoving] = useState<Estudiante[]>([])
     // Foto de a quiénes se va a sacar: no cambia mientras el diálogo se cierra.
-    const [removing, setRemoving] = useState<{ id: string; name: string }[]>([])
+    const [removing, setRemoving] = useState<{ id: string; name: string; hasHistory?: boolean }[]>([])
     const bulkRemoveMutation = useBulkRemoveStudentsFromClass(claseId)
     const [reactivating, setReactivating] = useState<{ id: string; name: string }[]>([])
     const [isReactivateOpen, setIsReactivateOpen] = useState(false)
@@ -155,8 +155,8 @@ export function ClassStudentsList({
     const selected = items.filter((s, idx) => selectedIds.has(s.id || s.studentId || s.nanoId || String(idx)))
     const selectedActive = selected.filter((s) => !hasLeft(s))
     const selectedWithdrawn = selected.filter(isWithdrawn)
-    // Eliminar es solo para quien no dejó ningún rastro en la clase
-    const canRemoveSelected = selected.length > 0 && selected.every((s) => !s.hasHistory)
+    // Eliminar es para quien no dejó rastro en la clase o para quien ya salió de ella
+    const canRemoveSelected = selected.length > 0 && selected.every((s) => !s.hasHistory || hasLeft(s))
     const asTarget = (s: Estudiante) => ({ id: s.id || s.studentId || s.nanoId || "", name: `${s.nombre} ${s.apellido}`, hasHistory: s.hasHistory })
 
     const isAllSelected = items.length > 0 && allIds.every((id) => selectedIds.has(id))
@@ -180,7 +180,7 @@ export function ClassStudentsList({
         if (ids.length === 0) return
 
         try {
-            await bulkRemoveMutation.mutateAsync(ids)
+            await bulkRemoveMutation.mutateAsync({ studentIds: ids, deleteHistory: removing.some((s) => s.hasHistory) })
             clearSelection()
             setIsConfirmingBatchDelete(false)
         } catch {

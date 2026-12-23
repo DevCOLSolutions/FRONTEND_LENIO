@@ -15,6 +15,7 @@ import { useEstudiantes } from "@/hooks/classes/use-students"
 import { useClassAttendanceOverview } from "@/hooks/classes/use-class-attendance-overview"
 import { useToday } from "@/hooks/use-today"
 import { periodColor } from "@/lib/period-colors"
+import { suggestPeriod } from "@/lib/current-period"
 import { STANDARD_ATTENDANCE_MARKS } from "@/lib/attendance-status-style"
 import {
     ATTENDANCE_STATUSES,
@@ -30,7 +31,6 @@ interface AttendanceListModalProps {
     periods: AcademicPeriodOption[]
 }
 
-type Filter = "all" | "taken" | "upcoming"
 type ColumnState = "taken" | "pending" | "today" | "upcoming" | "holiday"
 
 interface SessionColumn {
@@ -89,7 +89,8 @@ function StatusMark({ status }: { status: StatusInfo }) {
 
 export default function AttendanceListModal({ open, onOpenChange, classId, periods }: AttendanceListModalProps) {
     const today = useToday()
-    const [filter, setFilter] = useState<Filter>("all")
+    const [selectedPeriodId, setSelectedPeriodId] = useState("")
+    const periodId = periods.some((p) => p.id === selectedPeriodId) ? selectedPeriodId : (suggestPeriod(periods, today)?.id ?? periods[0]?.id ?? "")
 
     const periodIds = useMemo(() => periods.map((p) => p.id), [periods])
     const { calendars, sessions, isLoading: isLoadingCalendars } = useClassAttendanceOverview(classId, periodIds, open)
@@ -167,20 +168,11 @@ export default function AttendanceListModal({ open, onOpenChange, classId, perio
         return list.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
     }, [calendars, sessions, periods, today])
 
-    const visible = useMemo(
-        () =>
-            columns.filter((c) =>
-                filter === "all"
-                    ? true
-                    : filter === "taken"
-                      ? c.state === "taken"
-                      : c.state === "upcoming" || c.state === "today" || (c.state === "holiday" && c.date >= today)
-            ),
-        [columns, filter, today]
-    )
-
-    const takenCount = columns.filter((c) => c.state === "taken").length
-    const upcomingCount = columns.filter((c) => c.state === "upcoming" || c.state === "today").length
+    /** Las clases del periodo elegido, con sus festivos */
+    const visible = useMemo(() => {
+        const index = periods.findIndex((p) => p.id === periodId)
+        return columns.filter((c) => c.periodIndex === index)
+    }, [columns, periods, periodId])
 
     // Leyenda: las cuatro convenciones siempre, más los estados personalizados que aparezcan
     const legend = useMemo<StatusInfo[]>(() => {
@@ -202,24 +194,19 @@ export default function AttendanceListModal({ open, onOpenChange, classId, perio
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[90vh] w-full flex-col gap-4 overflow-hidden sm:max-w-[min(96vw,84rem)]">
-                <DialogHeader>
-                    <DialogTitle>Lista de asistencia</DialogTitle>
-                    <DialogDescription>
-                        Todas las clases del año: las que ya se tomaron con la asistencia de cada estudiante y los próximos días de clase.
-                    </DialogDescription>
+            <DialogContent className="flex h-[min(44rem,90vh)] w-full flex-col gap-4 overflow-hidden rounded-2xl bg-popover sm:max-w-[min(96vw,84rem)]">
+                <DialogHeader className="space-y-2 text-left">
+                    <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Asistencia</span>
+                    <DialogTitle className="font-heading text-xl font-medium tracking-tight text-foreground">Lista de asistencia</DialogTitle>
+                    <DialogDescription>Todas las clases de cada periodo con la asistencia de cada estudiante.</DialogDescription>
                 </DialogHeader>
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <SegmentedControl<Filter>
-                        value={filter}
-                        onValueChange={setFilter}
-                        ariaLabel="Filtrar clases"
-                        options={[
-                            { value: "all", label: "Todas", count: columns.filter((c) => c.state !== "holiday").length },
-                            { value: "taken", label: "Tomadas", count: takenCount },
-                            { value: "upcoming", label: "Próximas", count: upcomingCount },
-                        ]}
+                    <SegmentedControl
+                        value={periodId}
+                        onValueChange={setSelectedPeriodId}
+                        ariaLabel="Periodo"
+                        options={periods.map((p) => ({ value: p.id, label: p.name }))}
                     />
                     <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                         {legend.map((s) => (
@@ -231,12 +218,12 @@ export default function AttendanceListModal({ open, onOpenChange, classId, perio
                     </div>
                 </div>
 
-                <div className="min-h-0 overflow-auto rounded-lg border border-border">
+                <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-border bg-card">
                     {isLoading ? (
                         <Skeleton className="h-full min-h-64 w-full" />
                     ) : visible.length === 0 ? (
                         <p className="p-8 text-center text-sm text-muted-foreground">
-                            {filter === "taken" ? "Todavía no se ha tomado asistencia." : "No hay clases para mostrar."}
+                            Este periodo aún no tiene clases.
                         </p>
                     ) : (
                         <table className="w-max min-w-full border-separate border-spacing-0 text-sm">
@@ -299,7 +286,7 @@ export default function AttendanceListModal({ open, onOpenChange, classId, perio
                                     const name = student.fullName || `${student.nombre} ${student.apellido}`.trim()
                                     let taken = 0
                                     let attended = 0
-                                    for (const c of columns) {
+                                    for (const c of visible) {
                                         const rec = c.records.get(student.id)
                                         if (c.state === "taken" && rec) {
                                             taken++
