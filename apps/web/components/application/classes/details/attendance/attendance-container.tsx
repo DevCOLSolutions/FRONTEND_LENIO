@@ -96,7 +96,7 @@ export default function AttendanceContainer({ clase }: AttendanceContainerProps)
                 <ListEmptyState
                     illustration={
                         // eslint-disable-next-line @next/next/no-img-element -- ilustración local de Lenio
-                        <img src="/iconos-lenio/calendario.png" alt="" aria-hidden="true" className="h-32 w-auto max-w-none object-contain" />
+                        <img src="/iconos-lenio/configsclase/horario.png" alt="" aria-hidden="true" className="h-32 w-auto max-w-none object-contain" />
                     }
                     className="py-16 [&>div:first-child]:size-32"
                     title="Define el horario para tomar asistencia"
