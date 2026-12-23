@@ -482,12 +482,14 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const hasScheme = Boolean(gridData?.hasScheme && gridData?.schemeId)
     const hasColumns = (gridData?.columns || []).length > 0
     const currentScheme = allSchemes.find((s) => s.id === gridData?.schemeId)
-    const originLine = hasScheme ? structureOrigin(currentScheme?.sourceTemplate) : null
+    // La cuadrícula trae el origen de la estructura que se ve; la lista de estructuras puede llegar atrasada
+    const sourceTemplate = gridData?.sourceTemplate ?? currentScheme?.sourceTemplate
+    const originLine = hasScheme ? structureOrigin(sourceTemplate) : null
     // Ya hay una plantilla igual (se guardó antes o en esta sesión) o la estructura viene de una: no se ofrece guardarla otra vez.
     const savedAsTemplate =
         (gridData?.schemeId ? savedAsTemplateIds.has(gridData.schemeId) : false) ||
         (currentScheme ? matchesSavedStructure(currentScheme as Parameters<typeof matchesSavedStructure>[0], savedStructures) : false)
-    const alreadySavedAsTemplate = savedAsTemplate || Boolean(currentScheme?.sourceTemplate)
+    const alreadySavedAsTemplate = savedAsTemplate || Boolean(sourceTemplate)
 
     return (
         <div className="w-full space-y-3">

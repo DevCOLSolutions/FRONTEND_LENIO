@@ -204,6 +204,7 @@ export function useGradebookGrid(classId?: string, periodId?: string, specificSc
                 const columnsMap = new Map<string, GradebookColumn>()
                 const studentsMap = new Map<string, GradebookStudent>()
                 const gradesMap = new Map<string, GradebookCellEntry>()
+                let sourceTemplate: ClassGradebookGridResponse["sourceTemplate"] = null
 
                 // 1. Consultar siempre el detalle estructural del esquema para obtener gradeEntries y rootNodes íntegros
                 try {
@@ -212,6 +213,7 @@ export function useGradebookGrid(classId?: string, periodId?: string, specificSc
                         { workspaceId: effectiveWorkspaceId, headers }
                     )
                     const schemeDetail = schemeRes?.value || schemeRes?.data?.value || schemeRes?.data || schemeRes
+                    sourceTemplate = schemeDetail?.sourceTemplate ?? null
                     if (Array.isArray(schemeDetail?.rootNodes) && schemeDetail.rootNodes.length > 0) {
                         const flattened = flattenTreeToColumns(schemeDetail.rootNodes)
                         for (const col of flattened) {
@@ -385,6 +387,7 @@ export function useGradebookGrid(classId?: string, periodId?: string, specificSc
                     periodId: gridResult.periodId || periodId || null,
                     hasScheme: true,
                     schemeName: gridResult.schemeName || gridResult.name || "Estructura de evaluación",
+                    sourceTemplate,
                     scaleMin: gridResult.scaleMin ?? setupData?.minGrade ?? 1.0,
                     scaleMax: gridResult.scaleMax ?? setupData?.maxGrade ?? 5.0,
                     passingScore: gridResult.passingScore ?? setupData?.passingGrade ?? 3.0,
