@@ -10,10 +10,10 @@ describe("origen de la escala de una clase", () => {
   it("con plantilla sin cambios", () => {
     const o = scaleOrigin({ sourceTemplate: { name: " Escala MEN " }, sourceTemplateModified: false })
     expect(o).toEqual({ kind: "from", name: "Escala MEN", modified: false })
-    expect(originDescription(o)).toBe("Usaste la escala Escala MEN. Aplica a todos los periodos.")
+    expect(originDescription(o)).toBe("Usaste la plantilla Escala MEN. Aplica a todos los periodos.")
   })
   it("con plantilla modificada", () => {
     const o = scaleOrigin({ sourceTemplate: { name: "Escala MEN" }, sourceTemplateModified: true })
-    expect(originDescription(o)).toBe("Usaste la escala Escala MEN y le hiciste cambios solo para esta clase.")
+    expect(originDescription(o)).toBe("Usaste la plantilla Escala MEN y le hiciste cambios solo para esta clase.")
   })
 })

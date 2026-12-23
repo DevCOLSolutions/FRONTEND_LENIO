@@ -43,7 +43,7 @@ const GROUPS: { label: string; icon: LucideIcon; views: View[] }[] = [
         icon: Scale,
         views: [
             { id: "scale", label: "Escala", description: "Notas mínima, máxima y aprobatoria, decimales y redondeo." },
-            { id: "levels", label: "Niveles y descriptores", description: "Rangos de la clase y descriptores de cada periodo." },
+            { id: "levels", label: "Niveles de desempeño", description: "Rangos de la clase y descriptores de cada periodo." },
         ],
     },
     {

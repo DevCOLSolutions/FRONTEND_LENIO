@@ -129,6 +129,7 @@ export function useSaveTemplateFromClass(classId?: string) {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["grading-templates"] })
+            queryClient.invalidateQueries({ queryKey: ["class-grading-setup", effectiveClassId] })
         },
     })
 }
