@@ -191,7 +191,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         try {
             await cloneScheme.mutateAsync({ schemeId: templateId, newName: name, targetClassId: classId, targetPeriodId: selectedPeriodId })
             void queryClient.invalidateQueries({ queryKey: ["evaluation-templates"] })
-            notify.success("Usamos la estructura guardada", `Copiamos «${name}» a ${currentPeriod?.name || "este periodo"}.`, { icon: <Copy className="size-5 text-primary" /> })
+            notify.success("Usamos la estructura guardada", `Copiamos ${name} a ${currentPeriod?.name || "este periodo"}.`, { icon: <Copy className="size-5 text-primary" /> })
             setIsUseStructureOpen(false)
         } catch (err) {
             if (err instanceof ApiError && err.code === "EvaluationScheme.DuplicateName") return getApiErrorMessage(err)
@@ -203,7 +203,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         if (!gridData?.schemeId) return
         try {
             await saveAsTemplate.mutateAsync({ schemeId: gridData.schemeId, newName: name })
-            notify.success("Guardamos la plantilla de estructura", `Ya puedes usar «${name}» en tus otras clases.`, { icon: <BookTemplate className="size-5 text-primary" /> })
+            notify.success("Guardamos la plantilla de estructura", `Ya puedes usar ${name} en tus otras clases.`, { icon: <BookTemplate className="size-5 text-primary" /> })
             setSavedAsTemplateIds((prev) => new Set(prev).add(gridData.schemeId as string))
             setIsSaveStructureOpen(false)
         } catch (err) {

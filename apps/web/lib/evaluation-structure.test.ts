@@ -42,7 +42,7 @@ describe("uso y origen de las estructuras", () => {
   it("dice de dónde viene la estructura de una clase", () => {
     expect(structureOrigin(null)).toBeNull()
     expect(structureOrigin({ name: "  " })).toBeNull()
-    expect(structureOrigin({ name: "Por ejes" })).toBe("Creada desde «Por ejes».")
+    expect(structureOrigin({ name: "Por ejes" })).toBe("Creada desde Por ejes.")
   })
 })
 

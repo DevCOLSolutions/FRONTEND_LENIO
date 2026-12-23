@@ -2,12 +2,13 @@
 
 import { useState } from "react"
 import { Button } from "@workspace/ui/components/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
+import { Dialog, DialogContent, DialogFooter } from "@workspace/ui/components/dialog"
 import { FieldError } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import { Spinner } from "@workspace/ui/components/spinner"
 import { NAME_MAX } from "@/lib/evaluation-structure"
+import { NodeDialogHeader, nodeDialogClass } from "./node-dialog-parts"
 
 export interface SaveStructureDialogProps {
     open: boolean
@@ -43,25 +44,34 @@ function SaveStructureForm({ defaultName, pending, onSubmit, onCancel }: { defau
     }
 
     return (
-        <DialogContent className="gap-0 p-0 sm:max-w-md" showCloseButton={false}>
-            <DialogHeader className="border-b border-border px-6 py-4">
-                <DialogTitle className="text-lg font-semibold">Guardar como plantilla de estructura</DialogTitle>
-                <DialogDescription>Guardamos los ejes, instrumentos, actividades y pesos de este periodo en tu espacio para usarlos en otras clases. No copiamos calificaciones ni estudiantes.</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-2 px-6 py-5">
-                <Label htmlFor="save-structure-name">Nombre</Label>
-                <Input id="save-structure-name" value={name} aria-invalid={Boolean(error)} onChange={(e) => { setServerError(null); setName(e.target.value) }} />
-                {error && <FieldError>{error}</FieldError>}
-            </div>
-            <DialogFooter className="border-t border-border px-6 py-4">
-                <Button variant="outline" disabled={pending} onClick={onCancel}>
-                    Cancelar
-                </Button>
-                <Button disabled={pending} onClick={save}>
-                    {pending && <Spinner />}
-                    Guardar plantilla
-                </Button>
-            </DialogFooter>
+        <DialogContent className={`${nodeDialogClass} sm:max-w-md`}>
+            <NodeDialogHeader
+                tag="Estructura de evaluación"
+                title="Guardar como plantilla"
+                help="Guardamos los ejes, instrumentos, actividades y pesos de este periodo en tu espacio para usarlos en otras clases. No copiamos calificaciones ni estudiantes."
+            />
+            <form
+                className="flex flex-col gap-4"
+                onSubmit={(e) => {
+                    e.preventDefault()
+                    save()
+                }}
+            >
+                <div className="space-y-2 px-2">
+                    <Label htmlFor="save-structure-name">Nombre</Label>
+                    <Input id="save-structure-name" autoFocus className="h-10 text-sm" value={name} aria-invalid={Boolean(error)} onChange={(e) => { setServerError(null); setName(e.target.value) }} />
+                    {error && <FieldError>{error}</FieldError>}
+                </div>
+                <DialogFooter>
+                    <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
+                        Cancelar
+                    </Button>
+                    <Button type="submit" disabled={pending}>
+                        {pending && <Spinner />}
+                        Guardar plantilla
+                    </Button>
+                </DialogFooter>
+            </form>
         </DialogContent>
     )
 }

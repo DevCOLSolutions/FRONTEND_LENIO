@@ -56,7 +56,7 @@ const STEPS = [
     {
         title: "Actividades",
         question: "¿En qué momento concreto evalúo?",
-        text: "Una actividad es la tarea con fecha que el estudiante realiza y recibe una calificación, por ejemplo «Taller 1: fracciones». Aquí se registran las notas. Puedes agregar solo las que ya conoces.",
+        text: "Una actividad es la tarea con fecha que el estudiante realiza y recibe una calificación, por ejemplo Taller 1: fracciones. Aquí se registran las notas. Puedes agregar solo las que ya conoces.",
     },
     {
         title: "Revisar",
@@ -238,7 +238,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
         if (saveAsTemplate) {
             try {
                 await saveTemplate.mutateAsync({ schemeId: targetSchemeId, newName: templateName.trim() })
-                notify.success("Guardamos la estructura como plantilla", `«${templateName.trim()}» ya está disponible para otras clases.`, { icon: <BookTemplate className="size-5 text-primary" /> })
+                notify.success("Guardamos la estructura como plantilla", `${templateName.trim()} ya está disponible para otras clases.`, { icon: <BookTemplate className="size-5 text-primary" /> })
             } catch (err) {
                 notify.error("Creamos la estructura, pero no pudimos guardarla como plantilla", getApiErrorMessage(err, "Puedes intentarlo de nuevo más tarde."))
             }
