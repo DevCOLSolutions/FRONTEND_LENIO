@@ -4,7 +4,6 @@ import React, { useState } from "react"
 import { Check } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
-import { Label } from "@workspace/ui/components/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { cn } from "@workspace/ui/lib/utils"
@@ -17,6 +16,7 @@ import { useClaseStore } from "@/store/class-store"
 import { notify } from "@/store/alert-store"
 import type { Clase } from "@/types/classes"
 import { SettingsFooter } from "../settings-footer"
+import { SettingsRow } from "../settings-row"
 
 export function IdentitySection({ clase }: { clase: Clase }) {
     const classId = clase.id || clase.nanoId
@@ -79,15 +79,15 @@ export function IdentitySection({ clase }: { clase: Clase }) {
             </div>
 
             <div className="divide-y divide-border">
-                <Row label="Nombre" htmlFor="class-name" help="Con este nombre encuentras tu clase.">
+                <SettingsRow label="Nombre" htmlFor="class-name" help="Con este nombre encuentras tu clase.">
                     <Input id="class-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
-                </Row>
+                </SettingsRow>
 
-                <Row label="Descripción" htmlFor="class-description" help="Opcional. Cuenta en pocas palabras de qué trata.">
+                <SettingsRow label="Descripción" htmlFor="class-description" help="Opcional. Cuenta en pocas palabras de qué trata.">
                     <Textarea id="class-description" value={description} onChange={(e) => setDescription(e.target.value)} className="min-h-16 resize-y text-sm" />
-                </Row>
+                </SettingsRow>
 
-                <Row label="Color" help="Para distinguirla de un vistazo.">
+                <SettingsRow label="Color" help="Para distinguirla de un vistazo.">
                     <div className="flex flex-wrap gap-2">
                         {lenioPalette.map((c) => (
                             <button
@@ -104,9 +104,9 @@ export function IdentitySection({ clase }: { clase: Clase }) {
                             </button>
                         ))}
                     </div>
-                </Row>
+                </SettingsRow>
 
-                <Row label="Ícono" help="El dibujo que acompaña a tu clase.">
+                <SettingsRow label="Ícono" help="El dibujo que acompaña a tu clase.">
                     <Popover>
                         <PopoverTrigger asChild>
                             <Button type="button" variant="outline">
@@ -118,7 +118,7 @@ export function IdentitySection({ clase }: { clase: Clase }) {
                             <IconPicker kind="class" value={iconId} onChange={setIconId} />
                         </PopoverContent>
                     </Popover>
-                </Row>
+                </SettingsRow>
             </div>
 
             <SettingsFooter>
@@ -127,18 +127,5 @@ export function IdentitySection({ clase }: { clase: Clase }) {
                 </Button>
             </SettingsFooter>
         </form>
-    )
-}
-
-/** Fila de ajuste: qué es y para qué sirve a la izquierda, el control a la derecha. */
-function Row({ label, help, htmlFor, children }: { label: string; help: string; htmlFor?: string; children: React.ReactNode }) {
-    return (
-        <div className="grid gap-2 py-4 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-6">
-            <div className="space-y-0.5">
-                <Label htmlFor={htmlFor}>{label}</Label>
-                <p className="text-xs text-muted-foreground">{help}</p>
-            </div>
-            <div>{children}</div>
-        </div>
     )
 }

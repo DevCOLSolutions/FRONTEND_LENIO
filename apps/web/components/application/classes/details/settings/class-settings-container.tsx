@@ -29,7 +29,7 @@ const GROUPS: { label: string; icon: LucideIcon; views: View[] }[] = [
         icon: IdCard,
         views: [
             { id: "identity", label: "Identidad", description: "Nombre, descripción, color e ícono de tu clase." },
-            { id: "academic", label: "Datos académicos", description: "Asignatura, grado y año escolar." },
+            { id: "academic", label: "Datos académicos", description: "Área, asignatura, grado y grupo de tu clase." },
         ],
     },
     {
@@ -58,7 +58,7 @@ const GROUPS: { label: string; icon: LucideIcon; views: View[] }[] = [
     },
 ]
 
-const DELETE_VIEW: View = { id: "delete", label: "Archivar y eliminar", description: "Guarda la clase o envíala a la papelera." }
+const DELETE_VIEW: View = { id: "delete", label: "Acciones irreversibles", description: "Archiva la clase o envíala a la papelera." }
 const VIEWS: View[] = [...GROUPS.flatMap((g) => g.views), DELETE_VIEW]
 
 // Enlaces que llegan de otras pantallas (?seccion=periods)

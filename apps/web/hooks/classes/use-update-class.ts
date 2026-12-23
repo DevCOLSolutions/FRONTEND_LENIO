@@ -13,6 +13,7 @@ export interface UpdateClassInput {
     gradeLevelId?: string
     subjectId?: string
     areaId?: string
+    courseIdentifier?: string
     /** Color e ícono de la clase; si se omiten, se conservan. */
     colorHex?: string
     paletteId?: string
