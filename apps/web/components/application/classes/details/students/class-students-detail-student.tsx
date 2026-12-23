@@ -208,7 +208,7 @@ const ClassStudentsDetailStudent = ({
         if (!estudiante || !studentId) return
 
         try {
-            await removeMutation.mutateAsync(studentId)
+            await removeMutation.mutateAsync({ studentId, deleteHistory: Boolean(estudiante.hasHistory) })
             setOpen(false)
             setIsConfirmingDelete(false)
         } catch {
@@ -327,7 +327,7 @@ const ClassStudentsDetailStudent = ({
                                             Reincorporar
                                         </Button>
                                     )}
-                                    {!estudiante.hasHistory && (
+                                    {(!estudiante.hasHistory || gone) && (
                                         <Button type="button" variant="destructive" size="icon" aria-label="Eliminar" title="Eliminar" onClick={() => setIsConfirmingDelete(true)}>
                                             <Trash2 className="size-4" />
                                         </Button>

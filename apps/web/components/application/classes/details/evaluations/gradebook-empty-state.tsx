@@ -38,3 +38,31 @@ export function GradebookEmptyState({ onStartWizard, onUseSavedStructure }: Grad
         />
     )
 }
+
+interface GradebookNoStudentsStateProps {
+    /** Los ejes de la estructura que ya quedó creada */
+    axes: string[]
+    onAddStudents: () => void
+}
+
+/** Ya hay estructura pero no estudiantes: la planilla no se muestra hasta que los haya. */
+export function GradebookNoStudentsState({ axes, onAddStudents }: GradebookNoStudentsStateProps) {
+    const list = new Intl.ListFormat("es", { type: "conjunction" }).format(axes)
+
+    return (
+        <ListEmptyState
+            illustration={
+                // eslint-disable-next-line @next/next/no-img-element -- ilustración local de Lenio
+                <img src="/iconos-lenio/configsclase/estudiantes.png" alt="" aria-hidden="true" className="h-32 w-auto max-w-none object-contain" />
+            }
+            className="py-16 [&>div:first-child]:size-32"
+            title="Tu estructura de evaluación ya está lista"
+            description={`${list ? `Quedó con ${list}. ` : ""}Agrega tus estudiantes para ver la planilla y empezar a calificar.`}
+            action={
+                <Button className="h-10 px-5 text-sm" onClick={onAddStudents}>
+                    Agregar estudiantes
+                </Button>
+            }
+        />
+    )
+}
