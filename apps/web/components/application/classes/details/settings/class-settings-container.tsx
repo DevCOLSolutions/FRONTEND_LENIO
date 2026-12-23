@@ -29,7 +29,7 @@ const GROUPS: { label: string; icon: LucideIcon; views: View[] }[] = [
         icon: IdCard,
         views: [
             { id: "identity", label: "Identidad", description: "Nombre, descripción, color e ícono de tu clase." },
-            { id: "academic", label: "Datos académicos", description: "Área, asignatura, grado y grupo de tu clase." },
+            { id: "academic", label: "Datos académicos", description: "Qué enseñas y a quién." },
         ],
     },
     {

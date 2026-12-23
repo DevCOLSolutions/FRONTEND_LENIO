@@ -1,7 +1,6 @@
 "use client"
 
-import React, { useMemo, useState } from "react"
-import { Button } from "@workspace/ui/components/button"
+import { useMemo, useRef, useState } from "react"
 import { Input } from "@workspace/ui/components/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { Clase } from "@/types/classes"
@@ -10,10 +9,11 @@ import { useUpdateClass } from "@/hooks/classes/use-update-class"
 import { useClaseStore } from "@/store/class-store"
 import { notify } from "@/store/alert-store"
 import { getApiErrorMessage } from "@/lib/api/translator"
-import { formatDate } from "@/lib/dateFormat"
 import { normalizeText } from "@/lib/normalizeText"
 import { SettingsFooter } from "../settings-footer"
 import { SettingsRow } from "../settings-row"
+import { SaveStatus } from "../save-status"
+import { useAutosave } from "../use-autosave"
 
 /** Valor de la opción que representa lo que la clase ya tiene y no está en el plan de estudios. */
 const CURRENT = "__current__"
@@ -58,57 +58,60 @@ export function GeneralSection({ clase }: { clase: Clase }) {
     const keepsSavedSubject = areaValue === savedAreaId
     const subjectValue = subjectChoice ?? (keepsSavedSubject ? (savedSubject?.id ?? (clase.area ? CURRENT : "")) : "")
     const gradeValue = gradeChoice ?? savedGradeId ?? (clase.grado ? CURRENT : "")
-    const selectedSubject = selectedArea?.subjects.find((s) => s.id === subjectValue)
-    const selectedGrade = gradeLevels.find((g) => g.id === gradeValue)
-
     const updateClass = useUpdateClass(classId)
-    const canSave = subjectValue !== "" && gradeValue !== ""
+    const groupTouched = useRef(false)
+    const autosave = useAutosave((err) => notify.error("No pudimos guardar", getApiErrorMessage(err, "Inténtalo otra vez en un momento.")))
 
-    const handleAreaChange = (value: string) => {
-        if (!value) return
-        setAreaChoice(value)
-        // Al cambiar de área se propone su primera asignatura
-        setSubjectChoice(value === savedAreaId ? null : (areas.find((a) => a.id === value)?.subjects[0]?.id ?? null))
-    }
-
-    const handleSave = async (event: React.FormEvent) => {
-        event.preventDefault()
-        if (!canSave) return
-        const gradeName = selectedGrade?.name ?? clase.grado
-        const subjectName = selectedSubject?.name ?? clase.area
-        const courseIdentifier = group.trim().toUpperCase()
-        const groupChanged = courseIdentifier !== (clase.courseIdentifier ?? "")
-        try {
+    const save = (patch: Partial<{ area: string; subject: string; grade: string; group: string }>, delay = 0) => {
+        const next = { area: areaValue, subject: subjectValue, grade: gradeValue, group, ...patch }
+        if (!next.subject) return autosave.hold("Elige una asignatura para guardar")
+        if (!next.grade) return autosave.hold("Elige un grado para guardar")
+        const area = areas.find((a) => a.id === next.area)
+        const subject = area?.subjects.find((s) => s.id === next.subject)
+        const grade = gradeLevels.find((g) => g.id === next.grade)
+        const gradeName = grade?.name ?? clase.grado
+        const subjectName = subject?.name ?? clase.area
+        const courseIdentifier = next.group.trim().toUpperCase()
+        const sendGroup = groupTouched.current
+        autosave.schedule(async () => {
             await updateClass.mutateAsync({
                 name: clase.nombre,
                 subject: subjectName,
                 grade: gradeName,
                 description: clase.descripcion || null,
-                ...(selectedGrade && { gradeLevelId: selectedGrade.id }),
-                ...(selectedSubject && selectedArea && { subjectId: selectedSubject.id, areaId: selectedArea.id }),
-                ...(groupChanged && { courseIdentifier }),
+                ...(grade && { gradeLevelId: grade.id }),
+                ...(subject && area && { subjectId: subject.id, areaId: area.id }),
+                ...(sendGroup && { courseIdentifier }),
             })
+            const current = useClaseStore.getState().active ?? clase
             useClaseStore.getState().setActive({
-                ...clase,
+                ...current,
                 area: subjectName,
                 subject: subjectName,
                 grado: gradeName,
                 grade: gradeName,
-                gradeLevelPublicId: selectedGrade?.id ?? clase.gradeLevelPublicId,
-                subjectPublicId: selectedSubject?.id ?? clase.subjectPublicId,
-                curriculumAreaPublicId: selectedSubject ? selectedArea?.id : clase.curriculumAreaPublicId,
-                courseIdentifier,
+                gradeLevelPublicId: grade?.id ?? current.gradeLevelPublicId,
+                subjectPublicId: subject?.id ?? current.subjectPublicId,
+                curriculumAreaPublicId: subject ? area?.id : current.curriculumAreaPublicId,
+                ...(sendGroup && { courseIdentifier }),
             })
-            notify.success("Guardamos los cambios", "Actualizamos los datos académicos de tu clase.")
-        } catch (err) {
-            notify.error("No pudimos guardar", getApiErrorMessage(err, "Inténtalo otra vez en un momento."))
-        }
+        }, delay)
+    }
+
+    const handleAreaChange = (value: string) => {
+        if (!value) return
+        // Al cambiar de área se propone su primera asignatura
+        const first = areas.find((a) => a.id === value)?.subjects[0]?.id
+        const subject = value === savedAreaId ? null : (first ?? null)
+        setAreaChoice(value)
+        setSubjectChoice(subject)
+        save({ area: value, subject: subject ?? (value === savedAreaId ? (savedSubject?.id ?? (clase.area ? CURRENT : "")) : "") })
     }
 
     return (
-        <form onSubmit={handleSave} className="flex flex-1 flex-col gap-4">
+        <div className="flex flex-1 flex-col gap-4">
             <div className="divide-y divide-border">
-                <SettingsRow label="Área" htmlFor="class-area" help="El grupo del plan de estudios al que pertenece.">
+                <SettingsRow label="Área" htmlFor="class-area" help="El área de la clase.">
                     <Select value={areaValue} onValueChange={handleAreaChange} disabled={isLoading}>
                         <SelectTrigger id="class-area" className="w-full">
                             <SelectValue placeholder={isLoading ? "Cargando…" : "Elige el área"} />
@@ -123,8 +126,12 @@ export function GeneralSection({ clase }: { clase: Clase }) {
                     </Select>
                 </SettingsRow>
 
-                <SettingsRow label="Asignatura" htmlFor="class-subject" help="Te mostramos las del área que elegiste.">
-                    <Select value={subjectValue} onValueChange={(v) => v && setSubjectChoice(v)} disabled={isLoading}>
+                <SettingsRow label="Asignatura" htmlFor="class-subject" help="La que dictas.">
+                    <Select value={subjectValue} onValueChange={(v) => {
+                        if (!v) return
+                        setSubjectChoice(v)
+                        save({ subject: v })
+                    }} disabled={isLoading}>
                         <SelectTrigger id="class-subject" className="w-full">
                             <SelectValue placeholder={isLoading ? "Cargando…" : "Elige la asignatura"} />
                         </SelectTrigger>
@@ -142,8 +149,12 @@ export function GeneralSection({ clase }: { clase: Clase }) {
                     )}
                 </SettingsRow>
 
-                <SettingsRow label="Grado" htmlFor="class-grade" help="El grado escolar de tus estudiantes.">
-                    <Select value={gradeValue} onValueChange={(v) => v && setGradeChoice(v)} disabled={isLoading}>
+                <SettingsRow label="Grado" htmlFor="class-grade" help="El de tus estudiantes.">
+                    <Select value={gradeValue} onValueChange={(v) => {
+                        if (!v) return
+                        setGradeChoice(v)
+                        save({ grade: v })
+                    }} disabled={isLoading}>
                         <SelectTrigger id="class-grade" className="w-full">
                             <SelectValue placeholder={isLoading ? "Cargando…" : "Elige el grado"} />
                         </SelectTrigger>
@@ -158,24 +169,22 @@ export function GeneralSection({ clase }: { clase: Clase }) {
                     </Select>
                 </SettingsRow>
 
-                <SettingsRow label="Grupo o curso" htmlFor="class-group" help="Opcional. Para distinguir grupos del mismo grado.">
-                    <Input id="class-group" value={group} maxLength={50} placeholder="Ej: 9A, 6-1" className="uppercase placeholder:normal-case" onChange={(e) => setGroup(e.target.value)} />
+                <SettingsRow label="Grupo o curso" htmlFor="class-group" help="Opcional.">
+                    <Input id="class-group" value={group} maxLength={50} placeholder="Ej: 9A, 6-1" className="uppercase placeholder:normal-case" onChange={(e) => {
+                        groupTouched.current = true
+                        setGroup(e.target.value)
+                        save({ group: e.target.value }, 800)
+                    }} />
                 </SettingsRow>
 
-                <SettingsRow label="Año escolar" htmlFor="class-year" help="Se elige al crear la clase y no cambia.">
+                <SettingsRow label="Año escolar" htmlFor="class-year" help="No se puede cambiar.">
                     <Input id="class-year" value={String(clase.academicYear || clase.año || "")} disabled readOnly />
                 </SettingsRow>
             </div>
 
-            <p className="text-xs text-muted-foreground">
-                {clase.codigo ? `Código ${clase.codigo} · ` : ""}Creada el {formatDate(clase.creadoEn)}
-            </p>
-
             <SettingsFooter>
-                <Button type="submit" disabled={!canSave || updateClass.isPending}>
-                    {updateClass.isPending ? "Guardando…" : "Guardar cambios"}
-                </Button>
+                <SaveStatus state={autosave.state} onRetry={autosave.retry} />
             </SettingsFooter>
-        </form>
+        </div>
     )
 }
