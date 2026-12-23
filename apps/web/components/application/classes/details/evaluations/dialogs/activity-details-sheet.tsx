@@ -38,6 +38,7 @@ interface ActivityDetailsSheetProps {
         description?: string | null
         colorHex?: string
         parentColorHex?: string
+        rootColorHex?: string
         originalCol?: GradebookColumn
     } | null
     students: GradebookStudent[]
@@ -150,13 +151,14 @@ export function ActivityDetailsSheet({
         : null
 
     // Ubicación de la actividad dentro de la estructura: eje > instrumento > actividad
-    const path: { icon: LucideIcon; kind: string; name: string; weight?: number }[] = [
-        { icon: EjeIcon, kind: "Eje", name: activity.rootGroupName },
-        ...(activity.subgroupName ? [{ icon: InstrumentoIcon, kind: "Instrumento", name: activity.subgroupName }] : []),
+    const path: { icon: LucideIcon; kind: string; name: string; color?: string; weight?: number }[] = [
+        { icon: EjeIcon, kind: "Eje", name: activity.rootGroupName, color: activity.rootColorHex },
+        ...(activity.subgroupName ? [{ icon: InstrumentoIcon, kind: "Instrumento", name: activity.subgroupName, color: activity.parentColorHex }] : []),
         {
             icon: ActividadIcon,
             kind: "Actividad",
             name: activity.name,
+            color: activity.colorHex,
             weight: activity.localWeightPercentage > 0 ? activity.localWeightPercentage : undefined,
         },
     ]
@@ -186,7 +188,7 @@ export function ActivityDetailsSheet({
                                 const Icon = node.icon
                                 return (
                                     <li key={`${node.kind}-${node.name}`} className="flex items-center gap-3 py-2.5">
-                                        <Icon className="size-4 shrink-0 text-muted-foreground" />
+                                        <Icon className="size-4 shrink-0 text-muted-foreground" style={{ color: node.color }} />
                                         <div className="min-w-0 flex-1">
                                             <p className="text-xs text-muted-foreground">{node.kind}</p>
                                             <p className="text-sm break-words text-foreground">{node.name}</p>
