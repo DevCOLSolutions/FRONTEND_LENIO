@@ -6,22 +6,6 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Pendiente de probar
 
-### Valoraciones de la clase
-
-*Estado: en la rama `feat/valoraciones-clase`, sin publicar.*
-
-- [ ] La barra queda con periodos, buscador, «Ingresar valoraciones», «Exportar» y «…».
-- [ ] En «…»: con el periodo abierto «Cerrar periodo»; cerrado, «Ver consolidado». «Guardar como plantilla» solo si aún no está guardada. «Descriptores de desempeño».
-- [ ] Sin actividades (o sin estudiantes) «Ingresar valoraciones» queda apagado y al pasar el mouse dice por qué.
-- [ ] «Cerrar periodo» pide escribir «Cerrar» y el nombre del periodo antes de poder confirmar.
-- [ ] Ningún mensaje de error sale en inglés; cerrar un periodo no se puede repetir mientras la pantalla se actualiza; la etiqueta «Periodo cerrado» mide igual que los botones.
-- [ ] En un periodo cerrado, «…» ofrece «Reabrir periodo», pide confirmación y deja editar otra vez.
-- [ ] Descriptores: cada nivel muestra su rango con los decimales de la clase, el juicio a la vista y «Recomendación» en un desplegable; al guardar y volver a abrir siguen ahí.
-- [ ] Crear eje, instrumento (también copiando de otro eje) y actividad; editar nombre y color; eliminar sin notas pide solo confirmar y con notas pide escribir el nombre.
-- [ ] «+ Eje» está en la cabecera de estudiantes (no en el menú de cada eje) y no aparece en periodos cerrados.
-- [ ] «Editar» un eje o instrumento muestra todos los del mismo nivel con color, nombre y porcentaje; guardar exige que sumen 100 y, si hay notas, lo avisa. La descripción que ya tenían se conserva.
-- [ ] Los avisos de Valoraciones salen abajo al centro, con textos cortos e ícono.
-
 ### Ajustes de interfaz: hero, barra de IA y sidebar
 
 *Estado: en la rama `feat/ajustes-ui-hero-y-sidebar` (solo frontend), sin publicar.*
@@ -34,6 +18,7 @@ Lista de lo que hay que probar en `app.uselenio.com` después de cada pase a `ma
 
 ## Ya probado en producción
 
+- Valoraciones de la clase: barra y menú «…», cerrar y reabrir periodos, asistente de estructura (ejes iguales o distintos), editar y eliminar ejes, instrumentos y actividades, guardar y usar plantillas, eliminar la estructura de un periodo con descarga previa de las notas y avisos. Probado el 2026-12-22 en producción.
 - Tareas de la clase (editar borradores, programadas y publicadas con «Editada el … por …»; copiar de otra clase o a otras clases con adjuntos y fechas; copias conectadas con «Solo esta / Esta y sus copias»; adjuntar desde el repositorio; fechas con los controles de Lenio; tarjeta nueva con entregas y «Asignada a»; avisos abajo al centro; filtro «Borradores»). Publicado el 2026-12-22 con el backend; el usuario confirmó que funciona en producción.
 - Planeación de la clase (elegir un formato propio, una planeación por periodo en una hoja que se guarda sola con la hora, «Comenzar» en los demás periodos, periodos cerrados en solo lectura, imprimir, vaciar, eliminar y aviso de «Documento en uso»). Publicado el 2026-12-22, solo web (PR #58 y #59); el usuario confirmó que funciona en producción. La tabla y la impresión quedan por mejorar (pendientes, 3h).
 - Estudiantes de la clase (agregar uno a uno o pegando la lista, datos del colegio solo en espacios institucionales, filtros, columna de correo, color por estudiante, retirar, reincorporar, eliminar solo sin historial, traslado entre clases del mismo grado y asignatura con definitivas traídas, e historial con fecha, hora, quién y motivo). Publicado el 2026-12-22 con el backend (PR #30 y #56); el usuario confirmó que funciona en producción.
