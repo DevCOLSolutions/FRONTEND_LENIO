@@ -41,13 +41,13 @@ export function GradebookEmptyState({ onStartWizard, onUseSavedStructure }: Grad
 
 interface GradebookNoStudentsStateProps {
     /** Los ejes de la estructura que ya quedó creada */
-    axes: Array<{ name: string; weight: number }>
+    axes: string[]
     onAddStudents: () => void
 }
 
 /** Ya hay estructura pero no estudiantes: la planilla no se muestra hasta que los haya. */
 export function GradebookNoStudentsState({ axes, onAddStudents }: GradebookNoStudentsStateProps) {
-    const list = new Intl.ListFormat("es", { type: "conjunction" }).format(axes.map((axis) => `${axis.name} ${Math.round(axis.weight * 100) / 100} %`))
+    const list = new Intl.ListFormat("es", { type: "conjunction" }).format(axes)
 
     return (
         <ListEmptyState

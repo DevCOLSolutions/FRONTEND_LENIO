@@ -515,7 +515,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     axes={(gridData?.columns ?? [])
                         .filter((c) => c.type === "Group" && !(c.parentId || c.parentNodeId))
                         .sort((a, b) => a.orderIndex - b.orderIndex)
-                        .map((c) => ({ name: c.name, weight: c.localWeightPercentage }))}
+                        .map((c) => c.name)}
                     onAddStudents={handleGoToStudents}
                 />
             ) : selectedPeriodId === "all" ? (
