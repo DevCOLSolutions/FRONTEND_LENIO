@@ -75,15 +75,9 @@ function blankNode(colorHex?: string): DraftNode {
     return { id: newId(), name: "", weight: "", colorHex, children: [] }
 }
 
-/** Los ejes parten de las categorías de evaluación que la clase ya tiene en el servidor. */
-function initialAxes(setup?: ClassGradingSetup | null): DraftNode[] {
-    return (setup?.evaluationCategories ?? []).map((category, index) => ({
-        id: newId(),
-        name: category.name,
-        weight: String(category.weightPercentage),
-        colorHex: category.colorHex || paletteHex(index),
-        children: [],
-    }))
+/** Ejes de partida: el profe los cambia o los quita, y decide cuánto pesa cada uno. */
+function initialAxes(): DraftNode[] {
+    return ["Saber", "Hacer", "Ser"].map((name, index) => ({ ...blankNode(paletteHex(index)), name }))
 }
 
 function mapNode(nodes: DraftNode[], id: string, fn: (node: DraftNode) => DraftNode): DraftNode[] {
@@ -249,7 +243,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
     const [step, setStep] = useState(1)
     const [openAxis, setOpenAxis] = useState<string>()
     const [openInstrument, setOpenInstrument] = useState<string>()
-    const [axes, setAxes] = useState<DraftNode[]>(() => initialAxes(setup))
+    const [axes, setAxes] = useState<DraftNode[]>(initialAxes)
     // Si el profe lo enciende, los instrumentos y actividades se escriben una sola vez para todos los ejes
     const [sameForAll, setSameForAll] = useState(false)
     const [shared, setShared] = useState<DraftNode[]>([])
