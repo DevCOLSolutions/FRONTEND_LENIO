@@ -7,7 +7,7 @@ import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { useClassGradingSetup, useUpdateClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
-import type { ClassGradingSetup, PerformanceLevelDto } from "@/types/gradebook"
+import type { ClassGradingSetup, PerformanceDescriptorDto, PerformanceLevelDto } from "@/types/gradebook"
 import { ApiError, getApiErrorMessage } from "@/lib/api"
 import { useApplyGradingTemplate, useGradingTemplates, useSaveTemplateFromClass } from "@/hooks/evaluations/use-grading-templates"
 import { scaleOrigin } from "@/lib/class-scale"
@@ -17,16 +17,9 @@ import { SaveScaleDialog } from "../dialogs/save-scale-dialog"
 import { buildGradingSetupRequest } from "../grading-setup-request"
 import { notify } from "@/store/alert-store"
 import { SettingsFooter } from "../settings-footer"
-
-interface EditableLevel {
-    name: string
-    shortCode?: string
-    isPassing: boolean
-    colorHex: string
-    description?: string
-    minScore: string
-    maxScore: string
-}
+import { usePeriodDescriptors, useSavePeriodDescriptors } from "@/hooks/evaluations/use-period-descriptors"
+import { suggestPeriod, todayLocal } from "@/lib/current-period"
+import { LevelsEditor, type EditableLevel } from "./levels-editor"
 
 const DECIMAL_OPTIONS = [0, 1, 2]
 const ROUNDING_OPTIONS = [
@@ -37,7 +30,16 @@ const ROUNDING_OPTIONS = [
 
 export type GradingView = "scale" | "levels"
 
-function GradingForm({ classId, setup, view }: { classId: string; setup: ClassGradingSetup; view: GradingView }) {
+interface GradingFormProps {
+    classId: string
+    setup: ClassGradingSetup
+    view: GradingView
+    periods: { id: string; name: string }[]
+    periodId: string
+    onPeriodChange: (periodId: string) => void
+}
+
+function GradingForm({ classId, setup, view, periods, periodId, onPeriodChange }: GradingFormProps) {
     const updateSetup = useUpdateClassGradingSetup(classId)
 
     const [decimals, setDecimals] = useState(setup.decimalPlaces ?? 1)
@@ -62,6 +64,26 @@ function GradingForm({ classId, setup, view }: { classId: string; setup: ClassGr
     const applyTemplate = useApplyGradingTemplate(classId)
     const saveTemplate = useSaveTemplateFromClass(classId)
     const origin = scaleOrigin(setup)
+
+    // Descriptores: lo guardado del periodo elegido y lo que se ha escrito en cada periodo sin guardar
+    const { data: saved, isLoading: loadingDescriptors } = usePeriodDescriptors(classId, periodId || null)
+    const saveDescriptors = useSavePeriodDescriptors(classId, periodId)
+    const [drafts, setDrafts] = useState<Record<string, PerformanceDescriptorDto[]>>({})
+    const savedByLevel = levels.map(
+        (l) => saved?.find((d) => d.levelName.toLowerCase() === l.name.toLowerCase()) ?? { levelName: l.name, descriptorText: "", recommendations: "" }
+    )
+    const descriptors = drafts[periodId] ?? savedByLevel
+    const changeDescriptor = (levelName: string, patch: Partial<PerformanceDescriptorDto>) =>
+        setDrafts((prev) => ({
+            ...prev,
+            [periodId]: (prev[periodId] ?? savedByLevel).map((d) => (d.levelName.toLowerCase() === levelName.toLowerCase() ? { ...d, ...patch } : d)),
+        }))
+
+    const snapshot = JSON.stringify([minGrade, maxGrade, passingGrade, decimals, rounding, levels])
+    const [initialSnapshot] = useState(snapshot)
+    const scaleChanged = snapshot !== initialSnapshot
+    const hasDrafts = Object.keys(drafts).length > 0
+    const isSaving = updateSetup.isPending || saveDescriptors.isPending
 
     const step = decimals === 0 ? "1" : decimals === 1 ? "0.1" : "0.01"
 
@@ -104,7 +126,12 @@ function GradingForm({ classId, setup, view }: { classId: string; setup: ClassGr
             maxScore: Number(Number(l.maxScore).toFixed(decimals)),
         }))
         try {
-            await updateSetup.mutateAsync(
+            // Primero los descriptores: al guardar la escala el formulario se vuelve a montar
+            for (const [target, list] of Object.entries(drafts)) {
+                await saveDescriptors.mutateAsync({ descriptors: list, periodId: target })
+                setDrafts((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => key !== target)))
+            }
+            if (scaleChanged) await updateSetup.mutateAsync(
                 buildGradingSetupRequest(setup, {
                     minGrade: min,
                     maxGrade: max,
@@ -114,7 +141,7 @@ function GradingForm({ classId, setup, view }: { classId: string; setup: ClassGr
                     performanceLevels,
                 })
             )
-            notify.success("Guardamos los cambios", "Actualizamos la escala y los niveles de desempeño de esta clase.")
+            notify.success("Guardamos los cambios", "Actualizamos la valoración de esta clase.")
         } catch (err) {
             notify.error("No pudimos guardar", getApiErrorMessage(err, "Intenta nuevamente."))
         }
@@ -204,52 +231,23 @@ function GradingForm({ classId, setup, view }: { classId: string; setup: ClassGr
             )}
 
             {view === "levels" && (
-            <section>
-                {levels.length === 0 ? (
-                    <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                        Esta clase no tiene niveles de desempeño configurados.
-                    </p>
-                ) : (
-                    <ul className="divide-y divide-border rounded-lg border border-border">
-                        {levels.map((l, i) => (
-                            <li key={l.shortCode || l.name} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                                <div className="flex items-center gap-2">
-                                    <span className="size-2.5 rounded-full" style={{ backgroundColor: l.colorHex }} />
-                                    <span className="text-sm font-medium text-foreground">{l.name}</span>
-                                    <span className="text-xs text-muted-foreground">{l.isPassing ? "Aprueba" : "No aprueba"}</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <Input
-                                        type="number"
-                                        step={step}
-                                        aria-label={`Mínimo de ${l.name}`}
-                                        value={l.minScore}
-                                        onChange={(e) => updateLevel(i, { minScore: e.target.value })}
-                                        onBlur={() => !isNaN(Number(l.minScore)) && updateLevel(i, { minScore: Number(l.minScore).toFixed(decimals) })}
-                                        className="w-24"
-                                    />
-                                    <span className="text-muted-foreground">–</span>
-                                    <Input
-                                        type="number"
-                                        step={step}
-                                        aria-label={`Máximo de ${l.name}`}
-                                        value={l.maxScore}
-                                        onChange={(e) => updateLevel(i, { maxScore: e.target.value })}
-                                        onBlur={() => !isNaN(Number(l.maxScore)) && updateLevel(i, { maxScore: Number(l.maxScore).toFixed(decimals) })}
-                                        className="w-24"
-                                    />
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </section>
-
+                <LevelsEditor
+                    levels={levels}
+                    step={step}
+                    decimals={decimals}
+                    onRangeChange={updateLevel}
+                    periods={periods}
+                    periodId={periodId}
+                    onPeriodChange={onPeriodChange}
+                    descriptors={loadingDescriptors ? [] : descriptors}
+                    loading={loadingDescriptors}
+                    onDescriptorChange={changeDescriptor}
+                />
             )}
 
             <SettingsFooter>
-                <Button type="button" onClick={handleSave} disabled={updateSetup.isPending}>
-                    {updateSetup.isPending ? "Guardando…" : "Guardar cambios"}
+                <Button type="button" onClick={handleSave} disabled={isSaving || (!scaleChanged && !hasDrafts)}>
+                    {isSaving ? "Guardando…" : "Guardar cambios"}
                 </Button>
             </SettingsFooter>
 
@@ -279,11 +277,15 @@ function GradingForm({ classId, setup, view }: { classId: string; setup: ClassGr
 
 export function GradingSection({ classId, view }: { classId: string; view: GradingView }) {
     const { data: setup, isLoading } = useClassGradingSetup(classId)
+    // El periodo elegido vive aquí para no perderse cuando el formulario se vuelve a montar al guardar
+    const [chosenPeriod, setChosenPeriod] = useState("")
     if (isLoading || !setup) {
         return <LenioLoader inline area="classSettings" minHeight="12rem" />
     }
     // Si la escala cambia en el servidor (por ejemplo al elegir otra), se vuelve a montar el formulario con los valores nuevos.
     // La llave depende de los valores y no de la hora de la consulta, para no borrar lo que se está editando al refrescar.
     const signature = JSON.stringify([setup.minGrade, setup.maxGrade, setup.passingGrade, setup.decimalPlaces, setup.roundingMethod, setup.performanceLevels, setup.sourceTemplate?.id])
-    return <GradingForm key={signature} classId={classId} setup={setup} view={view} />
+    const periods = setup.academicPeriods.filter((p) => !!p.id).map((p) => ({ ...p, id: p.id as string }))
+    const periodId = chosenPeriod || (suggestPeriod(periods, todayLocal())?.id ?? periods[0]?.id ?? "")
+    return <GradingForm key={signature} classId={classId} setup={setup} view={view} periods={periods} periodId={periodId} onPeriodChange={setChosenPeriod} />
 }

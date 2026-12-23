@@ -10,12 +10,11 @@ import { Clase } from "@/types/classes"
 import { IdentitySection } from "./sections/identity-section"
 import { GeneralSection } from "./sections/general-section"
 import { PeriodsSection } from "./sections/periods-section"
-import { DescriptorsSection } from "./sections/descriptors-section"
 import { GradingSection } from "./sections/grading-section"
 import { AttendanceSection } from "./sections/attendance-section"
 import { DeleteSection } from "./sections/delete-section"
 
-type ViewId = "identity" | "academic" | "periods" | "descriptors" | "scale" | "levels" | "schedule" | "days-off" | "delete"
+type ViewId = "identity" | "academic" | "periods" | "scale" | "levels" | "schedule" | "days-off" | "delete"
 
 interface View {
     id: ViewId
@@ -44,8 +43,7 @@ const GROUPS: { label: string; icon: LucideIcon; views: View[] }[] = [
         icon: Scale,
         views: [
             { id: "scale", label: "Escala", description: "Notas mínima, máxima y aprobatoria, decimales y redondeo." },
-            { id: "levels", label: "Niveles de desempeño", description: "Rango de notas que corresponde a cada nivel." },
-            { id: "descriptors", label: "Descriptores", description: "El juicio valorativo que recibe cada estudiante según su nivel, por periodo." },
+            { id: "levels", label: "Niveles y descriptores", description: "Rangos de la clase y descriptores de cada periodo." },
         ],
     },
     {
@@ -62,7 +60,7 @@ const DELETE_VIEW: View = { id: "delete", label: "Acciones irreversibles", descr
 const VIEWS: View[] = [...GROUPS.flatMap((g) => g.views), DELETE_VIEW]
 
 // Enlaces que llegan de otras pantallas (?seccion=periods)
-const ALIASES: Record<string, ViewId> = { general: "identity", grading: "scale", attendance: "schedule" }
+const ALIASES: Record<string, ViewId> = { general: "identity", grading: "scale", attendance: "schedule", descriptors: "levels" }
 const viewFromParam = (param: string | null): ViewId | null => {
     if (!param) return null
     return ALIASES[param] ?? VIEWS.find((v) => v.id === param)?.id ?? null
@@ -101,8 +99,6 @@ export default function ClassSettingsContainer({ clase }: { clase: Clase }) {
                 return <GeneralSection clase={clase} />
             case "periods":
                 return <PeriodsSection classId={classId} />
-            case "descriptors":
-                return <DescriptorsSection classId={classId} />
             case "scale":
             case "levels":
                 return <GradingSection classId={classId} view={active} />
