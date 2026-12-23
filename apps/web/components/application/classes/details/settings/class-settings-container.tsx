@@ -36,8 +36,7 @@ const GROUPS: { label: string; icon: LucideIcon; views: View[] }[] = [
         label: "Periodos",
         icon: CalendarDays,
         views: [
-            { id: "periods", label: "Periodos y fechas", description: "Nombres, pesos y fechas de cada periodo." },
-            { id: "descriptors", label: "Descriptores", description: "El juicio valorativo que recibe cada estudiante según su nivel, por periodo." },
+            { id: "periods", label: "Periodos", description: "Nombres, pesos y fechas de cada periodo." },
         ],
     },
     {
@@ -46,6 +45,7 @@ const GROUPS: { label: string; icon: LucideIcon; views: View[] }[] = [
         views: [
             { id: "scale", label: "Escala", description: "Notas mínima, máxima y aprobatoria, decimales y redondeo." },
             { id: "levels", label: "Niveles de desempeño", description: "Rango de notas que corresponde a cada nivel." },
+            { id: "descriptors", label: "Descriptores", description: "El juicio valorativo que recibe cada estudiante según su nivel, por periodo." },
         ],
     },
     {
@@ -139,7 +139,14 @@ export default function ClassSettingsContainer({ clase }: { clase: Clase }) {
             </div>
 
             <nav aria-label="Secciones de configuración" className="hidden w-56 shrink-0 flex-col gap-1 overflow-y-auto pb-5 md:flex">
-                {GROUPS.map(({ label, icon: Icon, views }) => (
+                {GROUPS.map(({ label, icon: Icon, views }) =>
+                    // Un grupo con una sola opción es un enlace directo: no hay nada que desplegar
+                    views.length === 1 ? (
+                        <button key={label} type="button" onClick={() => goTo(views[0]!.id)} aria-current={active === views[0]!.id ? "page" : undefined} className={itemClass(active === views[0]!.id)}>
+                            <Icon className="size-4" />
+                            {label}
+                        </button>
+                    ) : (
                     <Collapsible key={label} defaultOpen>
                         <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted/60">
                             <Icon className="size-4 text-muted-foreground" />
@@ -156,7 +163,8 @@ export default function ClassSettingsContainer({ clase }: { clase: Clase }) {
                             </div>
                         </CollapsibleContent>
                     </Collapsible>
-                ))}
+                    )
+                )}
                 <button type="button" onClick={() => goTo("delete")} aria-current={active === "delete" ? "page" : undefined} className={itemClass(active === "delete")}>
                     <Trash2 className="size-4" />
                     {DELETE_VIEW.label}

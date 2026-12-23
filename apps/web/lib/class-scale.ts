@@ -16,6 +16,6 @@ export function scaleOrigin(setup: SetupOrigin): ScaleOrigin {
 export function originDescription(origin: ScaleOrigin): string {
   if (origin.kind === "none") return "Esta clase no parte de una escala guardada."
   return origin.modified
-    ? `Creada desde «${origin.name}», con cambios propios de esta clase.`
-    : `Creada desde «${origin.name}».`
+    ? `Usaste la escala ${origin.name} y le hiciste cambios solo para esta clase.`
+    : `Usaste la escala ${origin.name}. Aplica a todos los periodos.`
 }

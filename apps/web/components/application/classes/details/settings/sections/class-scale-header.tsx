@@ -17,9 +17,12 @@ export function ClassScaleHeader({ origin, onChange, onSave }: { origin: ScaleOr
                 <Button type="button" variant="outline" size="sm" onClick={onChange}>
                     Cambiar escala
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={onSave}>
-                    Guardar como escala
-                </Button>
+                {/* Si ya es una escala guardada y no se ha cambiado, guardarla otra vez solo la repetiría */}
+                {!(origin.kind === "from" && !origin.modified) && (
+                    <Button type="button" variant="outline" size="sm" onClick={onSave}>
+                        Guardar como escala
+                    </Button>
+                )}
             </div>
         </div>
     )
