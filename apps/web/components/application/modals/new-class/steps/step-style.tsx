@@ -18,7 +18,7 @@ interface StepStyleProps {
 }
 
 /** La tarjeta de la clase tal como se verá en la lista, con el color y el ícono elegidos. */
-export function ClassStylePreview({ formData, subtitle }: { formData: Pick<WizardFormState, "name" | "paletteId" | "iconId" | "courseIdentifier">; subtitle?: string }) {
+export function ClassStylePreview({ formData }: { formData: WizardFormState }) {
     const color = lenioPalette.find((c) => c.id === formData.paletteId) ?? lenioPalette[0]!
     return (
         <div className="overflow-hidden rounded-lg border border-border bg-card">
@@ -30,7 +30,7 @@ export function ClassStylePreview({ formData, subtitle }: { formData: Pick<Wizar
             <div className="space-y-0.5 p-3">
                 <p className="truncate text-sm font-medium text-foreground">{formData.name || "Tu clase"}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                    {subtitle ?? (formData.courseIdentifier ? `Grupo ${formData.courseIdentifier.toUpperCase()}` : "Sin grupo")}
+                    {formData.courseIdentifier ? `Grupo ${formData.courseIdentifier.toUpperCase()}` : "Sin grupo"}
                 </p>
             </div>
         </div>
