@@ -905,7 +905,7 @@ export function GradebookSpreadsheet({
         (e: React.ClipboardEvent<HTMLDivElement>) => {
             if (isReadOnlyMode) return
             const target = e.target as HTMLElement
-            if (target && target.tagName === "INPUT" && target.getAttribute("type") === "search") {
+            if (target && (target.tagName === "TEXTAREA" || (target.tagName === "INPUT" && target.getAttribute("type") === "search"))) {
                 return
             }
 
