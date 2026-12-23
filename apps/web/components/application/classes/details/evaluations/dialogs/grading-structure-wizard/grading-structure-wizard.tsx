@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useMemo, useState } from "react"
+import React, { useMemo, useRef, useState } from "react"
 import Image from "next/image"
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, ListChecks, Trash2, X, BookTemplate, Layers } from "lucide-react"
 import { EjeIcon, InstrumentoIcon, ActividadIcon } from "../../evaluation-icons"
@@ -250,9 +250,10 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
     const [openAxis, setOpenAxis] = useState<string>()
     const [openInstrument, setOpenInstrument] = useState<string>()
     const [axes, setAxes] = useState<DraftNode[]>(() => initialAxes(setup))
-    // Lo más común: cada eje lleva los mismos instrumentos y actividades. Entonces se escriben una sola vez.
-    const [sameForAll, setSameForAll] = useState(true)
+    // Si el profe lo enciende, los instrumentos y actividades se escriben una sola vez para todos los ejes
+    const [sameForAll, setSameForAll] = useState(false)
     const [shared, setShared] = useState<DraftNode[]>([])
+    const sharedAtStart = useRef(shared)
     const [saveAsTemplate, setSaveAsTemplate] = useState(false)
     const [templateName, setTemplateName] = useState("")
 
@@ -297,9 +298,10 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
     function toggleSameForAll(value: boolean) {
         if (value) {
             // Se parte de lo que ya tenga el primer eje con instrumentos
-            const first = axes.find((a) => a.children.length > 0)
-            if (first) setShared(cloneNodes(first.children, newId))
-        } else {
+            sharedAtStart.current = cloneNodes(axes.find((a) => a.children.length > 0)?.children ?? [], newId)
+            setShared(sharedAtStart.current)
+        } else if (shared !== sharedAtStart.current) {
+            // Solo si se cambió algo: encender y apagar no borra lo que cada eje tenía
             setAxes((prev) => prev.map((axis) => ({ ...axis, children: cloneNodes(shared, newId) })))
         }
         setSameForAll(value)
