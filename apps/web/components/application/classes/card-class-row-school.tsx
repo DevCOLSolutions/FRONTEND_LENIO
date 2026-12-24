@@ -179,6 +179,7 @@ export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
             }
             tag="Eliminar clase"
             confirmLabel="Eliminar clase"
+            confirmText={clase.nombre}
             variant="destructive"
             isPending={deleteClass.isPending}
             onConfirm={handleDelete}

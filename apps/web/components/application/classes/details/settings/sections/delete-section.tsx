@@ -130,6 +130,7 @@ export function DeleteSection({ clase }: { clase: Clase }) {
                 description={pending ? copy[pending].description : undefined}
                 tag={pending === "delete" ? "Eliminar clase" : "Archivar clase"}
                 confirmLabel={pending ? copy[pending].confirm : undefined}
+                confirmText={pending === "delete" ? clase.nombre : undefined}
                 variant={pending === "delete" ? "destructive" : "default"}
                 isPending={mutation.isPending}
                 onConfirm={handleConfirm}
