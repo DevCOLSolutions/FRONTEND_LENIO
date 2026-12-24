@@ -94,7 +94,8 @@ export function useRevokeOtherSessions() {
     const queryClient = useQueryClient()
     return useMutation({
         mutationFn: () => apiClient.delete("/auth/sessions"),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: SESSIONS_KEY }),
+        // También se olvidan los demás equipos de confianza.
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["auth"] }),
     })
 }
 
