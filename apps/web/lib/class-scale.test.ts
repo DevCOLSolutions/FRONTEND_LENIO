@@ -5,7 +5,7 @@ describe("origen de la escala de una clase", () => {
   it("sin plantilla de origen", () => {
     expect(scaleOrigin({})).toEqual({ kind: "none" })
     expect(scaleOrigin({ sourceTemplate: null, sourceTemplateModified: true })).toEqual({ kind: "none" })
-    expect(originDescription({ kind: "none" })).toBe("Esta clase no parte de una escala guardada.")
+    expect(originDescription({ kind: "none" })).toBe("Esta clase no usa ninguna plantilla.")
   })
   it("con plantilla sin cambios", () => {
     const o = scaleOrigin({ sourceTemplate: { name: " Escala MEN " }, sourceTemplateModified: false })

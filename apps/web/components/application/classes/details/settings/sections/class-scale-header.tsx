@@ -23,12 +23,12 @@ export function ClassScaleHeader({ origin, onChange, onSave }: { origin: ScaleOr
             </div>
             <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={onChange}>
-                    Cambiar escala
+                    Usar otra plantilla
                 </Button>
                 {/* Si ya es una escala guardada y no se ha cambiado, guardarla otra vez solo la repetiría */}
                 {!(origin.kind === "saved" || (origin.kind === "from" && !origin.modified)) && (
                     <Button type="button" variant="outline" size="sm" onClick={onSave}>
-                        Guardar como escala
+                        Guardar como plantilla
                     </Button>
                 )}
             </div>

@@ -49,7 +49,7 @@ export function findSameScale<T extends ScaleValues & { name: string }>(setup: S
 
 /** Frase corta para mostrar bajo el título de la sección. */
 export function originDescription(origin: ScaleOrigin): string {
-  if (origin.kind === "none") return "Esta clase no parte de una escala guardada."
+  if (origin.kind === "none") return "Esta clase no usa ninguna plantilla."
   if (origin.kind === "saved") return `Esta escala ya está guardada como la plantilla ${origin.name}. Aplica a todos los periodos.`
   return origin.modified
     ? `Usaste la plantilla ${origin.name} y le hiciste cambios solo para esta clase.`

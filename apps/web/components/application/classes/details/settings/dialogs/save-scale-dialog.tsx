@@ -57,7 +57,7 @@ function SaveScaleForm({ summary, pending, onSubmit, onCancel }: { summary?: Sav
     return (
         <DialogContent className="gap-0 p-0 sm:max-w-md" showCloseButton={false}>
             <DialogHeader className="border-b border-border px-6 py-4">
-                <DialogTitle className="text-lg font-semibold">Guardar como escala de valoración</DialogTitle>
+                <DialogTitle className="text-lg font-semibold">Guardar como plantilla</DialogTitle>
                 <DialogDescription>Guardamos esta escala en tu espacio de trabajo para usarla en otras clases. Esta clase no cambia.</DialogDescription>
             </DialogHeader>
             <div className="space-y-4 px-6 py-5">

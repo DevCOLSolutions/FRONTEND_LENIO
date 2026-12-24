@@ -11,10 +11,11 @@ import { IdentitySection } from "./sections/identity-section"
 import { GeneralSection } from "./sections/general-section"
 import { PeriodsSection } from "./sections/periods-section"
 import { GradingSection } from "./sections/grading-section"
+import { DescriptorsSection } from "./sections/descriptors-section"
 import { AttendanceSection } from "./sections/attendance-section"
 import { DeleteSection } from "./sections/delete-section"
 
-type ViewId = "identity" | "academic" | "periods" | "scale" | "levels" | "schedule" | "days-off" | "delete"
+type ViewId = "identity" | "academic" | "periods" | "scale" | "descriptors" | "schedule" | "days-off" | "delete"
 
 interface View {
     id: ViewId
@@ -42,8 +43,8 @@ const GROUPS: { label: string; icon: LucideIcon; views: View[] }[] = [
         label: "Valoración",
         icon: Scale,
         views: [
-            { id: "scale", label: "Escala", description: "Notas mínima, máxima y aprobatoria, decimales y redondeo." },
-            { id: "levels", label: "Niveles de desempeño", description: "Rangos de la clase y descriptores de cada periodo." },
+            { id: "scale", label: "Escala", description: "Notas, niveles de desempeño y plantilla." },
+            { id: "descriptors", label: "Descriptores", description: "Lo que demuestra un estudiante en cada nivel, por periodo." },
         ],
     },
     {
@@ -60,7 +61,7 @@ const DELETE_VIEW: View = { id: "delete", label: "Acciones irreversibles", descr
 const VIEWS: View[] = [...GROUPS.flatMap((g) => g.views), DELETE_VIEW]
 
 // Enlaces que llegan de otras pantallas (?seccion=periods)
-const ALIASES: Record<string, ViewId> = { general: "identity", grading: "scale", attendance: "schedule", descriptors: "levels" }
+const ALIASES: Record<string, ViewId> = { general: "identity", grading: "scale", attendance: "schedule", levels: "scale" }
 const viewFromParam = (param: string | null): ViewId | null => {
     if (!param) return null
     return ALIASES[param] ?? VIEWS.find((v) => v.id === param)?.id ?? null
@@ -90,7 +91,6 @@ export default function ClassSettingsContainer({ clase }: { clase: Clase }) {
 
     const view = VIEWS.find((v) => v.id === active)!
 
-    // Escala y niveles comparten formulario: se queda montado al pasar de una vista a la otra para no perder cambios.
     const renderContent = () => {
         switch (active) {
             case "identity":
@@ -100,8 +100,9 @@ export default function ClassSettingsContainer({ clase }: { clase: Clase }) {
             case "periods":
                 return <PeriodsSection classId={classId} />
             case "scale":
-            case "levels":
-                return <GradingSection classId={classId} view={active} />
+                return <GradingSection classId={classId} />
+            case "descriptors":
+                return <DescriptorsSection classId={classId} />
             case "schedule":
                 return <AttendanceSection key="schedule" clase={clase} kind="schedule" />
             case "days-off":
