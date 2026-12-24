@@ -113,6 +113,13 @@ export interface TwoFactorChallenge {
 
 export type TwoFactorMethod = "email" | "totp" | "recovery"
 
+/** El código del correo o Google pueden abrir la sesión o pedir todavía la app autenticadora. */
+export type SignInResult = AuthResponse | TwoFactorChallenge
+
+export function isTwoFactorChallenge(result: SignInResult): result is TwoFactorChallenge {
+    return "requiresSecondFactor" in result && result.requiresSecondFactor
+}
+
 export interface TwoFactorVerifyDto {
     challengeId: string
     method: TwoFactorMethod
