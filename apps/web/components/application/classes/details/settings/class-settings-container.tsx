@@ -44,7 +44,7 @@ const GROUPS: { label: string; icon: LucideIcon; views: View[] }[] = [
         icon: Scale,
         views: [
             { id: "scale", label: "Escala", description: "Notas, niveles de desempeño y plantilla." },
-            { id: "descriptors", label: "Descriptores", description: "El juicio valorativo que recibe cada estudiante según su nivel, en cada periodo." },
+            { id: "descriptors", label: "Descriptores", description: "Un descriptor de nivel de desempeño es una descripción clara y concreta de lo que un estudiante sabe, comprende y es capaz de hacer en relación con un aprendizaje o una competencia determinada." },
         ],
     },
     {
