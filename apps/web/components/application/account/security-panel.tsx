@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { Check, Copy, ShieldCheck } from "lucide-react"
+import { QRCodeSVG } from "qrcode.react"
 import { sileo } from "sileo"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
@@ -251,9 +252,13 @@ function TotpSection({ security }: { security: AccountSecurity }) {
     if (flow.kind === "scan") {
         return (
             <form onSubmit={confirmEnable}>
-                <Panel title="Agrega Lenio a tu app" description="En Google Authenticator, Authy o 1Password agrega una cuenta con esta clave y escribe el código que muestre.">
+                <Panel title="Agrega Lenio a tu app" description="Escanea el código con Google Authenticator, Microsoft Authenticator u otra app, y escribe el número que muestre.">
+                    {/* Se dibuja aquí mismo: la clave no sale del navegador. Fondo blanco para que se lea en modo oscuro. */}
+                    <div className="w-fit rounded-lg bg-white p-3">
+                        <QRCodeSVG value={flow.setup.otpauthUri} size={176} title="Código QR para tu app autenticadora" />
+                    </div>
                     <div className="space-y-1.5">
-                        <Label>Clave</Label>
+                        <Label>Si no puedes escanearlo, escribe esta clave</Label>
                         <div className="flex items-center gap-2">
                             <code className="min-w-0 flex-1 break-all rounded-lg bg-muted/40 px-3 py-2 font-mono text-sm">{flow.setup.secret}</code>
                             <Button type="button" variant="outline" size="icon" onClick={() => copyText(flow.setup.secret, "Clave")}>

@@ -123,3 +123,13 @@ Más herramientas (editar y eliminar clases, escalas y estructuras; crear tareas
 ## Protección de borrados irreversibles
 
 Hoy, eliminar ejes, instrumentos, actividades o la estructura de un periodo no se puede deshacer: basta con que alguien tenga la sesión abierta. Propuesta: que lo eliminado quede recuperable durante 30 días (papelera en el servidor, requiere migración). Se descartó pedir un código por correo en cada borrado porque estorba a quien solo está probando.
+
+## 6. Cuenta protegida: diseño de la interfaz (frontend)
+
+**Estado (24 de diciembre de 2026).** Activar, usar y cambiar de celular la app autenticadora funciona y se probó con Oracle Mobile Authenticator. La interfaz actual es la mínima para conectarlo con el servidor. Rama `feat/cuenta-protegida`; sin publicar.
+
+**Qué falta en la interfaz:**
+- **Rediseñar** las pantallas de la app autenticadora en «Seguridad y acceso» (activar, QR, códigos de recuperación, cambiar de celular, desactivar) y el segundo paso al ingresar.
+- **Decir en algún lugar visible si la cuenta está protegida o no.** El dato ya llega en `GET /auth/security` (`twoFactor.methods` incluye `totp`).
+
+**Cómo trabajarlo.** El backend y la conexión sencilla se hacen junto con la etapa del servidor; el diseño de la interfaz se hace después, aparte.
