@@ -35,6 +35,7 @@ export interface RepoNode {
     isArchived?: boolean | null
     /** Carpeta de origen; solo viene en la lista de archivados. */
     parentName?: string | null
+    isVisibleToAll?: boolean
 }
 
 export type Section = "mine" | "shared" | "trash"

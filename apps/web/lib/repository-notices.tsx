@@ -146,6 +146,16 @@ export const fileNotices = {
             }
         )
     },
+    visibilityChanged(name: string, visibleToAll: boolean) {
+        notify.success(
+            visibleToAll ? "Ya lo ven todos" : "Dejamos de mostrarlo a todos",
+            visibleToAll ? `Todo tu espacio puede ver ${name}.` : `Solo lo ve quien tenga acceso a ${name}.`,
+            { icon: <Send className="size-5 text-primary" /> }
+        )
+    },
+    visibilityFailed(reason: string) {
+        notify.error("No pudimos cambiar quién lo ve", reason)
+    },
     shareFailed(reason: string) {
         notify.error("No pudimos compartirlo", reason)
     },

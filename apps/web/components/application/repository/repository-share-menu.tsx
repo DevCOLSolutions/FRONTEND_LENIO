@@ -1,12 +1,14 @@
 "use client"
 
 import { useState } from "react"
-import { Link2, Mail } from "lucide-react"
+import { Link2, Mail, Users } from "lucide-react"
 import { fileNotices } from "@/lib/repository-notices"
 import { Button } from "@workspace/ui/components/button"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@workspace/ui/components/dropdown-menu"
 import { Input } from "@workspace/ui/components/input"
 import { useShareLink, useShareWithEmail } from "@/hooks/repository/use-sharing"
+import { useSetNodeVisibility } from "@/hooks/repository/use-node-visibility"
+import { useWorkspaceStore } from "@/store/workspace-store"
 import type { RepoNode } from "@/types/RepoNode"
 
 const messageOf = (error: unknown, fallback: string) => (error instanceof Error && error.message ? error.message : fallback)
@@ -20,6 +22,9 @@ export function RepositoryShareMenuItems({ node }: { node: RepoNode }) {
     const shareLink = useShareLink()
     const shareWithEmail = useShareWithEmail()
     const [email, setEmail] = useState("")
+    const setVisibility = useSetNodeVisibility()
+    const role = (useWorkspaceStore((state) => state.active?.myRole) ?? "").toLowerCase()
+    const canPublish = role === "owner" || role === "admin"
 
     const copyLink = async () => {
         try {
@@ -56,6 +61,15 @@ export function RepositoryShareMenuItems({ node }: { node: RepoNode }) {
                 <Link2 />
                 Copiar enlace
             </DropdownMenuItem>
+            {canPublish && (
+                <DropdownMenuItem
+                    disabled={setVisibility.isPending}
+                    onSelect={() => setVisibility.mutate({ nodeId, name: node.name, visibleToAll: !node.isVisibleToAll })}
+                >
+                    <Users />
+                    {node.isVisibleToAll ? "Dejar de mostrar a todos" : "Visible para todos"}
+                </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <form
                 className="flex flex-col gap-2 p-2"
