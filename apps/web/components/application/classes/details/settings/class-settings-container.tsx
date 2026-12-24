@@ -44,7 +44,7 @@ const GROUPS: { label: string; icon: LucideIcon; views: View[] }[] = [
         icon: Scale,
         views: [
             { id: "scale", label: "Escala", description: "Notas, niveles de desempeño y plantilla." },
-            { id: "descriptors", label: "Descriptores", description: "Lo que demuestra un estudiante en cada nivel, por periodo." },
+            { id: "descriptors", label: "Descriptores", description: "El juicio valorativo que recibe cada estudiante según su nivel, en cada periodo." },
         ],
     },
     {

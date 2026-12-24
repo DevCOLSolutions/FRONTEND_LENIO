@@ -46,21 +46,25 @@ export function LevelsEditor({ levels, min, max, decimals, onChange }: LevelsEdi
                 </div>
                 <ul className="divide-y divide-border">
                     {levels.map((l, i) => (
-                        <li key={l.shortCode || l.name} className="grid grid-cols-[minmax(0,1fr)_6rem_4rem] items-center gap-3 px-4 py-2">
+                        <li key={l.shortCode || l.name} className="grid grid-cols-[minmax(0,1fr)_6rem_4rem] min-h-13 items-center gap-3 px-4 py-2">
                             <span className="flex min-w-0 items-center gap-2">
                                 <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: l.colorHex }} />
                                 <span className="truncate text-sm font-medium text-foreground">{l.name}</span>
                                 <span className="truncate text-xs text-muted-foreground">{l.isPassing ? "Aprueba" : "No aprueba"}</span>
                             </span>
-                            <Input
-                                type="number"
-                                step={1 / 10 ** decimals}
-                                aria-label={`Desde qué nota empieza ${l.name}`}
-                                value={i === 0 ? show(min) : l.from}
-                                disabled={i === 0}
-                                onChange={(e) => onChange(i, e.target.value)}
-                                onBlur={() => l.from !== "" && !isNaN(Number(l.from)) && onChange(i, Number(l.from).toFixed(decimals))}
-                            />
+                            {/* El primer nivel empieza en la nota mínima: no hay nada que escribir */}
+                            {i === 0 ? (
+                                <span />
+                            ) : (
+                                <Input
+                                    type="number"
+                                    step={1 / 10 ** decimals}
+                                    aria-label={`Desde qué nota empieza ${l.name}`}
+                                    value={l.from}
+                                    onChange={(e) => onChange(i, e.target.value)}
+                                    onBlur={() => l.from !== "" && !isNaN(Number(l.from)) && onChange(i, Number(l.from).toFixed(decimals))}
+                                />
+                            )}
                             <span className="text-sm text-muted-foreground tabular-nums">{show(tops[i]!)}</span>
                         </li>
                     ))}
