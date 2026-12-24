@@ -23,6 +23,7 @@ import { getApiErrorMessage } from "@/lib/api/translator"
 import { PASSWORD_LOGIN_ENABLED } from "@/lib/auth-features"
 import type { AccountSecurity, TotpSetup } from "@/types/auth"
 import { Panel, PanelError, PanelLoading, Row } from "./account-ui"
+import { TrustedDevices } from "./trusted-devices"
 
 type Flow =
     | { kind: "idle" }
@@ -391,6 +392,7 @@ export function SecurityPanel() {
             </Row>
             )}
             <TotpSection security={security} />
+            <TrustedDevices />
         </div>
     )
 }

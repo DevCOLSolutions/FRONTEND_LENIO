@@ -121,6 +121,7 @@ export function isTwoFactorChallenge(result: SignInResult): result is TwoFactorC
 }
 
 export interface TwoFactorVerifyDto {
+    trustDevice?: boolean
     challengeId: string
     method: TwoFactorMethod
     code: string
