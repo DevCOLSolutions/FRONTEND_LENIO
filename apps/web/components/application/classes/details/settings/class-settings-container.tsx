@@ -1,120 +1,180 @@
 "use client"
 
-import React, { useEffect, useRef, useState } from "react"
-import { CalendarDays, ClipboardCheck, Info, Scale, Trash2, type LucideIcon } from "lucide-react"
+import React, { useRef, useState } from "react"
+import { CalendarDays, ChevronDown, ClipboardCheck, IdCard, Scale, Trash2, type LucideIcon } from "lucide-react"
 import { useSearchParams } from "next/navigation"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@workspace/ui/components/collapsible"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { cn } from "@workspace/ui/lib/utils"
 import { Clase } from "@/types/classes"
+import { IdentitySection } from "./sections/identity-section"
 import { GeneralSection } from "./sections/general-section"
 import { PeriodsSection } from "./sections/periods-section"
 import { GradingSection } from "./sections/grading-section"
+import { DescriptorsSection } from "./sections/descriptors-section"
 import { AttendanceSection } from "./sections/attendance-section"
 import { DeleteSection } from "./sections/delete-section"
 
-type SectionId = "general" | "periods" | "grading" | "attendance" | "delete"
+type ViewId = "identity" | "academic" | "periods" | "scale" | "descriptors" | "schedule" | "days-off" | "delete"
 
-const SECTIONS: { id: SectionId; label: string; description: string; icon: LucideIcon }[] = [
-    { id: "general", label: "General", description: "Datos de la clase.", icon: Info },
-    { id: "periods", label: "Periodos", description: "Fechas de inicio y cierre de cada periodo.", icon: CalendarDays },
-    { id: "grading", label: "Valoración", description: "Escala, niveles de desempeño y descriptores.", icon: Scale },
-    { id: "attendance", label: "Asistencia", description: "Horario y días sin clase por periodo.", icon: ClipboardCheck },
-    { id: "delete", label: "Acciones irreversibles", description: "Acciones que no se pueden deshacer.", icon: Trash2 },
+interface View {
+    id: ViewId
+    label: string
+    description: string
+}
+
+const GROUPS: { label: string; icon: LucideIcon; views: View[] }[] = [
+    {
+        label: "General",
+        icon: IdCard,
+        views: [
+            { id: "identity", label: "Identidad", description: "Nombre, descripción y apariencia de la clase." },
+            { id: "academic", label: "Datos académicos", description: "Información académica de la clase." },
+        ],
+    },
+    {
+        label: "Periodos",
+        icon: CalendarDays,
+        views: [
+            { id: "periods", label: "Periodos", description: "Nombres, pesos y fechas de cada periodo." },
+        ],
+    },
+    {
+        label: "Valoración",
+        icon: Scale,
+        views: [
+            { id: "scale", label: "Escala", description: "Notas, niveles de desempeño y plantilla." },
+            { id: "descriptors", label: "Descriptores", description: "Un descriptor de nivel de desempeño es una descripción clara y concreta de lo que un estudiante sabe, comprende y es capaz de hacer en relación con un aprendizaje o una competencia determinada." },
+        ],
+    },
+    {
+        label: "Asistencia",
+        icon: ClipboardCheck,
+        views: [
+            { id: "schedule", label: "Horario", description: "Cada periodo tiene su horario. Con él Lenio prepara las sesiones para pasar lista." },
+            { id: "days-off", label: "Días sin clase", description: "Festivos y días con actividades distintas, por periodo." },
+        ],
+    },
 ]
+
+const DELETE_VIEW: View = { id: "delete", label: "Acciones irreversibles", description: "Archiva la clase o envíala a la papelera." }
+const VIEWS: View[] = [...GROUPS.flatMap((g) => g.views), DELETE_VIEW]
+
+// Enlaces que llegan de otras pantallas (?seccion=periods)
+const ALIASES: Record<string, ViewId> = { general: "identity", grading: "scale", attendance: "schedule", levels: "scale" }
+const viewFromParam = (param: string | null): ViewId | null => {
+    if (!param) return null
+    return ALIASES[param] ?? VIEWS.find((v) => v.id === param)?.id ?? null
+}
+
+const itemClass = (isActive: boolean) =>
+    cn(
+        "flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors",
+        isActive ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+    )
 
 export default function ClassSettingsContainer({ clase }: { clase: Clase }) {
     const classId = clase.id || clase.nanoId
-    const [active, setActive] = useState<SectionId>("general")
+    const wanted = viewFromParam(useSearchParams().get("seccion"))
+    const [active, setActive] = useState<ViewId>(wanted ?? "identity")
+    const [lastWanted, setLastWanted] = useState(wanted)
+    if (wanted !== lastWanted) {
+        setLastWanted(wanted)
+        if (wanted) setActive(wanted)
+    }
     const scrollRef = useRef<HTMLDivElement>(null)
-    const sectionRefs = useRef<Partial<Record<SectionId, HTMLElement | null>>>({})
 
-    // El ítem activo del sidebar sigue a la sección que se está leyendo
-    useEffect(() => {
-        const root = scrollRef.current
-        if (!root) return
-        const observer = new IntersectionObserver(
-            (entries) => {
-                const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
-                if (visible) setActive(visible.target.id.replace("settings-", "") as SectionId)
-            },
-            { root, rootMargin: "0px 0px -70% 0px", threshold: 0 }
-        )
-        Object.values(sectionRefs.current).forEach((el) => el && observer.observe(el))
-
-        // La última sección es corta y nunca llega arriba: al tocar el fondo de la página se da por activa
-        const lastId = SECTIONS[SECTIONS.length - 1]!.id
-        const onScroll = () => {
-            if (root.scrollTop + root.clientHeight >= root.scrollHeight - 4) setActive(lastId)
-        }
-        root.addEventListener("scroll", onScroll, { passive: true })
-
-        return () => {
-            observer.disconnect()
-            root.removeEventListener("scroll", onScroll)
-        }
-    }, [])
-
-    // Enlaces desde el tablero (?seccion=periods): se abre directo en esa sección
-    const wanted = useSearchParams().get("seccion") as SectionId | null
-    useEffect(() => {
-        if (!wanted || !SECTIONS.some((x) => x.id === wanted)) return
-        const t = setTimeout(() => {
-            setActive(wanted)
-            sectionRefs.current[wanted]?.scrollIntoView({ block: "start" })
-        }, 50)
-        return () => clearTimeout(t)
-    }, [wanted])
-
-    const goTo = (id: SectionId) => {
+    const goTo = (id: ViewId) => {
         setActive(id)
-        sectionRefs.current[id]?.scrollIntoView({ behavior: "smooth", block: "start" })
+        scrollRef.current?.scrollTo({ top: 0 })
     }
 
-    const content: Record<SectionId, React.ReactNode> = {
-        general: <GeneralSection clase={clase} />,
-        periods: <PeriodsSection classId={classId} />,
-        grading: <GradingSection classId={classId} />,
-        attendance: <AttendanceSection clase={clase} />,
-        delete: <DeleteSection clase={clase} />,
+    const view = VIEWS.find((v) => v.id === active)!
+
+    const renderContent = () => {
+        switch (active) {
+            case "identity":
+                return <IdentitySection clase={clase} />
+            case "academic":
+                return <GeneralSection clase={clase} />
+            case "periods":
+                return <PeriodsSection classId={classId} />
+            case "scale":
+                return <GradingSection classId={classId} />
+            case "descriptors":
+                return <DescriptorsSection classId={classId} />
+            case "schedule":
+                return <AttendanceSection key="schedule" clase={clase} kind="schedule" />
+            case "days-off":
+                return <AttendanceSection key="days-off" clase={clase} kind="daysOff" />
+            case "delete":
+                return <DeleteSection clase={clase} />
+        }
     }
 
     return (
-        <div className="flex h-full min-h-0 flex-col gap-4 overflow-hidden px-6 py-5 md:flex-row md:gap-8">
-            <nav aria-label="Secciones de configuración" className="flex shrink-0 gap-1 overflow-x-auto md:w-52 md:flex-col md:overflow-visible">
-                {SECTIONS.map(({ id, label, icon: Icon }) => (
-                    <button
-                        key={id}
-                        type="button"
-                        onClick={() => goTo(id)}
-                        aria-current={active === id ? "true" : undefined}
-                        className={cn(
-                            "flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition-colors",
-                            active === id ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                        )}
-                    >
-                        <Icon className="size-4" />
-                        {label}
-                    </button>
-                ))}
+        <div className="flex h-full min-h-0 flex-col gap-4 overflow-hidden px-6 pt-5 md:flex-row md:gap-8">
+            <div className="md:hidden">
+                <Select value={active} onValueChange={(v) => v && goTo(v as ViewId)}>
+                    <SelectTrigger aria-label="Sección de configuración" className="w-full">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {GROUPS.map((group) => (
+                            <SelectGroup key={group.label}>
+                                <SelectLabel>{group.label}</SelectLabel>
+                                {group.views.map((v) => (
+                                    <SelectItem key={v.id} value={v.id}>
+                                        {v.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
+                        ))}
+                        <SelectItem value={DELETE_VIEW.id}>{DELETE_VIEW.label}</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+
+            <nav aria-label="Secciones de configuración" className="hidden w-56 shrink-0 flex-col gap-1 overflow-y-auto pb-5 md:flex">
+                {GROUPS.map(({ label, icon: Icon, views }) =>
+                    // Un grupo con una sola opción es un enlace directo: no hay nada que desplegar
+                    views.length === 1 ? (
+                        <button key={label} type="button" onClick={() => goTo(views[0]!.id)} aria-current={active === views[0]!.id ? "page" : undefined} className={itemClass(active === views[0]!.id)}>
+                            <Icon className="size-4" />
+                            {label}
+                        </button>
+                    ) : (
+                    <Collapsible key={label} defaultOpen>
+                        <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted/60">
+                            <Icon className="size-4 text-muted-foreground" />
+                            {label}
+                            <ChevronDown className="ml-auto size-4 text-muted-foreground transition-transform group-data-[state=closed]:-rotate-90" />
+                        </CollapsibleTrigger>
+                        <CollapsibleContent>
+                            <div className="ml-5 space-y-0.5 border-l border-border pl-2">
+                                {views.map((v) => (
+                                    <button key={v.id} type="button" onClick={() => goTo(v.id)} aria-current={active === v.id ? "page" : undefined} className={itemClass(active === v.id)}>
+                                        {v.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </CollapsibleContent>
+                    </Collapsible>
+                    )
+                )}
+                <button type="button" onClick={() => goTo("delete")} aria-current={active === "delete" ? "page" : undefined} className={itemClass(active === "delete")}>
+                    <Trash2 className="size-4" />
+                    {DELETE_VIEW.label}
+                </button>
             </nav>
 
-            <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto scroll-smooth">
-                <div className="mx-auto max-w-3xl divide-y divide-border pb-24">
-                    {SECTIONS.map(({ id, label, description }) => (
-                        <section
-                            key={id}
-                            id={`settings-${id}`}
-                            ref={(el) => {
-                                sectionRefs.current[id] = el
-                            }}
-                            className="scroll-mt-2 space-y-6 py-10 first:pt-0"
-                        >
-                            <header className="space-y-1">
-                                <h2 className="text-lg font-semibold text-foreground">{label}</h2>
-                                <p className="text-sm text-muted-foreground">{description}</p>
-                            </header>
-                            {content[id]}
-                        </section>
-                    ))}
+            <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+                <div className="mx-auto flex min-h-full max-w-3xl flex-col gap-6">
+                    <header className="space-y-1">
+                        <h2 className="font-heading text-xl font-medium tracking-tight text-foreground">{view.label}</h2>
+                        <p className="text-sm text-muted-foreground">{view.description}</p>
+                    </header>
+                    {renderContent()}
                 </div>
             </div>
         </div>

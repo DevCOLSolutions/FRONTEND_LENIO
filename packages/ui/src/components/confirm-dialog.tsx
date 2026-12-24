@@ -55,6 +55,8 @@ export function ConfirmDialog({
   const label = tag ?? (destructive ? "Eliminar" : undefined)
   const [typed, setTyped] = React.useState("")
   const [copied, setCopied] = React.useState(false)
+  const inputRef = React.useRef<HTMLInputElement>(null)
+  const cancelRef = React.useRef<HTMLButtonElement>(null)
   const confirmed = !confirmText || typed.trim().toLowerCase() === confirmText.trim().toLowerCase()
 
   // Al abrir de nuevo, el campo empieza vacío
@@ -78,7 +80,15 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !isPending && onOpenChange(next)}>
-      <DialogContent className="gap-4 rounded-2xl bg-popover sm:max-w-md" showCloseButton={!isPending}>
+      <DialogContent className="gap-4 rounded-2xl bg-popover sm:max-w-md" showCloseButton={!isPending}
+        // El foco nunca empieza en la acción que borra: un Enter de más no debe eliminar nada
+        onOpenAutoFocus={(e) => {
+          const target = inputRef.current ?? cancelRef.current
+          if (!target) return
+          e.preventDefault()
+          target.focus()
+        }}
+      >
         <DialogHeader className="space-y-2 px-2 pt-2 text-left">
           {label && (
             <span
@@ -110,6 +120,7 @@ export function ConfirmDialog({
               </Button>
             </div>
             <Input
+              ref={inputRef}
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && submit()}
@@ -132,7 +143,7 @@ export function ConfirmDialog({
               {isPending && <Loader2 className="size-4 animate-spin" />}
               {confirmLabel}
             </Button>
-            <Button type="button" onClick={() => onOpenChange(false)} disabled={isPending}>
+            <Button ref={cancelRef} type="button" onClick={() => onOpenChange(false)} disabled={isPending}>
               {cancelLabel}
             </Button>
           </DialogFooter>

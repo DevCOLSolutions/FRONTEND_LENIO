@@ -38,7 +38,7 @@ function ChangeScaleBody({ templates, isLoading, currentId, pending, onConfirm, 
     return (
         <DialogContent className="flex h-[32rem] max-h-[90vh] flex-col gap-0 p-0 sm:max-w-lg" showCloseButton={false}>
             <DialogHeader className="border-b border-border px-6 py-4">
-                <DialogTitle className="text-lg font-semibold">Cambiar la escala de valoración</DialogTitle>
+                <DialogTitle className="text-lg font-semibold">Usar otra plantilla</DialogTitle>
                 <DialogDescription>
                     La clase toma la escala y los niveles de desempeño de la que elijas. Sus periodos y su estructura de evaluación no cambian. Las notas ya puestas no se convierten a la nueva escala.
                 </DialogDescription>

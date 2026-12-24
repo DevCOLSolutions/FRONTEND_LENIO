@@ -5,6 +5,7 @@ import { FavoriteMenuItem } from "@/components/application/favorites/favorite-me
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import {
+    Archive,
     ArrowUpRight,
     CheckSquare,
     Ellipsis,
@@ -31,13 +32,15 @@ import { getApiErrorMessage } from "@/lib/api/translator"
 import { classNotices } from "@/lib/class-notices"
 import { useDeleteClass, useUnarchiveClass } from "@/hooks/classes/use-delete-class"
 import { WorkspaceIcon } from "../workspace/workspace-icons"
+import type { ClassesView } from "@/store/classes-view-store"
 
 interface ClaseRowDetailsProps {
     clase: Clase
+    view?: ClassesView
 }
 
-/** Fila de la lista de clases: toda la fila abre la clase y el menú de tres puntos da acceso rápido. */
-export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
+/** Una clase en «Clases», como tarjeta o como fila: toda ella abre la clase y el menú de tres puntos da acceso rápido. */
+export default function ClassRowDetails({ clase, view = "list" }: ClaseRowDetailsProps) {
     const params = useParams<{ nanoId: string }>()
     const router = useRouter()
     const deleteClass = useDeleteClass()
@@ -72,8 +75,112 @@ export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
         }
     }
 
-    return (
-        <>
+    const menu = (
+    <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    className="size-10 text-muted-foreground"
+                    aria-label={`Más opciones de ${clase.nombre}`}
+                    title="Más opciones"
+                >
+                    <Ellipsis className="size-5" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => router.push(href)}>
+                    <ArrowUpRight className="size-4" />
+                    Abrir clase
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                    onSelect={() => router.push(`${href}/students`)}
+                >
+                    <Users className="size-4" />
+                    Ver estudiantes
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                    onSelect={() => router.push(`${href}/attendance`)}
+                >
+                    <CheckSquare className="size-4" />
+                    Tomar asistencia
+                </DropdownMenuItem>
+                <FavoriteMenuItem type="class" targetPublicId={clase.nanoId || clase.id} name={clase.nombre} />
+                <DropdownMenuSeparator />
+                {!isActive && (
+                    <DropdownMenuItem onSelect={handleRestore} disabled={unarchiveClass.isPending}>
+                        <ArchiveRestore className="size-4" />
+                        Restaurar clase
+                    </DropdownMenuItem>
+                )}
+                <DropdownMenuItem
+                    onSelect={() => router.push(`${href}/settings`)}
+                >
+                    <Pencil className="size-4" />
+                    Editar clase
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => setConfirmOpen(true)}
+                >
+                    <Trash2 className="size-4" />
+                    Eliminar clase
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    </div>
+    )
+
+    const studentsLabel = students === 0 ? "Sin estudiantes" : students === 1 ? "1 estudiante" : `${students} estudiantes`
+
+    const icon = (
+        <span
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg text-white"
+            style={{ backgroundColor: bgColor }}
+            aria-hidden="true"
+        >
+            <WorkspaceIcon iconId={clase.iconId} size={22} />
+        </span>
+    )
+
+    const card = (
+        <li
+            onClick={() => router.push(href)}
+            className={cn(
+                "flex cursor-pointer flex-col gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-foreground/20 hover:bg-muted/30",
+                !isActive && "opacity-80"
+            )}
+        >
+            <div className="flex items-start justify-between">
+                {icon}
+                <div className="-mt-1 -mr-1">{menu}</div>
+            </div>
+            <Link
+                href={href}
+                prefetch
+                onClick={(e) => e.stopPropagation()}
+                className="min-w-0 flex-1 space-y-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+                <span className="line-clamp-2 text-base font-medium text-foreground">{clase.nombre}</span>
+                <span className="block truncate text-sm text-muted-foreground">{[clase.area, clase.grado, clase.lugar].filter(Boolean).join(" · ")}</span>
+            </Link>
+            <div className="flex min-h-9 items-center justify-between gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                    <Users2 className="size-4" aria-hidden="true" />
+                    {studentsLabel}
+                </span>
+                {!isActive && (
+                    <Badge variant="secondary">
+                        <Archive className="size-3" aria-hidden="true" />
+                        Archivada
+                    </Badge>
+                )}
+            </div>
+        </li>
+    )
+
+    const row = (
         <li
             onClick={() => router.push(href)}
             className={cn(
@@ -87,13 +194,7 @@ export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
                 onClick={(e) => e.stopPropagation()}
                 className="flex min-w-0 flex-1 items-center gap-5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-                <span
-                    className="flex size-12 shrink-0 items-center justify-center rounded-lg text-white"
-                    style={{ backgroundColor: bgColor }}
-                    aria-hidden="true"
-                >
-                    <WorkspaceIcon iconId={clase.iconId} size={22} />
-                </span>
+                {icon}
                 <span className="min-w-0">
                     <span className="block truncate text-base font-medium text-foreground">{clase.nombre}</span>
                     <span className="block truncate text-sm text-muted-foreground">
@@ -107,67 +208,18 @@ export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
             <div className="flex shrink-0 items-center gap-x-5">
                 <span className="hidden items-center gap-1.5 text-sm text-muted-foreground @xl:inline-flex">
                     <Users2 className="size-4" aria-hidden="true" />
-                    {students === 1 ? "1 estudiante" : `${students} estudiantes`}
+                    {studentsLabel}
                 </span>
                 <Badge variant={isActive ? "success" : "secondary"}>{isActive ? "Activa" : "Archivada"}</Badge>
             </div>
 
-            <div onClick={(e) => e.stopPropagation()} className="shrink-0">
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            className="size-10 text-muted-foreground"
-                            aria-label={`Más opciones de ${clase.nombre}`}
-                            title="Más opciones"
-                        >
-                            <Ellipsis className="size-5" />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuItem onSelect={() => router.push(href)}>
-                            <ArrowUpRight className="size-4" />
-                            Abrir clase
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            onSelect={() => router.push(`${href}/students`)}
-                        >
-                            <Users className="size-4" />
-                            Ver estudiantes
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            onSelect={() => router.push(`${href}/attendance`)}
-                        >
-                            <CheckSquare className="size-4" />
-                            Tomar asistencia
-                        </DropdownMenuItem>
-                        <FavoriteMenuItem type="class" targetPublicId={clase.nanoId || clase.id} name={clase.nombre} />
-                        <DropdownMenuSeparator />
-                        {!isActive && (
-                            <DropdownMenuItem onSelect={handleRestore} disabled={unarchiveClass.isPending}>
-                                <ArchiveRestore className="size-4" />
-                                Restaurar clase
-                            </DropdownMenuItem>
-                        )}
-                        <DropdownMenuItem
-                            onSelect={() => router.push(`${href}/settings`)}
-                        >
-                            <Pencil className="size-4" />
-                            Editar clase
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            variant="destructive"
-                            onSelect={() => setConfirmOpen(true)}
-                        >
-                            <Trash2 className="size-4" />
-                            Eliminar clase
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </div>
-
+            {menu}
         </li>
+    )
+
+    return (
+        <>
+        {view === "grid" ? card : row}
         <ConfirmDialog
             open={confirmOpen}
             onOpenChange={setConfirmOpen}
@@ -179,6 +231,7 @@ export default function ClassRowDetails({ clase }: ClaseRowDetailsProps) {
             }
             tag="Eliminar clase"
             confirmLabel="Eliminar clase"
+            confirmText={clase.nombre}
             variant="destructive"
             isPending={deleteClass.isPending}
             onConfirm={handleDelete}
