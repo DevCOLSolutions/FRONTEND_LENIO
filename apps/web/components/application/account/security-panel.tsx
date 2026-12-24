@@ -118,7 +118,7 @@ function ConfirmWithCode({
     )
 }
 
-function TotpSection({ security }: { security: AccountSecurity }) {
+export function TotpSection({ security, onProtected }: { security: AccountSecurity; onProtected?: () => void }) {
     const [flow, setFlow] = useState<Flow>({ kind: "idle" })
     const [code, setCode] = useState("")
     const [error, setError] = useState<string | null>(null)
@@ -193,7 +193,13 @@ function TotpSection({ security }: { security: AccountSecurity }) {
         }
     }
 
-    if (flow.kind === "codes") return <RecoveryCodesView codes={flow.codes} onDone={() => reset()} />
+    if (flow.kind === "codes") {
+        const done = () => {
+            reset()
+            onProtected?.()
+        }
+        return <RecoveryCodesView codes={flow.codes} onDone={done} />
+    }
 
     if (flow.kind === "email") {
         return (

@@ -130,6 +130,7 @@ Hoy, eliminar ejes, instrumentos, actividades o la estructura de un periodo no s
 
 **Qué falta en la interfaz:**
 - **Rediseñar** las pantallas de la app autenticadora en «Seguridad y acceso» (activar, QR, códigos de recuperación, cambiar de celular, desactivar) y el segundo paso al ingresar.
+- **Rediseñar el aviso «Protejamos tu cuenta»** (entrar a un colegio, crearlo y aceptar una invitación).
 - **Decir en algún lugar visible si la cuenta está protegida o no.** El dato ya llega en `GET /auth/security` (`twoFactor.methods` incluye `totp`).
 
 **Cómo trabajarlo.** El backend y la conexión sencilla se hacen junto con la etapa del servidor; el diseño de la interfaz se hace después, aparte.

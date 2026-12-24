@@ -2,11 +2,13 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { ProtectAccountGate, useProtectionGate } from "@/components/application/account/protect-account-gate"
 import { TwoFactorStep } from "@/components/auth/two-factor-step"
 import { useEmailCode } from "@/hooks/auth/use-email-code"
 import { useCompleteLogin } from "@/hooks/auth/use-login-password"
 import { useMe } from "@/hooks/auth/use-me"
 import { useAcceptInvitation, useInvitationPreview } from "@/hooks/invitations/use-invitation"
+import { ApiError } from "@/lib/api/errors"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { clearPendingInvitation, setPendingInvitation } from "@/lib/invitations/pending-invitation"
 import { useAuthStore } from "@/store/auth-store"
@@ -34,6 +36,9 @@ export function InvitationScreen({ token }: { token: string }) {
     const [verifying, setVerifying] = useState(false)
     const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null)
     const completeLogin = useCompleteLogin()
+    // El servidor pide la app antes de aceptar: se activa aquí mismo y luego se vuelve a «Unirme».
+    const [needsApp, setNeedsApp] = useState(false)
+    const protection = useProtectionGate(needsApp)
 
     const sessionUser = storedUser ?? me.data ?? null
     const checkingSession = !sessionUser && me.isLoading
@@ -64,6 +69,10 @@ export function InvitationScreen({ token }: { token: string }) {
             onError: (error) => {
                 // La cuenta ya existe y tiene sesión: vuelve el modal con «Unirme» para reintentar.
                 setVerifying(false)
+                if (error instanceof ApiError && error.code === "Workspace.AuthenticatorRequired") {
+                    setNeedsApp(true)
+                    return
+                }
                 setErrorMessage(getApiErrorMessage(error, "No pudimos aceptar la invitación. Inténtalo de nuevo."))
             },
         })
@@ -108,6 +117,14 @@ export function InvitationScreen({ token }: { token: string }) {
     const handleOtherAccount = () => {
         setPendingInvitation(token)
         router.push("/auth")
+    }
+
+    if (protection.required) {
+        return (
+            <div className="flex min-h-svh items-center bg-muted/30">
+                <ProtectAccountGate gate={protection} onLeave={exit} leaveLabel="Ahora no" />
+            </div>
+        )
     }
 
     if (challenge) {

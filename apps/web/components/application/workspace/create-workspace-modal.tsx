@@ -8,6 +8,7 @@ import { WizardFooter } from "@/components/application/modals/new-class/wizard-f
 import { WizardMobileProgress, WizardSidebar, type WizardStepInfo } from "@/components/application/modals/new-class/wizard-sidebar"
 import { apiClient } from "@/lib/api"
 import { getApiErrorMessage } from "@/lib/api/translator"
+import { ProtectAccountGate, useProtectionGate } from "@/components/application/account/protect-account-gate"
 import { useCreateWorkspace, useEnterWorkspace, parseWorkspaceError } from "@/hooks/workspace/use-create-workspace"
 import type { Workspace } from "@/types/workspace"
 import {
@@ -67,6 +68,7 @@ export function CreateWorkspaceModal({ open, onOpenChange, initialType }: Create
     const copy = COPY[kind]
     // Con el espacio ya creado, la única salida es «Entrar a mi espacio de trabajo»: así no queda uno activo a medias.
     const [locked, setLocked] = useState(false)
+    const protection = useProtectionGate(open && kind === "Institutional")
 
     return (
         <Dialog
@@ -85,15 +87,21 @@ export function CreateWorkspaceModal({ open, onOpenChange, initialType }: Create
             >
                 <DialogTitle className="sr-only">{copy.dialogTitle}</DialogTitle>
                 {/* El contenido solo existe mientras el diálogo está abierto: cada vez que se abre, el asistente empieza de cero. */}
-                <Wizard
-                    key={kind}
-                    kind={kind}
-                    onClose={() => {
-                        setLocked(false)
-                        onOpenChange(false)
-                    }}
-                    onCreated={() => setLocked(true)}
-                />
+                {protection.required ? (
+                    <div className="flex w-full items-center overflow-y-auto">
+                        <ProtectAccountGate gate={protection} onLeave={() => onOpenChange(false)} leaveLabel="Cancelar" />
+                    </div>
+                ) : protection.checking ? null : (
+                    <Wizard
+                        key={kind}
+                        kind={kind}
+                        onClose={() => {
+                            setLocked(false)
+                            onOpenChange(false)
+                        }}
+                        onCreated={() => setLocked(true)}
+                    />
+                )}
             </DialogContent>
         </Dialog>
     )
