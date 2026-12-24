@@ -9,11 +9,14 @@ import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
 import { ListEmptyState } from "@/components/application/layouts"
 import { CalendarYearIcon } from "@/components/application/icons/calendar-year-icon"
 import { PencilCaseIcon } from "@/components/application/icons/pencil-case-icon"
+import { useClassesViewStore } from "@/store/classes-view-store"
 import ClassRowDetails from "./card-class-row-school"
 import ListClassFilters, { ALL_GRADES, type ClassSort, type ClassStatusFilter } from "./list-class-filters"
 import { NewClassTrigger } from "./new-class-trigger"
 
-const PAGE_SIZE = 10
+// Doce tarjetas llenan filas completas con dos, tres o cuatro columnas
+const PAGE_SIZE = { grid: 12, list: 10 }
+const GRID_CLASS = "grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4"
 
 function normalize(text: string) {
     return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
@@ -34,6 +37,7 @@ export default function ListClasses() {
     const [sort, setSort] = useState<ClassSort>("name-asc")
     const [status, setStatus] = useState<ClassStatusFilter>("all")
     const [page, setPage] = useState(1)
+    const view = useClassesViewStore((state) => state.view)
 
     const allClases = useMemo(() => {
         const items = data?.items ?? []
@@ -72,18 +76,26 @@ export default function ListClasses() {
         return (
             <div className="space-y-4">
                 <Skeleton className="h-10 w-full rounded-lg" />
-                <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-                    {[0, 1, 2].map((i) => (
-                        <div key={i} className="flex items-center gap-4 p-4">
-                            <Skeleton className="size-12 shrink-0 rounded-lg" />
-                            <div className="flex-1 space-y-2">
-                                <Skeleton className="h-4 w-1/3" />
-                                <Skeleton className="h-3 w-1/4" />
+                {view === "grid" ? (
+                    <div className={GRID_CLASS}>
+                        {[0, 1, 2].map((i) => (
+                            <Skeleton key={i} className="h-48 rounded-xl" />
+                        ))}
+                    </div>
+                ) : (
+                    <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                        {[0, 1, 2].map((i) => (
+                            <div key={i} className="flex items-center gap-4 p-4">
+                                <Skeleton className="size-12 shrink-0 rounded-lg" />
+                                <div className="flex-1 space-y-2">
+                                    <Skeleton className="h-4 w-1/3" />
+                                    <Skeleton className="h-3 w-1/4" />
+                                </div>
+                                <Skeleton className="h-10 w-32 rounded-lg" />
                             </div>
-                            <Skeleton className="h-10 w-32 rounded-lg" />
-                        </div>
-                    ))}
-                </div>
+                        ))}
+                    </div>
+                )}
             </div>
         )
     }
@@ -119,10 +131,10 @@ export default function ListClasses() {
     }
 
     const isFiltering = search.trim() !== "" || grade !== ALL_GRADES || status !== "all"
-    const totalPages = Math.max(1, Math.ceil(visibleClases.length / PAGE_SIZE))
+    const totalPages = Math.max(1, Math.ceil(visibleClases.length / PAGE_SIZE[view]))
     const currentPage = Math.min(page, totalPages)
-    const firstIndex = (currentPage - 1) * PAGE_SIZE
-    const pageClases = visibleClases.slice(firstIndex, firstIndex + PAGE_SIZE)
+    const firstIndex = (currentPage - 1) * PAGE_SIZE[view]
+    const pageClases = visibleClases.slice(firstIndex, firstIndex + PAGE_SIZE[view])
     const summary = isFiltering
         ? `${visibleClases.length} de ${allClases.length} clases`
         : allClases.length === 1
@@ -168,13 +180,13 @@ export default function ListClasses() {
                 />
             ) : (
                 <>
-                    <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                    <ul className={view === "grid" ? GRID_CLASS : "divide-y divide-border overflow-hidden rounded-lg border border-border bg-card"}>
                         {pageClases.map((clase) => (
-                            <ClassRowDetails key={clase.id} clase={clase} />
+                            <ClassRowDetails key={clase.id} clase={clase} view={view} />
                         ))}
                     </ul>
 
-                    {visibleClases.length > PAGE_SIZE && (
+                    {visibleClases.length > PAGE_SIZE[view] && (
                         <nav
                             aria-label="Paginación de clases"
                             className="flex flex-wrap items-center justify-between gap-3"

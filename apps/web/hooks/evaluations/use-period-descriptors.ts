@@ -65,12 +65,13 @@ export function useSavePeriodDescriptors(classId?: string, periodId?: string | n
     const effectiveClassId = classId || routeParams?.claseId
 
     return useMutation({
-        mutationFn: async ({ descriptors }: { descriptors: PerformanceDescriptorDto[] }) => {
+        // `periodId` en las variables permite guardar varios periodos con el mismo hook
+        mutationFn: async ({ descriptors, periodId: target = periodId }: { descriptors: PerformanceDescriptorDto[]; periodId?: string | null }) => {
             if (!effectiveClassId) throw new Error("ID de clase no disponible.")
-            if (!periodId || periodId === "all") throw new Error("Selecciona un periodo específico.")
+            if (!target || target === "all") throw new Error("Selecciona un periodo específico.")
 
             const { effectiveWorkspaceId, headers } = getWorkspaceHeaders(routeParams, activeWorkspace)
-            const endpoint = ENDPOINTS.classes.periods.descriptors(effectiveClassId, periodId)
+            const endpoint = ENDPOINTS.classes.periods.descriptors(effectiveClassId, target)
 
             const response = await apiClient.put<any>(
                 endpoint,
@@ -83,9 +84,10 @@ export function useSavePeriodDescriptors(classId?: string, periodId?: string | n
 
             return response?.data || response
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["period-descriptors", effectiveClassId, periodId] })
-            queryClient.invalidateQueries({ queryKey: ["period-consolidated", effectiveClassId, periodId] })
+        onSuccess: (_, { descriptors, periodId: target = periodId }) => {
+            queryClient.setQueryData(["period-descriptors", effectiveClassId, target], descriptors)
+            queryClient.invalidateQueries({ queryKey: ["period-descriptors", effectiveClassId, target] })
+            queryClient.invalidateQueries({ queryKey: ["period-consolidated", effectiveClassId, target] })
             queryClient.invalidateQueries({ queryKey: ["class-gradebook-grid", effectiveClassId] })
         },
     })

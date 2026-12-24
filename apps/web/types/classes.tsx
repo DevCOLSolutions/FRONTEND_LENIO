@@ -187,6 +187,8 @@ export interface Clase {
     nivelEducativo?: NivelEducativo
     grado: string
     grade?: string
+    /** Grupo o curso que escribió el docente (9A, 6-1). */
+    courseIdentifier?: string | null
     area: string
     subject?: string
     año: number
@@ -231,6 +233,7 @@ export interface Clase {
  * respuestas envueltas en `{ data: ... }` y campos alternativos de la UI.
  */
 interface ClassDtoLegacy {
+    courseIdentifier?: string | null
     id?: string
     classId?: string
     claseId?: string
@@ -341,6 +344,7 @@ export function mapClassDtoToClase(dto: ClassDtoLegacy | string): Clase {
         subjectPublicId: dto.subjectPublicId ?? null,
         gradeLevelPublicId: dto.gradeLevelPublicId ?? null,
         curriculumAreaPublicId: dto.curriculumAreaPublicId ?? null,
+        courseIdentifier: dto.courseIdentifier ?? null,
         año: dto.academicYear || dto.año || new Date().getFullYear(),
         academicYear: dto.academicYear || dto.año || new Date().getFullYear(),
         academicYearPublicId: dto.academicYearPublicId ?? null,
