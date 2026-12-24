@@ -29,6 +29,7 @@ export function TwoFactorStep({ challenge, onSuccess, onBack }: TwoFactorStepPro
     const [method, setMethod] = useState<TwoFactorMethod>(challenge.defaultMethod)
     const [code, setCode] = useState("")
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
+    const [trustDevice, setTrustDevice] = useState(false)
 
     const verify = useVerifyTwoFactor()
     const send = useSendTwoFactor()
@@ -49,7 +50,7 @@ export function TwoFactorStep({ challenge, onSuccess, onBack }: TwoFactorStepPro
         e.preventDefault()
         setErrorMessage(null)
         try {
-            const res = await verify.mutateAsync({ challengeId: challenge.challengeId, method, code: code.trim() })
+            const res = await verify.mutateAsync({ challengeId: challenge.challengeId, method, code: code.trim(), trustDevice: method === "totp" && trustDevice })
             onSuccess(res)
         } catch (err) {
             setErrorMessage(getApiErrorMessage(err, "No pudimos verificar el código. Inténtalo de nuevo."))
@@ -103,6 +104,16 @@ export function TwoFactorStep({ challenge, onSuccess, onBack }: TwoFactorStepPro
                         <OtpCodeInput id="two-factor-code" value={code} onChange={setCode} autoFocus />
                     )}
                 </Field>
+
+                {method === "totp" && (
+                    <label className="flex items-start gap-2 text-sm text-foreground">
+                        <input type="checkbox" className="mt-1" checked={trustDevice} onChange={(e) => setTrustDevice(e.target.checked)} />
+                        <span>
+                            Confiar en este equipo por 30 días
+                            <span className="block text-xs text-muted-foreground">No lo marques en un computador compartido.</span>
+                        </span>
+                    </label>
+                )}
 
                 {errorMessage && <p className="text-sm text-destructive">{errorMessage}</p>}
 
