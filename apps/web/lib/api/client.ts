@@ -2,6 +2,7 @@ import { API_CONFIG } from "@/lib/config/api"
 import { ApiError, ProblemDetails } from "./errors"
 import { useAuthStore } from "@/store/auth-store"
 import { useWorkspaceStore } from "@/store/workspace-store"
+import { useIdentityConfirmationStore } from "@/store/identity-confirmation-store"
 import { AuthResponse } from "@/types/auth"
 
 export type QueryParams = Record<string, string | number | boolean | undefined | null | (string | number | boolean)[]>
@@ -11,6 +12,8 @@ export interface RequestOptions extends Omit<RequestInit, "body"> {
     authToken?: string
     workspaceId?: string
     skipAuthRefresh?: boolean
+    /** Ya se pidió confirmar la identidad para esta petición. */
+    skipIdentityConfirmation?: boolean
 }
 
 /**
@@ -214,7 +217,7 @@ function buildRequestHeaders(
  * y mecanismo de recuperación silenciosa ante expiración de token (401).
  */
 async function request<T>(endpoint: string, options: RequestOptions & { body?: unknown } = {}): Promise<T> {
-    const { params, authToken, workspaceId, skipAuthRefresh, headers = {}, body, credentials = "include", ...customOptions } = options
+    const { params, authToken, workspaceId, skipAuthRefresh, skipIdentityConfirmation, headers = {}, body, credentials = "include", ...customOptions } = options
     const url = resolveUrl(endpoint, params)
 
     const isFormData = typeof FormData !== "undefined" && body instanceof FormData
@@ -235,6 +238,13 @@ async function request<T>(endpoint: string, options: RequestOptions & { body?: u
 
         return await handleResponse<T>(response, url)
     } catch (error) {
+        // Cambio delicado: pedimos el código y, si confirma, repetimos la petición.
+        if (error instanceof ApiError && error.code === "Auth.ConfirmationRequired" && !skipIdentityConfirmation) {
+            if (await useIdentityConfirmationStore.getState().ask()) {
+                return request<T>(endpoint, { ...options, skipIdentityConfirmation: true })
+            }
+        }
+
         // 3. Interceptor de Silent Token Refresh ante 401 Unauthorized
         if (error instanceof ApiError && error.isUnauthorized && !skipAuthRefresh) {
             const isExcludedAuthPath =
