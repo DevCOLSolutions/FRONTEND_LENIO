@@ -24,7 +24,7 @@ interface TwoFactorStepProps {
     onBack: () => void
 }
 
-/** Segundo paso al entrar con contraseña: código del correo, de la app autenticadora o de recuperación. */
+/** Segundo paso del ingreso: código del correo, de la app autenticadora o de recuperación. */
 export function TwoFactorStep({ challenge, onSuccess, onBack }: TwoFactorStepProps) {
     const [method, setMethod] = useState<TwoFactorMethod>(challenge.defaultMethod)
     const [code, setCode] = useState("")
@@ -34,7 +34,7 @@ export function TwoFactorStep({ challenge, onSuccess, onBack }: TwoFactorStepPro
     const send = useSendTwoFactor()
 
     // Los códigos de recuperación existen cuando la app autenticadora está activa
-    const methods: TwoFactorMethod[] = challenge.methods.includes("totp") ? [...challenge.methods, "recovery"] : challenge.methods
+    const methods: TwoFactorMethod[] = challenge.methods.includes("totp") ? [...new Set<TwoFactorMethod>([...challenge.methods, "recovery"])] : challenge.methods
     const otherMethods = methods.filter((m) => m !== method)
     const isRecovery = method === "recovery"
     const canSubmit = isRecovery ? code.trim().length > 0 : code.length === 6

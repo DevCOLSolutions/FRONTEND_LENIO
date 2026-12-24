@@ -3,20 +3,22 @@ import { useTranslations } from "next-intl"
 import { useRequestOtp } from "@/hooks/auth/use-request-otp"
 import { useVerifyOtp } from "@/hooks/auth/use-verify-otp"
 import { getApiErrorMessage } from "@/lib/api/translator"
-import type { AuthResponse } from "@/types/auth"
+import { isTwoFactorChallenge, type AuthResponse, type TwoFactorChallenge } from "@/types/auth"
 
 interface UseEmailCodeOptions {
     email: string
     /** Envía el código al abrir el paso (la invitación ya sabe a qué correo). El inicio de sesión lo envía antes, en su primer paso. */
     sendOnMount?: boolean
     onVerified: (auth: AuthResponse) => void
+    /** La cuenta tiene app autenticadora: falta ese paso antes de abrir la sesión. */
+    onSecondFactor: (challenge: TwoFactorChallenge) => void
 }
 
 /**
  * Código de 6 dígitos que llega por correo: lo piden el inicio de sesión y el modal de invitación.
  * Verificarlo crea la cuenta si todavía no existe (el correo queda verificado) o entra a la que ya existe.
  */
-export function useEmailCode({ email, sendOnMount = false, onVerified }: UseEmailCodeOptions) {
+export function useEmailCode({ email, sendOnMount = false, onVerified, onSecondFactor }: UseEmailCodeOptions) {
     const t = useTranslations("auth")
     const requestOtp = useRequestOtp()
     const verifyOtp = useVerifyOtp()
@@ -45,11 +47,13 @@ export function useEmailCode({ email, sendOnMount = false, onVerified }: UseEmai
     const submit = useCallback(async () => {
         setErrorMessage(null)
         try {
-            onVerified(await verifyOtp.mutateAsync({ email, code }))
+            const result = await verifyOtp.mutateAsync({ email, code })
+            if (isTwoFactorChallenge(result)) onSecondFactor(result)
+            else onVerified(result)
         } catch (err) {
             setErrorMessage(getApiErrorMessage(err, t("errors.invalidOtp")))
         }
-    }, [code, email, onVerified, t, verifyOtp])
+    }, [code, email, onSecondFactor, onVerified, t, verifyOtp])
 
     const reset = useCallback(() => {
         setCode("")

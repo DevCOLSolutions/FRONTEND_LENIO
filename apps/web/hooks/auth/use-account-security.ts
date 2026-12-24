@@ -38,7 +38,9 @@ export function useChangePassword() {
 
 export function useTotpSetup() {
     return useMutation({
-        mutationFn: (payload: { currentPassword: string }) => apiClient.post<TotpSetup>("/auth/2fa/totp/setup", payload),
+        // otpCode: código del correo para activar. currentCode: código de la app actual para cambiar de celular.
+        mutationFn: (payload: { otpCode?: string; currentCode?: string }) =>
+            apiClient.post<TotpSetup>("/auth/2fa/totp/setup", payload),
     })
 }
 
@@ -46,7 +48,10 @@ export function useTotpEnable() {
     const queryClient = useQueryClient()
     return useMutation({
         mutationFn: (payload: { code: string }) => apiClient.post<RecoveryCodes>("/auth/2fa/totp/enable", payload),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: SECURITY_KEY }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: SECURITY_KEY })
+            queryClient.invalidateQueries({ queryKey: SESSIONS_KEY })
+        },
     })
 }
 
