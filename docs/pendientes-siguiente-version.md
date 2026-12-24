@@ -134,3 +134,9 @@ Hoy, eliminar ejes, instrumentos, actividades o la estructura de un periodo no s
 - **Decir en algún lugar visible si la cuenta está protegida o no.** El dato ya llega en `GET /auth/security` (`twoFactor.methods` incluye `totp`).
 
 **Cómo trabajarlo.** El backend y la conexión sencilla se hacen junto con la etapa del servidor; el diseño de la interfaz se hace después, aparte.
+
+## 7. «Visible para todos»: diseño de la interfaz
+
+El repositorio ya permite que propietario y administrador muestren un elemento a todo el espacio (menú «Compartir»). Es la conexión mínima.
+
+**Qué falta:** marcar en listas y tarjetas cuáles son visibles para todos (el dato llega en `isVisibleToAll`) y ofrecerlo también para los formatos desde Lenio Lab.

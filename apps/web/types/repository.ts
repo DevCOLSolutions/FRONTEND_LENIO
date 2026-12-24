@@ -65,6 +65,8 @@ export interface RepositoryNodeDto {
     isArchived?: boolean | null
     /** Carpeta de origen; solo viene en la lista de archivados. */
     parentName?: string | null
+    /** Todo el espacio puede verlo, en solo lectura. */
+    isVisibleToAll?: boolean | null
     /** Propietario del nodo; `isApp` = lo creó Lenio (carpetas y archivos propios de la app). */
     owner?: { publicId?: string; name: string; isApp?: boolean } | null
 }
@@ -236,5 +238,6 @@ export function mapRepositoryNodeDtoToRepoNode(dto: RepositoryNodeDto): RepoNode
         documentKind: dtoLegacy.documentKind ?? null,
         isArchived: dtoLegacy.isArchived ?? null,
         parentName: dtoLegacy.parentName ?? null,
+        isVisibleToAll: dtoLegacy.isVisibleToAll ?? false,
     }
 }
