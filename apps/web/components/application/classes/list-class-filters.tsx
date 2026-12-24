@@ -1,7 +1,11 @@
 "use client"
 
 import React, { useMemo } from "react"
-import { ArrowUpDown, Search } from "lucide-react"
+import { ArrowUpDown, LayoutGrid, List, Search } from "lucide-react"
+import { Button } from "@workspace/ui/components/button"
+import { ButtonGroup } from "@workspace/ui/components/button-group"
+import { cn } from "@workspace/ui/lib/utils"
+import { useClassesViewStore } from "@/store/classes-view-store"
 import { Input } from "@workspace/ui/components/input"
 import {
     Select,
@@ -15,6 +19,11 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
 import { useCurriculum } from "@/hooks/curriculum/use-curriculum"
+
+const VIEW_OPTIONS = [
+    { value: "grid", label: "Ver como tarjetas", icon: LayoutGrid },
+    { value: "list", label: "Ver como lista", icon: List },
+] as const
 
 export type ClassSort = "name-asc" | "name-desc" | "students-desc"
 export const ALL_GRADES = "all"
@@ -55,6 +64,8 @@ export default function ListClassFilters({
     summary,
 }: ListClassFiltersProps) {
     const { years, hasAcademicYear } = useActiveAcademicYear()
+    const view = useClassesViewStore((state) => state.view)
+    const setView = useClassesViewStore((state) => state.setView)
     // Los grados vienen completos del currículo (los mismos que se ofrecen al crear una clase).
     const { data: curriculum } = useCurriculum()
     const grades = useMemo(
@@ -159,7 +170,24 @@ export default function ListClassFilters({
                     </SelectContent>
                 </Select>
             </>
-            {summary && <div className="ml-auto text-sm text-muted-foreground">{summary}</div>}
+            <div className="ml-auto flex items-center gap-3">
+                {summary && <div className="text-sm text-muted-foreground">{summary}</div>}
+                <ButtonGroup>
+                    {VIEW_OPTIONS.map(({ value, label, icon: Icon }) => (
+                        <Button
+                            key={value}
+                            variant="outline"
+                            className={cn("size-10 p-0", view === value && "bg-accent")}
+                            onClick={() => setView(value)}
+                            title={label}
+                            aria-label={label}
+                            aria-pressed={view === value}
+                        >
+                            <Icon className="size-4" />
+                        </Button>
+                    ))}
+                </ButtonGroup>
+            </div>
         </div>
     )
 }
