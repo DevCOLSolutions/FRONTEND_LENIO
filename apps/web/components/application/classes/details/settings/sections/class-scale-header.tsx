@@ -12,7 +12,7 @@ export function ClassScaleHeader({ origin, onChange, onSave }: { origin: ScaleOr
                     <h3 className="text-sm font-medium text-foreground">Escala de valoración de esta clase</h3>
                     {origin.kind === "from" && origin.modified && <Badge variant="secondary">Con cambios</Badge>}
                 </div>
-                {origin.kind === "from" ? (
+                {origin.kind !== "none" ? (
                     <p className="flex w-fit items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-foreground">
                         <BookTemplate className="size-4 shrink-0 text-primary" />
                         {originDescription(origin)}
@@ -26,7 +26,7 @@ export function ClassScaleHeader({ origin, onChange, onSave }: { origin: ScaleOr
                     Cambiar escala
                 </Button>
                 {/* Si ya es una escala guardada y no se ha cambiado, guardarla otra vez solo la repetiría */}
-                {!(origin.kind === "from" && !origin.modified) && (
+                {!(origin.kind === "saved" || (origin.kind === "from" && !origin.modified)) && (
                     <Button type="button" variant="outline" size="sm" onClick={onSave}>
                         Guardar como escala
                     </Button>

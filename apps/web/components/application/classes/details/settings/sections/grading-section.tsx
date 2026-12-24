@@ -10,7 +10,7 @@ import { useClassGradingSetup, useUpdateClassGradingSetup } from "@/hooks/evalua
 import type { ClassGradingSetup, PerformanceDescriptorDto, PerformanceLevelDto } from "@/types/gradebook"
 import { ApiError, getApiErrorMessage } from "@/lib/api"
 import { useApplyGradingTemplate, useGradingTemplates, useSaveTemplateFromClass } from "@/hooks/evaluations/use-grading-templates"
-import { scaleOrigin } from "@/lib/class-scale"
+import { findSameScale, scaleOrigin, type ScaleOrigin } from "@/lib/class-scale"
 import { ClassScaleHeader } from "./class-scale-header"
 import { ChangeScaleDialog } from "../dialogs/change-scale-dialog"
 import { SaveScaleDialog } from "../dialogs/save-scale-dialog"
@@ -61,9 +61,12 @@ function GradingForm({ classId, setup, view, periods, periodId, onPeriodChange }
     const [changeOpen, setChangeOpen] = useState(false)
     const [saveOpen, setSaveOpen] = useState(false)
     const { data: templates = [], isLoading: templatesLoading } = useGradingTemplates()
+    // Si la escala es igual a una plantilla guardada se dice, aunque la clase no haya quedado enlazada a ella
+    const linked = scaleOrigin(setup)
+    const same = linked.kind === "from" && !linked.modified ? undefined : findSameScale(setup, templates)
+    const origin: ScaleOrigin = same ? { kind: "saved", name: same.name } : linked
     const applyTemplate = useApplyGradingTemplate(classId)
     const saveTemplate = useSaveTemplateFromClass(classId)
-    const origin = scaleOrigin(setup)
 
     // Descriptores: lo guardado del periodo elegido y lo que se ha escrito en cada periodo sin guardar
     const { data: saved, isLoading: loadingDescriptors } = usePeriodDescriptors(classId, periodId || null)
