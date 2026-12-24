@@ -2,14 +2,16 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { TwoFactorStep } from "@/components/auth/two-factor-step"
 import { useEmailCode } from "@/hooks/auth/use-email-code"
+import { useCompleteLogin } from "@/hooks/auth/use-login-password"
 import { useMe } from "@/hooks/auth/use-me"
 import { useAcceptInvitation, useInvitationPreview } from "@/hooks/invitations/use-invitation"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { clearPendingInvitation, setPendingInvitation } from "@/lib/invitations/pending-invitation"
 import { useAuthStore } from "@/store/auth-store"
 import { useOnboardingStore } from "@/store/onboarding-store"
-import type { AuthResponse } from "@/types/auth"
+import type { AuthResponse, TwoFactorChallenge } from "@/types/auth"
 import type { Workspace } from "@/types/workspace"
 import { InvitationCard, type InvitationSession, type InvitationView } from "./invitation-card"
 
@@ -30,6 +32,8 @@ export function InvitationScreen({ token }: { token: string }) {
     const accept = useAcceptInvitation(token)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [verifying, setVerifying] = useState(false)
+    const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null)
+    const completeLogin = useCompleteLogin()
 
     const sessionUser = storedUser ?? me.data ?? null
     const checkingSession = !sessionUser && me.isLoading
@@ -70,6 +74,7 @@ export function InvitationScreen({ token }: { token: string }) {
         sendOnMount: verifying,
         // El código llegó al correo de la invitación: coincide con la cuenta, no hace falta asociar nada.
         onVerified: (auth: AuthResponse) => acceptWith(false, auth.isOnboarded),
+        onSecondFactor: setChallenge,
     })
 
     let view: InvitationView
@@ -103,6 +108,27 @@ export function InvitationScreen({ token }: { token: string }) {
     const handleOtherAccount = () => {
         setPendingInvitation(token)
         router.push("/auth")
+    }
+
+    if (challenge) {
+        return (
+            <div className="flex min-h-svh items-center justify-center bg-muted/30 p-4">
+                <div className="w-full max-w-sm">
+                    <TwoFactorStep
+                        challenge={challenge}
+                        onSuccess={(auth) => {
+                            completeLogin(auth)
+                            setChallenge(null)
+                            acceptWith(false, auth.isOnboarded)
+                        }}
+                        onBack={() => {
+                            setChallenge(null)
+                            setVerifying(false)
+                        }}
+                    />
+                </div>
+            </div>
+        )
     }
 
     return (

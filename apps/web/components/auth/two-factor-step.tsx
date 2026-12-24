@@ -24,7 +24,7 @@ interface TwoFactorStepProps {
     onBack: () => void
 }
 
-/** Segundo paso al entrar con contraseña: código del correo, de la app autenticadora o de recuperación. */
+/** Segundo paso del ingreso: código del correo, de la app autenticadora o de recuperación. */
 export function TwoFactorStep({ challenge, onSuccess, onBack }: TwoFactorStepProps) {
     const [method, setMethod] = useState<TwoFactorMethod>(challenge.defaultMethod)
     const [code, setCode] = useState("")

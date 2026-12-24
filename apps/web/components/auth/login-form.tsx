@@ -19,7 +19,7 @@ import { GOOGLE_CLIENT_ID } from "@/lib/google-identity"
 import { useGoogleLogin } from "@/hooks/auth/use-google-login"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { getPendingInvitation, invitationPath } from "@/lib/invitations/pending-invitation"
-import type { AuthResponse, TwoFactorChallenge } from "@/types/auth"
+import { isTwoFactorChallenge, type AuthResponse, type TwoFactorChallenge } from "@/types/auth"
 import { TwoFactorStep } from "./two-factor-step"
 import { ForgotPasswordStep } from "./forgot-password-step"
 import { EmailCodeField } from "./email-code-field"
@@ -45,7 +45,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
   const loginPassword = useLoginPassword()
   const completeLogin = useCompleteLogin()
   const googleLogin = useGoogleLogin()
-  const emailCode = useEmailCode({ email, onVerified: goAfterLogin })
+  const emailCode = useEmailCode({ email, onVerified: goAfterLogin, onSecondFactor: setChallenge })
 
   /** Lleva al usuario a onboarding o a su espacio de inicio (el servidor ya respeta el que eligió). */
   function goAfterLogin(res: AuthResponse) {
@@ -89,7 +89,9 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
   async function handleGoogle() {
     setErrorMessage(null)
     try {
-      goAfterLogin(await googleLogin.mutateAsync())
+      const result = await googleLogin.mutateAsync()
+      if (isTwoFactorChallenge(result)) setChallenge(result)
+      else goAfterLogin(result)
     } catch (err) {
       // Cerrar el popup no es un error
       if (err instanceof Error && err.message === "popup_closed") return
@@ -118,6 +120,8 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
       onBack={() => {
         setChallenge(null)
         setPassword("")
+        setStep(1)
+        emailCode.reset()
         setErrorMessage(null)
       }}
     />
