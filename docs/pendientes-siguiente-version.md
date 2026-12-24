@@ -140,3 +140,11 @@ Hoy, eliminar ejes, instrumentos, actividades o la estructura de un periodo no s
 El repositorio ya permite que propietario y administrador muestren un elemento a todo el espacio (menú «Compartir»). Es la conexión mínima.
 
 **Qué falta:** marcar en listas y tarjetas cuáles son visibles para todos (el dato llega en `isVisibleToAll`) y ofrecerlo también para los formatos desde Lenio Lab.
+
+## Compartir en el repositorio
+
+Por ahora se comparte **solo por correo** (así las personas se registran).
+
+- Mostrar quién tiene acceso a un archivo o carpeta y permitir quitarlo (el servidor ya lo permite).
+- Notificaciones dentro de la app cuando alguien con cuenta recibe algo (hoy solo llega el correo).
+- Volver a ofrecer el enlace solo con reglas claras: miembros del espacio o quien ya tiene acceso.
