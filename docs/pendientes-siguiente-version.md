@@ -148,3 +148,11 @@ Por ahora se comparte **solo por correo** (así las personas se registran).
 - Mostrar quién tiene acceso a un archivo o carpeta y permitir quitarlo (el servidor ya lo permite).
 - Notificaciones dentro de la app cuando alguien con cuenta recibe algo (hoy solo llega el correo).
 - Volver a ofrecer el enlace solo con reglas claras: miembros del espacio o quien ya tiene acceso.
+
+## Generar una actividad con IA
+
+Al crear una tarea ya se puede escribir un tema y recibir una propuesta que llena el título y las instrucciones. Es la conexión mínima.
+
+- Mostrar la propuesta por partes (objetivo, instrucciones, materiales y criterios) antes de pasarla al formulario; el servidor ya las envía separadas.
+- Permitir cancelar mientras la IA responde.
+- Ocultar o explicar el campo cuando la persona o el colegio no tienen activa la IA.

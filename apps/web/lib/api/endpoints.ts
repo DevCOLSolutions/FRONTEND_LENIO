@@ -57,6 +57,7 @@ export const ENDPOINTS = {
         },
         applyTemplate: (classId: string, templateId: string) => `/classes/${classId}/apply-template/${templateId}`,
         assignments: (classId: string) => `/classes/${classId}/assignments`,
+        aiActivities: (classId: string) => `/classes/${classId}/ai/activities`,
         students: (claseId: string, periodId?: string | null) => {
             const params = new URLSearchParams()
             if (periodId && periodId !== "all") params.append("periodId", periodId)
