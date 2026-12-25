@@ -27,6 +27,7 @@ import { useStudentMovements } from '@/hooks/classes/use-student-movements'
 import { useStudentTransfers } from '@/hooks/classes/use-student-transfers'
 import { isTransferred, isWithdrawn } from '@/lib/student-active'
 import { WithdrawStudentsDialog } from './withdraw-students-dialog'
+import { EraseStudentIdentityButton } from "./erase-student-identity-button"
 import { RemoveStudentsDialog } from './remove-students-dialog'
 import { useRemoveStudentFromClass } from '@/hooks/classes/use-remove-student-from-class'
 import { useUploadStudentPhoto, useDeleteStudentPhoto, useStudentPhotoUrl, getStudentPhotoSource } from '@/hooks/classes/use-student-photo'
@@ -338,6 +339,11 @@ const ClassStudentsDetailStudent = ({
                     </SheetHeader>
 
                     <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-6">
+                        {studentId && (
+                            <div className="flex justify-end">
+                                <EraseStudentIdentityButton studentId={studentId} name={target.name} onErased={() => setOpen(false)} />
+                            </div>
+                        )}
                         {withdrawn && (
                             <p className="rounded-lg border border-border px-4 py-3 text-sm text-muted-foreground">
                                 {[estudiante.leftAtUtc ? `Retirado el ${formatDateTime(estudiante.leftAtUtc)}` : "Retirado", estudiante.leftByName ? `por ${estudiante.leftByName}` : null, estudiante.leftReason].filter(Boolean).join(" · ")}
