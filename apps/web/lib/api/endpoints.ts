@@ -178,6 +178,7 @@ export const ENDPOINTS = {
         byId: (studentId: string) => `/students/${studentId}`,
         update: (studentId: string) => `/students/${studentId}`,
         transfers: (studentId: string) => `/students/${studentId}/transfers`,
+        eraseIdentity: (studentId: string) => `/students/${studentId}/erase-identity`,
         enrollAcademicYear: (studentId: string) => `/students/${studentId}/academic-enrollment`,
         nextCode: "/api/v1/students/next-code",
         codeSettings: "/api/v1/students/code-settings",
