@@ -108,6 +108,6 @@ export function toDateTimeInput(iso?: string) {
  * estudiantes concretos. Solo se copian tareas para todo el curso.
  */
 export function toCopyPayload(payload: CreateAssignmentPayload): CreateAssignmentPayload {
-    const { academicPeriodPublicId, gradebookParentNodeId, studentIds, ...rest } = payload
+    const { academicPeriodPublicId, gradebookParentNodeId, studentIds, aiSuggestionId, ...rest } = payload
     return { ...rest, assignedTo: "allClass", extensions: payload.extensions?.filter((e) => e.appliesTo === "allClass") }
 }

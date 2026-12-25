@@ -30,6 +30,7 @@ import { AUDIENCIA_TO_API, TIPO_TO_API, toDateTimeInput, copyProblems } from "@/
 import type { Clase } from "@/types/classes"
 import { AmpliacionTarea, CreateAssignmentPayload, EstadoTarea, Tarea, TipoEntrega } from "@/types/homeworks"
 import { ColorPicker } from "../../../color-picker"
+import { ActivitySuggestionField } from "./activity-suggestion-field"
 import { StudentPicker, studentIdOf } from "./homework-student-picker"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { DateTimePicker } from "@/components/ui/date-time-picker"
@@ -147,6 +148,8 @@ export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose
     // Paso 1
     const [titulo, setTitulo] = useState(from?.titulo ?? "")
     const [descripcion, setDescripcion] = useState(from?.descripcion ?? "")
+    // Propuesta de la IA puesta en el formulario, con lo que había antes por si se quita
+    const [propuesta, setPropuesta] = useState<{ id: string; antes: { titulo: string; descripcion: string; publicacion: Publicacion } } | null>(null)
     const [files, setFiles] = useState<File[]>(base?.files ?? [])
     const [tipoEntrega, setTipoEntrega] = useState<TipoEntrega>(from?.tipoEntrega ?? "archivo")
     const [entregaOtra, setEntregaOtra] = useState(from?.entregaOtra ?? "")
@@ -385,6 +388,7 @@ export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose
             academicPeriodPublicId: enPlanilla ? periodoEfectivo : undefined,
             gradebookParentNodeId: enPlanilla ? nodoEfectivo : undefined,
             copiedFrom: base ? { classId: base.classId, assignmentId: base.tarea.id } : undefined,
+            aiSuggestionId: propuesta?.id,
         }
         // Si la tarea es para estudiantes concretos no se copia: en otra clase no existen
         const copies = audiencia === "todos" ? copyTo : []
@@ -441,6 +445,25 @@ export function NewHomeworkWizard({ open, claseId, clase, base, editing, onClose
                         </p>
                     )}
                     <Block title="Detalles">
+                        {!editing && (
+                            <ActivitySuggestionField
+                                claseId={claseId}
+                                suggestionId={propuesta?.id ?? null}
+                                onGenerated={(s) => {
+                                    setPropuesta({ id: s.suggestionId, antes: propuesta?.antes ?? { titulo, descripcion, publicacion } })
+                                    setTitulo(s.title)
+                                    setDescripcion(s.description)
+                                    setPublicacion("draft")
+                                }}
+                                onDiscarded={() => {
+                                    if (!propuesta) return
+                                    setTitulo(propuesta.antes.titulo)
+                                    setDescripcion(propuesta.antes.descripcion)
+                                    setPublicacion(propuesta.antes.publicacion)
+                                    setPropuesta(null)
+                                }}
+                            />
+                        )}
                                                     <div className="space-y-1.5">
                                                         <Label htmlFor="hw-title">Título<Required /></Label>
                                                         <Input id="hw-title" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ej. Taller de fracciones" aria-invalid={showErrors && !!errors.titulo} autoFocus />

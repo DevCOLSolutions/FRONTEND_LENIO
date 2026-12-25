@@ -162,4 +162,6 @@ export interface CreateAssignmentPayload {
     gradebookParentNodeId?: string
     /** La tarea de la que sale: quedan conectadas como copias */
     copiedFrom?: { classId: string; assignmentId: string }
+    /** Propuesta de la IA de la que salió, para saber si se usó tal cual o con cambios */
+    aiSuggestionId?: string
 }
