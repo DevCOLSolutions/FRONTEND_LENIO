@@ -136,7 +136,9 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Historial de cambios de Quality | Hecho | `/quality/history` | No |
 | Administradores de calidad | Hecho | `/quality/people` | No |
 | Pausar y reactivar Quality | Hecho | `/quality/settings` | No |
-| Documentos del repositorio etiquetados por proceso | Pendiente | — | No |
+| Documentos del repositorio en un proceso principal y otros relacionados, sin copias | Hecho | `/quality` y `/repository` | No |
+| Subir documentos desde Quality a la carpeta Calidad | Hecho | `/quality` | No |
+| Versiones y aprobación de documentos de Quality | Pendiente | — | No |
 
 ## 8. Comunicación y organización
 
