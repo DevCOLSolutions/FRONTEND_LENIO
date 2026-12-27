@@ -70,7 +70,7 @@ export const CAPACITY_LABEL: Record<QualityHistoryEntry["actorCapacity"], string
 
 const ACTION_VERB = { Created: "Creó", Updated: "Cambió", Retired: "Retiró", Restored: "Restauró" } as const
 
-const DOCUMENT_VERB = { Created: "Guardó el documento", Updated: "Cambió el documento", Retired: "Quitó el documento", Restored: "Restauró el documento" } as const
+const DOCUMENT_VERB = { Created: "Guardó el documento", Updated: "Cambió el documento", Retired: "Quitó de Quality el documento", Restored: "Restauró el documento", Submitted: "Pidió aprobar el documento", Approved: "Aprobó el documento", Returned: "Devolvió el documento", Withdrawn: "Retiró el documento" } as const
 
 const FIELD_LABEL: Record<string, string> = {
     name: "Nombre",
@@ -87,6 +87,11 @@ type NameOf = (id: string) => string | undefined
 const personName = (userId: string | null | undefined, nameOf: NameOf) =>
     userId ? (nameOf(userId) ?? "Una persona que ya no está en el espacio") : "Sin asignar"
 
+const versionSuffix = (entry: QualityHistoryEntry) => {
+    const version = entry.changes.find((c) => c.field === "version")?.after
+    return version ? `, versión ${version}` : ""
+}
+
 /** Qué pasó, en una frase corta. */
 export function historyTitle(entry: QualityHistoryEntry, nameOf: NameOf): string {
     switch (entry.action) {
@@ -101,8 +106,8 @@ export function historyTitle(entry: QualityHistoryEntry, nameOf: NameOf): string
             return entry.action === "Assigned" ? `Nombró administrador de calidad: ${who}` : `Quitó el cargo de administrador de calidad: ${who}`
         }
         default:
-            if (entry.target === "QualityDocument") return `${DOCUMENT_VERB[entry.action as keyof typeof DOCUMENT_VERB]} «${entry.targetName ?? "un documento"}»`
-            return `${ACTION_VERB[entry.action]} «${entry.targetName ?? "un proceso"}»`
+            if (entry.target === "QualityDocument") return `${DOCUMENT_VERB[entry.action as keyof typeof DOCUMENT_VERB]} «${entry.targetName ?? "un documento"}»${versionSuffix(entry)}`
+            return `${ACTION_VERB[entry.action as keyof typeof ACTION_VERB]} «${entry.targetName ?? "un proceso"}»`
     }
 }
 

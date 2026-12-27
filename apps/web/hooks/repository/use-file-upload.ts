@@ -15,6 +15,8 @@ import { useWorkspaceGuideStore } from "@/store/workspace-guide-store"
 /** El servidor recibe directo hasta unos 28 MB por petición; desde 25 MB se usa la subida presignada. */
 const DIRECT_UPLOAD_MAX_BYTES = 25 * 1024 * 1024
 
+export const sendsThroughServer = (file: File) => file.size <= DIRECT_UPLOAD_MAX_BYTES
+
 export interface UploadOptions {
   file: File
   parentId?: string | null
@@ -107,15 +109,13 @@ async function uploadDirectWithProgress({
   })
 }
 
-/**
- * 2. Subida presignada al almacenamiento (para archivos pesados)
- */
-async function uploadPresignedToR2({
+/** Deja un archivo pesado en el almacenamiento. Aún no es de nadie: falta registrarlo donde corresponda. */
+export async function uploadToStorage({
   file,
   parentId,
   isPublic = false,
   onProgress,
-}: UploadOptions): Promise<RepositoryNodeDto> {
+}: UploadOptions): Promise<PresignedUploadResponse> {
   // Paso 1: Solicitar URL prefirmada al backend
   const presignedReq: PresignedUploadRequest = {
     fileName: file.name,
@@ -163,6 +163,16 @@ async function uploadPresignedToR2({
     xhr.send(file)
   })
 
+  return presigned
+}
+
+/**
+ * 2. Subida presignada al almacenamiento (para archivos pesados)
+ */
+async function uploadPresignedToR2(options: UploadOptions): Promise<RepositoryNodeDto> {
+  const { file, parentId } = options
+  const presigned = await uploadToStorage(options)
+
   // Paso 3: Confirmar y registrar la metadata en el backend
   const completeReq: CompleteUploadRequest = {
     filePublicId: presigned.filePublicId,
@@ -188,7 +198,7 @@ async function uploadPresignedToR2({
 /** Sube un archivo (directo o presignado según su tamaño) y devuelve el nodo creado. No depende de ningún componente. */
 export async function uploadOneFile(options: UploadOptions) {
   // Los archivos grandes van por la subida presignada; los demás, directo por el servidor
-  const dto = options.file.size > DIRECT_UPLOAD_MAX_BYTES ? await uploadPresignedToR2(options) : await uploadDirectWithProgress(options)
+  const dto = sendsThroughServer(options.file) ? await uploadDirectWithProgress(options) : await uploadPresignedToR2(options)
   return mapRepositoryNodeDtoToRepoNode(dto)
 }
 

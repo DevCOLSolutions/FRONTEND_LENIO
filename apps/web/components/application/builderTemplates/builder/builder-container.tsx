@@ -254,10 +254,12 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
         },
         onError: (error) => {
           setErrorGuardado(true)
-          if (auto) {
-            autoFallido.current = rootGuardado
-            return
+          if (auto) autoFallido.current = rootGuardado
+          // Un documento de Lenio Quality no se cambia en revisión ni se publica desde aquí.
+          if (error instanceof ApiError && error.status === 409) {
+            return sileo.error({ title: "No guardamos este cambio", description: getApiErrorMessage(error) })
           }
+          if (auto) return
           return error instanceof ApiError && error.status === 403
             ? sileo.error({ title: "No puedes editar este documento", description: "Solo su autor o quien administra el espacio puede guardar cambios. Duplícalo para tener tu propia copia." })
             : sileo.error({ title: "No se pudo guardar", description: "Revisa tu conexión e intenta nuevamente." })

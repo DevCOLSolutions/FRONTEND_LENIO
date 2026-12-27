@@ -80,7 +80,15 @@ export interface QualityDocument {
     sizeInBytes: number
     documentTemplateId: string | null
     modifiedAtUtc: string
+    /** Si lo ven todos mientras esté vigente. */
     isVisibleToMembers: boolean
+    code: string | null
+    /** Vacío mientras no se apruebe ninguna. */
+    currentVersion: number | null
+    currentSinceUtc: string | null
+    /** Solo lo recibe quien administra la calidad. */
+    pendingStatus: "InReview" | "Returned" | null
+    isRetired: boolean
     /** Primero el principal. Solo los que la persona puede ver. */
     processes: QualityDocumentProcess[]
 }
@@ -94,6 +102,49 @@ export interface QualityDocumentPayload {
     mainProcessId: string
     relatedProcessIds: string[]
     visibleToMembers: boolean
+    code: string | null
+}
+
+/** Replaced: obsoleta, otra ocupó su lugar. */
+export type QualityVersionStatus = "InReview" | "Returned" | "Current" | "Replaced"
+
+export interface QualityDocumentVersion {
+    publicId: string
+    number: number
+    status: QualityVersionStatus
+    /** Cuántas veces se envió a revisión. Se devuelve al decidir. */
+    attempt: number
+    changeSummary: string | null
+    fileName: string
+    sizeInBytes: number
+    /** Falso en un documento de Lenio Lab. */
+    hasFile: boolean
+    submittedBy: QualityPerson
+    submittedAtUtc: string
+    decidedBy: QualityPerson | null
+    decidedAtUtc: string | null
+    isSelfApproved: boolean
+    returnReason: string | null
+    replacedAtUtc: string | null
+}
+
+export interface QualityDocumentVersions {
+    document: QualityDocument
+    /** Falso si la persona pidió la aprobación y hay alguien más que pueda darla. */
+    canApprove: boolean
+    /** De la más nueva a la más antigua. */
+    versions: QualityDocumentVersion[]
+}
+
+export interface PendingQualityDocument {
+    document: QualityDocument
+    version: QualityDocumentVersion
+}
+
+export interface QualityVersionFile {
+    fileName: string
+    url: string
+    expiresAtUtc: string
 }
 
 export interface QualityFieldChange {
@@ -104,7 +155,7 @@ export interface QualityFieldChange {
 
 export interface QualityHistoryEntry {
     id: number
-    action: "Created" | "Updated" | "Retired" | "Restored" | "Activated" | "Paused" | "Assigned" | "Unassigned"
+    action: "Created" | "Updated" | "Retired" | "Restored" | "Activated" | "Paused" | "Assigned" | "Unassigned" | "Submitted" | "Approved" | "Returned" | "Withdrawn"
     target: "WorkspaceModule" | "WorkspacePosition" | "QualityProcess" | "QualityDocument"
     targetName: string | null
     actor: QualityPerson

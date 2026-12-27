@@ -11,26 +11,32 @@ import { getApiErrorMessage } from "@/lib/api/translator"
 interface RemoveProps {
     nodeId: string
     name: string
+    /** Uno aprobado se retira y conserva sus versiones; uno que nunca se aprobó sale de Quality. */
+    retire?: boolean
     onCancel: () => void
     onRemoved: () => void
 }
 
-/** Saca un documento de sus procesos, con el motivo para el historial. El archivo sigue en el repositorio. */
-export function QualityDocumentRemove({ nodeId, name, onCancel, onRemoved }: RemoveProps) {
+/** Quita un documento de Quality o lo retira, con el motivo para el historial. El archivo sigue en el repositorio. */
+export function QualityDocumentRemove({ nodeId, name, retire = false, onCancel, onRemoved }: RemoveProps) {
     const [reason, setReason] = useState("")
     const remove = useRemoveQualityDocument()
 
     const handleConfirm = async () => {
         if (!reason.trim()) {
-            sileo.error({ title: "Escribe por qué lo quitas" })
+            sileo.error({ title: retire ? "Escribe por qué lo retiras" : "Escribe por qué lo quitas" })
             return
         }
         try {
-            await remove.mutateAsync({ nodeId, reason: reason.trim() })
-            sileo.success({ title: `Quitamos «${name}» de Quality`, description: "El archivo sigue en el repositorio." })
+            await remove.mutateAsync({ nodeId, retire, reason: reason.trim() })
+            sileo.success(
+                retire
+                    ? { title: `Retiramos «${name}»`, description: "Conservamos todas sus versiones." }
+                    : { title: `Quitamos «${name}» de Quality`, description: "El archivo sigue en el repositorio." }
+            )
             onRemoved()
         } catch (err) {
-            sileo.error({ title: "No pudimos quitarlo", description: getApiErrorMessage(err) })
+            sileo.error({ title: retire ? "No pudimos retirarlo" : "No pudimos quitarlo", description: getApiErrorMessage(err) })
         }
     }
 
@@ -38,10 +44,14 @@ export function QualityDocumentRemove({ nodeId, name, onCancel, onRemoved }: Rem
         <ConfirmDialog
             open
             onOpenChange={(open) => !open && onCancel()}
-            tag="Quitar"
-            title={`¿Quitamos «${name}» de Quality?`}
-            description="Deja de aparecer en sus procesos. El archivo sigue en el repositorio y guardamos el cambio en el historial."
-            confirmLabel="Quitar"
+            tag={retire ? "Retirar" : "Quitar"}
+            title={retire ? `¿Retiramos «${name}»?` : `¿Quitamos «${name}» de Quality?`}
+            description={
+                retire
+                    ? "Deja de regir y de estar compartido. Quien administra la calidad lo sigue viendo, con todas sus versiones, y puede restaurarlo."
+                    : "Deja de aparecer en sus procesos. El archivo sigue en el repositorio y guardamos el cambio en el historial."
+            }
+            confirmLabel={retire ? "Retirar" : "Quitar"}
             isPending={remove.isPending}
             onConfirm={handleConfirm}
         >

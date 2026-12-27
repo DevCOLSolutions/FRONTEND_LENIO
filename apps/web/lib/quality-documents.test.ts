@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { QualityDocument, QualityProcess } from "@/types/quality"
-import { initialPlacement, processOptions, toRepoNode } from "./quality-documents"
+import { accessNote, documentStatuses, initialPlacement, processOptions, toRepoNode } from "./quality-documents"
 
 const process = (publicId: string, parentPublicId: string | null, kind: QualityProcess["kind"], name: string): QualityProcess => ({
     publicId, parentPublicId, kind, name, code: null, objective: null, responsible: null, yearGrouping: null,
@@ -24,10 +24,22 @@ describe("documentos de Quality", () => {
         expect(initialPlacement([])).toEqual({ main: "", related: [] })
     })
 
+    it("dice en qué va cada documento y quién lo ve", () => {
+        const labels = (data: Partial<QualityDocument>) =>
+            documentStatuses({ currentVersion: null, pendingStatus: null, isRetired: false, ...data }).map((s) => s.label)
+        expect(labels({})).toEqual(["Borrador"])
+        expect(labels({ pendingStatus: "InReview" })).toEqual(["En revisión"])
+        expect(labels({ currentVersion: 2, pendingStatus: "Returned" })).toEqual(["Versión 2 vigente", "Devuelta"])
+        expect(labels({ currentVersion: 2, isRetired: true })).toEqual(["Retirado"])
+        expect(accessNote({ currentVersion: null, isVisibleToMembers: true, isRetired: false })).toBe("Lo verán todos cuando se apruebe")
+        expect(accessNote({ currentVersion: 1, isVisibleToMembers: true, isRetired: false })).toBeNull()
+    })
+
     it("abre un documento de Lenio Lab como tal", () => {
         const document: QualityDocument = {
             nodeId: "n1", name: "Guía", type: "Document", mimeType: null, fileExtension: null, sizeInBytes: 0,
             documentTemplateId: "t1", modifiedAtUtc: "2026-12-27T00:00:00Z", isVisibleToMembers: true, processes: [],
+            code: null, currentVersion: 1, currentSinceUtc: null, pendingStatus: null, isRetired: false,
         }
         expect(toRepoNode(document)).toMatchObject({ id: "n1", documentTemplateId: "t1", origin: "lenio" })
         expect(toRepoNode({ ...document, type: "File", documentTemplateId: null })).toMatchObject({ origin: "upload" })

@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { FolderOpen, Pencil, Plus, Upload } from "lucide-react"
+import { FolderOpen, Layers, Pencil, Plus, Upload } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { ErrorState } from "@workspace/ui/components/error-state"
@@ -11,10 +11,12 @@ import { useQualityDocuments } from "@/hooks/quality/use-quality-documents"
 import { usePreviewNode } from "@/hooks/repository/use-preview-node"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { formatDate } from "@/lib/dateFormat"
-import { toRepoNode } from "@/lib/quality-documents"
+import { accessNote, toRepoNode } from "@/lib/quality-documents"
 import { RepoIcon } from "@/lib/repositorio-icons"
 import { displayName } from "@/lib/repository/file-kind"
 import { QualityDocumentDialog, type DocumentDialogTarget } from "./quality-document-dialog"
+import { QualityDocumentStatus } from "./quality-document-status"
+import { QualityVersionsDialog } from "./quality-versions-dialog"
 
 /** Los documentos de un proceso: los que son suyos y los que comparte con otros. */
 export function QualityProcessDocuments({ processId, canEdit = false, showAccess = false }: { processId: string; canEdit?: boolean; showAccess?: boolean }) {
@@ -22,6 +24,7 @@ export function QualityProcessDocuments({ processId, canEdit = false, showAccess
     const preview = usePreviewNode()
     const fileInput = useRef<HTMLInputElement>(null)
     const [picking, setPicking] = useState(false)
+    const [versionsOf, setVersionsOf] = useState<{ nodeId: string; name: string } | null>(null)
     const [target, setTarget] = useState<DocumentDialogTarget | null>(null)
 
     return (
@@ -81,18 +84,31 @@ export function QualityProcessDocuments({ processId, canEdit = false, showAccess
                                 >
                                     <RepoIcon type={node.type} file={node} size={24} />
                                     <span className="min-w-0 flex-1 space-y-1">
-                                        <span className="block text-sm font-medium break-words text-foreground">{displayName(node)}</span>
+                                        <span className="block text-sm font-medium break-words text-foreground">{[document.code, displayName(node)].filter(Boolean).join(" · ")}</span>
+                                        {showAccess && <QualityDocumentStatus document={document} />}
                                         <span className="block text-xs break-words text-muted-foreground">
                                             {[
-                                                formatDate(document.modifiedAtUtc),
+                                                !showAccess && `Versión ${document.currentVersion}`,
+                                                document.currentSinceUtc ? `Vigente desde ${formatDate(document.currentSinceUtc)}` : formatDate(document.modifiedAtUtc),
                                                 !isOwn && (main ? `Relacionado, es de ${main.name}` : "Relacionado"),
-                                                showAccess && !document.isVisibleToMembers && "Solo la administración y quien ya tenía acceso",
+                                                showAccess && accessNote(document),
                                             ]
                                                 .filter(Boolean)
                                                 .join(" · ")}
                                         </span>
                                     </span>
                                 </button>
+                                {showAccess && (
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={`Versiones y aprobación de ${document.name}`}
+                                        title="Versiones y aprobación"
+                                        onClick={() => setVersionsOf({ nodeId: document.nodeId, name: document.name })}
+                                    >
+                                        <Layers className="size-4" />
+                                    </Button>
+                                )}
                                 {canEdit && (
                                     <Button
                                         variant="ghost"
@@ -122,6 +138,7 @@ export function QualityProcessDocuments({ processId, canEdit = false, showAccess
                 includeLab
                 onPick={([file]) => file && setTarget({ node: { id: file.id, name: file.nombre, isVisibleToAll: file.visibleParaTodos } })}
             />
+            {versionsOf && <QualityVersionsDialog {...versionsOf} canEdit={canEdit} onClose={() => setVersionsOf(null)} />}
             {target && <QualityDocumentDialog target={target} processId={processId} onClose={() => setTarget(null)} />}
         </div>
     )

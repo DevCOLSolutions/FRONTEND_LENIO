@@ -38,7 +38,7 @@ export function QualityHistory({ processId }: { processId?: string }) {
                                 {d.label}: {d.before} → <span className="text-foreground">{d.after}</span>
                             </p>
                         ))}
-                        {entry.reason && <p className="text-xs break-words text-foreground">Motivo: {entry.reason}</p>}
+                        {entry.reason && <p className="text-xs break-words text-foreground">{entry.action === "Submitted" ? "Qué cambió" : "Motivo"}: {entry.reason}</p>}
                         <p className="text-xs text-muted-foreground">
                             {entry.actor.name} · {CAPACITY_LABEL[entry.actorCapacity]} · {formatDateTime(entry.occurredAtUtc)}
                         </p>

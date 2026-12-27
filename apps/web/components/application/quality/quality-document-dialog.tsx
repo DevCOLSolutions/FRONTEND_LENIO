@@ -8,6 +8,7 @@ import { Checkbox } from "@workspace/ui/components/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
 import { ErrorState } from "@workspace/ui/components/error-state"
 import { Field, FieldDescription, FieldLabel } from "@workspace/ui/components/field"
+import { Input } from "@workspace/ui/components/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Switch } from "@workspace/ui/components/switch"
@@ -82,6 +83,8 @@ function DocumentForm({ target, processId, processes, document, onRemove, onClos
     const [main, setMain] = useState(initial.main)
     const [related, setRelated] = useState(initial.related)
     const [visible, setVisible] = useState(document?.isVisibleToMembers ?? ("node" in target ? (target.node.isVisibleToAll ?? false) : false))
+    const [code, setCode] = useState(document?.code ?? "")
+    const hasCode = "node" in target || target.files.length === 1
     const uploaded = useRef(new Map<File, string>())
     const save = useSaveQualityDocument()
     const upload = useUploadQualityDocuments()
@@ -89,7 +92,7 @@ function DocumentForm({ target, processId, processes, document, onRemove, onClos
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
-        const data = { mainProcessId: main, relatedProcessIds: related.filter((id) => id !== main), visibleToMembers: visible }
+        const data = { mainProcessId: main, relatedProcessIds: related.filter((id) => id !== main), visibleToMembers: visible, code: hasCode ? code.trim() || null : null }
         try {
             if ("node" in target) await save.mutateAsync({ nodeId: target.node.id, data })
             else await upload.mutateAsync({ files: target.files, uploaded: uploaded.current, data })
@@ -123,6 +126,14 @@ function DocumentForm({ target, processId, processes, document, onRemove, onClos
                 </Select>
             </Field>
 
+            {hasCode && (
+                <Field>
+                    <FieldLabel htmlFor="quality-document-code">Código</FieldLabel>
+                    <Input id="quality-document-code" value={code} maxLength={20} placeholder="Por ejemplo, ACA-01" onChange={(e) => setCode(e.target.value)} />
+                    <FieldDescription className="text-xs">Es opcional y no se repite entre documentos.</FieldDescription>
+                </Field>
+            )}
+
             <fieldset className="space-y-2">
                 <legend className="text-sm font-medium text-foreground">También aparece en</legend>
                 <div className="max-h-48 space-y-3 overflow-y-auto rounded-lg border border-border p-3">
@@ -153,7 +164,9 @@ function DocumentForm({ target, processId, processes, document, onRemove, onClos
                 <div className="space-y-1">
                     <FieldLabel htmlFor="quality-document-visible">Lo ven todos los miembros</FieldLabel>
                     <FieldDescription className="text-xs">
-                        También en el repositorio. En Quality lo encuentran en los procesos que ellos pueden ver.
+                        {document?.currentVersion
+                            ? "También en el repositorio. En Quality lo encuentran en los procesos que ellos pueden ver."
+                            : "A partir de su aprobación, aquí y en el repositorio."}
                     </FieldDescription>
                 </div>
                 <Switch id="quality-document-visible" checked={visible} onCheckedChange={setVisible} />
@@ -167,7 +180,7 @@ function DocumentForm({ target, processId, processes, document, onRemove, onClos
             )}
 
             <DialogFooter>
-                {document && (
+                {document && document.currentVersion === null && (
                     <Button type="button" variant="ghost" className="sm:mr-auto" onClick={onRemove} disabled={isPending}>
                         Quitar de Quality
                     </Button>

@@ -74,6 +74,7 @@ describe("Lenio Quality", () => {
 
     it("cuenta los cambios de un documento con el nombre de sus procesos", () => {
         const moved = entry({ target: "QualityDocument", targetName: "Manual.pdf", changes: [{ field: "mainProcess", before: "p1", after: "p9" }, { field: "relatedProcess", before: null, after: "p1" }, { field: "relatedProcess", before: "p2", after: null }] })
+        expect(historyTitle({ ...moved, action: "Approved", changes: [{ field: "version", after: "2" }] }, nameOf)).toBe("Aprobó el documento «Manual.pdf», versión 2")
         const processName = (id: string) => ({ p1: "Académica", p2: "Matrículas" })[id]
         expect(historyTitle(moved, nameOf)).toBe("Cambió el documento «Manual.pdf»")
         expect(historyDetails(moved, nameOf, processName)).toEqual([

@@ -1,4 +1,4 @@
-import type { QualityDocument, QualityDocumentProcess, QualityProcess } from "@/types/quality"
+import type { QualityDocument, QualityDocumentProcess, QualityProcess, QualityVersionStatus } from "@/types/quality"
 import type { RepoNode } from "@/types/RepoNode"
 import { mapRepositoryNodeDtoToRepoNode } from "@/types/repository"
 import { buildQualityTree } from "./quality"
@@ -40,6 +40,31 @@ export function initialPlacement(current: QualityDocumentProcess[], processId?: 
     const related = current.filter((p) => !p.isMain).map((p) => p.publicId)
     if (processId && processId !== main && !related.includes(processId)) related.push(processId)
     return { main, related }
+}
+
+type StatusTone = "success" | "info" | "warning" | "secondary" | "outline"
+
+export const VERSION_STATUS: Record<QualityVersionStatus, { label: string; tone: StatusTone }> = {
+    InReview: { label: "En revisión", tone: "info" },
+    Returned: { label: "Devuelta", tone: "warning" },
+    Current: { label: "Vigente", tone: "success" },
+    Replaced: { label: "Obsoleta", tone: "secondary" },
+}
+
+/** En qué va un documento. Puede regir una versión mientras se revisa la siguiente. */
+export function documentStatuses(document: Pick<QualityDocument, "currentVersion" | "pendingStatus" | "isRetired">): { label: string; tone: StatusTone }[] {
+    if (document.isRetired) return [{ label: "Retirado", tone: "secondary" }]
+    const statuses: { label: string; tone: StatusTone }[] = []
+    if (document.currentVersion !== null) statuses.push({ label: `Versión ${document.currentVersion} vigente`, tone: "success" })
+    if (document.pendingStatus) statuses.push(VERSION_STATUS[document.pendingStatus])
+    return statuses.length > 0 ? statuses : [{ label: "Borrador", tone: "outline" }]
+}
+
+/** Quién ve un documento, cuando no son todos. */
+export function accessNote(document: Pick<QualityDocument, "currentVersion" | "isVisibleToMembers" | "isRetired">): string | null {
+    if (document.isRetired) return null
+    if (!document.isVisibleToMembers) return "Solo la administración y quien ya tenía acceso"
+    return document.currentVersion === null ? "Lo verán todos cuando se apruebe" : null
 }
 
 /** El documento como lo entienden las vistas del repositorio: íconos, vista previa y apertura en Lenio Lab. */

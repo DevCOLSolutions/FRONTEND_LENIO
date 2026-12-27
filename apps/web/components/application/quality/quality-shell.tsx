@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
-import { History, Network, Settings, ShieldCheck, Users } from "lucide-react"
+import { ClipboardCheck, History, Network, Settings, ShieldCheck, Users } from "lucide-react"
 import { ContextPanel, ContextPanelItem } from "@workspace/ui/components/context-panel"
 import { EmptyState } from "@workspace/ui/components/empty-state"
 import { ErrorState } from "@workspace/ui/components/error-state"
@@ -18,6 +18,7 @@ import { QualitySetup } from "./setup/quality-setup"
 
 const SECTIONS = [
     { path: "", label: "Mapa de procesos", icon: Network },
+    { path: "/pending", label: "Por aprobar", icon: ClipboardCheck },
     { path: "/history", label: "Historial", icon: History },
     { path: "/people", label: "Personas y cargos", icon: Users },
     { path: "/settings", label: "Configuración", icon: Settings },
