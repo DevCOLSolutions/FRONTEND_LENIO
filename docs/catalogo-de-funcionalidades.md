@@ -126,6 +126,18 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Constructor de plantillas | Hecho | `/lab/[id]/builder` | No |
 | Secciones de biblioteca | Por confirmar | API `LibrarySections` | No |
 
+## 7.1 Lenio Quality (espacios institucionales)
+
+| Capacidad | Estado | Dónde | IA |
+|---|---|---|---|
+| Asistente para activar Quality y armar los procesos (sugeridos o desde cero) | Hecho | `/quality` | No |
+| Mapa de procesos: crear, editar, retirar y restaurar | Hecho | `/quality` | No |
+| Procesos visibles para los miembros, en modo consulta | Hecho | `/quality` | No |
+| Historial de cambios de Quality | Hecho | `/quality/history` | No |
+| Administradores de calidad | Hecho | `/quality/people` | No |
+| Pausar y reactivar Quality | Hecho | `/quality/settings` | No |
+| Documentos del repositorio etiquetados por proceso | Pendiente | — | No |
+
 ## 8. Comunicación y organización
 
 | Capacidad | Estado | Dónde | IA |
