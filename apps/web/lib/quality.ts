@@ -70,6 +70,8 @@ export const CAPACITY_LABEL: Record<QualityHistoryEntry["actorCapacity"], string
 
 const ACTION_VERB = { Created: "Creó", Updated: "Cambió", Retired: "Retiró", Restored: "Restauró" } as const
 
+const DOCUMENT_VERB = { Created: "Guardó el documento", Updated: "Cambió el documento", Retired: "Quitó el documento", Restored: "Restauró el documento" } as const
+
 const FIELD_LABEL: Record<string, string> = {
     name: "Nombre",
     code: "Código",
@@ -77,9 +79,11 @@ const FIELD_LABEL: Record<string, string> = {
     responsibleUserId: "Responsable",
     yearGrouping: "Agrupación por año",
     visibleToMembers: "Quién lo ve",
+    mainProcess: "Proceso principal",
 }
 
-type NameOf = (userId: string) => string | undefined
+/** Nombre de una persona o de un proceso, por su identificador. */
+type NameOf = (id: string) => string | undefined
 const personName = (userId: string | null | undefined, nameOf: NameOf) =>
     userId ? (nameOf(userId) ?? "Una persona que ya no está en el espacio") : "Sin asignar"
 
@@ -97,22 +101,24 @@ export function historyTitle(entry: QualityHistoryEntry, nameOf: NameOf): string
             return entry.action === "Assigned" ? `Nombró administrador de calidad: ${who}` : `Quitó el cargo de administrador de calidad: ${who}`
         }
         default:
+            if (entry.target === "QualityDocument") return `${DOCUMENT_VERB[entry.action as keyof typeof DOCUMENT_VERB]} «${entry.targetName ?? "un documento"}»`
             return `${ACTION_VERB[entry.action]} «${entry.targetName ?? "un proceso"}»`
     }
 }
 
-/** Qué datos cambiaron, solo cuando se modificó un proceso. */
-export function historyDetails(entry: QualityHistoryEntry, nameOf: NameOf): { label: string; before: string; after: string }[] {
+/** Qué datos cambiaron, solo cuando se modificó un proceso o un documento. */
+export function historyDetails(entry: QualityHistoryEntry, nameOf: NameOf, processName: NameOf = () => undefined): { label: string; before: string; after: string }[] {
     if (entry.action !== "Updated") return []
     const show = (field: string, value: QualityFieldChange["before"]) => {
         if (field === "responsibleUserId") return personName(value, nameOf)
-        if (field === "visibleToMembers") return value === "True" ? "Todos los miembros" : "Solo la administración"
+        if (field === "visibleToMembers") return value === "True" ? "Todos los miembros" : entry.target === "QualityDocument" ? "Quien ya tenía acceso" : "Solo la administración"
         if (!value) return "Vacío"
+        if (field === "mainProcess") return processName(value) ?? "Un proceso"
         return field === "yearGrouping" ? (YEAR_GROUPING_LABEL[value as QualityYearGrouping] ?? value) : value
     }
-    return entry.changes.map((c) => ({
-        label: FIELD_LABEL[c.field] ?? c.field,
-        before: show(c.field, c.before),
-        after: show(c.field, c.after),
-    }))
+    return entry.changes.map((c) =>
+        c.field === "relatedProcess"
+            ? { label: `Relacionado con ${processName(c.after ?? c.before ?? "") ?? "un proceso"}`, before: c.before ? "Sí" : "No", after: c.after ? "Sí" : "No" }
+            : { label: FIELD_LABEL[c.field] ?? c.field, before: show(c.field, c.before), after: show(c.field, c.after) }
+    )
 }

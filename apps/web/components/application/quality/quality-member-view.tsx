@@ -9,6 +9,7 @@ import { useQualityProcesses } from "@/hooks/quality/use-quality"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { buildQualityTree } from "@/lib/quality"
 import { useWorkspaceStore } from "@/store/workspace-store"
+import { QualityProcessDocuments } from "./quality-process-documents"
 import { QualityProcessSummary } from "./quality-process-summary"
 import { QualityProcessTree } from "./quality-process-tree"
 import { QualitySplit } from "./quality-split"
@@ -28,13 +29,14 @@ export function QualityMemberView() {
             ) : processes.isLoading ? (
                 <Skeleton className="h-96 w-full rounded-lg" />
             ) : (
-                <QualitySplit hasSelection={Boolean(selected)} tree={<QualityProcessTree nodes={tree} selectedId={selected?.publicId} onSelect={setSelectedId} />}>
+                <QualitySplit selectedId={selected?.publicId} tree={<QualityProcessTree nodes={tree} selectedId={selected?.publicId} onSelect={setSelectedId} />}>
                     {selected ? (
                         <section className="space-y-6 rounded-lg border border-border bg-card p-6">
                             <QualityProcessSummary process={selected} />
+                            {selected.kind !== "Group" && <QualityProcessDocuments processId={selected.publicId} />}
                         </section>
                     ) : (
-                        <EmptyState title="Elige un proceso" description="Aquí verás su objetivo y su responsable." />
+                        <EmptyState title="Elige un proceso" description="Aquí verás su objetivo, su responsable y sus documentos." />
                     )}
                 </QualitySplit>
             )}

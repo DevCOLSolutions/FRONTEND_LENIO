@@ -8,6 +8,7 @@ import { useModalStore } from '@/store/modal-store'
 import { usePreviewNode } from "@/hooks/repository/use-preview-node"
 import { useDownloadDocument } from "@/hooks/builderTemplate/use-download-document"
 import { useFileDownload } from '@/hooks/repository/use-file-download'
+import { QualityMenuItem } from './repository-quality'
 import { RepositoryShareMenuItems } from './repository-share-menu'
 
 type RepositoryOptionsItemProps = {
@@ -80,6 +81,7 @@ const RepositoryOptionsItem = ({ node, onSelect, selected, locked = false }: Rep
                         <SquarePen />
                         Propiedades
                     </DropdownMenuItem>
+                    <QualityMenuItem node={node} />
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>

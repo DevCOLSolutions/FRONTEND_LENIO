@@ -13,7 +13,7 @@ import type {
     QualityStatus,
 } from "@/types/quality"
 
-function useActiveWorkspaceId() {
+export function useActiveWorkspaceId() {
     return useWorkspaceStore((s) => s.active?.nanoId || s.active?.publicId)
 }
 
@@ -71,7 +71,7 @@ export function useQualityHistory(processId?: string) {
 }
 
 /** Toda acción cambia también el historial, así que se refresca Quality completo en este espacio. */
-function useQualityMutation<T>(mutationFn: (input: T, workspaceId: string | undefined) => Promise<unknown>) {
+export function useQualityMutation<T>(mutationFn: (input: T, workspaceId: string | undefined) => Promise<unknown>) {
     const queryClient = useQueryClient()
     const workspaceId = useActiveWorkspaceId()
     return useMutation({

@@ -43,6 +43,10 @@ const NewClassModal = dynamic(
     () => import("../application/modals/new-class").then((m) => m.NewClassModal),
     { ssr: false }
 )
+const QualityDocumentModal = dynamic(
+    () => import("../application/repository/repository-quality").then((m) => m.QualityDocumentModal),
+    { ssr: false }
+)
 
 export function ModalProvider() {
     const type = useModalStore((s) => s.type)
@@ -70,6 +74,8 @@ export function ModalProvider() {
             return <ChangeIconModal />
         case "new-class":
             return <NewClassModal />
+        case "quality-document":
+            return <QualityDocumentModal />
         default:
             return null
     }

@@ -12,6 +12,7 @@ import { getApiErrorMessage } from "@/lib/api/translator"
 import { PROCESS_KIND_LABEL, childKind } from "@/lib/quality"
 import type { QualityProcess } from "@/types/quality"
 import { QualityHistory } from "./quality-history"
+import { QualityProcessDocuments } from "./quality-process-documents"
 import { QualityProcessSummary } from "./quality-process-summary"
 
 interface DetailProps {
@@ -88,6 +89,8 @@ export function QualityProcessDetail({ process, canEdit, onEdit, onAddChild }: D
                     )
                 }
             />
+
+            {process.kind !== "Group" && <QualityProcessDocuments processId={process.publicId} canEdit={canEdit && !process.isRetired} showAccess />}
 
             <div className="space-y-3">
                 <h3 className="text-sm font-medium text-foreground">Cambios</h3>

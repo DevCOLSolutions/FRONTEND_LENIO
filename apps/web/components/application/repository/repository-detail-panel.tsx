@@ -3,6 +3,7 @@
 import { Download, Share2, SquarePen, Trash2, X, Eye } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
+import { QualityTags } from "./repository-quality"
 import { RepositoryShareMenuItems } from "./repository-share-menu"
 import { cn } from "@workspace/ui/lib/utils"
 import { displayName } from "@/lib/repository/file-kind"
@@ -177,6 +178,8 @@ export function RepositoryDetailPanel({ selected, onClose, className, protectedF
                             <dd className="font-medium">{formatDate(selected.modifiedAt)}</dd>
                         </div>
                     </dl>
+
+                    <QualityTags node={selected} />
 
                     {/* Zona de eliminación: no aplica a la carpeta del sistema */}
                     {!isProtected && (

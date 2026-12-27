@@ -19,6 +19,13 @@ export function errorText(err: unknown): string {
     return `${err instanceof ApiError ? (err.code ?? "") : (e?.code ?? "")} ${err instanceof ApiError ? err.status : ""} ${e?.message ?? ""}`
 }
 
+const MOVE_FAILURES: [RegExp, string][] = [
+    [/HasClassPlans/i, "Este documento tiene planeaciones: mejor archívalo desde Lenio Lab."],
+    [/QualityDocumentProtected/i, "Tiene documentos de Lenio Quality. Quítalos primero de sus procesos."],
+    [/SystemFolderProtected/i, "Esta carpeta es de Lenio y no se puede eliminar."],
+    [/Forbidden|403/i, "Solo quien lo creó, o quien administra el espacio, puede hacerlo."],
+]
+
 const folderIcon = (folder?: NoticeFolder | null) => <RepoIcon type="folder" size={24} paletteId={folder?.paletteId} color={folder?.color} />
 const where = (folder?: NoticeFolder | null) => (folder ? folder.name : "tu repositorio")
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
@@ -99,11 +106,8 @@ export const trashNotices = {
         )
     },
     moveFailed(reason = "") {
-        const hasPlans = /HasClassPlans/i.test(reason)
-        notify.error(
-            "No pudimos mandarlo a la papelera",
-            hasPlans ? "Este documento tiene planeaciones: mejor archívalo desde Lenio Lab." : /Forbidden|403/i.test(reason) ? "Solo quien lo creó, o quien administra el espacio, puede hacerlo." : "Inténtalo otra vez en un momento."
-        )
+        const known = MOVE_FAILURES.find(([code]) => code.test(reason))
+        notify.error("No pudimos mandarlo a la papelera", known?.[1] ?? "Inténtalo otra vez en un momento.")
     },
     restored(name?: string) {
         notify.success("Lo recuperamos", name ? `${name} volvió a donde estaba.` : "Volvió a donde estaba.", {

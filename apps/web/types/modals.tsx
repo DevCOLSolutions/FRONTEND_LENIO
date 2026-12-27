@@ -12,6 +12,7 @@ export type ModalType =
     | "add-student-class"
     | "change-icon"
     | "new-class"
+    | "quality-document"
     | null
 
 export interface ModalData {

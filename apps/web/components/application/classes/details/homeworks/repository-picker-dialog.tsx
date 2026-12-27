@@ -12,21 +12,38 @@ export interface RepositoryFile {
     id: string
     nombre: string
     tamano: number
+    visibleParaTodos?: boolean
 }
 
 interface RepositoryPickerDialogProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     onPick: (files: RepositoryFile[]) => void
+    title?: string
+    description?: string
+    actionLabel?: string
+    /** Se elige un solo archivo. */
+    single?: boolean
+    /** Incluye los documentos de Lenio Lab. */
+    includeLab?: boolean
 }
 
 /** Explorador mínimo del repositorio: se entra a las carpetas y solo se marcan archivos. */
-export function RepositoryPickerDialog({ open, onOpenChange, onPick }: RepositoryPickerDialogProps) {
+export function RepositoryPickerDialog({
+    open,
+    onOpenChange,
+    onPick,
+    title = "Adjuntar un archivo",
+    description = "La tarea se queda con su propia copia.",
+    actionLabel = "Adjuntar",
+    single = false,
+    includeLab = false,
+}: RepositoryPickerDialogProps) {
     const [path, setPath] = useState<{ id: string; name: string }[]>([])
     const [chosen, setChosen] = useState<RepositoryFile[]>([])
     const { data, isLoading } = useRepositoryNodes(path.at(-1)?.id ?? null, open)
-    // Las carpetas primero; los documentos de Lenio Lab y las notas no son archivos
-    const nodes = (data ?? []).filter((n) => n.type === "folder" || (n.type === "document" && !n.documentTemplateId))
+    // Las carpetas primero; los documentos de Lenio Lab y las notas no son archivos que se puedan adjuntar
+    const nodes = (data ?? []).filter((n) => n.type === "folder" || includeLab || (n.type === "document" && !n.documentTemplateId))
     const sorted = [...nodes].sort((a, b) => Number(b.type === "folder") - Number(a.type === "folder") || a.name.localeCompare(b.name, "es"))
 
     const change = (next: boolean) => {
@@ -42,8 +59,8 @@ export function RepositoryPickerDialog({ open, onOpenChange, onPick }: Repositor
             <DialogContent className="gap-4 rounded-2xl bg-popover sm:max-w-lg">
                 <DialogHeader className="space-y-2 px-2 pt-2 text-left">
                     <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Repositorio</span>
-                    <DialogTitle className="font-heading text-xl font-medium tracking-tight text-foreground">Adjuntar un archivo</DialogTitle>
-                    <DialogDescription className="text-sm text-muted-foreground">La tarea se queda con su propia copia.</DialogDescription>
+                    <DialogTitle className="font-heading text-xl font-medium tracking-tight text-foreground">{title}</DialogTitle>
+                    <DialogDescription className="text-sm text-muted-foreground">{description}</DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-2 px-2">
@@ -86,7 +103,7 @@ export function RepositoryPickerDialog({ open, onOpenChange, onPick }: Repositor
                                                 <Checkbox
                                                     checked={chosen.some((f) => f.id === node.id)}
                                                     onCheckedChange={(on) =>
-                                                        setChosen(on === true ? [...chosen, { id: node.id, nombre: node.name, tamano: node.size ?? 0 }] : chosen.filter((f) => f.id !== node.id))
+                                                        setChosen(on === true ? [...(single ? [] : chosen), { id: node.id, nombre: node.name, tamano: node.size ?? 0, visibleParaTodos: node.isVisibleToAll }] : chosen.filter((f) => f.id !== node.id))
                                                     }
                                                 />
                                                 <FileText className="size-4 shrink-0 text-muted-foreground" />
@@ -113,7 +130,7 @@ export function RepositoryPickerDialog({ open, onOpenChange, onPick }: Repositor
                             change(false)
                         }}
                     >
-                        {chosen.length > 0 ? `Adjuntar ${chosen.length}` : "Adjuntar"}
+                        {chosen.length > 0 && !single ? `${actionLabel} ${chosen.length}` : actionLabel}
                     </Button>
                 </DialogFooter>
             </DialogContent>

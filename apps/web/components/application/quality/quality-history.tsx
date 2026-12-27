@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { ErrorState } from "@workspace/ui/components/error-state"
 import { Skeleton } from "@workspace/ui/components/skeleton"
-import { useQualityHistory } from "@/hooks/quality/use-quality"
+import { useQualityHistory, useQualityProcesses } from "@/hooks/quality/use-quality"
 import { useWorkspaceMembers } from "@/hooks/teams/use-teams"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { formatDateTime } from "@/lib/dateFormat"
@@ -16,6 +16,9 @@ export function QualityHistory({ processId }: { processId?: string }) {
     const history = useQualityHistory(processId)
     const { data: members = [] } = useWorkspaceMembers()
     const names = useMemo(() => new Map(members.map((m) => [m.userId, m.fullName || m.email])), [members])
+    const { data: processes = [] } = useQualityProcesses(true)
+    const processNames = useMemo(() => new Map(processes.map((p) => [p.publicId, p.name])), [processes])
+    const processName = (id: string) => processNames.get(id)
     const nameOf = (userId: string) => names.get(userId)
 
     if (history.isLoading) return <Skeleton className="h-24 w-full rounded-lg" />
@@ -30,7 +33,7 @@ export function QualityHistory({ processId }: { processId?: string }) {
                 {entries.map((entry) => (
                     <li key={entry.id} className="space-y-1 px-4 py-3">
                         <p className="text-sm font-medium break-words text-foreground">{historyTitle(entry, nameOf)}</p>
-                        {historyDetails(entry, nameOf).map((d) => (
+                        {historyDetails(entry, nameOf, processName).map((d) => (
                             <p key={d.label} className="text-xs break-words text-muted-foreground">
                                 {d.label}: {d.before} → <span className="text-foreground">{d.after}</span>
                             </p>

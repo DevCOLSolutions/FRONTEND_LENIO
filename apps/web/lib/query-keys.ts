@@ -19,6 +19,8 @@ export const queryKeys = {
         administrators: (workspaceId: string | undefined) => ["quality", workspaceId, "administrators"] as const,
         processes: (workspaceId: string | undefined, includeRetired: boolean) =>
             ["quality", workspaceId, "processes", includeRetired] as const,
+        documents: (workspaceId: string | undefined, processId: string) => ["quality", workspaceId, "documents", processId] as const,
+        document: (workspaceId: string | undefined, nodeId: string | undefined) => ["quality", workspaceId, "document", nodeId] as const,
         history: (workspaceId: string | undefined, processId: string | undefined) =>
             ["quality", workspaceId, "history", processId] as const,
     },

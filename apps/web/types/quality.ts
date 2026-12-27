@@ -62,6 +62,40 @@ export interface QualitySetupPayload {
     visibleToMembers: boolean
 }
 
+export interface QualityDocumentProcess {
+    publicId: string
+    name: string
+    code: string | null
+    isMain: boolean
+}
+
+/** Un archivo del repositorio puesto en procesos. No es una copia: `nodeId` es el del repositorio. */
+export interface QualityDocument {
+    nodeId: string
+    name: string
+    /** Document: hecho en Lenio Lab. */
+    type: "File" | "Document"
+    mimeType: string | null
+    fileExtension: string | null
+    sizeInBytes: number
+    documentTemplateId: string | null
+    modifiedAtUtc: string
+    isVisibleToMembers: boolean
+    /** Primero el principal. Solo los que la persona puede ver. */
+    processes: QualityDocumentProcess[]
+}
+
+export interface QualityDocumentState {
+    document: QualityDocument | null
+    canEdit: boolean
+}
+
+export interface QualityDocumentPayload {
+    mainProcessId: string
+    relatedProcessIds: string[]
+    visibleToMembers: boolean
+}
+
 export interface QualityFieldChange {
     field: string
     before?: string | null
@@ -71,7 +105,7 @@ export interface QualityFieldChange {
 export interface QualityHistoryEntry {
     id: number
     action: "Created" | "Updated" | "Retired" | "Restored" | "Activated" | "Paused" | "Assigned" | "Unassigned"
-    target: "WorkspaceModule" | "WorkspacePosition" | "QualityProcess"
+    target: "WorkspaceModule" | "WorkspacePosition" | "QualityProcess" | "QualityDocument"
     targetName: string | null
     actor: QualityPerson
     actorCapacity: "Owner" | "Administrator" | "QualityAdministrator"

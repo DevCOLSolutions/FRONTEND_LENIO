@@ -23,6 +23,18 @@ export interface UploadOptions {
   signal?: AbortSignal
 }
 
+/** El motivo que dio el servidor (tipo no permitido, sin espacio…). Una falla interna no se le explica a la persona. */
+function uploadFailure(xhr: XMLHttpRequest): string {
+  const fallback = "No pudimos subir el archivo. Inténtalo otra vez en un momento."
+  if (xhr.status >= 500) return fallback
+  try {
+    const body = JSON.parse(xhr.responseText)
+    return body?.detail || body?.message || fallback
+  } catch {
+    return fallback
+  }
+}
+
 /**
  * 1. Subida Directa con XMLHttpRequest para rastrear progreso exacto (0-100%)
  */
@@ -75,12 +87,7 @@ async function uploadDirectWithProgress({
           resolve({} as RepositoryNodeDto)
         }
       } else {
-        try {
-          const errJson = JSON.parse(xhr.responseText)
-          reject(new Error(errJson?.message || `Error HTTP ${xhr.status}`))
-        } catch {
-          reject(new Error(`Error en la subida (HTTP ${xhr.status})`))
-        }
+        reject(new Error(uploadFailure(xhr)))
       }
     }
 

@@ -55,7 +55,7 @@ export function QualityProcesses() {
                 <EmptyState title="Aún no tienes procesos" description="Crea un grupo, por ejemplo «Procesos misionales», y agrega sus procesos dentro." action={newGroup} />
             ) : (
                 <QualitySplit
-                    hasSelection={Boolean(selected)}
+                    selectedId={selected?.publicId}
                     tree={<QualityProcessTree nodes={tree} selectedId={selected?.publicId} onSelect={setSelectedId} showVisibility />}
                 >
                     {selected ? (
