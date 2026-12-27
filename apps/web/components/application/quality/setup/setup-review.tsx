@@ -16,7 +16,6 @@ export function SetupReview({ groups, people }: { groups: QualitySetupGroup[]; p
                     {groups.length === 0 ? "Vacía, la armas después" : `Grupos: ${groups.length}. Procesos: ${countProcesses(groups)}.`}
                 </Datum>
                 <Datum label="Administra la calidad">{administrator ? administrator.fullName || administrator.email : "Lo eliges después"}</Datum>
-                <Datum label="Quién ve los procesos">{people.visibleToMembers ? "Todos los miembros" : "Solo la administración"}</Datum>
             </dl>
             {groups.length > 0 && (
                 <ul className="space-y-3 border-t border-border pt-4">

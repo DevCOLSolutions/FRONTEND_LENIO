@@ -9,17 +9,26 @@ import { Textarea } from "@workspace/ui/components/textarea"
 import { useDecideQualityVersion } from "@/hooks/quality/use-quality-approvals"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { formatDateTime } from "@/lib/dateFormat"
-import type { QualityDocumentVersion } from "@/types/quality"
+import type { QualityDocument, QualityDocumentVersion } from "@/types/quality"
+import { QualityVersionOpen } from "./quality-version-open"
+
+interface ReviewProps {
+    document: QualityDocument
+    version: QualityDocumentVersion
+    /** Falso con Quality en pausa. */
+    canEdit: boolean
+    canApprove: boolean
+}
 
 /** Decide sobre la versión en revisión: la aprueba o la devuelve diciendo qué corregir. */
-export function QualityVersionReview({ nodeId, version, canApprove }: { nodeId: string; version: QualityDocumentVersion; canApprove: boolean }) {
+export function QualityVersionReview({ document, version, canEdit, canApprove }: ReviewProps) {
     const [returning, setReturning] = useState(false)
     const [reason, setReason] = useState("")
     const decide = useDecideQualityVersion()
 
     const handleDecide = async (returnReason?: string) => {
         try {
-            await decide.mutateAsync({ nodeId, versionId: version.publicId, attempt: version.attempt, returnReason })
+            await decide.mutateAsync({ nodeId: document.nodeId, versionId: version.publicId, attempt: version.attempt, returnReason })
             sileo.success(
                 returnReason
                     ? { title: `Devolvimos la versión ${version.number}`, description: "Guardamos qué hay que corregir." }
@@ -31,13 +40,14 @@ export function QualityVersionReview({ nodeId, version, canApprove }: { nodeId: 
     }
 
     return (
-        <div className="space-y-4 rounded-lg border border-border p-4">
+        <div className="space-y-4 rounded-lg border border-border bg-card p-4">
             <div className="space-y-1">
                 <h3 className="text-sm font-medium text-foreground">Versión {version.number} en revisión</h3>
                 <p className="text-xs text-muted-foreground">
                     La envió {version.submittedBy.name} · {formatDateTime(version.submittedAtUtc)}
                 </p>
             </div>
+            {version.changeSummary && <p className="text-sm break-words text-foreground">{version.changeSummary}</p>}
             {!canApprove && (
                 <p className="text-sm text-muted-foreground">Pediste esta aprobación, así que la da otra persona que administre la calidad.</p>
             )}
@@ -65,15 +75,18 @@ export function QualityVersionReview({ nodeId, version, canApprove }: { nodeId: 
                 </form>
             ) : (
                 <div className="flex flex-wrap gap-2">
-                    {canApprove && (
+                    <QualityVersionOpen document={document} version={version} />
+                    {canEdit && canApprove && (
                         <Button size="sm" onClick={() => handleDecide()} disabled={decide.isPending}>
                             {decide.isPending && <Loader2 className="size-4 animate-spin" />}
                             Aprobar
                         </Button>
                     )}
-                    <Button variant="outline" size="sm" onClick={() => setReturning(true)} disabled={decide.isPending}>
-                        Devolver con cambios
-                    </Button>
+                    {canEdit && (
+                        <Button variant="outline" size="sm" onClick={() => setReturning(true)} disabled={decide.isPending}>
+                            Devolver con cambios
+                        </Button>
+                    )}
                 </div>
             )}
         </div>

@@ -70,7 +70,7 @@ export const CAPACITY_LABEL: Record<QualityHistoryEntry["actorCapacity"], string
 
 const ACTION_VERB = { Created: "Creó", Updated: "Cambió", Retired: "Retiró", Restored: "Restauró" } as const
 
-const DOCUMENT_VERB = { Created: "Guardó el documento", Updated: "Cambió el documento", Retired: "Quitó de Quality el documento", Restored: "Restauró el documento", Submitted: "Pidió aprobar el documento", Approved: "Aprobó el documento", Returned: "Devolvió el documento", Withdrawn: "Retiró el documento" } as const
+const DOCUMENT_VERB = { Created: "Guardó el documento", Updated: "Cambió el documento", Retired: "Quitó de Quality el documento", Restored: "Restauró el documento", Submitted: "Pidió aprobar el documento", Approved: "Aprobó el documento", Returned: "Devolvió el documento", Withdrawn: "Retiró el documento", Published: "Publicó el documento" } as const
 
 const FIELD_LABEL: Record<string, string> = {
     name: "Nombre",
@@ -80,6 +80,15 @@ const FIELD_LABEL: Record<string, string> = {
     yearGrouping: "Agrupación por año",
     visibleToMembers: "Quién lo ve",
     mainProcess: "Proceso principal",
+    startVersion: "Versión con la que empieza",
+    versionLevels: "Números de la versión",
+    newNeedsApproval: "Primera versión",
+    MajorMeaning: "Qué es un cambio mayor",
+    MajorNeedsApproval: "Cambio mayor",
+    MinorMeaning: "Qué es un cambio menor",
+    MinorNeedsApproval: "Cambio menor",
+    PatchMeaning: "Qué es una corrección",
+    PatchNeedsApproval: "Corrección",
 }
 
 /** Nombre de una persona o de un proceso, por su identificador. */
@@ -106,6 +115,7 @@ export function historyTitle(entry: QualityHistoryEntry, nameOf: NameOf): string
             return entry.action === "Assigned" ? `Nombró administrador de calidad: ${who}` : `Quitó el cargo de administrador de calidad: ${who}`
         }
         default:
+            if (entry.target === "QualityVersionRule") return "Cambió la regla de versiones"
             if (entry.target === "QualityDocument") return `${DOCUMENT_VERB[entry.action as keyof typeof DOCUMENT_VERB]} «${entry.targetName ?? "un documento"}»${versionSuffix(entry)}`
             return `${ACTION_VERB[entry.action as keyof typeof ACTION_VERB]} «${entry.targetName ?? "un proceso"}»`
     }
@@ -118,6 +128,7 @@ export function historyDetails(entry: QualityHistoryEntry, nameOf: NameOf, proce
         if (field === "responsibleUserId") return personName(value, nameOf)
         if (field === "visibleToMembers") return value === "True" ? "Todos los miembros" : entry.target === "QualityDocument" ? "Quien ya tenía acceso" : "Solo la administración"
         if (!value) return "Vacío"
+        if (field.endsWith("NeedsApproval")) return value === "True" ? "Con aprobación" : "Directo"
         if (field === "mainProcess") return processName(value) ?? "Un proceso"
         return field === "yearGrouping" ? (YEAR_GROUPING_LABEL[value as QualityYearGrouping] ?? value) : value
     }

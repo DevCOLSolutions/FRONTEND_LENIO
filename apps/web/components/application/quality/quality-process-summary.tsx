@@ -25,9 +25,6 @@ export function QualityProcessSummary({ process, showSetup, actions }: { process
                         ? `${process.responsible.name}${process.responsible.isMember ? "" : " (ya no está en el espacio)"}`
                         : "Sin asignar"}
                 </Datum>
-                {showSetup && process.kind === "Process" && (
-                    <Datum label="Quién lo ve">{process.isVisibleToMembers ? "Todos los miembros" : "Solo la administración"}</Datum>
-                )}
                 {showSetup && process.yearGrouping && <Datum label="Sus registros se agrupan por">{YEAR_GROUPING_LABEL[process.yearGrouping]}</Datum>}
                 <Datum label="Objetivo" className="sm:col-span-2">
                     {process.objective || "Sin definir"}

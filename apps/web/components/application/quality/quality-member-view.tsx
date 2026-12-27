@@ -14,7 +14,7 @@ import { QualityProcessSummary } from "./quality-process-summary"
 import { QualityProcessTree } from "./quality-process-tree"
 import { QualitySplit } from "./quality-split"
 
-/** Lo que ve un miembro del colegio: los procesos que la administración muestra, solo para consultar. */
+/** Lo que ve un miembro del colegio: los procesos con documentos para él, solo para consultar. */
 export function QualityMemberView() {
     const school = useWorkspaceStore((s) => s.active?.name)
     const processes = useQualityProcesses(false)
@@ -23,7 +23,7 @@ export function QualityMemberView() {
     const selected = processes.data?.find((p) => p.publicId === selectedId)
 
     return (
-        <ListPageTemplate title="Procesos de la institución" description={school ? `Cómo trabaja ${school} y quién responde por cada proceso.` : undefined} maxWidth="7xl">
+        <ListPageTemplate title="Documentos de la institución" description={school ? `Lo que ${school} comparte contigo, por proceso y siempre en su versión vigente.` : undefined} maxWidth="7xl">
             {processes.isError ? (
                 <ErrorState description={getApiErrorMessage(processes.error)} onRetry={() => processes.refetch()} />
             ) : processes.isLoading ? (

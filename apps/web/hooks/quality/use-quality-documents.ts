@@ -37,7 +37,7 @@ export const useSaveQualityDocument = () =>
     useQualityMutation((input: { nodeId: string; data: QualityDocumentPayload }, workspaceId) =>
         apiClient.put(`/quality/documents/${input.nodeId}`, input.data, { workspaceId }))
 
-/** Saca de Quality un documento que nunca se aprobó, o retira uno aprobado. */
+/** Retira un documento, o lo saca de Quality si no debía estar. */
 export const useRemoveQualityDocument = () =>
     useQualityMutation((input: { nodeId: string; reason: string; retire: boolean }, workspaceId) =>
         apiClient.post(`/quality/documents/${input.nodeId}/${input.retire ? "retire" : "remove"}`, { reason: input.reason }, { workspaceId }))

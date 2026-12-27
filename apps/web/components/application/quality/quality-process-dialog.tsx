@@ -8,7 +8,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldDescription, FieldLabel } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
-import { Switch } from "@workspace/ui/components/switch"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { useSaveQualityProcess } from "@/hooks/quality/use-quality"
 import { useWorkspaceMembers } from "@/hooks/teams/use-teams"
@@ -32,7 +31,6 @@ export function QualityProcessDialog({ target, onClose }: { target: ProcessDialo
     const [objective, setObjective] = useState(process?.objective ?? "")
     const [responsible, setResponsible] = useState(process?.responsible?.userId ?? NOBODY)
     const [yearGrouping, setYearGrouping] = useState<QualityYearGrouping>(process?.yearGrouping ?? "CalendarYear")
-    const [visible, setVisible] = useState(process?.isVisibleToMembers ?? false)
     const { data: members = [] } = useWorkspaceMembers()
     const save = useSaveQualityProcess()
 
@@ -53,7 +51,6 @@ export function QualityProcessDialog({ target, onClose }: { target: ProcessDialo
                     objective: objective.trim() || null,
                     responsibleUserId: responsible === NOBODY ? null : responsible,
                     yearGrouping: kind === "Process" ? yearGrouping : null,
-                    visibleToMembers: kind === "Process" ? visible : null,
                 },
             })
             sileo.success({ title: process ? "Guardamos los cambios" : `Creamos «${name.trim()}»` })
@@ -123,13 +120,6 @@ export function QualityProcessDialog({ target, onClose }: { target: ProcessDialo
                                 </SelectContent>
                             </Select>
                             <FieldDescription className="text-xs">Sus subprocesos usan el mismo.</FieldDescription>
-                        </Field>
-                    )}
-
-                    {kind === "Process" && (
-                        <Field orientation="horizontal">
-                            <FieldLabel htmlFor="quality-visible">Lo ven todos los miembros</FieldLabel>
-                            <Switch id="quality-visible" checked={visible} onCheckedChange={setVisible} />
                         </Field>
                     )}
 

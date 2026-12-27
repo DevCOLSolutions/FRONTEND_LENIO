@@ -1,26 +1,24 @@
 "use client"
 
-import { useState } from "react"
+import Link from "next/link"
+import { useParams } from "next/navigation"
 import { ClipboardCheck } from "lucide-react"
 import { Badge } from "@workspace/ui/components/badge"
 import { EmptyState } from "@workspace/ui/components/empty-state"
 import { ErrorState } from "@workspace/ui/components/error-state"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { ListPageTemplate } from "@/components/application/layouts"
-import { useCanTagInQuality } from "@/hooks/quality/use-quality-documents"
 import { usePendingQualityDocuments } from "@/hooks/quality/use-quality-approvals"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { formatDate } from "@/lib/dateFormat"
 import { toRepoNode, VERSION_STATUS } from "@/lib/quality-documents"
 import { RepoIcon } from "@/lib/repositorio-icons"
 import { displayName } from "@/lib/repository/file-kind"
-import { QualityVersionsDialog } from "./quality-versions-dialog"
 
 /** Lo que espera a alguien: aprobar lo que está en revisión y corregir lo que devolvieron. */
 export function QualityPendingPage() {
     const pending = usePendingQualityDocuments()
-    const canEdit = useCanTagInQuality()
-    const [opened, setOpened] = useState<{ nodeId: string; name: string } | null>(null)
+    const { nanoId } = useParams<{ nanoId: string }>()
 
     return (
         <ListPageTemplate title="Por aprobar" description="Documentos en revisión y los que devolvieron para corregir. Primero, los que llevan más tiempo.">
@@ -34,11 +32,7 @@ export function QualityPendingPage() {
                         const node = toRepoNode(document)
                         return (
                             <li key={document.nodeId}>
-                                <button
-                                    type="button"
-                                    onClick={() => setOpened({ nodeId: document.nodeId, name: document.name })}
-                                    className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-muted/40"
-                                >
+                                <Link href={`/w/${nanoId}/quality/documents/${document.nodeId}`} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40">
                                     <RepoIcon type={node.type} file={node} size={24} />
                                     <span className="min-w-0 flex-1 space-y-1">
                                         <span className="block text-sm font-medium break-words text-foreground">{displayName(node)}</span>
@@ -53,7 +47,7 @@ export function QualityPendingPage() {
                                         </span>
                                     </span>
                                     <Badge variant={VERSION_STATUS[version.status].tone}>{VERSION_STATUS[version.status].label}</Badge>
-                                </button>
+                                </Link>
                             </li>
                         )
                     })}
@@ -61,7 +55,6 @@ export function QualityPendingPage() {
             ) : (
                 <EmptyState icon={<ClipboardCheck />} title="No hay nada pendiente" description="Aquí aparecerá cada documento cuando alguien pida su aprobación." />
             )}
-            {opened && <QualityVersionsDialog {...opened} canEdit={canEdit} onClose={() => setOpened(null)} />}
         </ListPageTemplate>
     )
 }

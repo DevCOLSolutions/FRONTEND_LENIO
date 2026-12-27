@@ -58,5 +58,5 @@ export function QualityDocumentModal() {
     const node = useModalStore((s) => s.data.node)
     const close = useModalStore((s) => s.close)
     if (!node) return null
-    return <QualityDocumentDialog target={{ node: { id: node.publicId || node.id, name: node.name, isVisibleToAll: node.isVisibleToAll } }} onClose={close} />
+    return <QualityDocumentDialog target={{ node: { id: node.publicId || node.id, name: node.name, isVisibleToAll: node.isVisibleToAll } }} onClose={close} fromRepository />
 }

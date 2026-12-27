@@ -27,7 +27,7 @@ export function QualitySetup() {
     const [step, setStep] = useState(0)
     const [start, setStart] = useState<SetupStartValue>("suggested")
     const [draft, setDraft] = useState<DraftGroup[] | null>(null)
-    const [people, setPeople] = useState<SetupPeopleValue>({ administratorUserId: null, visibleToMembers: false })
+    const [people, setPeople] = useState<SetupPeopleValue>({ administratorUserId: null })
 
     const groups = confirmedGroups(draft ?? [])
     const problem = step === 1 ? draftProblem(draft ?? []) : null

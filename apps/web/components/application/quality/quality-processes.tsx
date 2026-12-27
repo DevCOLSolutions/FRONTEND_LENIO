@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Eye, EyeOff, Plus } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { EmptyState } from "@workspace/ui/components/empty-state"
@@ -19,7 +20,11 @@ import { QualitySplit } from "./quality-split"
 export function QualityProcesses() {
     const canEdit = useQualityStatus().data?.status === "Active"
     const [showRetired, setShowRetired] = useState(false)
-    const [selectedId, setSelectedId] = useState<string>()
+    // El proceso elegido va en la dirección: al volver de un documento sigue abierto
+    const selectedId = useSearchParams().get("process") ?? undefined
+    const router = useRouter()
+    const pathname = usePathname()
+    const select = (publicId: string) => router.replace(`${pathname}?process=${publicId}`, { scroll: false })
     const [dialog, setDialog] = useState<ProcessDialogTarget | null>(null)
     const processes = useQualityProcesses(showRetired)
     const tree = useMemo(() => buildQualityTree(processes.data ?? []), [processes.data])
@@ -35,7 +40,7 @@ export function QualityProcesses() {
     return (
         <ListPageTemplate
             title="Mapa de procesos"
-            description="Los procesos de tu institución, quién responde por cada uno y quién los ve."
+            description="Los procesos de tu institución, quién responde por cada uno y sus documentos."
             maxWidth="7xl"
             actions={
                 <>
@@ -56,7 +61,7 @@ export function QualityProcesses() {
             ) : (
                 <QualitySplit
                     selectedId={selected?.publicId}
-                    tree={<QualityProcessTree nodes={tree} selectedId={selected?.publicId} onSelect={setSelectedId} showVisibility />}
+                    tree={<QualityProcessTree nodes={tree} selectedId={selected?.publicId} onSelect={select} />}
                 >
                     {selected ? (
                         <QualityProcessDetail
@@ -67,7 +72,7 @@ export function QualityProcesses() {
                             onAddChild={() => setDialog({ parent: selected })}
                         />
                     ) : (
-                        <EmptyState title="Elige un proceso" description="Aquí verás su objetivo, su responsable y sus cambios." />
+                        <EmptyState title="Elige un proceso" description="Aquí verás su objetivo, su responsable y sus documentos." />
                     )}
                 </QualitySplit>
             )}

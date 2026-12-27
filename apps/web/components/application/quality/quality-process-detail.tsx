@@ -90,7 +90,7 @@ export function QualityProcessDetail({ process, canEdit, onEdit, onAddChild }: D
                 }
             />
 
-            {process.kind !== "Group" && <QualityProcessDocuments processId={process.publicId} canEdit={canEdit && !process.isRetired} showAccess />}
+            {process.kind !== "Group" && <QualityProcessDocuments processId={process.publicId} canEdit={canEdit && !process.isRetired} canManage />}
 
             <div className="space-y-3">
                 <h3 className="text-sm font-medium text-foreground">Cambios</h3>

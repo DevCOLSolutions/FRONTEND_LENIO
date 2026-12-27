@@ -55,14 +55,14 @@ export function QualityShell({ children }: { children: React.ReactNode }) {
                 <EmptyState
                     icon={<ShieldCheck />}
                     title="Aún no hay nada para mostrarte"
-                    description="Aquí verás los procesos de tu institución cuando la administración los comparta."
+                    description="Aquí verás los documentos de tu institución cuando alguno esté vigente y lo puedas abrir."
                 />
             </ListPageTemplate>
         )
     }
 
     const base = `/w/${nanoId}/quality`
-    const items = SECTIONS.map((s) => ({ ...s, href: base + s.path, active: pathname === base + s.path }))
+    const items = SECTIONS.map((s) => ({ ...s, href: base + s.path, active: s.path === "" ? pathname === base || pathname.startsWith(`${base}/documents/`) : pathname === base + s.path }))
     return (
         <div className="flex h-full min-h-0 flex-1 overflow-hidden">
             <ContextPanel title="Lenio Quality" className="w-64">

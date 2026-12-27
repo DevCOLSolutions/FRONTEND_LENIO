@@ -1,7 +1,9 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { FolderOpen, Layers, Pencil, Plus, Upload } from "lucide-react"
+import Link from "next/link"
+import { useParams, useRouter } from "next/navigation"
+import { ChevronRight, FolderOpen, Plus, Upload } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { ErrorState } from "@workspace/ui/components/error-state"
@@ -16,15 +18,23 @@ import { RepoIcon } from "@/lib/repositorio-icons"
 import { displayName } from "@/lib/repository/file-kind"
 import { QualityDocumentDialog, type DocumentDialogTarget } from "./quality-document-dialog"
 import { QualityDocumentStatus } from "./quality-document-status"
-import { QualityVersionsDialog } from "./quality-versions-dialog"
+
+interface DocumentsProps {
+    processId: string
+    canEdit?: boolean
+    /** Quien administra la calidad entra a la página del documento; los demás abren la versión vigente. */
+    canManage?: boolean
+}
 
 /** Los documentos de un proceso: los que son suyos y los que comparte con otros. */
-export function QualityProcessDocuments({ processId, canEdit = false, showAccess = false }: { processId: string; canEdit?: boolean; showAccess?: boolean }) {
+export function QualityProcessDocuments({ processId, canEdit = false, canManage = false }: DocumentsProps) {
+    const { nanoId } = useParams<{ nanoId: string }>()
+    const router = useRouter()
+    const pageOf = (nodeId: string) => `/w/${nanoId}/quality/documents/${nodeId}`
     const documents = useQualityDocuments(processId)
     const preview = usePreviewNode()
     const fileInput = useRef<HTMLInputElement>(null)
     const [picking, setPicking] = useState(false)
-    const [versionsOf, setVersionsOf] = useState<{ nodeId: string; name: string } | null>(null)
     const [target, setTarget] = useState<DocumentDialogTarget | null>(null)
 
     return (
@@ -75,50 +85,42 @@ export function QualityProcessDocuments({ processId, canEdit = false, showAccess
                         const node = toRepoNode(document)
                         const main = document.processes.find((p) => p.isMain)
                         const isOwn = main?.publicId === processId
-                        return (
-                            <li key={document.nodeId} className="flex items-center gap-2 pr-2">
-                                <button
-                                    type="button"
-                                    onClick={() => preview(node)}
-                                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-muted/40"
-                                >
-                                    <RepoIcon type={node.type} file={node} size={24} />
-                                    <span className="min-w-0 flex-1 space-y-1">
-                                        <span className="block text-sm font-medium break-words text-foreground">{[document.code, displayName(node)].filter(Boolean).join(" · ")}</span>
-                                        {showAccess && <QualityDocumentStatus document={document} />}
-                                        <span className="block text-xs break-words text-muted-foreground">
-                                            {[
-                                                !showAccess && `Versión ${document.currentVersion}`,
-                                                document.currentSinceUtc ? `Vigente desde ${formatDate(document.currentSinceUtc)}` : formatDate(document.modifiedAtUtc),
-                                                !isOwn && (main ? `Relacionado, es de ${main.name}` : "Relacionado"),
-                                                showAccess && accessNote(document),
-                                            ]
-                                                .filter(Boolean)
-                                                .join(" · ")}
-                                        </span>
+                        const content = (
+                            <>
+                                <RepoIcon type={node.type} file={node} size={24} />
+                                <span className="min-w-0 flex-1 space-y-1">
+                                    <span className="block text-sm font-medium break-words text-foreground">
+                                        {[document.code, displayName(node)].filter(Boolean).join(" · ")}
                                     </span>
-                                </button>
-                                {showAccess && (
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        aria-label={`Versiones y aprobación de ${document.name}`}
-                                        title="Versiones y aprobación"
-                                        onClick={() => setVersionsOf({ nodeId: document.nodeId, name: document.name })}
+                                    {canManage && <QualityDocumentStatus document={document} />}
+                                    <span className="block text-xs break-words text-muted-foreground">
+                                        {[
+                                            !canManage && `Versión ${document.currentVersion}`,
+                                            document.currentSinceUtc ? `Vigente desde ${formatDate(document.currentSinceUtc)}` : formatDate(document.modifiedAtUtc),
+                                            !isOwn && (main ? `Relacionado, es de ${main.name}` : "Relacionado"),
+                                            canManage && accessNote(document),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(" · ")}
+                                    </span>
+                                </span>
+                            </>
+                        )
+                        return (
+                            <li key={document.nodeId}>
+                                {canManage ? (
+                                    <Link href={pageOf(document.nodeId)} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40">
+                                        {content}
+                                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                                    </Link>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => preview(node)}
+                                        className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-muted/40"
                                     >
-                                        <Layers className="size-4" />
-                                    </Button>
-                                )}
-                                {canEdit && (
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        aria-label={`Cambiar los procesos de ${document.name}`}
-                                        title="Cambiar procesos"
-                                        onClick={() => setTarget({ node })}
-                                    >
-                                        <Pencil className="size-4" />
-                                    </Button>
+                                        {content}
+                                    </button>
                                 )}
                             </li>
                         )
@@ -138,8 +140,7 @@ export function QualityProcessDocuments({ processId, canEdit = false, showAccess
                 includeLab
                 onPick={([file]) => file && setTarget({ node: { id: file.id, name: file.nombre, isVisibleToAll: file.visibleParaTodos } })}
             />
-            {versionsOf && <QualityVersionsDialog {...versionsOf} canEdit={canEdit} onClose={() => setVersionsOf(null)} />}
-            {target && <QualityDocumentDialog target={target} processId={processId} onClose={() => setTarget(null)} />}
+            {target && <QualityDocumentDialog target={target} processId={processId} onClose={() => setTarget(null)} onAdded={(nodeId) => router.push(pageOf(nodeId))} />}
         </div>
     )
 }

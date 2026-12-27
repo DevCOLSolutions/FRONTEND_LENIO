@@ -1,6 +1,7 @@
-import type { QualityDocument, QualityDocumentProcess, QualityProcess, QualityVersionStatus } from "@/types/quality"
+import type { QualityDocument, QualityDocumentProcess, QualityDocumentVersion, QualityDocumentVersions, QualityProcess, QualityVersionStatus } from "@/types/quality"
 import type { RepoNode } from "@/types/RepoNode"
 import { mapRepositoryNodeDtoToRepoNode } from "@/types/repository"
+import { formatDate } from "./dateFormat"
 import { buildQualityTree } from "./quality"
 
 export interface ProcessOption {
@@ -64,7 +65,47 @@ export function documentStatuses(document: Pick<QualityDocument, "currentVersion
 export function accessNote(document: Pick<QualityDocument, "currentVersion" | "isVisibleToMembers" | "isRetired">): string | null {
     if (document.isRetired) return null
     if (!document.isVisibleToMembers) return "Solo la administración y quien ya tenía acceso"
-    return document.currentVersion === null ? "Lo verán todos cuando se apruebe" : null
+    return document.currentVersion === null ? "Lo verán todos cuando esté vigente" : null
+}
+
+/** En un documento retirado ya no rige ninguna versión. */
+export const versionBadge = (status: QualityVersionStatus, isRetired: boolean) =>
+    isRetired && status === "Current" ? { label: "Última que rigió", tone: "secondary" as const } : VERSION_STATUS[status]
+
+/** Quién decidió sobre una versión y cómo. */
+export function decisionNote(version: QualityDocumentVersion): string | null {
+    if (!version.decidedBy || !version.decidedAtUtc) return null
+    if (version.isDirect) return "Se publicó sin aprobación, según la regla del colegio"
+    const note = `${version.status === "Returned" ? "Devolvió" : "Aprobó"}: ${version.decidedBy.name} · ${formatDate(version.decidedAtUtc)}`
+    return version.isSelfApproved ? `${note} · La elaboró y aprobó la misma persona` : note
+}
+
+/** Lo que dice el botón principal de un documento. */
+export function updateLabel({ document, nextOptions }: Pick<QualityDocumentVersions, "document" | "nextOptions">): string {
+    if (document.pendingStatus === "Returned") return "Corregir y reenviar"
+    if (document.currentVersion !== null) return "Actualizar documento"
+    return nextOptions[0]?.needsApproval ? "Pedir aprobación" : "Publicar"
+}
+
+export type RemovalWay = "retire" | "remove"
+
+/** Cómo puede salir un documento: retirarlo lo conserva; quitarlo es para el que no debía estar. */
+export function removalOptions({ document, canRemove }: Pick<QualityDocumentVersions, "document" | "canRemove">): { value: RemovalWay; title: string; description: string }[] {
+    const isApproved = document.currentVersion !== null
+    const options: { value: RemovalWay; title: string; description: string }[] = []
+    if (isApproved && !document.isRetired) {
+        options.push({ value: "retire", title: "Ya no se usa: retirarlo", description: "Los demás dejan de verlo. Conservamos sus versiones y lo puedes restaurar." })
+    }
+    if (canRemove) {
+        options.push({
+            value: "remove",
+            title: "No debía estar aquí: quitarlo de Quality",
+            description: isApproved
+                ? "El archivo sigue en el repositorio, solo para la administración y quien ya tenía acceso. Borramos sus versiones anteriores."
+                : "El archivo sigue en el repositorio.",
+        })
+    }
+    return options
 }
 
 /** El documento como lo entienden las vistas del repositorio: íconos, vista previa y apertura en Lenio Lab. */

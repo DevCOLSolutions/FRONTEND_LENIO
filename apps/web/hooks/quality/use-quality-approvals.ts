@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { sendsThroughServer, uploadToStorage } from "@/hooks/repository/use-file-upload"
 import { apiClient } from "@/lib/api"
 import { queryKeys } from "@/lib/query-keys"
-import type { PendingQualityDocument, QualityDocumentVersions, QualityVersionFile } from "@/types/quality"
+import type { PendingQualityDocument, QualityChangeKind, QualityDocumentVersions, QualityVersionFile } from "@/types/quality"
 import { useActiveWorkspaceId, useQualityMutation } from "./use-quality"
 
 const versionsUrl = (nodeId: string) => `/quality/documents/${nodeId}/versions`
@@ -27,11 +27,12 @@ export function usePendingQualityDocuments() {
     })
 }
 
-/** Pide la aprobación, con un archivo nuevo o con el que ya está. Uno pesado se sube antes, directo al almacenamiento. */
+/** Actualiza el documento, con un archivo nuevo o con el que ya está. Uno pesado se sube antes, directo al almacenamiento. */
 export const useSubmitQualityVersion = () =>
-    useQualityMutation(async (input: { nodeId: string; changes: string; file?: File }, workspaceId) => {
+    useQualityMutation(async (input: { nodeId: string; changes: string; kind: QualityChangeKind | null; file?: File }, workspaceId) => {
         const form = new FormData()
         form.append("Changes", input.changes)
+        if (input.kind) form.append("Kind", input.kind)
         if (input.file && sendsThroughServer(input.file)) {
             form.append("File", input.file)
         } else if (input.file) {

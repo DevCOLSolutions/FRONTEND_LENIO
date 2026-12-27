@@ -5,11 +5,12 @@ import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
 import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
 import { ListPageTemplate } from "@/components/application/layouts"
-import { SettingsRow } from "@/components/application/settings/workspace/settings-block"
+import { SettingsBlock, SettingsGroup, SettingsRow } from "@/components/application/settings/workspace/settings-block"
 import { useQualityStatus, useSetQualityActive } from "@/hooks/quality/use-quality"
 import { getApiErrorMessage } from "@/lib/api/translator"
+import { QualityVersionRuleSettings } from "./quality-version-rule"
 
-/** Pausar o reactivar Quality. Solo el propietario y los administradores del espacio. */
+/** La regla de versiones y el estado de Quality. Los cambian el propietario y los administradores del espacio. */
 export function QualitySettingsPage() {
     const { data } = useQualityStatus()
     const setActive = useSetQualityActive()
@@ -27,22 +28,32 @@ export function QualitySettingsPage() {
     }
 
     return (
-        <ListPageTemplate title="Configuración" description="El estado de Lenio Quality en este espacio.">
-            <SettingsRow
-                title={isActive ? "Lenio Quality está activo" : "Lenio Quality está en pausa"}
-                description={isActive ? "Puedes pausarlo cuando quieras, sin perder nada." : "Puedes consultar lo guardado, pero no cambiarlo."}
-            >
-                {data?.canActivate &&
-                    (isActive ? (
-                        <Button variant="outline" onClick={() => setConfirming(true)}>
-                            Pausar
-                        </Button>
-                    ) : (
-                        <Button onClick={() => change(true)} disabled={setActive.isPending}>
-                            Reactivar
-                        </Button>
-                    ))}
-            </SettingsRow>
+        <ListPageTemplate title="Configuración" description="Cómo se actualizan los documentos y el estado de Lenio Quality.">
+            <SettingsGroup>
+                <SettingsBlock
+                    title="Versiones y aprobación"
+                    description="Quien actualiza un documento dice qué tan grande es el cambio. Con eso calculamos su versión y si alguien debe aprobarla."
+                >
+                    <QualityVersionRuleSettings canEdit={Boolean(data?.canActivate && isActive)} />
+                </SettingsBlock>
+                <SettingsBlock title="Estado">
+                    <SettingsRow
+                        title={isActive ? "Lenio Quality está activo" : "Lenio Quality está en pausa"}
+                        description={isActive ? "Puedes pausarlo cuando quieras, sin perder nada." : "Puedes consultar lo guardado, pero no cambiarlo."}
+                    >
+                        {data?.canActivate &&
+                            (isActive ? (
+                                <Button variant="outline" onClick={() => setConfirming(true)}>
+                                    Pausar
+                                </Button>
+                            ) : (
+                                <Button onClick={() => change(true)} disabled={setActive.isPending}>
+                                    Reactivar
+                                </Button>
+                            ))}
+                    </SettingsRow>
+                </SettingsBlock>
+            </SettingsGroup>
             <ConfirmDialog
                 open={confirming}
                 onOpenChange={setConfirming}

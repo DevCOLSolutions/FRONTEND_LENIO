@@ -7,7 +7,7 @@ export interface QualityStatus {
     status: QualityStatusValue
     canActivate: boolean
     canManage: boolean
-    /** Tiene algo que ver: lo administra, o hay procesos visibles para los miembros. */
+    /** Tiene algo que ver: lo administra, o hay documentos vigentes que puede abrir. */
     canOpen: boolean
     activatedAtUtc: string | null
 }
@@ -34,8 +34,6 @@ export interface QualityProcess {
     responsible: QualityPerson | null
     /** Los grupos no tienen. Un subproceso usa el de su proceso. */
     yearGrouping: QualityYearGrouping | null
-    /** Se elige en los procesos: su grupo y sus subprocesos los siguen. */
-    isVisibleToMembers: boolean
     sortOrder: number
     isRetired: boolean
 }
@@ -46,7 +44,6 @@ export interface QualityProcessPayload {
     objective: string | null
     responsibleUserId: string | null
     yearGrouping: QualityYearGrouping | null
-    visibleToMembers: boolean | null
 }
 
 /** Un grupo con sus procesos, tal como se arma en el asistente. */
@@ -59,7 +56,6 @@ export interface QualitySetupGroup {
 export interface QualitySetupPayload {
     groups: QualitySetupGroup[]
     administratorUserId: string | null
-    visibleToMembers: boolean
 }
 
 export interface QualityDocumentProcess {
@@ -83,12 +79,14 @@ export interface QualityDocument {
     /** Si lo ven todos mientras esté vigente. */
     isVisibleToMembers: boolean
     code: string | null
-    /** Vacío mientras no se apruebe ninguna. */
-    currentVersion: number | null
+    /** Como la escribe el colegio, por ejemplo 4.5.0. Vacío mientras no rija ninguna. */
+    currentVersion: string | null
     currentSinceUtc: string | null
     /** Solo lo recibe quien administra la calidad. */
     pendingStatus: "InReview" | "Returned" | null
     isRetired: boolean
+    /** La que ya traía al llegar a Quality. Solo lo recibe quien administra la calidad. */
+    startVersion: string | null
     /** Primero el principal. Solo los que la persona puede ver. */
     processes: QualityDocumentProcess[]
 }
@@ -103,6 +101,31 @@ export interface QualityDocumentPayload {
     relatedProcessIds: string[]
     visibleToMembers: boolean
     code: string | null
+    /** No cambia nada si el documento ya tiene una versión vigente. */
+    startVersion: string | null
+}
+
+export type QualityChangeKind = "Major" | "Minor" | "Patch"
+
+export interface QualityChangeRule {
+    kind: QualityChangeKind
+    meaning: string
+    needsApproval: boolean
+}
+
+/** Cómo numera el colegio sus documentos. De los tres cambios usa los primeros, según `levels`. */
+export interface QualityVersionRule {
+    levels: number
+    newNeedsApproval: boolean
+    changes: QualityChangeRule[]
+}
+
+/** La versión que sigue según el cambio. En la primera no hay tipo de cambio. */
+export interface QualityNextVersion {
+    changeKind: QualityChangeKind | null
+    meaning: string | null
+    number: string
+    needsApproval: boolean
 }
 
 /** Replaced: obsoleta, otra ocupó su lugar. */
@@ -110,7 +133,8 @@ export type QualityVersionStatus = "InReview" | "Returned" | "Current" | "Replac
 
 export interface QualityDocumentVersion {
     publicId: string
-    number: number
+    number: string
+    changeKind: QualityChangeKind | null
     status: QualityVersionStatus
     /** Cuántas veces se envió a revisión. Se devuelve al decidir. */
     attempt: number
@@ -124,6 +148,8 @@ export interface QualityDocumentVersion {
     decidedBy: QualityPerson | null
     decidedAtUtc: string | null
     isSelfApproved: boolean
+    /** Se publicó sin aprobación, como permite la regla del colegio. */
+    isDirect: boolean
     returnReason: string | null
     replacedAtUtc: string | null
 }
@@ -132,6 +158,9 @@ export interface QualityDocumentVersions {
     document: QualityDocument
     /** Falso si la persona pidió la aprobación y hay alguien más que pueda darla. */
     canApprove: boolean
+    /** Si puede sacarlo de Quality. */
+    canRemove: boolean
+    nextOptions: QualityNextVersion[]
     /** De la más nueva a la más antigua. */
     versions: QualityDocumentVersion[]
 }
@@ -155,8 +184,8 @@ export interface QualityFieldChange {
 
 export interface QualityHistoryEntry {
     id: number
-    action: "Created" | "Updated" | "Retired" | "Restored" | "Activated" | "Paused" | "Assigned" | "Unassigned" | "Submitted" | "Approved" | "Returned" | "Withdrawn"
-    target: "WorkspaceModule" | "WorkspacePosition" | "QualityProcess" | "QualityDocument"
+    action: "Created" | "Updated" | "Retired" | "Restored" | "Activated" | "Paused" | "Assigned" | "Unassigned" | "Submitted" | "Approved" | "Returned" | "Withdrawn" | "Published"
+    target: "WorkspaceModule" | "WorkspacePosition" | "QualityProcess" | "QualityDocument" | "QualityVersionRule"
     targetName: string | null
     actor: QualityPerson
     actorCapacity: "Owner" | "Administrator" | "QualityAdministrator"

@@ -12,7 +12,6 @@ const process = (publicId: string, parentPublicId: string | null, sortOrder: num
     objective: null,
     responsible: null,
     yearGrouping: null,
-    isVisibleToMembers: false,
     isRetired: false,
 })
 
