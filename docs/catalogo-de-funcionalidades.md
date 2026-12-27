@@ -139,7 +139,10 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Documentos del repositorio en un proceso principal y otros relacionados, sin copias | Hecho | `/quality` y `/repository` | No |
 | Carpetas del repositorio por grupo, proceso y subproceso, creadas solas | Hecho | `/repository` | No |
 | Subir documentos desde Quality a la carpeta de su proceso | Hecho | `/quality` | No |
-| Versiones y aprobación de documentos de Quality | Pendiente | — | No |
+| Versiones de un documento: pedir aprobación, aprobar o devolver con motivo | Hecho | `/quality` | No |
+| Documentos por aprobar o corregir | Hecho | `/quality/pending` | No |
+| Versiones obsoletas conservadas, y retiro o restauración de un documento | Hecho | `/quality` | No |
+| Pedir la aprobación sin administrar la calidad, y avisos a quien aprueba | Pendiente | — | No |
 
 ## 8. Comunicación y organización
 
