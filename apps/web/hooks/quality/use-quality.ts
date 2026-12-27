@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiClient } from "@/lib/api"
 import { queryKeys } from "@/lib/query-keys"
+import { invalidateRepositoryViews } from "@/lib/repository/invalidate-repository"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import type {
@@ -70,13 +71,19 @@ export function useQualityHistory(processId?: string) {
     })
 }
 
-/** Toda acción cambia también el historial, así que se refresca Quality completo en este espacio. */
+/**
+ * Toda acción cambia también el historial, así que se refresca Quality completo en este espacio. Y como los procesos
+ * tienen su carpeta y los documentos son archivos, también el repositorio.
+ */
 export function useQualityMutation<T>(mutationFn: (input: T, workspaceId: string | undefined) => Promise<unknown>) {
     const queryClient = useQueryClient()
     const workspaceId = useActiveWorkspaceId()
     return useMutation({
         mutationFn: (input: T) => mutationFn(input, workspaceId),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.quality.all(workspaceId) }),
+        onSuccess: () => {
+            invalidateRepositoryViews(queryClient)
+            return queryClient.invalidateQueries({ queryKey: queryKeys.quality.all(workspaceId) })
+        },
     })
 }
 

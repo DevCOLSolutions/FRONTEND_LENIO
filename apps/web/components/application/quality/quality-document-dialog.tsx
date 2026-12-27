@@ -161,6 +161,7 @@ function DocumentForm({ target, processId, processes, document, onRemove, onClos
 
             {!document && (
                 <p className="text-xs text-muted-foreground">
+                    {"files" in target && "Lo guardamos en el repositorio, en la carpeta de su proceso principal. "}
                     Será un documento del colegio: quien administra la calidad podrá abrirlo, y nadie podrá eliminarlo mientras esté aquí.
                 </p>
             )}

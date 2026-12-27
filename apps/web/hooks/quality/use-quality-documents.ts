@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { uploadOneFile, refreshAfterUpload } from "@/hooks/repository/use-file-upload"
 import { apiClient } from "@/lib/api"
 import { queryKeys } from "@/lib/query-keys"
-import { invalidateRepositoryViews } from "@/lib/repository/invalidate-repository"
 import type { QualityDocument, QualityDocumentPayload, QualityDocumentState } from "@/types/quality"
 import { useActiveWorkspaceId, useQualityMutation, useQualityStatus } from "./use-quality"
 
@@ -34,36 +33,22 @@ export function useCanTagInQuality(): boolean {
     return Boolean(status?.canManage && status.status === "Active")
 }
 
-/** Los cambios también mueven lo que se ve en el repositorio: etiquetas y quién lo ve. */
-function useRefreshRepository() {
-    const queryClient = useQueryClient()
-    return () => invalidateRepositoryViews(queryClient)
-}
+export const useSaveQualityDocument = () =>
+    useQualityMutation((input: { nodeId: string; data: QualityDocumentPayload }, workspaceId) =>
+        apiClient.put(`/quality/documents/${input.nodeId}`, input.data, { workspaceId }))
 
-export function useSaveQualityDocument() {
-    const refresh = useRefreshRepository()
-    return useQualityMutation(async (input: { nodeId: string; data: QualityDocumentPayload }, workspaceId) => {
-        await apiClient.put(`/quality/documents/${input.nodeId}`, input.data, { workspaceId })
-        refresh()
-    })
-}
-
-export function useRemoveQualityDocument() {
-    const refresh = useRefreshRepository()
-    return useQualityMutation(async (input: { nodeId: string; reason: string }, workspaceId) => {
-        await apiClient.post(`/quality/documents/${input.nodeId}/remove`, { reason: input.reason }, { workspaceId })
-        refresh()
-    })
-}
+export const useRemoveQualityDocument = () =>
+    useQualityMutation((input: { nodeId: string; reason: string }, workspaceId) =>
+        apiClient.post(`/quality/documents/${input.nodeId}/remove`, { reason: input.reason }, { workspaceId }))
 
 /**
- * Sube archivos a la carpeta «Calidad» y los pone en sus procesos. `uploaded` recuerda los que ya subieron:
+ * Sube archivos a la carpeta de su proceso principal y los pone en los demás. `uploaded` recuerda los que ya subieron:
  * si algo falla a mitad de camino, al reintentar no quedan repetidos.
  */
 export function useUploadQualityDocuments() {
     const queryClient = useQueryClient()
     return useQualityMutation(async (input: { files: File[]; uploaded: Map<File, string>; data: QualityDocumentPayload }, workspaceId) => {
-        const folder = await apiClient.post<{ nodeId: string }>("/quality/documents/folder", undefined, { workspaceId })
+        const folder = await apiClient.post<{ nodeId: string }>("/quality/documents/folder", { processId: input.data.mainProcessId }, { workspaceId })
         try {
             for (const file of input.files) {
                 let nodeId = input.uploaded.get(file)
