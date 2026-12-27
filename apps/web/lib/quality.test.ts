@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest"
+import { buildQualityTree, childKind, historyDetails, historyTitle, qualityEntry, showsQualityInMenu } from "./quality"
+import type { QualityHistoryEntry, QualityProcess, QualityStatus } from "@/types/quality"
+
+const process = (publicId: string, parentPublicId: string | null, sortOrder: number): QualityProcess => ({
+    publicId,
+    parentPublicId,
+    sortOrder,
+    kind: parentPublicId ? "Process" : "Group",
+    name: publicId,
+    code: null,
+    objective: null,
+    responsible: null,
+    yearGrouping: null,
+    isVisibleToMembers: false,
+    isRetired: false,
+})
+
+const entry = (data: Partial<QualityHistoryEntry>): QualityHistoryEntry => ({
+    id: 1,
+    action: "Updated",
+    target: "QualityProcess",
+    targetName: "Gestión académica",
+    actor: { userId: "u1", name: "Ana", isMember: true },
+    actorCapacity: "Owner",
+    occurredAtUtc: "2026-12-27T12:00:00Z",
+    changes: [],
+    reason: null,
+    ...data,
+})
+
+const nameOf = (id: string) => (id === "u1" ? "Ana" : undefined)
+
+describe("Lenio Quality", () => {
+    it("arma el árbol en el orden del colegio", () => {
+        const tree = buildQualityTree([process("b", null, 2), process("a2", "a", 2), process("a1", "a", 1), process("a", null, 1)])
+        expect(tree.map((n) => n.publicId)).toEqual(["a", "b"])
+        expect(tree[0]!.children.map((n) => n.publicId)).toEqual(["a1", "a2"])
+    })
+
+    it("un subproceso no contiene otros", () => {
+        expect(childKind(null)).toBe("Group")
+        expect(childKind("Group")).toBe("Process")
+        expect(childKind("Process")).toBe("Subprocess")
+        expect(childKind("Subprocess")).toBeNull()
+    })
+
+    it("abre lo que corresponde a cada persona", () => {
+        const status: QualityStatus = { isAvailable: true, status: "Active", canActivate: false, canManage: true, canOpen: true, activatedAtUtc: null }
+        expect(showsQualityInMenu(status)).toBe(true)
+        expect(showsQualityInMenu({ ...status, status: "Paused" })).toBe(true)
+        expect(showsQualityInMenu({ ...status, status: "NotActivated" })).toBe(false)
+        expect(qualityEntry(status)).toBe("manage")
+        expect(qualityEntry({ ...status, status: "NotActivated", canManage: false, canOpen: false, canActivate: true })).toBe("setup")
+        expect(qualityEntry({ ...status, canManage: false })).toBe("member")
+        expect(showsQualityInMenu({ ...status, canManage: false })).toBe(true)
+        expect(showsQualityInMenu({ ...status, canManage: false, canOpen: false })).toBe(false)
+        expect(showsQualityInMenu(undefined)).toBe(false)
+    })
+
+    it("cuenta el historial con nombres, no con identificadores", () => {
+        expect(historyTitle(entry({ action: "Retired" }), nameOf)).toBe("Retiró «Gestión académica»")
+        expect(historyTitle(entry({ action: "Assigned", changes: [{ field: "userId", after: "u1" }] }), nameOf)).toBe("Nombró administrador de calidad: Ana")
+        const details = historyDetails(
+            entry({ changes: [{ field: "responsibleUserId", before: "u9", after: "u1" }, { field: "yearGrouping", before: "AcademicYear", after: "CalendarYear" }, { field: "visibleToMembers", before: "False", after: "True" }] }),
+            nameOf
+        )
+        expect(details).toEqual([
+            { label: "Responsable", before: "Una persona que ya no está en el espacio", after: "Ana" },
+            { label: "Agrupación por año", before: "Año escolar", after: "Año calendario" },
+            { label: "Quién lo ve", before: "Solo la administración", after: "Todos los miembros" },
+        ])
+    })
+})

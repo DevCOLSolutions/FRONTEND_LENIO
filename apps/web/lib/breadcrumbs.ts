@@ -9,6 +9,7 @@ export const routeLabels: Record<string, string> = {
     mensajes: "Mensajes",
     inbox: "Inbox",
     lab: "Lenio Lab",
+    quality: "Lenio Quality",
     students: "Estudiantes",
     enrollments: "Matrículas y asignación",
     courses: "Cursos",
@@ -37,6 +38,8 @@ export const routeLabels: Record<string, string> = {
     privacy: "Privacidad",
     import_export: "Importar / Exportar",
     activity: "Historial de actividad",
+    history: "Historial",
+    people: "Personas y cargos",
     danger: "Zona peligrosa",
     files: "Archivos",
 }

@@ -6,6 +6,7 @@ import { ContextPanel, ContextPanelItem } from "@workspace/ui/components/context
 import { cn } from "@workspace/ui/lib/utils"
 import { WORKSPACE_SETTINGS_GROUPS, groupHref, type WorkspaceSettingsGroupId } from "@/lib/workspace-settings-sections"
 import { canManageAcademicYears } from "@/lib/academic/year-actions"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import { useWorkspaceStore } from "@/store/workspace-store"
 
 /** Menú de configuración del espacio (a la izquierda, con el aspecto de los demás paneles) y el contenido del grupo elegido. */
@@ -16,9 +17,10 @@ export function WorkspaceSettingsShell({ children }: { children: React.ReactNode
     const segment = pathname.startsWith(`${base}/`) ? pathname.slice(base.length + 1).split("/")[0] : ""
     const active = (WORKSPACE_SETTINGS_GROUPS.find((g) => g.id === segment)?.id ?? "space") as WorkspaceSettingsGroupId
     const current = WORKSPACE_SETTINGS_GROUPS.find((g) => g.id === active)!
-    // La papelera es solo del propietario y los administradores.
+    // La papelera y Quality son solo del propietario y los administradores; Quality, además, solo de espacios institucionales.
     const canManage = canManageAcademicYears(useWorkspaceStore((s) => s.active?.myRole))
-    const groups = WORKSPACE_SETTINGS_GROUPS.filter((g) => g.id !== "trash" || canManage)
+    const isInstitutional = useIsInstitutionalWorkspace()
+    const groups = WORKSPACE_SETTINGS_GROUPS.filter((g) => (g.id === "quality" ? canManage && isInstitutional : g.id !== "trash" || canManage))
 
     return (
         <div className="flex h-full min-h-0 flex-1 overflow-hidden">

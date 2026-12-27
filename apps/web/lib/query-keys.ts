@@ -12,6 +12,16 @@ export const queryKeys = {
         members: (workspaceId: string | undefined) => ["workspace-members", workspaceId] as const,
         invitations: (workspaceId: string | undefined) => ["workspace-invitations", workspaceId] as const,
     },
+    quality: {
+        all: (workspaceId: string | undefined) => ["quality", workspaceId] as const,
+        status: (workspaceId: string | undefined) => ["quality", workspaceId, "status"] as const,
+        template: (workspaceId: string | undefined) => ["quality", workspaceId, "template"] as const,
+        administrators: (workspaceId: string | undefined) => ["quality", workspaceId, "administrators"] as const,
+        processes: (workspaceId: string | undefined, includeRetired: boolean) =>
+            ["quality", workspaceId, "processes", includeRetired] as const,
+        history: (workspaceId: string | undefined, processId: string | undefined) =>
+            ["quality", workspaceId, "history", processId] as const,
+    },
     teams: {
         all: (workspaceId: string | undefined) => ["teams", workspaceId] as const,
         detail: (workspaceId: string | undefined, teamId: string | undefined) =>

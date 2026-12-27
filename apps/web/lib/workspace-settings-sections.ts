@@ -1,6 +1,6 @@
-import { Clock, LayoutGrid, ShieldCheck, Sparkles, Trash2, TriangleAlert, type LucideIcon } from "lucide-react"
+import { BadgeCheck, Clock, LayoutGrid, ShieldCheck, Sparkles, Trash2, TriangleAlert, type LucideIcon } from "lucide-react"
 
-export type WorkspaceSettingsGroupId = "space" | "ai" | "soon" | "privacy" | "trash" | "irreversible"
+export type WorkspaceSettingsGroupId = "space" | "ai" | "quality" | "soon" | "privacy" | "trash" | "irreversible"
 
 export interface WorkspaceSettingsGroup {
     id: WorkspaceSettingsGroupId
@@ -13,6 +13,7 @@ export interface WorkspaceSettingsGroup {
 export const WORKSPACE_SETTINGS_GROUPS: WorkspaceSettingsGroup[] = [
     { id: "space", label: "Espacio", description: "Identidad, miembros, inicio, preferencias académicas y recursos de este espacio.", icon: LayoutGrid },
     { id: "ai", label: "IA de Lenio y agentes", description: "Agentes, contexto y skills que la IA usa en este espacio.", icon: Sparkles },
+    { id: "quality", label: "Lenio Quality", description: "Organiza los procesos de calidad de tu institución y conserva el historial de cada cambio.", icon: BadgeCheck },
     { id: "soon", label: "Próximamente", description: "Lo que viene en camino para este espacio.", icon: Clock },
     { id: "privacy", label: "Privacidad", description: "Cómo se usan los datos de este espacio.", icon: ShieldCheck },
     { id: "trash", label: "Papelera", description: "Lo que eliminas se conserva unos días antes de borrarse para siempre. Cada elemento muestra cuánto tiempo le queda.", icon: Trash2 },

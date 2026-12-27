@@ -3,8 +3,11 @@
 import Link from "next/link"
 import { Settings } from "lucide-react"
 import { LenioLabIcon } from "@/components/application/icons/lenio-lab-icon"
+import { LenioQualityIcon } from "@/components/application/icons/lenio-quality-icon"
 import { AppRail, type RailItemData } from "@workspace/ui/components/app-rail"
 import { useContextPanelStore } from "@/store/context-panel-store"
+import { useQualityStatus } from "@/hooks/quality/use-quality"
+import { showsQualityInMenu } from "@/lib/quality"
 import { useWorkspaceNav } from "./workspace-nav"
 import { LayoutGridPlus } from "./layout-grid-plus-icon"
 import { MORE_APPS, MoreAppsMenu } from "./more-apps-menu"
@@ -14,6 +17,8 @@ export function WorkspaceRail() {
     const { nanoId, isActive, modules } = useWorkspaceNav()
     const toggle = useContextPanelStore((s) => s.toggle)
     const setOpen = useContextPanelStore((s) => s.setOpen)
+
+    const showsQuality = showsQualityInMenu(useQualityStatus().data)
 
     const items: RailItemData[] = [
         ...modules.filter((m) => !m.hiddenInRail).map((m) => ({
@@ -33,6 +38,9 @@ export function WorkspaceRail() {
             dividerBefore: true,
             active: isActive("lab"),
         },
+        ...(showsQuality
+            ? [{ key: "quality", label: "Quality", icon: LenioQualityIcon, href: nanoId ? `/w/${nanoId}/quality` : "#", active: isActive("quality") }]
+            : []),
         {
             key: "more-apps",
             label: "Más Apps",

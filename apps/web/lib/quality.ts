@@ -1,0 +1,118 @@
+import type {
+    QualityFieldChange,
+    QualityHistoryEntry,
+    QualityProcess,
+    QualityProcessKind,
+    QualityStatus,
+    QualityYearGrouping,
+} from "@/types/quality"
+
+export interface QualityTreeNode extends QualityProcess {
+    children: QualityTreeNode[]
+}
+
+/** Arma el árbol a partir de la lista. Cada nivel queda en el orden que definió el colegio. */
+export function buildQualityTree(processes: QualityProcess[]): QualityTreeNode[] {
+    const nodes = new Map(processes.map((p) => [p.publicId, { ...p, children: [] as QualityTreeNode[] }]))
+    const roots: QualityTreeNode[] = []
+    for (const node of nodes.values()) {
+        const parent = node.parentPublicId ? nodes.get(node.parentPublicId) : undefined
+        if (parent) parent.children.push(node)
+        else roots.push(node)
+    }
+    const sort = (list: QualityTreeNode[]) => {
+        list.sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "es"))
+        list.forEach((n) => sort(n.children))
+    }
+    sort(roots)
+    return roots
+}
+
+export const PROCESS_KIND_LABEL: Record<QualityProcessKind, string> = {
+    Group: "Grupo",
+    Process: "Proceso",
+    Subprocess: "Subproceso",
+}
+
+export const YEAR_GROUPING_LABEL: Record<QualityYearGrouping, string> = {
+    AcademicYear: "Año escolar",
+    CalendarYear: "Año calendario",
+}
+
+/** Lo que se crea dentro de cada nivel. Un subproceso no contiene nada más. */
+export function childKind(parent: QualityProcessKind | null): QualityProcessKind | null {
+    if (parent === null) return "Group"
+    if (parent === "Group") return "Process"
+    return parent === "Process" ? "Subprocess" : null
+}
+
+export type QualityEntry = "setup" | "manage" | "member" | "none"
+
+/** Qué abre cada persona: el asistente, el panel de control, la vista de consulta o nada todavía. */
+export function qualityEntry(status?: QualityStatus): QualityEntry {
+    if (!status?.isAvailable) return "none"
+    if (status.status === "NotActivated") return status.canActivate ? "setup" : "none"
+    if (status.canManage) return "manage"
+    return status.canOpen ? "member" : "none"
+}
+
+/** Quality aparece en el menú de apps cuando ya se activó y la persona tiene algo que ver. */
+export function showsQualityInMenu(status?: QualityStatus): boolean {
+    const entry = qualityEntry(status)
+    return entry === "manage" || entry === "member"
+}
+
+export const CAPACITY_LABEL: Record<QualityHistoryEntry["actorCapacity"], string> = {
+    Owner: "Propietario",
+    Administrator: "Administrador",
+    QualityAdministrator: "Administrador de calidad",
+}
+
+const ACTION_VERB = { Created: "Creó", Updated: "Cambió", Retired: "Retiró", Restored: "Restauró" } as const
+
+const FIELD_LABEL: Record<string, string> = {
+    name: "Nombre",
+    code: "Código",
+    objective: "Objetivo",
+    responsibleUserId: "Responsable",
+    yearGrouping: "Agrupación por año",
+    visibleToMembers: "Quién lo ve",
+}
+
+type NameOf = (userId: string) => string | undefined
+const personName = (userId: string | null | undefined, nameOf: NameOf) =>
+    userId ? (nameOf(userId) ?? "Una persona que ya no está en el espacio") : "Sin asignar"
+
+/** Qué pasó, en una frase corta. */
+export function historyTitle(entry: QualityHistoryEntry, nameOf: NameOf): string {
+    switch (entry.action) {
+        case "Activated":
+            return "Activó Lenio Quality"
+        case "Paused":
+            return "Pausó Lenio Quality"
+        case "Assigned":
+        case "Unassigned": {
+            const change = entry.changes.find((c) => c.field === "userId")
+            const who = personName(change?.after ?? change?.before, nameOf)
+            return entry.action === "Assigned" ? `Nombró administrador de calidad: ${who}` : `Quitó el cargo de administrador de calidad: ${who}`
+        }
+        default:
+            return `${ACTION_VERB[entry.action]} «${entry.targetName ?? "un proceso"}»`
+    }
+}
+
+/** Qué datos cambiaron, solo cuando se modificó un proceso. */
+export function historyDetails(entry: QualityHistoryEntry, nameOf: NameOf): { label: string; before: string; after: string }[] {
+    if (entry.action !== "Updated") return []
+    const show = (field: string, value: QualityFieldChange["before"]) => {
+        if (field === "responsibleUserId") return personName(value, nameOf)
+        if (field === "visibleToMembers") return value === "True" ? "Todos los miembros" : "Solo la administración"
+        if (!value) return "Vacío"
+        return field === "yearGrouping" ? (YEAR_GROUPING_LABEL[value as QualityYearGrouping] ?? value) : value
+    }
+    return entry.changes.map((c) => ({
+        label: FIELD_LABEL[c.field] ?? c.field,
+        before: show(c.field, c.before),
+        after: show(c.field, c.after),
+    }))
+}

@@ -1,0 +1,86 @@
+export type QualityStatusValue = "NotActivated" | "Active" | "Paused"
+export type QualityProcessKind = "Group" | "Process" | "Subprocess"
+export type QualityYearGrouping = "AcademicYear" | "CalendarYear"
+
+export interface QualityStatus {
+    isAvailable: boolean
+    status: QualityStatusValue
+    canActivate: boolean
+    canManage: boolean
+    /** Tiene algo que ver: lo administra, o hay procesos visibles para los miembros. */
+    canOpen: boolean
+    activatedAtUtc: string | null
+}
+
+export interface QualityPerson {
+    userId: string
+    name: string
+    /** Falso si la persona ya no está en el espacio. */
+    isMember: boolean
+}
+
+export interface QualityAdministrator {
+    person: QualityPerson
+    startedAtUtc: string
+}
+
+export interface QualityProcess {
+    publicId: string
+    parentPublicId: string | null
+    kind: QualityProcessKind
+    name: string
+    code: string | null
+    objective: string | null
+    responsible: QualityPerson | null
+    /** Los grupos no tienen. Un subproceso usa el de su proceso. */
+    yearGrouping: QualityYearGrouping | null
+    /** Se elige en los procesos: su grupo y sus subprocesos los siguen. */
+    isVisibleToMembers: boolean
+    sortOrder: number
+    isRetired: boolean
+}
+
+export interface QualityProcessPayload {
+    name: string
+    code: string | null
+    objective: string | null
+    responsibleUserId: string | null
+    yearGrouping: QualityYearGrouping | null
+    visibleToMembers: boolean | null
+}
+
+/** Un grupo con sus procesos, tal como se arma en el asistente. */
+export interface QualitySetupGroup {
+    name: string
+    code: string | null
+    processes: { name: string; code: string | null; yearGrouping: QualityYearGrouping | null }[]
+}
+
+export interface QualitySetupPayload {
+    groups: QualitySetupGroup[]
+    administratorUserId: string | null
+    visibleToMembers: boolean
+}
+
+export interface QualityFieldChange {
+    field: string
+    before?: string | null
+    after?: string | null
+}
+
+export interface QualityHistoryEntry {
+    id: number
+    action: "Created" | "Updated" | "Retired" | "Restored" | "Activated" | "Paused" | "Assigned" | "Unassigned"
+    target: "WorkspaceModule" | "WorkspacePosition" | "QualityProcess"
+    targetName: string | null
+    actor: QualityPerson
+    actorCapacity: "Owner" | "Administrator" | "QualityAdministrator"
+    occurredAtUtc: string
+    changes: QualityFieldChange[]
+    reason: string | null
+}
+
+export interface QualityHistoryPage {
+    items: QualityHistoryEntry[]
+    nextBefore: number | null
+}

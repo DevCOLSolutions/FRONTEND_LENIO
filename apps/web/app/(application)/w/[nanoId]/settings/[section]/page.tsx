@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation"
 import { SpaceSection } from "@/components/application/settings/workspace/space-section"
+import { QualitySection } from "@/components/application/settings/workspace/quality-section"
 import { TrashSection } from "@/components/application/settings/workspace/trash-section"
 import { AiSection, IrreversibleSection, PrivacySection, SoonSection } from "@/components/application/settings/workspace/other-sections"
 import { LEGACY_SECTION_TO_GROUP, groupHref, type WorkspaceSettingsGroupId } from "@/lib/workspace-settings-sections"
@@ -25,6 +26,8 @@ export default async function SettingsSectionPage({ params }: { params: Promise<
             redirect(groupHref(nanoId, "space"))
         case "ai":
             return <AiSection />
+        case "quality":
+            return <QualitySection />
         case "soon":
             return <SoonSection />
         case "privacy":

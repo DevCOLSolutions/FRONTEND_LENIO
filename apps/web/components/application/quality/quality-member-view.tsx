@@ -1,0 +1,43 @@
+"use client"
+
+import { useMemo, useState } from "react"
+import { EmptyState } from "@workspace/ui/components/empty-state"
+import { ErrorState } from "@workspace/ui/components/error-state"
+import { Skeleton } from "@workspace/ui/components/skeleton"
+import { ListPageTemplate } from "@/components/application/layouts"
+import { useQualityProcesses } from "@/hooks/quality/use-quality"
+import { getApiErrorMessage } from "@/lib/api/translator"
+import { buildQualityTree } from "@/lib/quality"
+import { useWorkspaceStore } from "@/store/workspace-store"
+import { QualityProcessSummary } from "./quality-process-summary"
+import { QualityProcessTree } from "./quality-process-tree"
+import { QualitySplit } from "./quality-split"
+
+/** Lo que ve un miembro del colegio: los procesos que la administración muestra, solo para consultar. */
+export function QualityMemberView() {
+    const school = useWorkspaceStore((s) => s.active?.name)
+    const processes = useQualityProcesses(false)
+    const [selectedId, setSelectedId] = useState<string>()
+    const tree = useMemo(() => buildQualityTree(processes.data ?? []), [processes.data])
+    const selected = processes.data?.find((p) => p.publicId === selectedId)
+
+    return (
+        <ListPageTemplate title="Procesos de la institución" description={school ? `Cómo trabaja ${school} y quién responde por cada proceso.` : undefined} maxWidth="7xl">
+            {processes.isError ? (
+                <ErrorState description={getApiErrorMessage(processes.error)} onRetry={() => processes.refetch()} />
+            ) : processes.isLoading ? (
+                <Skeleton className="h-96 w-full rounded-lg" />
+            ) : (
+                <QualitySplit hasSelection={Boolean(selected)} tree={<QualityProcessTree nodes={tree} selectedId={selected?.publicId} onSelect={setSelectedId} />}>
+                    {selected ? (
+                        <section className="space-y-6 rounded-lg border border-border bg-card p-6">
+                            <QualityProcessSummary process={selected} />
+                        </section>
+                    ) : (
+                        <EmptyState title="Elige un proceso" description="Aquí verás su objetivo y su responsable." />
+                    )}
+                </QualitySplit>
+            )}
+        </ListPageTemplate>
+    )
+}
