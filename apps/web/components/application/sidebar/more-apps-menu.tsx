@@ -4,6 +4,9 @@ import { useRef, useState } from "react"
 import Link from "next/link"
 import type { LucideIcon } from "lucide-react"
 import { LenioLabIcon } from "@/components/application/icons/lenio-lab-icon"
+import { LenioQualityIcon } from "@/components/application/icons/lenio-quality-icon"
+import { useQualityStatus } from "@/hooks/quality/use-quality"
+import { qualityEntry } from "@/lib/quality"
 import { Popover, PopoverAnchor, PopoverContent } from "@workspace/ui/components/popover"
 
 interface AppEntry {
@@ -16,7 +19,7 @@ interface AppEntry {
 }
 
 /** Aplicaciones que viven fuera del menú principal. Cada una abre a pantalla completa, solo con el riel. */
-export const MORE_APPS: AppEntry[] = [
+const MORE_APPS: AppEntry[] = [
     {
         key: "lab",
         label: "Lenio Lab",
@@ -26,8 +29,29 @@ export const MORE_APPS: AppEntry[] = [
     },
 ]
 
+const QUALITY_APP: AppEntry = {
+    key: "quality",
+    label: "Lenio Quality",
+    description: "Organiza los procesos y la calidad de tu institución.",
+    icon: LenioQualityIcon,
+    path: "quality",
+}
+
+/** Quality se ofrece aquí a quien puede activarlo. Ya activado, tiene su propio lugar en el riel. */
+export function useMoreApps(): AppEntry[] {
+    const { data } = useQualityStatus()
+    return qualityEntry(data) === "setup" ? [...MORE_APPS, QUALITY_APP] : MORE_APPS
+}
+
+/** Todas las apps que la persona puede abrir en este espacio, para el menú de su cuenta. */
+export function useLenioApps(): AppEntry[] {
+    const { data } = useQualityStatus()
+    return qualityEntry(data) === "none" ? MORE_APPS : [...MORE_APPS, QUALITY_APP]
+}
+
 /** Muestra una tarjeta con las aplicaciones al pasar el mouse (o al tocar) sobre "Más Apps". */
 export function MoreAppsMenu({ nanoId, children }: { nanoId?: string; children: React.ReactNode }) {
+    const apps = useMoreApps()
     const [open, setOpen] = useState(false)
     const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -63,7 +87,7 @@ export function MoreAppsMenu({ nanoId, children }: { nanoId?: string; children: 
             >
                 <p className="px-2 pt-1 pb-2 text-xs font-medium text-muted-foreground">Más aplicaciones</p>
                 <ul className="space-y-1">
-                    {MORE_APPS.map((app) => {
+                    {apps.map((app) => {
                         const Icon = app.icon
                         return (
                             <li key={app.key}>

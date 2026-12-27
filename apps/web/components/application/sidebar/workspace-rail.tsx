@@ -10,7 +10,7 @@ import { useQualityStatus } from "@/hooks/quality/use-quality"
 import { showsQualityInMenu } from "@/lib/quality"
 import { useWorkspaceNav } from "./workspace-nav"
 import { LayoutGridPlus } from "./layout-grid-plus-icon"
-import { MORE_APPS, MoreAppsMenu } from "./more-apps-menu"
+import { MoreAppsMenu, useMoreApps } from "./more-apps-menu"
 
 /** Riel de módulos del workspace: navegación principal, siempre visible. */
 export function WorkspaceRail() {
@@ -18,6 +18,7 @@ export function WorkspaceRail() {
     const toggle = useContextPanelStore((s) => s.toggle)
     const setOpen = useContextPanelStore((s) => s.setOpen)
 
+    const moreApps = useMoreApps()
     const showsQuality = showsQualityInMenu(useQualityStatus().data)
 
     const items: RailItemData[] = [
@@ -46,7 +47,7 @@ export function WorkspaceRail() {
             label: "Más Apps",
             icon: LayoutGridPlus,
             // Lenio Lab ya tiene su propio ítem: solo se marca "Más Apps" para las demás apps.
-            active: MORE_APPS.some((app) => app.key !== "lab" && isActive(app.path)),
+            active: moreApps.some((app) => app.key !== "lab" && isActive(app.path)),
             wrap: (node) => <MoreAppsMenu nanoId={nanoId}>{node}</MoreAppsMenu>,
         },
     ]

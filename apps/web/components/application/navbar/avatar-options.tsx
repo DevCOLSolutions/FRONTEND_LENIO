@@ -10,7 +10,7 @@ import { Button } from "@workspace/ui/components/button"
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip"
 import { cn } from "@workspace/ui/lib/utils"
-import { MORE_APPS } from "@/components/application/sidebar/more-apps-menu"
+import { useLenioApps } from "@/components/application/sidebar/more-apps-menu"
 import { useAuthStore } from "@/store/auth-store"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { canManageAcademicYears } from "@/lib/academic/year-actions"
@@ -36,6 +36,7 @@ const AvatarOptions = () => {
     const user = useAuthStore((s) => s.user)
     const { data: me } = useMe()
     const { nanoId } = useParams<{ nanoId: string }>()
+    const apps = useLenioApps()
     const logout = useLogout()
     const { theme, setTheme } = useTheme()
     const [accountOpen, setAccountOpen] = useState(false)
@@ -114,7 +115,7 @@ const AvatarOptions = () => {
                         <div>
                             <SectionLabel>Apps de Lenio</SectionLabel>
                             <div className="flex flex-wrap gap-1 px-1">
-                                {MORE_APPS.map((app) => (
+                                {apps.map((app) => (
                                     <Tooltip key={app.key}>
                                         <TooltipTrigger asChild>
                                             <PopoverClose asChild>
