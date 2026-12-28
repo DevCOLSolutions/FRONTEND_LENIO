@@ -11,6 +11,7 @@ import { AiCreditsNote } from "@/components/application/assistant/ai-credits-not
 import { AssistantHistoryDrawer } from "@/components/application/assistant/assistant-history-drawer"
 import { CreateFormatModal } from "@/components/application/forms/create-format-modal"
 import { LenioIaLogo } from "@/components/application/assistant/lenio-ia-logo"
+import { StructureOffer } from "@/components/application/academic/structure/structure-offer"
 import { FirstTimeHint } from "@/components/application/workspace/first-time-hint"
 import { WorkspaceProgressCard } from "@/components/application/workspace/workspace-progress-card"
 import { WorkspaceQuickBar } from "@/components/application/workspace/workspace-quick-bar"
@@ -197,6 +198,7 @@ export function WorkspaceHero() {
           Escribe una instrucción, por ejemplo: «Un taller de fracciones para grado quinto con 5 preguntas». Se crea un documento que puedes ajustar en el lienzo.
         </FirstTimeHint>
 
+        <StructureOffer />
         {loaded && <WorkspaceProgressCard nanoId={nanoId} hasClasses={(classes?.items.length ?? 0) > 0} />}
           </div>
         )}

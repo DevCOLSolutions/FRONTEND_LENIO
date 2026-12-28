@@ -11,6 +11,7 @@ import { PageHeader } from "@workspace/ui/components/page-header"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { cn } from "@workspace/ui/lib/utils"
 import { useAcademicYearStore } from "@/store/academic-year-store"
+import { StructureOffer } from "@/components/application/academic/structure/structure-offer"
 import { useAcademicYears } from "@/hooks/academic/use-academic-years"
 
 interface AcademicPageWrapperProps {
@@ -175,6 +176,7 @@ export function AcademicPageWrapper({
 
                 {/* Contenido de la ruta */}
                 <div className="space-y-6 animate-in fade-in-50">
+                    <StructureOffer />
                     {!hasActiveYear && isYearSpecificTab && (
                         <div className="rounded-lg border border-border bg-muted/30 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                             <div className="flex items-center gap-2 text-muted-foreground min-w-0">

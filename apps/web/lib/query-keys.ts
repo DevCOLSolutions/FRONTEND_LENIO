@@ -12,6 +12,7 @@ export const queryKeys = {
         members: (workspaceId: string | undefined) => ["workspace-members", workspaceId] as const,
         invitations: (workspaceId: string | undefined) => ["workspace-invitations", workspaceId] as const,
     },
+    academicStructure: (workspaceId: string | undefined) => ["academic-structure", workspaceId] as const,
     quality: {
         all: (workspaceId: string | undefined) => ["quality", workspaceId] as const,
         status: (workspaceId: string | undefined) => ["quality", workspaceId, "status"] as const,
