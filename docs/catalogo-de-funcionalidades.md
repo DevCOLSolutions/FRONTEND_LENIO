@@ -142,9 +142,14 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Página de cada documento: actualizar, abrir, cambiar de proceso, retirar y ver sus versiones | Hecho | `/quality/documents/[nodeId]` | No |
 | Actualizar según el tamaño del cambio, aprobar o devolver con motivo | Hecho | `/quality/documents/[nodeId]` | No |
 | Regla de versiones del colegio y qué cambios necesitan aprobación | Hecho | `/quality/settings` | No |
-| Documentos por aprobar o corregir | Hecho | `/quality/pending` | No |
+| Pendientes: por aprobar, por corregir y por volver a revisar | Hecho | `/quality/pending` | No |
 | Versiones obsoletas conservadas; retirar, restaurar o quitar de Quality | Hecho | `/quality/documents/[nodeId]` | No |
-| Pedir la aprobación sin administrar la calidad, y avisos a quien aprueba | Pendiente | — | No |
+| Responsable y próxima revisión de cada documento | Hecho | `/quality/documents/[nodeId]` | No |
+| El responsable pide la aprobación de sus documentos sin administrar la calidad | Hecho | `/quality/documents/[nodeId]` | No |
+| Aprobador por proceso y soporte de la aprobación | Hecho | `/quality` y `/quality/documents/[nodeId]` | No |
+| Revisión de calidad antes de aprobar (opcional) | Hecho | `/quality/settings` | No |
+| Avisos por correo de aprobaciones y revisiones | Hecho | — | No |
+| Documentos externos | Pendiente | — | No |
 
 ## 8. Comunicación y organización
 
