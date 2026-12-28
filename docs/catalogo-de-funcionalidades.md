@@ -58,7 +58,8 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Datos de la institución | Hecho | `/academic/institution` | Lee |
 | Años académicos y su temporalidad | Hecho | `/academic/academic-years`, `/academic/temporality` | Lee |
 | Año lectivo con su nombre completo (`2026-2027`) en las pantallas del colegio; cursos, estudiantes y matrículas se buscan por el año exacto | Hecho | Desde 2026-12-28. `/academic/*`. El espacio personal conserva «año escolar» | No |
-| Niveles y grados elegidos por el colegio (Preescolar, Primaria, Secundaria, Media): el espacio nace sin grados y cada nivel se carga aparte | Hecho | Desde 2026-12-28. `/academic/grades`. Falta el asistente «Estructura académica» | No |
+| Niveles y grados elegidos por el colegio (Preescolar, Primaria, Secundaria, Media): el espacio nace sin grados y cada nivel se carga aparte | Hecho | Desde 2026-12-28. `/academic/grades` | No |
+| Asistente «Estructura académica»: año lectivo y periodos, grados, plan de estudios, cursos y escala; se crea todo junto al confirmar | Hecho | Desde 2026-12-28. `/academic/structure`, ofrecido en el inicio y en Académico mientras el colegio no tenga cursos. El borrador queda en el navegador. Falta crear las clases | No |
 | Áreas, asignaturas y cursos | Hecho | `/academic/areas`, `/subjects`, `/courses` | Lee |
 | Grupos de curso | Hecho | `/academic/courses/[id]` | Lee |
 | Estudiantes (alta, edición, foto) | Hecho | `/academic/students` | No |
