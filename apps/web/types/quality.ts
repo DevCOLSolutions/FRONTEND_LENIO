@@ -210,7 +210,7 @@ export interface QualityFieldChange {
 export interface QualityHistoryEntry {
     id: number
     action: "Created" | "Updated" | "Retired" | "Restored" | "Activated" | "Paused" | "Assigned" | "Unassigned" | "Submitted" | "Approved" | "Returned" | "Withdrawn" | "Published" | "Reviewed"
-    target: "WorkspaceModule" | "WorkspacePosition" | "QualityProcess" | "QualityDocument" | "QualityVersionRule"
+    target: "WorkspaceModule" | "WorkspacePosition" | "QualityProcess" | "QualityDocument" | "QualityVersionRule" | "QualityExternalDocument"
     targetName: string | null
     actor: QualityPerson
     actorCapacity: "Owner" | "Administrator" | "QualityAdministrator" | "ProcessApprover" | "DocumentResponsible"

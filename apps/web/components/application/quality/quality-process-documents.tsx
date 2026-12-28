@@ -3,19 +3,22 @@
 import { useRef, useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import { ChevronRight, FolderOpen, Plus, Upload } from "lucide-react"
+import { ChevronRight, FolderOpen, Landmark, Plus, Upload } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { ErrorState } from "@workspace/ui/components/error-state"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { RepositoryPickerDialog } from "@/components/application/classes/details/homeworks/repository-picker-dialog"
 import { useQualityDocuments } from "@/hooks/quality/use-quality-documents"
+import { useQualityExternalDocuments } from "@/hooks/quality/use-quality-external"
 import { usePreviewNode } from "@/hooks/repository/use-preview-node"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { formatDate } from "@/lib/dateFormat"
 import { accessNote, toRepoNode } from "@/lib/quality-documents"
 import { RepoIcon } from "@/lib/repositorio-icons"
 import { displayName } from "@/lib/repository/file-kind"
+import { QualityExternalCreateDialog } from "./external/quality-external-create-dialog"
+import { QualityExternalRow } from "./external/quality-external-row"
 import { QualityDocumentDialog, type DocumentDialogTarget } from "./quality-document-dialog"
 import { QualityDocumentStatus } from "./quality-document-status"
 
@@ -32,10 +35,14 @@ export function QualityProcessDocuments({ processId, canEdit = false }: Document
     const { nanoId } = useParams<{ nanoId: string }>()
     const router = useRouter()
     const pageOf = (nodeId: string) => `/w/${nanoId}/quality/documents/${nodeId}`
+    const externalPageOf = (documentId: string) => `/w/${nanoId}/quality/external/${documentId}`
     const documents = useQualityDocuments(processId)
+    const external = useQualityExternalDocuments(processId)
+    const failed = [documents, external].find((q) => q.isError)
     const preview = usePreviewNode()
     const fileInput = useRef<HTMLInputElement>(null)
     const [picking, setPicking] = useState(false)
+    const [addingExternal, setAddingExternal] = useState(false)
     const [target, setTarget] = useState<DocumentDialogTarget | null>(null)
 
     return (
@@ -59,6 +66,10 @@ export function QualityProcessDocuments({ processId, canEdit = false }: Document
                                 <FolderOpen />
                                 Elegir del repositorio
                             </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => setAddingExternal(true)}>
+                                <Landmark />
+                                Documento externo
+                            </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 )}
@@ -76,11 +87,11 @@ export function QualityProcessDocuments({ processId, canEdit = false }: Document
                 }}
             />
 
-            {documents.isError ? (
-                <ErrorState description={getApiErrorMessage(documents.error)} onRetry={() => documents.refetch()} />
-            ) : documents.isLoading ? (
+            {failed ? (
+                <ErrorState description={getApiErrorMessage(failed.error)} onRetry={() => failed.refetch()} />
+            ) : !documents.data || !external.data ? (
                 <Skeleton className="h-16 w-full rounded-lg" />
-            ) : documents.data?.length ? (
+            ) : documents.data.length + external.data.length > 0 ? (
                 <ul className="divide-y divide-border rounded-lg border border-border bg-card">
                     {documents.data.map((document) => {
                         const node = toRepoNode(document)
@@ -126,6 +137,11 @@ export function QualityProcessDocuments({ processId, canEdit = false }: Document
                             </li>
                         )
                     })}
+                    {external.data.map((document) => (
+                        <li key={document.publicId}>
+                            <QualityExternalRow document={document} processId={processId} href={externalPageOf(document.publicId)} />
+                        </li>
+                    ))}
                 </ul>
             ) : (
                 <p className="text-sm text-muted-foreground">Aún no tenemos documentos en este proceso.</p>
@@ -141,6 +157,7 @@ export function QualityProcessDocuments({ processId, canEdit = false }: Document
                 includeLab
                 onPick={([file]) => file && setTarget({ node: { id: file.id, name: file.nombre, isVisibleToAll: file.visibleParaTodos } })}
             />
+            {addingExternal && <QualityExternalCreateDialog processId={processId} onClose={() => setAddingExternal(false)} onCreated={(id) => router.push(externalPageOf(id))} />}
             {target && <QualityDocumentDialog target={target} processId={processId} onClose={() => setTarget(null)} onAdded={(nodeId) => router.push(pageOf(nodeId))} />}
         </div>
     )

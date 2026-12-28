@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
-import { sendsThroughServer, uploadToStorage } from "@/hooks/repository/use-file-upload"
 import { apiClient } from "@/lib/api"
 import { queryKeys } from "@/lib/query-keys"
-import type { PendingQualityDocument, QualityDocument, QualityChangeKind, QualityDocumentVersions, QualityVersionFile } from "@/types/quality"
+import type { PendingQualityDocument, QualityDocument, QualityChangeKind, QualityDocumentVersions } from "@/types/quality"
 import { useActiveWorkspaceId, useQualityMutation } from "./use-quality"
+import { appendQualityFile } from "./use-quality-files"
 
 const versionsUrl = (nodeId: string) => `/quality/documents/${nodeId}/versions`
 
@@ -43,15 +43,7 @@ export const useSubmitQualityVersion = () =>
         const form = new FormData()
         form.append("Changes", input.changes)
         if (input.kind) form.append("Kind", input.kind)
-        if (input.file && sendsThroughServer(input.file)) {
-            form.append("File", input.file)
-        } else if (input.file) {
-            const { filePublicId, storageKey } = await uploadToStorage({ file: input.file })
-            form.append("FilePublicId", filePublicId)
-            form.append("StorageKey", storageKey)
-            form.append("FileName", input.file.name)
-            if (input.file.type) form.append("ContentType", input.file.type)
-        }
+        if (input.file) await appendQualityFile(form, input.file)
         return apiClient.upload(versionsUrl(input.nodeId), form, { workspaceId })
     })
 
@@ -69,22 +61,4 @@ export const useDecideQualityVersion = () =>
 export const useRestoreQualityDocument = () =>
     useQualityMutation((nodeId: string, workspaceId) => apiClient.post(`/quality/documents/${nodeId}/restore`, undefined, { workspaceId }))
 
-/** Abre el archivo de una versión en otra pestaña. La pestaña se crea antes de preguntar para que el navegador no la bloquee. */
-export function useOpenQualityVersion() {
-    const workspaceId = useActiveWorkspaceId()
-    return async (nodeId: string, versionId: string) => {
-        const tab = window.open("", "_blank")
-        try {
-            const file = await apiClient.get<QualityVersionFile>(`${versionsUrl(nodeId)}/${versionId}/file`, { workspaceId, params: { inline: true } })
-            if (tab) {
-                tab.opener = null
-                tab.location.href = file.url
-            } else {
-                window.location.assign(file.url)
-            }
-        } catch (error) {
-            tab?.close()
-            throw error
-        }
-    }
-}
+export const versionFilePath = (nodeId: string, versionId: string) => `${versionsUrl(nodeId)}/${versionId}/file`

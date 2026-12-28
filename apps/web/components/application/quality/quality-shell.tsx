@@ -48,8 +48,10 @@ export function QualityShell({ children }: { children: React.ReactNode }) {
 
     const entry = qualityEntry(status.data)
     if (entry === "setup") return <QualitySetup />
+    const base = `/w/${nanoId}/quality`
+    const isDocument = ["documents", "external"].some((kind) => pathname.startsWith(`${base}/${kind}/`))
     // Un docente que responde por un documento, o lo aprueba, también entra a su página
-    if (entry === "member") return pathname.startsWith(`/w/${nanoId}/quality/documents/`) ? <>{children}</> : <QualityMemberView />
+    if (entry === "member") return isDocument ? <>{children}</> : <QualityMemberView />
     if (entry === "none") {
         return (
             <ListPageTemplate title="Lenio Quality">
@@ -62,8 +64,7 @@ export function QualityShell({ children }: { children: React.ReactNode }) {
         )
     }
 
-    const base = `/w/${nanoId}/quality`
-    const items = SECTIONS.map((s) => ({ ...s, href: base + s.path, active: s.path === "" ? pathname === base || pathname.startsWith(`${base}/documents/`) : pathname === base + s.path }))
+    const items = SECTIONS.map((s) => ({ ...s, href: base + s.path, active: s.path === "" ? pathname === base || isDocument : pathname === base + s.path }))
     return (
         <div className="flex h-full min-h-0 flex-1 overflow-hidden">
             <ContextPanel title="Lenio Quality" className="w-64">

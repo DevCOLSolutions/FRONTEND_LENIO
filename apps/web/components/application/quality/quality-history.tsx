@@ -10,6 +10,10 @@ import { useWorkspaceMembers } from "@/hooks/teams/use-teams"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { formatDateTime } from "@/lib/dateFormat"
 import { CAPACITY_LABEL, historyDetails, historyTitle } from "@/lib/quality"
+import type { QualityHistoryEntry } from "@/types/quality"
+
+/** Qué es el texto que acompaña a cada acción. En las demás, el motivo. */
+const REASON_LABEL: Partial<Record<QualityHistoryEntry["action"], string>> = { Submitted: "Qué cambió", Approved: "Soporte" }
 
 /** Quién hizo qué, cuándo y por qué, de lo más reciente a lo más antiguo. */
 export function QualityHistory({ processId }: { processId?: string }) {
@@ -38,7 +42,7 @@ export function QualityHistory({ processId }: { processId?: string }) {
                                 {d.label}: {d.before} → <span className="text-foreground">{d.after}</span>
                             </p>
                         ))}
-                        {entry.reason && <p className="text-xs break-words text-foreground">{entry.action === "Submitted" ? "Qué cambió" : "Motivo"}: {entry.reason}</p>}
+                        {entry.reason && <p className="text-xs break-words text-foreground">{REASON_LABEL[entry.action] ?? "Motivo"}: {entry.reason}</p>}
                         <p className="text-xs text-muted-foreground">
                             {entry.actor.name} · {CAPACITY_LABEL[entry.actorCapacity]} · {formatDateTime(entry.occurredAtUtc)}
                         </p>

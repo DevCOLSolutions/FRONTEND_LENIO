@@ -43,7 +43,7 @@ export function initialPlacement(current: QualityDocumentProcess[], processId?: 
     return { main, related }
 }
 
-type StatusTone = "success" | "info" | "warning" | "secondary" | "outline"
+export type StatusTone = "success" | "info" | "warning" | "secondary" | "outline"
 
 export const VERSION_STATUS: Record<QualityVersionStatus, { label: string; tone: StatusTone }> = {
     InReview: { label: "En revisión", tone: "info" },

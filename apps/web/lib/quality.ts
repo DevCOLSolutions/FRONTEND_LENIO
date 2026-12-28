@@ -75,10 +75,15 @@ const ACTION_VERB = { Created: "Creó", Updated: "Cambió", Retired: "Retiró", 
 
 const DOCUMENT_VERB = { Created: "Guardó el documento", Updated: "Cambió el documento", Retired: "Quitó de Quality el documento", Restored: "Restauró el documento", Submitted: "Pidió aprobar el documento", Approved: "Aprobó el documento", Returned: "Devolvió el documento", Withdrawn: "Retiró el documento", Published: "Publicó el documento", Reviewed: "Revisó el documento" } as const
 
+const EXTERNAL_VERB = { Created: "Registró el documento externo", Updated: "Cambió los datos de", Submitted: "Propuso una edición de", Approved: "Adoptó", Returned: "Devolvió una edición de", Reviewed: "Comprobó que sigue vigente", Withdrawn: "Retiró", Restored: "Restauró" } as const
+
 const FIELD_LABEL: Record<string, string> = {
     name: "Nombre",
     code: "Código",
     objective: "Objetivo",
+    issuer: "Quién lo publica",
+    isCopyrighted: "Tiene derechos de autor",
+    copyLocation: "Dónde está la copia",
     responsibleUserId: "Responsable",
     approverUserId: "Quién aprueba",
     nextReviewOn: "Próxima revisión",
@@ -102,6 +107,11 @@ type NameOf = (id: string) => string | undefined
 const personName = (userId: string | null | undefined, nameOf: NameOf) =>
     userId ? (nameOf(userId) ?? "Una persona que ya no está en el espacio") : "Sin asignar"
 
+const editionSuffix = (entry: QualityHistoryEntry) => {
+    const edition = entry.changes.find((c) => c.field === "edition")?.after
+    return edition ? `: ${edition}` : ""
+}
+
 const versionSuffix = (entry: QualityHistoryEntry) => {
     const version = entry.changes.find((c) => c.field === "version")?.after
     return version ? `, versión ${version}` : ""
@@ -123,6 +133,7 @@ export function historyTitle(entry: QualityHistoryEntry, nameOf: NameOf): string
         default:
             if (entry.target === "QualityVersionRule") return "Cambió la regla de versiones"
             if (entry.target === "QualityDocument") return `${DOCUMENT_VERB[entry.action as keyof typeof DOCUMENT_VERB]} «${entry.targetName ?? "un documento"}»${versionSuffix(entry)}`
+            if (entry.target === "QualityExternalDocument") return `${EXTERNAL_VERB[entry.action as keyof typeof EXTERNAL_VERB]} «${entry.targetName ?? "un documento externo"}»${editionSuffix(entry)}`
             return `${ACTION_VERB[entry.action as keyof typeof ACTION_VERB]} «${entry.targetName ?? "un proceso"}»`
     }
 }
@@ -135,7 +146,7 @@ export function historyDetails(entry: QualityHistoryEntry, nameOf: NameOf, proce
         if (field === "visibleToMembers") return value === "True" ? "Todos los miembros" : entry.target === "QualityDocument" ? "Quien ya tenía acceso" : "Solo la administración"
         if (!value) return "Vacío"
         if (field.endsWith("NeedsApproval")) return value === "True" ? "Con aprobación" : "Directo"
-        if (field === "qualityReviewsFirst") return value === "True" ? "Sí" : "No"
+        if (field === "qualityReviewsFirst" || field === "isCopyrighted") return value === "True" ? "Sí" : "No"
         if (field === "nextReviewOn") return formatDate(value)
         if (field === "mainProcess") return processName(value) ?? "Un proceso"
         return field === "yearGrouping" ? (YEAR_GROUPING_LABEL[value as QualityYearGrouping] ?? value) : value

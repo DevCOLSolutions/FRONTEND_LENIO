@@ -6,12 +6,10 @@ import { useParams } from "next/navigation"
 import { Loader2 } from "lucide-react"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
-import { Checkbox } from "@workspace/ui/components/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
 import { ErrorState } from "@workspace/ui/components/error-state"
 import { Field, FieldDescription, FieldLabel } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Switch } from "@workspace/ui/components/switch"
 import { useQualityProcesses } from "@/hooks/quality/use-quality"
@@ -21,6 +19,7 @@ import { getApiErrorMessage } from "@/lib/api/translator"
 import { initialPlacement, processOptions } from "@/lib/quality-documents"
 import { versionExample } from "@/lib/quality-versions"
 import type { QualityDocument, QualityProcess } from "@/types/quality"
+import { QualityMainProcessField, QualityRelatedProcessesField } from "./quality-process-fields"
 
 /** Archivos nuevos por subir, o uno que ya está en el repositorio. */
 export type DocumentDialogTarget = { files: File[] } | { node: { id: string; name: string; isVisibleToAll?: boolean } }
@@ -119,26 +118,7 @@ function DocumentForm({ target, processId, processes, document, onClose, onAdded
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
-            <Field>
-                <FieldLabel htmlFor="quality-document-main">Proceso principal</FieldLabel>
-                <Select value={main} onValueChange={setMain}>
-                    <SelectTrigger id="quality-document-main">
-                        <SelectValue placeholder="Elige un proceso" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {groups.map((group) => (
-                            <SelectGroup key={group.label}>
-                                <SelectLabel>{group.label}</SelectLabel>
-                                {group.options.map((option) => (
-                                    <SelectItem key={option.publicId} value={option.publicId}>
-                                        {option.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectGroup>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </Field>
+            <QualityMainProcessField groups={groups} main={main} onChange={setMain} />
 
             {isSingle && (
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -163,31 +143,7 @@ function DocumentForm({ target, processId, processes, document, onClose, onAdded
                 </div>
             )}
 
-            <fieldset className="space-y-2">
-                <legend className="text-sm font-medium text-foreground">También aparece en</legend>
-                <div className="max-h-48 space-y-3 overflow-y-auto rounded-lg border border-border p-3">
-                    {groups.map((group) => (
-                        <div key={group.label} className="space-y-1.5">
-                            <p className="text-xs text-muted-foreground">{group.label}</p>
-                            {group.options
-                                .filter((option) => option.publicId !== main)
-                                .map((option) => (
-                                    <label key={option.publicId} className="flex cursor-pointer items-start gap-2 text-sm text-foreground">
-                                        <Checkbox
-                                            className="mt-0.5"
-                                            checked={related.includes(option.publicId)}
-                                            onCheckedChange={(on) =>
-                                                setRelated(on === true ? [...related, option.publicId] : related.filter((id) => id !== option.publicId))
-                                            }
-                                        />
-                                        <span className="min-w-0 break-words">{option.label}</span>
-                                    </label>
-                                ))}
-                        </div>
-                    ))}
-                </div>
-                <p className="text-xs text-muted-foreground">Es el mismo archivo en todos: no creamos copias.</p>
-            </fieldset>
+            <QualityRelatedProcessesField groups={groups} main={main} related={related} onChange={setRelated} />
 
             <Field orientation="horizontal">
                 <div className="space-y-1">

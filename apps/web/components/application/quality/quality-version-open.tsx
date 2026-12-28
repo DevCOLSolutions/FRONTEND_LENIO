@@ -4,18 +4,19 @@ import Link from "next/link"
 import { useParams } from "next/navigation"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
-import { useOpenQualityVersion } from "@/hooks/quality/use-quality-approvals"
+import { versionFilePath } from "@/hooks/quality/use-quality-approvals"
+import { useOpenQualityFile } from "@/hooks/quality/use-quality-files"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import type { QualityDocument, QualityDocumentVersion } from "@/types/quality"
 
 /** Abre el archivo de esa versión, aunque ya no rija. Lo de Lenio Lab se abre en Lab. */
 export function QualityVersionOpen({ document, version }: { document: QualityDocument; version: QualityDocumentVersion }) {
     const { nanoId } = useParams<{ nanoId: string }>()
-    const open = useOpenQualityVersion()
+    const open = useOpenQualityFile()
 
     const handleOpen = async () => {
         try {
-            await open(document.nodeId, version.publicId)
+            await open(versionFilePath(document.nodeId, version.publicId))
         } catch (err) {
             sileo.error({ title: "No pudimos abrir esta versión", description: getApiErrorMessage(err) })
         }

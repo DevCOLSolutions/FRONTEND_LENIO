@@ -1,9 +1,9 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import { Loader2, Upload } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
@@ -14,6 +14,7 @@ import { getApiErrorMessage } from "@/lib/api/translator"
 import { CHANGE_KIND_LABEL } from "@/lib/quality-versions"
 import type { QualityDocumentVersions } from "@/types/quality"
 import { QualityChoice } from "./quality-choice"
+import { QualityFileField } from "./quality-file-field"
 
 /** Actualiza un documento: el archivo, qué tan grande es el cambio y qué cambió. También pide la primera versión. */
 export function QualityUpdateDialog({ data, onClose }: { data: QualityDocumentVersions; onClose: () => void }) {
@@ -25,7 +26,6 @@ export function QualityUpdateDialog({ data, onClose }: { data: QualityDocumentVe
     const [file, setFile] = useState<File>()
     const [kind, setKind] = useState(returned?.changeKind ?? undefined)
     const [changes, setChanges] = useState(returned?.changeSummary ?? "")
-    const fileInput = useRef<HTMLInputElement>(null)
     const submit = useSubmitQualityVersion()
     const needsFile = !isFirst && !returned && !isLab
     const next = isFirst ? nextOptions[0] : nextOptions.find((o) => o.changeKind === kind)
@@ -69,25 +69,7 @@ export function QualityUpdateDialog({ data, onClose }: { data: QualityDocumentVe
                             </Link>
                         </p>
                     ) : (
-                        <div className="flex items-center gap-3">
-                            <input
-                                ref={fileInput}
-                                type="file"
-                                hidden
-                                aria-label="Archivo de la versión"
-                                onChange={(e) => {
-                                    setFile(e.target.files?.[0])
-                                    e.target.value = ""
-                                }}
-                            />
-                            <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
-                                <Upload className="size-4" />
-                                {file ? "Cambiar archivo" : "Subir archivo"}
-                            </Button>
-                            <p className="min-w-0 text-xs break-words text-muted-foreground">
-                                {file ? file.name : needsFile ? "Elige el archivo nuevo." : "Si no subes otro, usamos el que ya está."}
-                            </p>
-                        </div>
+                        <QualityFileField label="Archivo de la versión" file={file} emptyText={needsFile ? "Elige el archivo nuevo." : "Si no subes otro, usamos el que ya está."} onChange={setFile} />
                     )}
 
                     {!isFirst && (
