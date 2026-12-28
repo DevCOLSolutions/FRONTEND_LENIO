@@ -142,6 +142,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Registros reservados y con datos de estudiantes | Hecho | `/quality` | No |
 | Anular un registro con motivo, sin borrarlo | Hecho | `/quality` | No |
 | Autorizar a otras personas a subir registros | Hecho | `/quality` | No |
+| Año escolar o calendario de los registros, una vez para todo el colegio o en cada proceso | Hecho | `/quality/settings` | No |
 | Registros en el buscador de Quality | Hecho | `/quality` | No |
 | Los miembros ven los procesos que tienen un documento vigente para ellos | Hecho | `/quality` | No |
 | Historial de cambios de Quality | Hecho | `/quality/history` | No |
