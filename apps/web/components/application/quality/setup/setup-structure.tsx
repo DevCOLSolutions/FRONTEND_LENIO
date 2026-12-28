@@ -14,7 +14,7 @@ export function SetupStructure({ draft, onChange }: { draft: DraftGroup[]; onCha
         <div className="space-y-4">
             {draft.map((group) => (
                 <section key={group.id} className="space-y-2 rounded-lg border border-border bg-card p-4">
-                    <DraftRow item={group} label="grupo" className="font-medium" onChange={(patch) => change(group.id, patch)} />
+                    <DraftRow item={group} label="macroproceso" className="font-medium" onChange={(patch) => change(group.id, patch)} />
                     {group.included && (
                         <div className="space-y-2 pl-7">
                             {group.processes.map((process) => (
@@ -39,10 +39,10 @@ export function SetupStructure({ draft, onChange }: { draft: DraftGroup[]; onCha
                     )}
                 </section>
             ))}
-            {draft.length === 0 && <p className="text-sm text-muted-foreground">Agrega tu primer grupo, por ejemplo «Procesos misionales». También puedes seguir y hacerlo después.</p>}
+            {draft.length === 0 && <p className="text-sm text-muted-foreground">Agrega tu primer macroproceso, por ejemplo «Procesos misionales». También puedes seguir y hacerlo después.</p>}
             <Button variant="outline" onClick={() => onChange([...draft, emptyGroup(crypto.randomUUID())])}>
                 <Plus className="size-4" />
-                Agregar grupo
+                Agregar macroproceso
             </Button>
         </div>
     )

@@ -23,14 +23,14 @@ describe("asistente de Lenio Quality", () => {
         expect(countProcesses(groups)).toBe(2)
     })
 
-    it("avisa antes de confirmar si hay nombres repetidos o un grupo sin nombre", () => {
+    it("avisa antes de confirmar si hay nombres repetidos o un macroproceso sin nombre", () => {
         const draft = draftFromTemplate(template)
         expect(draftProblem(draft)).toBeNull()
         draft[0]!.processes.push({ ...emptyProcess("n"), name: "bienestar" })
         expect(draftProblem(draft)).toContain("bienestar")
         draft[0]!.processes.pop()
         draft[1]!.name = "misionales"
-        expect(draftProblem(draft)).toContain("dos grupos")
+        expect(draftProblem(draft)).toContain("dos macroprocesos")
         draft[1]!.name = " "
         expect(draftProblem(draft)).toContain("Escribe el nombre")
     })

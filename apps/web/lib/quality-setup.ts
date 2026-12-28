@@ -32,7 +32,7 @@ export const emptyGroup = (id: string): DraftGroup => ({ id, name: "", code: nul
 
 const isKept = (item: { included: boolean; name: string }) => item.included && item.name.trim() !== ""
 
-/** Solo lo marcado y con nombre. Un grupo desmarcado se lleva sus procesos. */
+/** Solo lo marcado y con nombre. Un macroproceso desmarcado se lleva sus procesos. */
 export function confirmedGroups(draft: DraftGroup[]): QualitySetupGroup[] {
     return draft.filter(isKept).map((g) => ({
         name: g.name.trim(),
@@ -54,10 +54,10 @@ const firstRepeated = (names: string[]) => {
 /** Lo que impide continuar, dicho para corregirlo. */
 export function draftProblem(draft: DraftGroup[]): string | null {
     const nameless = draft.find((g) => g.included && !g.name.trim() && g.processes.some(isKept))
-    if (nameless) return "Escribe el nombre del grupo que tiene procesos."
+    if (nameless) return "Escribe el nombre del macroproceso que tiene procesos."
     const groups = confirmedGroups(draft)
     const group = firstRepeated(groups.map((g) => g.name))
-    if (group) return `Tienes dos grupos con el nombre «${group}».`
+    if (group) return `Tienes dos macroprocesos con el nombre «${group}».`
     for (const g of groups) {
         const process = firstRepeated(g.processes.map((p) => p.name))
         if (process) return `«${process}» está repetido en «${g.name}».`

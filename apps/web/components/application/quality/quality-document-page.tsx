@@ -31,7 +31,7 @@ export function QualityDocumentPage() {
     const versions = useQualityVersions(nodeId)
     const isActive = useQualityStatus().data?.status === "Active"
     const main = versions.data?.document.processes.find((p) => p.isMain)
-    const goBack = () => router.push(`/w/${nanoId}/quality${main ? `?process=${main.publicId}` : ""}`)
+    const goBack = () => router.push(`/w/${nanoId}/quality${main ? `?process=${main.publicId}&tab=documents` : ""}`)
 
     if (!versions.data) {
         return (

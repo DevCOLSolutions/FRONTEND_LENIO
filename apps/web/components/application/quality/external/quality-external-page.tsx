@@ -29,7 +29,7 @@ export function QualityExternalPage() {
     const detail = useQualityExternalDocument(documentId)
     const isActive = useQualityStatus().data?.status === "Active"
     const main = detail.data?.document.processes.find((p) => p.isMain)
-    const goBack = () => router.push(`/w/${nanoId}/quality${main ? `?process=${main.publicId}` : ""}`)
+    const goBack = () => router.push(`/w/${nanoId}/quality${main ? `?process=${main.publicId}&tab=documents` : ""}`)
 
     if (!detail.data) {
         return (

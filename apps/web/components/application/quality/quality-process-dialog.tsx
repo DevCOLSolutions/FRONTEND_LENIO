@@ -15,7 +15,7 @@ import { PROCESS_KIND_LABEL, YEAR_GROUPING_LABEL, childKind } from "@/lib/qualit
 import type { QualityProcess, QualityYearGrouping } from "@/types/quality"
 import { QualityPersonSelect } from "./quality-person-select"
 
-/** Con `process` se edita; con `parent` se crea dentro de él (o un grupo, si es null). */
+/** Con `process` se edita; con `parent` se crea dentro de él (o un macroproceso, si es null). */
 export type ProcessDialogTarget = { process: QualityProcess } | { parent: QualityProcess | null }
 
 export function QualityProcessDialog({ target, onClose }: { target: ProcessDialogTarget; onClose: () => void }) {
@@ -27,6 +27,7 @@ export function QualityProcessDialog({ target, onClose }: { target: ProcessDialo
     const [name, setName] = useState(process?.name ?? "")
     const [code, setCode] = useState(process?.code ?? "")
     const [objective, setObjective] = useState(process?.objective ?? "")
+    const [scope, setScope] = useState(process?.scope ?? "")
     const [responsible, setResponsible] = useState(process?.responsible?.userId ?? null)
     const [approver, setApprover] = useState(process?.approver?.userId ?? null)
     const [yearGrouping, setYearGrouping] = useState<QualityYearGrouping>(process?.yearGrouping ?? "CalendarYear")
@@ -42,6 +43,7 @@ export function QualityProcessDialog({ target, onClose }: { target: ProcessDialo
                     name: name.trim(),
                     code: code.trim() || null,
                     objective: objective.trim() || null,
+                    scope: kind === "Group" ? null : scope.trim() || null,
                     responsibleUserId: responsible,
                     approverUserId: approver,
                     yearGrouping: kind === "Process" ? yearGrouping : null,
@@ -80,6 +82,19 @@ export function QualityProcessDialog({ target, onClose }: { target: ProcessDialo
                         <FieldLabel htmlFor="quality-objective">Objetivo</FieldLabel>
                         <Textarea id="quality-objective" value={objective} maxLength={1000} onChange={(e) => setObjective(e.target.value)} />
                     </Field>
+
+                    {kind !== "Group" && (
+                        <Field>
+                            <FieldLabel htmlFor="quality-scope">Alcance</FieldLabel>
+                            <Textarea
+                                id="quality-scope"
+                                value={scope}
+                                maxLength={1000}
+                                placeholder="Desde la planeación hasta el informe final"
+                                onChange={(e) => setScope(e.target.value)}
+                            />
+                        </Field>
+                    )}
 
                     <div className="grid gap-4 sm:grid-cols-2">
                         <QualityPersonSelect

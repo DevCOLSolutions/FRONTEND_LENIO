@@ -3,7 +3,7 @@ import type { QualityDocument, QualityProcess } from "@/types/quality"
 import { accessNote, documentStatuses, initialPlacement, processOptions, reviewState, toRepoNode, waitingFor } from "./quality-documents"
 
 const process = (publicId: string, parentPublicId: string | null, kind: QualityProcess["kind"], name: string): QualityProcess => ({
-    publicId, parentPublicId, kind, name, code: null, objective: null, responsible: null, approver: null, yearGrouping: null,
+    publicId, parentPublicId, kind, name, code: null, objective: null, scope: null, responsible: null, approver: null, yearGrouping: null,
     sortOrder: 0, isRetired: false,
 })
 const placed = (publicId: string, isMain: boolean) => ({ publicId, name: publicId.toUpperCase(), code: null, isMain })

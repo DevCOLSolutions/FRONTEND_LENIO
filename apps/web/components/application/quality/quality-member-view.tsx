@@ -1,17 +1,17 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 import { EmptyState } from "@workspace/ui/components/empty-state"
 import { ErrorState } from "@workspace/ui/components/error-state"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { ListPageTemplate } from "@/components/application/layouts"
 import { useQualityProcesses } from "@/hooks/quality/use-quality"
+import { useQualitySelection } from "@/hooks/quality/use-quality-selection"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { buildQualityTree } from "@/lib/quality"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { QualityPending } from "./quality-pending-page"
-import { QualityProcessDocuments } from "./quality-process-documents"
-import { QualityProcessSummary } from "./quality-process-summary"
+import { QualityProcessPanel } from "./quality-process-panel"
 import { QualityProcessTree } from "./quality-process-tree"
 import { QualitySplit } from "./quality-split"
 
@@ -19,7 +19,7 @@ import { QualitySplit } from "./quality-split"
 export function QualityMemberView() {
     const school = useWorkspaceStore((s) => s.active?.name)
     const processes = useQualityProcesses(false)
-    const [selectedId, setSelectedId] = useState<string>()
+    const { processId: selectedId, tab, select, setTab } = useQualitySelection("documents")
     const tree = useMemo(() => buildQualityTree(processes.data ?? []), [processes.data])
     const selected = processes.data?.find((p) => p.publicId === selectedId)
 
@@ -31,14 +31,11 @@ export function QualityMemberView() {
             ) : processes.isLoading ? (
                 <Skeleton className="h-96 w-full rounded-lg" />
             ) : (
-                <QualitySplit selectedId={selected?.publicId} tree={<QualityProcessTree nodes={tree} selectedId={selected?.publicId} onSelect={setSelectedId} />}>
+                <QualitySplit selectedId={selected?.publicId} tree={<QualityProcessTree nodes={tree} selectedId={selected?.publicId} onSelect={select} />}>
                     {selected ? (
-                        <section className="space-y-6 rounded-lg border border-border bg-card p-6">
-                            <QualityProcessSummary process={selected} />
-                            {selected.kind !== "Group" && <QualityProcessDocuments processId={selected.publicId} />}
-                        </section>
+                        <QualityProcessPanel key={selected.publicId} process={selected} tab={tab} onTabChange={setTab} onSelect={select} />
                     ) : (
-                        <EmptyState title="Elige un proceso" description="Aquí verás su objetivo, su responsable y sus documentos." />
+                        <EmptyState title="Elige un proceso" description="Aquí verás sus documentos y su ficha." />
                     )}
                 </QualitySplit>
             )}

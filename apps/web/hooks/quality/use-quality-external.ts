@@ -8,7 +8,17 @@ import { appendQualityFile } from "./use-quality-files"
 
 const ROOT = "/quality/external-documents"
 
-/** Los externos de un proceso: los suyos y los relacionados. */
+/** Todos los del colegio, para enlazarlos. */
+export function useAllQualityExternalDocuments(enabled: boolean) {
+    const workspaceId = useActiveWorkspaceId()
+    return useQuery({
+        queryKey: queryKeys.quality.externalDocuments(workspaceId, undefined),
+        queryFn: () => apiClient.get<QualityExternalDocument[]>(ROOT, { workspaceId }),
+        enabled: Boolean(workspaceId) && enabled,
+    })
+}
+
+/** Los externos de un proceso: los suyos, los relacionados y los de los niveles que contiene. */
 export function useQualityExternalDocuments(processId: string) {
     const workspaceId = useActiveWorkspaceId()
     return useQuery({

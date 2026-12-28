@@ -31,10 +31,11 @@ export interface QualityProcess {
     name: string
     code: string | null
     objective: string | null
+    scope: string | null
     responsible: QualityPerson | null
     /** Quien aprueba sus documentos. Vacío: el del nivel de arriba o, si nadie lo tiene, quien administra la calidad. */
     approver: QualityPerson | null
-    /** Los grupos no tienen. Un subproceso usa el de su proceso. */
+    /** Los macroprocesos no tienen. Un subproceso usa el de su proceso. */
     yearGrouping: QualityYearGrouping | null
     sortOrder: number
     isRetired: boolean
@@ -44,12 +45,13 @@ export interface QualityProcessPayload {
     name: string
     code: string | null
     objective: string | null
+    scope: string | null
     responsibleUserId: string | null
     approverUserId: string | null
     yearGrouping: QualityYearGrouping | null
 }
 
-/** Un grupo con sus procesos, tal como se arma en el asistente. */
+/** Un macroproceso con sus procesos, tal como se arma en el asistente. */
 export interface QualitySetupGroup {
     name: string
     code: string | null

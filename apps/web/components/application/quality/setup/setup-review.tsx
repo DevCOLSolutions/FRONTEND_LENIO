@@ -13,7 +13,7 @@ export function SetupReview({ groups, people }: { groups: QualitySetupGroup[]; p
         <div className="space-y-4 rounded-lg border border-border bg-card p-6">
             <dl className="grid gap-4 sm:grid-cols-3">
                 <Datum label="Estructura">
-                    {groups.length === 0 ? "Vacía, la armas después" : `Grupos: ${groups.length}. Procesos: ${countProcesses(groups)}.`}
+                    {groups.length === 0 ? "Vacía, la armas después" : `Macroprocesos: ${groups.length}. Procesos: ${countProcesses(groups)}.`}
                 </Datum>
                 <Datum label="Administra la calidad">{administrator ? administrator.fullName || administrator.email : "Lo eliges después"}</Datum>
             </dl>

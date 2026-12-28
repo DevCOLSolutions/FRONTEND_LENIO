@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { ChevronRight, FolderOpen, Landmark, Plus, Upload } from "lucide-react"
@@ -9,14 +9,17 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ErrorState } from "@workspace/ui/components/error-state"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { RepositoryPickerDialog } from "@/components/application/classes/details/homeworks/repository-picker-dialog"
+import { useQualityProcesses } from "@/hooks/quality/use-quality"
 import { useQualityDocuments } from "@/hooks/quality/use-quality-documents"
 import { useQualityExternalDocuments } from "@/hooks/quality/use-quality-external"
 import { usePreviewNode } from "@/hooks/repository/use-preview-node"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { formatDate } from "@/lib/dateFormat"
 import { accessNote, toRepoNode } from "@/lib/quality-documents"
+import { documentOrigin, processesBelow } from "@/lib/quality-profile"
 import { RepoIcon } from "@/lib/repositorio-icons"
 import { displayName } from "@/lib/repository/file-kind"
+import type { QualityDocumentProcess } from "@/types/quality"
 import { QualityExternalCreateDialog } from "./external/quality-external-create-dialog"
 import { QualityExternalRow } from "./external/quality-external-row"
 import { QualityDocumentDialog, type DocumentDialogTarget } from "./quality-document-dialog"
@@ -28,8 +31,8 @@ interface DocumentsProps {
 }
 
 /**
- * Los documentos de un proceso: los que son suyos y los que comparte con otros. Quien trabaja en un documento entra a
- * su página; los demás abren la versión vigente.
+ * Los documentos de un proceso: los suyos, los que comparte con otros y los de los niveles que contiene, cada uno con su
+ * origen. Quien trabaja en un documento entra a su página; los demás abren la versión vigente.
  */
 export function QualityProcessDocuments({ processId, canEdit = false }: DocumentsProps) {
     const { nanoId } = useParams<{ nanoId: string }>()
@@ -38,6 +41,11 @@ export function QualityProcessDocuments({ processId, canEdit = false }: Document
     const externalPageOf = (documentId: string) => `/w/${nanoId}/quality/external/${documentId}`
     const documents = useQualityDocuments(processId)
     const external = useQualityExternalDocuments(processId)
+    const { data: processes } = useQualityProcesses(false)
+    const below = useMemo(() => processesBelow(processes ?? [], processId), [processes, processId])
+    const originOf = (document: { processes: QualityDocumentProcess[] }) => documentOrigin(document.processes, processId, below)
+    // Primero lo propio
+    const ownFirst = <T extends { processes: QualityDocumentProcess[] }>(list: T[]) => [...list.filter((d) => !originOf(d)), ...list.filter((d) => originOf(d))]
     const failed = [documents, external].find((q) => q.isError)
     const preview = usePreviewNode()
     const fileInput = useRef<HTMLInputElement>(null)
@@ -93,10 +101,8 @@ export function QualityProcessDocuments({ processId, canEdit = false }: Document
                 <Skeleton className="h-16 w-full rounded-lg" />
             ) : documents.data.length + external.data.length > 0 ? (
                 <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-                    {documents.data.map((document) => {
+                    {ownFirst(documents.data).map((document) => {
                         const node = toRepoNode(document)
-                        const main = document.processes.find((p) => p.isMain)
-                        const isOwn = main?.publicId === processId
                         const content = (
                             <>
                                 <RepoIcon type={node.type} file={node} size={24} />
@@ -109,7 +115,7 @@ export function QualityProcessDocuments({ processId, canEdit = false }: Document
                                         {[
                                             !document.takesPart && `Versión ${document.currentVersion}`,
                                             document.currentSinceUtc ? `Vigente desde ${formatDate(document.currentSinceUtc)}` : formatDate(document.modifiedAtUtc),
-                                            !isOwn && (main ? `Relacionado, es de ${main.name}` : "Relacionado"),
+                                            originOf(document),
                                             document.takesPart && accessNote(document),
                                         ]
                                             .filter(Boolean)
@@ -137,14 +143,14 @@ export function QualityProcessDocuments({ processId, canEdit = false }: Document
                             </li>
                         )
                     })}
-                    {external.data.map((document) => (
+                    {ownFirst(external.data).map((document) => (
                         <li key={document.publicId}>
-                            <QualityExternalRow document={document} processId={processId} href={externalPageOf(document.publicId)} />
+                            <QualityExternalRow document={document} origin={originOf(document)} href={externalPageOf(document.publicId)} />
                         </li>
                     ))}
                 </ul>
             ) : (
-                <p className="text-sm text-muted-foreground">Aún no tenemos documentos en este proceso.</p>
+                <p className="text-sm text-muted-foreground">Aún no tenemos documentos aquí.</p>
             )}
 
             <RepositoryPickerDialog

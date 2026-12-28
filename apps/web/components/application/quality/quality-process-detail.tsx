@@ -10,20 +10,22 @@ import { Textarea } from "@workspace/ui/components/textarea"
 import { useRestoreQualityProcess, useRetireQualityProcess } from "@/hooks/quality/use-quality"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { PROCESS_KIND_LABEL, childKind } from "@/lib/quality"
+import type { QualityProcessTab } from "@/hooks/quality/use-quality-selection"
 import type { QualityProcess } from "@/types/quality"
-import { QualityHistory } from "./quality-history"
-import { QualityProcessDocuments } from "./quality-process-documents"
-import { QualityProcessSummary } from "./quality-process-summary"
+import { QualityProcessPanel } from "./quality-process-panel"
 
 interface DetailProps {
     process: QualityProcess
     canEdit: boolean
+    tab: QualityProcessTab
+    onTabChange: (tab: QualityProcessTab) => void
+    onSelect: (publicId: string) => void
     onEdit: () => void
     onAddChild: () => void
 }
 
-/** El proceso elegido: sus datos, las acciones que permite y sus cambios. */
-export function QualityProcessDetail({ process, canEdit, onEdit, onAddChild }: DetailProps) {
+/** El proceso elegido, con las acciones de quien administra la calidad. */
+export function QualityProcessDetail({ process, canEdit, tab, onTabChange, onSelect, onEdit, onAddChild }: DetailProps) {
     const [retiring, setRetiring] = useState(false)
     const [reason, setReason] = useState("")
     const retire = useRetireQualityProcess()
@@ -55,10 +57,14 @@ export function QualityProcessDetail({ process, canEdit, onEdit, onAddChild }: D
     }
 
     return (
-        <section className="space-y-6 rounded-lg border border-border bg-card p-6">
-            <QualityProcessSummary
+        <>
+            <QualityProcessPanel
                 process={process}
-                showSetup
+                tab={tab}
+                onTabChange={onTabChange}
+                onSelect={onSelect}
+                manages
+                canEdit={canEdit}
                 actions={
                     canEdit && (
                         <div className="flex flex-wrap gap-2">
@@ -90,13 +96,6 @@ export function QualityProcessDetail({ process, canEdit, onEdit, onAddChild }: D
                 }
             />
 
-            {process.kind !== "Group" && <QualityProcessDocuments processId={process.publicId} canEdit={canEdit && !process.isRetired} />}
-
-            <div className="space-y-3">
-                <h3 className="text-sm font-medium text-foreground">Cambios</h3>
-                <QualityHistory processId={process.publicId} />
-            </div>
-
             <ConfirmDialog
                 open={retiring}
                 onOpenChange={setRetiring}
@@ -112,6 +111,6 @@ export function QualityProcessDetail({ process, canEdit, onEdit, onAddChild }: D
                     <Textarea id="quality-retire-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
                 </Field>
             </ConfirmDialog>
-        </section>
+        </>
     )
 }

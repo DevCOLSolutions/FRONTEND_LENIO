@@ -10,6 +10,7 @@ const process = (publicId: string, parentPublicId: string | null, sortOrder: num
     name: publicId,
     code: null,
     objective: null,
+    scope: null,
     responsible: null,
     approver: null,
     yearGrouping: null,

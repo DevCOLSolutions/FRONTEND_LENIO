@@ -10,7 +10,7 @@ export type SetupStartValue = "suggested" | "blank"
 
 const OPTIONS = [
     { value: "suggested", icon: ListChecks, title: "Con una estructura sugerida", description: "Procesos comunes en un colegio, para que quites, cambies o agregues." },
-    { value: "blank", icon: PencilLine, title: "Desde cero", description: "Escribes tus propios grupos y procesos." },
+    { value: "blank", icon: PencilLine, title: "Desde cero", description: "Escribes tus propios macroprocesos y procesos." },
 ] as const
 
 interface SetupStartProps {

@@ -8,9 +8,8 @@ import { QualityExternalOpen } from "./quality-external-open"
 export const QualityExternalIcon = () => <Landmark aria-hidden className="size-6 shrink-0 text-muted-foreground" />
 
 /** Un externo en la lista de su proceso. Quien trabaja en él entra a su página; los demás van al enlace o al archivo. */
-export function QualityExternalRow({ document, processId, href }: { document: QualityExternalDocument; processId: string; href: string }) {
+export function QualityExternalRow({ document, origin, href }: { document: QualityExternalDocument; origin: string | null; href: string }) {
     const { current } = document
-    const main = document.processes.find((p) => p.isMain)
     const content = (
         <>
             <QualityExternalIcon />
@@ -30,7 +29,7 @@ export function QualityExternalRow({ document, processId, href }: { document: Qu
                         current?.reference,
                         document.issuer,
                         document.copyLocation && `La copia está en: ${document.copyLocation}`,
-                        main?.publicId !== processId && (main ? `Relacionado, es de ${main.name}` : "Relacionado"),
+                        origin,
                     ]
                         .filter(Boolean)
                         .join(" · ")}

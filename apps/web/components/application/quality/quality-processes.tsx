@@ -1,7 +1,6 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Eye, EyeOff, Plus } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { EmptyState } from "@workspace/ui/components/empty-state"
@@ -9,6 +8,7 @@ import { ErrorState } from "@workspace/ui/components/error-state"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { ListPageTemplate } from "@/components/application/layouts"
 import { useQualityProcesses, useQualityStatus } from "@/hooks/quality/use-quality"
+import { useQualitySelection } from "@/hooks/quality/use-quality-selection"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { buildQualityTree } from "@/lib/quality"
 import { QualityProcessDetail } from "./quality-process-detail"
@@ -20,11 +20,7 @@ import { QualitySplit } from "./quality-split"
 export function QualityProcesses() {
     const canEdit = useQualityStatus().data?.status === "Active"
     const [showRetired, setShowRetired] = useState(false)
-    // El proceso elegido va en la dirección: al volver de un documento sigue abierto
-    const selectedId = useSearchParams().get("process") ?? undefined
-    const router = useRouter()
-    const pathname = usePathname()
-    const select = (publicId: string) => router.replace(`${pathname}?process=${publicId}`, { scroll: false })
+    const { processId: selectedId, tab, select, setTab } = useQualitySelection("profile")
     const [dialog, setDialog] = useState<ProcessDialogTarget | null>(null)
     const processes = useQualityProcesses(showRetired)
     const tree = useMemo(() => buildQualityTree(processes.data ?? []), [processes.data])
@@ -33,7 +29,7 @@ export function QualityProcesses() {
     const newGroup = canEdit && (
         <Button onClick={() => setDialog({ parent: null })}>
             <Plus className="size-4" />
-            Nuevo grupo
+            Nuevo macroproceso
         </Button>
     )
 
@@ -57,7 +53,7 @@ export function QualityProcesses() {
             ) : processes.isLoading ? (
                 <Skeleton className="h-96 w-full rounded-lg" />
             ) : tree.length === 0 ? (
-                <EmptyState title="Aún no tienes procesos" description="Crea un grupo, por ejemplo «Procesos misionales», y agrega sus procesos dentro." action={newGroup} />
+                <EmptyState title="Aún no tienes procesos" description="Crea un macroproceso, por ejemplo «Procesos misionales», y agrega sus procesos dentro." action={newGroup} />
             ) : (
                 <QualitySplit
                     selectedId={selected?.publicId}
@@ -68,11 +64,14 @@ export function QualityProcesses() {
                             key={selected.publicId}
                             process={selected}
                             canEdit={canEdit}
+                            tab={tab}
+                            onTabChange={setTab}
+                            onSelect={select}
                             onEdit={() => setDialog({ process: selected })}
                             onAddChild={() => setDialog({ parent: selected })}
                         />
                     ) : (
-                        <EmptyState title="Elige un proceso" description="Aquí verás su objetivo, su responsable y sus documentos." />
+                        <EmptyState title="Elige un proceso" description="Aquí verás su ficha y sus documentos." />
                     )}
                 </QualitySplit>
             )}

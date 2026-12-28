@@ -30,7 +30,7 @@ export function buildQualityTree(processes: QualityProcess[]): QualityTreeNode[]
 }
 
 export const PROCESS_KIND_LABEL: Record<QualityProcessKind, string> = {
-    Group: "Grupo",
+    Group: "Macroproceso",
     Process: "Proceso",
     Subprocess: "Subproceso",
 }
@@ -81,6 +81,12 @@ const FIELD_LABEL: Record<string, string> = {
     name: "Nombre",
     code: "Código",
     objective: "Objetivo",
+    scope: "Alcance",
+    inputs: "Entradas",
+    activities: "Actividades",
+    outputs: "Salidas",
+    resources: "Recursos",
+    requirements: "Requisitos",
     issuer: "Quién lo publica",
     isCopyrighted: "Tiene derechos de autor",
     copyLocation: "Dónde está la copia",
