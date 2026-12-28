@@ -6,6 +6,7 @@ import type {
     QualityStatus,
     QualityYearGrouping,
 } from "@/types/quality"
+import { formatDate } from "./dateFormat"
 
 export interface QualityTreeNode extends QualityProcess {
     children: QualityTreeNode[]
@@ -66,17 +67,22 @@ export const CAPACITY_LABEL: Record<QualityHistoryEntry["actorCapacity"], string
     Owner: "Propietario",
     Administrator: "Administrador",
     QualityAdministrator: "Administrador de calidad",
+    ProcessApprover: "Aprobador del proceso",
+    DocumentResponsible: "Responsable del documento",
 }
 
 const ACTION_VERB = { Created: "Creó", Updated: "Cambió", Retired: "Retiró", Restored: "Restauró" } as const
 
-const DOCUMENT_VERB = { Created: "Guardó el documento", Updated: "Cambió el documento", Retired: "Quitó de Quality el documento", Restored: "Restauró el documento", Submitted: "Pidió aprobar el documento", Approved: "Aprobó el documento", Returned: "Devolvió el documento", Withdrawn: "Retiró el documento", Published: "Publicó el documento" } as const
+const DOCUMENT_VERB = { Created: "Guardó el documento", Updated: "Cambió el documento", Retired: "Quitó de Quality el documento", Restored: "Restauró el documento", Submitted: "Pidió aprobar el documento", Approved: "Aprobó el documento", Returned: "Devolvió el documento", Withdrawn: "Retiró el documento", Published: "Publicó el documento", Reviewed: "Revisó el documento" } as const
 
 const FIELD_LABEL: Record<string, string> = {
     name: "Nombre",
     code: "Código",
     objective: "Objetivo",
     responsibleUserId: "Responsable",
+    approverUserId: "Quién aprueba",
+    nextReviewOn: "Próxima revisión",
+    qualityReviewsFirst: "Revisión de calidad antes de aprobar",
     yearGrouping: "Agrupación por año",
     visibleToMembers: "Quién lo ve",
     mainProcess: "Proceso principal",
@@ -125,10 +131,12 @@ export function historyTitle(entry: QualityHistoryEntry, nameOf: NameOf): string
 export function historyDetails(entry: QualityHistoryEntry, nameOf: NameOf, processName: NameOf = () => undefined): { label: string; before: string; after: string }[] {
     if (entry.action !== "Updated") return []
     const show = (field: string, value: QualityFieldChange["before"]) => {
-        if (field === "responsibleUserId") return personName(value, nameOf)
+        if (field === "responsibleUserId" || field === "approverUserId") return personName(value, nameOf)
         if (field === "visibleToMembers") return value === "True" ? "Todos los miembros" : entry.target === "QualityDocument" ? "Quien ya tenía acceso" : "Solo la administración"
         if (!value) return "Vacío"
         if (field.endsWith("NeedsApproval")) return value === "True" ? "Con aprobación" : "Directo"
+        if (field === "qualityReviewsFirst") return value === "True" ? "Sí" : "No"
+        if (field === "nextReviewOn") return formatDate(value)
         if (field === "mainProcess") return processName(value) ?? "Un proceso"
         return field === "yearGrouping" ? (YEAR_GROUPING_LABEL[value as QualityYearGrouping] ?? value) : value
     }

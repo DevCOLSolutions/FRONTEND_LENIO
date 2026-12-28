@@ -24,6 +24,7 @@ export const queryKeys = {
         versions: (workspaceId: string | undefined, nodeId: string) => ["quality", workspaceId, "versions", nodeId] as const,
         versionRule: (workspaceId: string | undefined) => ["quality", workspaceId, "version-rule"] as const,
         pending: (workspaceId: string | undefined) => ["quality", workspaceId, "pending"] as const,
+        toReview: (workspaceId: string | undefined) => ["quality", workspaceId, "to-review"] as const,
         history: (workspaceId: string | undefined, processId: string | undefined) =>
             ["quality", workspaceId, "history", processId] as const,
     },

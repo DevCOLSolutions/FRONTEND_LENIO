@@ -10,15 +10,13 @@ import { Input } from "@workspace/ui/components/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { useSaveQualityProcess } from "@/hooks/quality/use-quality"
-import { useWorkspaceMembers } from "@/hooks/teams/use-teams"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { PROCESS_KIND_LABEL, YEAR_GROUPING_LABEL, childKind } from "@/lib/quality"
 import type { QualityProcess, QualityYearGrouping } from "@/types/quality"
+import { QualityPersonSelect } from "./quality-person-select"
 
 /** Con `process` se edita; con `parent` se crea dentro de él (o un grupo, si es null). */
 export type ProcessDialogTarget = { process: QualityProcess } | { parent: QualityProcess | null }
-
-const NOBODY = "nobody"
 
 export function QualityProcessDialog({ target, onClose }: { target: ProcessDialogTarget; onClose: () => void }) {
     const process = "process" in target ? target.process : undefined
@@ -29,15 +27,10 @@ export function QualityProcessDialog({ target, onClose }: { target: ProcessDialo
     const [name, setName] = useState(process?.name ?? "")
     const [code, setCode] = useState(process?.code ?? "")
     const [objective, setObjective] = useState(process?.objective ?? "")
-    const [responsible, setResponsible] = useState(process?.responsible?.userId ?? NOBODY)
+    const [responsible, setResponsible] = useState(process?.responsible?.userId ?? null)
+    const [approver, setApprover] = useState(process?.approver?.userId ?? null)
     const [yearGrouping, setYearGrouping] = useState<QualityYearGrouping>(process?.yearGrouping ?? "CalendarYear")
-    const { data: members = [] } = useWorkspaceMembers()
     const save = useSaveQualityProcess()
-
-    // Quien ya no es miembro sigue apareciendo mientras sea el responsable guardado
-    const people = members.map((m) => ({ userId: m.userId, name: m.fullName || m.email }))
-    const current = process?.responsible
-    if (current && !people.some((p) => p.userId === current.userId)) people.push({ userId: current.userId, name: current.name })
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -49,7 +42,8 @@ export function QualityProcessDialog({ target, onClose }: { target: ProcessDialo
                     name: name.trim(),
                     code: code.trim() || null,
                     objective: objective.trim() || null,
-                    responsibleUserId: responsible === NOBODY ? null : responsible,
+                    responsibleUserId: responsible,
+                    approverUserId: approver,
                     yearGrouping: kind === "Process" ? yearGrouping : null,
                 },
             })
@@ -87,22 +81,26 @@ export function QualityProcessDialog({ target, onClose }: { target: ProcessDialo
                         <Textarea id="quality-objective" value={objective} maxLength={1000} onChange={(e) => setObjective(e.target.value)} />
                     </Field>
 
-                    <Field>
-                        <FieldLabel htmlFor="quality-responsible">Responsable</FieldLabel>
-                        <Select value={responsible} onValueChange={setResponsible}>
-                            <SelectTrigger id="quality-responsible">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value={NOBODY}>Sin asignar</SelectItem>
-                                {people.map((p) => (
-                                    <SelectItem key={p.userId} value={p.userId}>
-                                        {p.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </Field>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <QualityPersonSelect
+                            id="quality-responsible"
+                            label="Responsable"
+                            emptyLabel="Sin asignar"
+                            description="Mantiene al día los documentos que no tengan uno propio."
+                            value={responsible}
+                            saved={process?.responsible}
+                            onChange={setResponsible}
+                        />
+                        <QualityPersonSelect
+                            id="quality-approver"
+                            label="Quién aprueba"
+                            emptyLabel={kind === "Group" ? "Quien administra la calidad" : "El del nivel de arriba"}
+                            description={kind === "Group" ? "Vale para todos sus procesos." : "Si no eliges a nadie, vale el de arriba o quien administra la calidad."}
+                            value={approver}
+                            saved={process?.approver}
+                            onChange={setApprover}
+                        />
+                    </div>
 
                     {kind === "Process" && (
                         <Field>

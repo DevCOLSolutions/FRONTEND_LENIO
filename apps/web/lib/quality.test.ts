@@ -11,6 +11,7 @@ const process = (publicId: string, parentPublicId: string | null, sortOrder: num
     code: null,
     objective: null,
     responsible: null,
+    approver: null,
     yearGrouping: null,
     isRetired: false,
 })
@@ -68,6 +69,10 @@ describe("Lenio Quality", () => {
             { label: "Responsable", before: "Una persona que ya no está en el espacio", after: "Ana" },
             { label: "Agrupación por año", before: "Año escolar", after: "Año calendario" },
             { label: "Quién lo ve", before: "Solo la administración", after: "Todos los miembros" },
+        ])
+        expect(historyDetails(entry({ target: "QualityDocument", changes: [{ field: "approverUserId", before: null, after: "u1" }, { field: "nextReviewOn", before: null, after: "2027-01-26" }] }), nameOf)).toEqual([
+            { label: "Quién aprueba", before: "Sin asignar", after: "Ana" },
+            { label: "Próxima revisión", before: "Vacío", after: "26 de enero de 2027" },
         ])
     })
 

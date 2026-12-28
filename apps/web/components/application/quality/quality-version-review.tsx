@@ -5,34 +5,45 @@ import { Loader2 } from "lucide-react"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
 import { Field, FieldLabel } from "@workspace/ui/components/field"
+import { Input } from "@workspace/ui/components/input"
 import { Textarea } from "@workspace/ui/components/textarea"
-import { useDecideQualityVersion } from "@/hooks/quality/use-quality-approvals"
+import { useDecideQualityVersion, type QualityDecision } from "@/hooks/quality/use-quality-approvals"
+import { useMe } from "@/hooks/auth/use-me"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { formatDateTime } from "@/lib/dateFormat"
-import type { QualityDocument, QualityDocumentVersion } from "@/types/quality"
+import { waitingFor } from "@/lib/quality-documents"
+import type { QualityDocumentVersion, QualityDocumentVersions } from "@/types/quality"
 import { QualityVersionOpen } from "./quality-version-open"
 
 interface ReviewProps {
-    document: QualityDocument
+    data: QualityDocumentVersions
     version: QualityDocumentVersion
     /** Falso con Quality en pausa. */
-    canEdit: boolean
-    canApprove: boolean
+    isActive: boolean
 }
 
-/** Decide sobre la versión en revisión: la aprueba o la devuelve diciendo qué corregir. */
-export function QualityVersionReview({ document, version, canEdit, canApprove }: ReviewProps) {
+/** Decide sobre la versión en revisión: la revisa, la aprueba o la devuelve diciendo qué corregir. */
+export function QualityVersionReview({ data, version, isActive }: ReviewProps) {
+    const { document, approver } = data
+    // Un paso a la vez: mientras falte la revisión de calidad no ofrecemos aprobar
+    const canReview = isActive && data.canReview
+    const canApprove = isActive && data.canApprove && !canReview
+    const canReturn = isActive && data.canReturn
     const [returning, setReturning] = useState(false)
     const [reason, setReason] = useState("")
+    const [note, setNote] = useState("")
     const decide = useDecideQualityVersion()
+    const { data: me } = useMe()
 
-    const handleDecide = async (returnReason?: string) => {
+    const handleDecide = async (decision: QualityDecision, text?: string) => {
         try {
-            await decide.mutateAsync({ nodeId: document.nodeId, versionId: version.publicId, attempt: version.attempt, returnReason })
+            await decide.mutateAsync({ nodeId: document.nodeId, versionId: version.publicId, attempt: version.attempt, decision, text })
             sileo.success(
-                returnReason
-                    ? { title: `Devolvimos la versión ${version.number}`, description: "Guardamos qué hay que corregir." }
-                    : { title: `La versión ${version.number} ya está vigente` }
+                {
+                    review: { title: "Quedó revisada", description: approver ? `Le avisamos a ${approver.name} para que la apruebe.` : "Ya se puede aprobar." },
+                    approve: { title: `La versión ${version.number} ya está vigente` },
+                    return: { title: `Devolvimos la versión ${version.number}`, description: `Le avisamos a ${version.submittedBy.name}.` },
+                }[decision]
             )
         } catch (err) {
             sileo.error({ title: "No pudimos guardar la decisión", description: getApiErrorMessage(err) })
@@ -45,18 +56,22 @@ export function QualityVersionReview({ document, version, canEdit, canApprove }:
                 <h3 className="text-sm font-medium text-foreground">Versión {version.number} en revisión</h3>
                 <p className="text-xs text-muted-foreground">
                     La envió {version.submittedBy.name} · {formatDateTime(version.submittedAtUtc)}
+                    {version.reviewedBy && ` · La revisó ${version.reviewedBy.name}`}
                 </p>
             </div>
             {version.changeSummary && <p className="text-sm break-words text-foreground">{version.changeSummary}</p>}
-            {!canApprove && (
-                <p className="text-sm text-muted-foreground">Pediste esta aprobación, así que la da otra persona que administre la calidad.</p>
+            {approver?.userId !== me?.id && (!canApprove || approver) && (
+                <p className="text-sm text-muted-foreground">
+                    {waitingFor({ version, approver, isMine: version.submittedBy.userId === me?.id && !canApprove })}
+                    {canApprove && " Tú también puedes, por si no está."}
+                </p>
             )}
             {returning ? (
                 <form
                     className="space-y-3"
                     onSubmit={(e) => {
                         e.preventDefault()
-                        void handleDecide(reason.trim())
+                        void handleDecide("return", reason.trim())
                     }}
                 >
                     <Field>
@@ -74,20 +89,34 @@ export function QualityVersionReview({ document, version, canEdit, canApprove }:
                     </div>
                 </form>
             ) : (
-                <div className="flex flex-wrap gap-2">
-                    <QualityVersionOpen document={document} version={version} />
-                    {canEdit && canApprove && (
-                        <Button size="sm" onClick={() => handleDecide()} disabled={decide.isPending}>
-                            {decide.isPending && <Loader2 className="size-4 animate-spin" />}
-                            Aprobar
-                        </Button>
+                <>
+                    {canApprove && (
+                        <Field className="max-w-md">
+                            <FieldLabel htmlFor="quality-approval-note">Soporte de la aprobación (opcional)</FieldLabel>
+                            <Input id="quality-approval-note" value={note} maxLength={200} placeholder="Comité de calidad, acta 05" onChange={(e) => setNote(e.target.value)} />
+                        </Field>
                     )}
-                    {canEdit && (
-                        <Button variant="outline" size="sm" onClick={() => setReturning(true)} disabled={decide.isPending}>
-                            Devolver con cambios
-                        </Button>
-                    )}
-                </div>
+                    <div className="flex flex-wrap gap-2">
+                        <QualityVersionOpen document={document} version={version} />
+                        {canReview && (
+                            <Button size="sm" onClick={() => handleDecide("review")} disabled={decide.isPending}>
+                                {decide.isPending && <Loader2 className="size-4 animate-spin" />}
+                                Marcar como revisada
+                            </Button>
+                        )}
+                        {canApprove && (
+                            <Button size="sm" onClick={() => handleDecide("approve", note.trim())} disabled={decide.isPending}>
+                                {decide.isPending && <Loader2 className="size-4 animate-spin" />}
+                                Aprobar
+                            </Button>
+                        )}
+                        {canReturn && (
+                            <Button variant="outline" size="sm" onClick={() => setReturning(true)} disabled={decide.isPending}>
+                                Devolver con cambios
+                            </Button>
+                        )}
+                    </div>
+                </>
             )}
         </div>
     )

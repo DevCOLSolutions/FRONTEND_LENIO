@@ -22,12 +22,13 @@ import { QualityDocumentStatus } from "./quality-document-status"
 interface DocumentsProps {
     processId: string
     canEdit?: boolean
-    /** Quien administra la calidad entra a la página del documento; los demás abren la versión vigente. */
-    canManage?: boolean
 }
 
-/** Los documentos de un proceso: los que son suyos y los que comparte con otros. */
-export function QualityProcessDocuments({ processId, canEdit = false, canManage = false }: DocumentsProps) {
+/**
+ * Los documentos de un proceso: los que son suyos y los que comparte con otros. Quien trabaja en un documento entra a
+ * su página; los demás abren la versión vigente.
+ */
+export function QualityProcessDocuments({ processId, canEdit = false }: DocumentsProps) {
     const { nanoId } = useParams<{ nanoId: string }>()
     const router = useRouter()
     const pageOf = (nodeId: string) => `/w/${nanoId}/quality/documents/${nodeId}`
@@ -92,13 +93,13 @@ export function QualityProcessDocuments({ processId, canEdit = false, canManage 
                                     <span className="block text-sm font-medium break-words text-foreground">
                                         {[document.code, displayName(node)].filter(Boolean).join(" · ")}
                                     </span>
-                                    {canManage && <QualityDocumentStatus document={document} />}
+                                    {document.takesPart && <QualityDocumentStatus document={document} />}
                                     <span className="block text-xs break-words text-muted-foreground">
                                         {[
-                                            !canManage && `Versión ${document.currentVersion}`,
+                                            !document.takesPart && `Versión ${document.currentVersion}`,
                                             document.currentSinceUtc ? `Vigente desde ${formatDate(document.currentSinceUtc)}` : formatDate(document.modifiedAtUtc),
                                             !isOwn && (main ? `Relacionado, es de ${main.name}` : "Relacionado"),
-                                            canManage && accessNote(document),
+                                            document.takesPart && accessNote(document),
                                         ]
                                             .filter(Boolean)
                                             .join(" · ")}
@@ -108,7 +109,7 @@ export function QualityProcessDocuments({ processId, canEdit = false, canManage 
                         )
                         return (
                             <li key={document.nodeId}>
-                                {canManage ? (
+                                {document.takesPart ? (
                                     <Link href={pageOf(document.nodeId)} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40">
                                         {content}
                                         <ChevronRight className="size-4 shrink-0 text-muted-foreground" />

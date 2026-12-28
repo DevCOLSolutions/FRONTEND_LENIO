@@ -22,6 +22,11 @@ export function QualityVersionList({ data: { document, versions } }: { data: Qua
                         <p className="text-xs break-words text-muted-foreground">
                             Elaboró: {version.submittedBy.name} · {formatDate(version.submittedAtUtc)}
                         </p>
+                        {version.reviewedBy && version.reviewedAtUtc && (
+                            <p className="text-xs break-words text-muted-foreground">
+                                Revisó: {version.reviewedBy.name} · {formatDate(version.reviewedAtUtc)}
+                            </p>
+                        )}
                         {decisionNote(version) && <p className="text-xs break-words text-muted-foreground">{decisionNote(version)}</p>}
                         {version.replacedAtUtc && <p className="text-xs text-muted-foreground">Dejó de regir: {formatDate(version.replacedAtUtc)}</p>}
                     </div>

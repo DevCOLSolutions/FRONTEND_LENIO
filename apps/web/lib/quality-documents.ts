@@ -1,4 +1,4 @@
-import type { QualityDocument, QualityDocumentProcess, QualityDocumentVersion, QualityDocumentVersions, QualityProcess, QualityVersionStatus } from "@/types/quality"
+import type { QualityDocument, QualityDocumentProcess, QualityDocumentVersion, QualityDocumentVersions, QualityPerson, QualityProcess, QualityVersionStatus } from "@/types/quality"
 import type { RepoNode } from "@/types/RepoNode"
 import { mapRepositoryNodeDtoToRepoNode } from "@/types/repository"
 import { formatDate } from "./dateFormat"
@@ -53,12 +53,32 @@ export const VERSION_STATUS: Record<QualityVersionStatus, { label: string; tone:
 }
 
 /** En qué va un documento. Puede regir una versión mientras se revisa la siguiente. */
-export function documentStatuses(document: Pick<QualityDocument, "currentVersion" | "pendingStatus" | "isRetired">): { label: string; tone: StatusTone }[] {
+export function documentStatuses(document: Pick<QualityDocument, "currentVersion" | "pendingStatus" | "isRetired"> & { nextReviewOn?: string | null }): { label: string; tone: StatusTone }[] {
     if (document.isRetired) return [{ label: "Retirado", tone: "secondary" }]
     const statuses: { label: string; tone: StatusTone }[] = []
     if (document.currentVersion !== null) statuses.push({ label: `Versión ${document.currentVersion} vigente`, tone: "success" })
     if (document.pendingStatus) statuses.push(VERSION_STATUS[document.pendingStatus])
-    return statuses.length > 0 ? statuses : [{ label: "Borrador", tone: "outline" }]
+    if (statuses.length === 0) statuses.push({ label: "Borrador", tone: "outline" })
+    if (reviewState(document.nextReviewOn ?? null) === "due") statuses.push({ label: "Toca revisarlo", tone: "warning" })
+    return statuses
+}
+
+/** Días con los que avisamos que se acerca una revisión. Los mismos que usa la API. */
+const REVIEW_NOTICE_DAYS = 30
+
+/** Si toca volver a revisar un documento. Vencida, solo avisa: sigue vigente. */
+export function reviewState(nextReviewOn: string | null, now = new Date()): "due" | "soon" | null {
+    if (!nextReviewOn) return null
+    const iso = (date: Date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, "0")).join("-")
+    if (nextReviewOn <= iso(now)) return "due"
+    return nextReviewOn <= iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + REVIEW_NOTICE_DAYS)) ? "soon" : null
+}
+
+/** Quién da el siguiente paso de una versión en revisión, para quien no puede darlo. */
+export function waitingFor({ version, approver, isMine }: { version: Pick<QualityDocumentVersion, "awaitsQualityReview">; approver: QualityPerson | null; isMine: boolean }): string {
+    const approval = approver ? `la aprueba ${approver.name}` : "la aprueba quien administra la calidad"
+    if (version.awaitsQualityReview) return `Primero la revisa quien administra la calidad y después ${approval}.`
+    return isMine ? "Pediste esta aprobación, así que la da otra persona." : `Falta que se apruebe: ${approval}.`
 }
 
 /** Quién ve un documento, cuando no son todos. */
@@ -76,7 +96,13 @@ export const versionBadge = (status: QualityVersionStatus, isRetired: boolean) =
 export function decisionNote(version: QualityDocumentVersion): string | null {
     if (!version.decidedBy || !version.decidedAtUtc) return null
     if (version.isDirect) return "Se publicó sin aprobación, según la regla del colegio"
-    const note = `${version.status === "Returned" ? "Devolvió" : "Aprobó"}: ${version.decidedBy.name} · ${formatDate(version.decidedAtUtc)}`
+    const note = [
+        `${version.status === "Returned" ? "Devolvió" : "Aprobó"}: ${version.decidedBy.name}`,
+        formatDate(version.decidedAtUtc),
+        version.approvalNote,
+    ]
+        .filter(Boolean)
+        .join(" · ")
     return version.isSelfApproved ? `${note} · La elaboró y aprobó la misma persona` : note
 }
 

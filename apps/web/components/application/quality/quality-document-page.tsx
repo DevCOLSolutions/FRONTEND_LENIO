@@ -9,7 +9,7 @@ import { ErrorState } from "@workspace/ui/components/error-state"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { ListPageTemplate } from "@/components/application/layouts"
 import { useQualityVersions, useRestoreQualityDocument } from "@/hooks/quality/use-quality-approvals"
-import { useCanTagInQuality } from "@/hooks/quality/use-quality-documents"
+import { useQualityStatus } from "@/hooks/quality/use-quality"
 import { usePreviewNode } from "@/hooks/repository/use-preview-node"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { formatDate } from "@/lib/dateFormat"
@@ -17,17 +17,19 @@ import { accessNote, removalOptions, toRepoNode, updateLabel } from "@/lib/quali
 import { displayName } from "@/lib/repository/file-kind"
 import type { QualityDocumentVersions } from "@/types/quality"
 import { QualityDocumentDialog } from "./quality-document-dialog"
+import { QualityDocumentDuty } from "./quality-document-duty"
 import { QualityDocumentRemove } from "./quality-document-remove"
 import { QualityDocumentStatus } from "./quality-document-status"
 import { QualityUpdateDialog } from "./quality-update-dialog"
 import { QualityVersionList } from "./quality-version-list"
 import { QualityVersionReview } from "./quality-version-review"
 
-/** La página de un documento, para quien administra la calidad: en qué va, qué se puede hacer y todas sus versiones. */
+/** La página de un documento, para quien trabaja en él: en qué va, qué puede hacer y todas sus versiones. */
 export function QualityDocumentPage() {
     const { nanoId, nodeId } = useParams<{ nanoId: string; nodeId: string }>()
     const router = useRouter()
     const versions = useQualityVersions(nodeId)
+    const isActive = useQualityStatus().data?.status === "Active"
     const main = versions.data?.document.processes.find((p) => p.isMain)
     const goBack = () => router.push(`/w/${nanoId}/quality${main ? `?process=${main.publicId}` : ""}`)
 
@@ -57,7 +59,8 @@ export function QualityDocumentPage() {
             backLabel={main?.name ?? "Mapa de procesos"}
         >
             <QualityDocumentStatus document={document} />
-            <DocumentActions data={versions.data} onRemoved={goBack} />
+            <DocumentActions data={versions.data} isActive={isActive} onRemoved={goBack} />
+            <QualityDocumentDuty data={versions.data} canEdit={isActive && versions.data.canManage && !document.isRetired} />
             <section className="space-y-3">
                 <h2 className="text-sm font-medium text-foreground">Versiones</h2>
                 <QualityVersionList data={versions.data} />
@@ -68,9 +71,10 @@ export function QualityDocumentPage() {
 
 type OpenDialog = "update" | "place" | "remove" | null
 
-function DocumentActions({ data, onRemoved }: { data: QualityDocumentVersions; onRemoved: () => void }) {
+/** `isActive` es falso con Quality en pausa: se consulta, pero no se cambia. */
+function DocumentActions({ data, isActive, onRemoved }: { data: QualityDocumentVersions; isActive: boolean; onRemoved: () => void }) {
     const { document } = data
-    const canEdit = useCanTagInQuality()
+    const canEdit = isActive && data.canManage
     const preview = usePreviewNode()
     const restore = useRestoreQualityDocument()
     const [dialog, setDialog] = useState<OpenDialog>(null)
@@ -89,7 +93,7 @@ function DocumentActions({ data, onRemoved }: { data: QualityDocumentVersions; o
     return (
         <>
             <div className="flex flex-wrap gap-2">
-                {canEdit && !document.isRetired && !inReview && (
+                {isActive && data.canUpdate && !document.isRetired && !inReview && (
                     <Button onClick={() => setDialog("update")}>
                         <RefreshCw className="size-4" />
                         {updateLabel(data)}
@@ -118,7 +122,7 @@ function DocumentActions({ data, onRemoved }: { data: QualityDocumentVersions; o
                     </Button>
                 )}
             </div>
-            {inReview && <QualityVersionReview key={inReview.attempt} document={document} version={inReview} canEdit={canEdit} canApprove={data.canApprove} />}
+            {inReview && <QualityVersionReview key={inReview.attempt} data={data} version={inReview} isActive={isActive} />}
 
             {dialog === "update" && <QualityUpdateDialog data={data} onClose={close} />}
             {dialog === "place" && <QualityDocumentDialog target={{ node: { id: document.nodeId, name: document.name } }} onClose={close} />}

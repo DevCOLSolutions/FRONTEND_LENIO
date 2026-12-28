@@ -2,12 +2,12 @@ import { useQuery } from "@tanstack/react-query"
 import { sendsThroughServer, uploadToStorage } from "@/hooks/repository/use-file-upload"
 import { apiClient } from "@/lib/api"
 import { queryKeys } from "@/lib/query-keys"
-import type { PendingQualityDocument, QualityChangeKind, QualityDocumentVersions, QualityVersionFile } from "@/types/quality"
+import type { PendingQualityDocument, QualityDocument, QualityChangeKind, QualityDocumentVersions, QualityVersionFile } from "@/types/quality"
 import { useActiveWorkspaceId, useQualityMutation } from "./use-quality"
 
 const versionsUrl = (nodeId: string) => `/quality/documents/${nodeId}/versions`
 
-/** Todas las versiones de un documento. Solo para quien administra la calidad. */
+/** Todas las versiones de un documento. Solo para quien administra la calidad, responde por él o lo aprueba. */
 export function useQualityVersions(nodeId: string) {
     const workspaceId = useActiveWorkspaceId()
     return useQuery({
@@ -23,6 +23,16 @@ export function usePendingQualityDocuments() {
     return useQuery({
         queryKey: queryKeys.quality.pending(workspaceId),
         queryFn: () => apiClient.get<PendingQualityDocument[]>("/quality/documents/pending", { workspaceId }),
+        enabled: Boolean(workspaceId),
+    })
+}
+
+/** Los documentos que toca volver a revisar: vencidos o de los próximos treinta días. */
+export function useQualityDocumentsToReview() {
+    const workspaceId = useActiveWorkspaceId()
+    return useQuery({
+        queryKey: queryKeys.quality.toReview(workspaceId),
+        queryFn: () => apiClient.get<QualityDocument[]>("/quality/documents/to-review", { workspaceId }),
         enabled: Boolean(workspaceId),
     })
 }
@@ -45,12 +55,14 @@ export const useSubmitQualityVersion = () =>
         return apiClient.upload(versionsUrl(input.nodeId), form, { workspaceId })
     })
 
-/** Aprueba o, si hay motivo, devuelve. `attempt` es el envío que la persona leyó. */
+export type QualityDecision = "review" | "approve" | "return"
+
+/** Revisa, aprueba o devuelve. `text` es el soporte de la aprobación o qué hay que corregir; `attempt`, el envío que la persona leyó. */
 export const useDecideQualityVersion = () =>
-    useQualityMutation((input: { nodeId: string; versionId: string; attempt: number; returnReason?: string }, workspaceId) =>
+    useQualityMutation((input: { nodeId: string; versionId: string; attempt: number; decision: QualityDecision; text?: string }, workspaceId) =>
         apiClient.post(
-            `${versionsUrl(input.nodeId)}/${input.versionId}/${input.returnReason ? "return" : "approve"}`,
-            { attempt: input.attempt, reason: input.returnReason },
+            `${versionsUrl(input.nodeId)}/${input.versionId}/${input.decision}`,
+            { attempt: input.attempt, ...(input.decision === "approve" ? { note: input.text || null } : input.decision === "return" ? { reason: input.text } : {}) },
             { workspaceId }
         ))
 

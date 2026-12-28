@@ -37,6 +37,15 @@ export const useSaveQualityDocument = () =>
     useQualityMutation((input: { nodeId: string; data: QualityDocumentPayload }, workspaceId) =>
         apiClient.put(`/quality/documents/${input.nodeId}`, input.data, { workspaceId }))
 
+/** Quién lo mantiene al día y cuándo hay que volver a revisarlo. */
+export const useAssignQualityDocument = () =>
+    useQualityMutation((input: { nodeId: string; responsibleUserId: string | null; nextReviewOn: string | null }, workspaceId) =>
+        apiClient.put(
+            `/quality/documents/${input.nodeId}/responsible`,
+            { responsibleUserId: input.responsibleUserId, nextReviewOn: input.nextReviewOn },
+            { workspaceId }
+        ))
+
 /** Retira un documento, o lo saca de Quality si no debía estar. */
 export const useRemoveQualityDocument = () =>
     useQualityMutation((input: { nodeId: string; reason: string; retire: boolean }, workspaceId) =>

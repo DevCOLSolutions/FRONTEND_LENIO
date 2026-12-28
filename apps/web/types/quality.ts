@@ -32,6 +32,8 @@ export interface QualityProcess {
     code: string | null
     objective: string | null
     responsible: QualityPerson | null
+    /** Quien aprueba sus documentos. Vacío: el del nivel de arriba o, si nadie lo tiene, quien administra la calidad. */
+    approver: QualityPerson | null
     /** Los grupos no tienen. Un subproceso usa el de su proceso. */
     yearGrouping: QualityYearGrouping | null
     sortOrder: number
@@ -43,6 +45,7 @@ export interface QualityProcessPayload {
     code: string | null
     objective: string | null
     responsibleUserId: string | null
+    approverUserId: string | null
     yearGrouping: QualityYearGrouping | null
 }
 
@@ -82,13 +85,20 @@ export interface QualityDocument {
     /** Como la escribe el colegio, por ejemplo 4.5.0. Vacío mientras no rija ninguna. */
     currentVersion: string | null
     currentSinceUtc: string | null
-    /** Solo lo recibe quien administra la calidad. */
+    /** Solo lo recibe quien trabaja en el documento. */
     pendingStatus: "InReview" | "Returned" | null
     isRetired: boolean
     /** La que ya traía al llegar a Quality. Solo lo recibe quien administra la calidad. */
     startVersion: string | null
     /** Primero el principal. Solo los que la persona puede ver. */
     processes: QualityDocumentProcess[]
+    /** El del documento o, si no tiene, el de su proceso. */
+    responsible: QualityPerson | null
+    responsibleIsFromProcess: boolean
+    /** AAAA-MM-DD. Solo la recibe quien trabaja en el documento. */
+    nextReviewOn: string | null
+    /** Administra la calidad, responde por él o lo aprueba: puede abrir su página. */
+    takesPart: boolean
 }
 
 export interface QualityDocumentState {
@@ -118,6 +128,8 @@ export interface QualityVersionRule {
     levels: number
     newNeedsApproval: boolean
     changes: QualityChangeRule[]
+    /** Calidad revisa antes que el aprobador del proceso. */
+    qualityReviewsFirst: boolean
 }
 
 /** La versión que sigue según el cambio. En la primera no hay tipo de cambio. */
@@ -152,12 +164,23 @@ export interface QualityDocumentVersion {
     isDirect: boolean
     returnReason: string | null
     replacedAtUtc: string | null
+    /** Falta que calidad la revise antes de aprobarla. */
+    awaitsQualityReview: boolean
+    reviewedBy: QualityPerson | null
+    reviewedAtUtc: string | null
+    /** El soporte de la aprobación, como el acta de un comité. */
+    approvalNote: string | null
 }
 
 export interface QualityDocumentVersions {
     document: QualityDocument
-    /** Falso si la persona pidió la aprobación y hay alguien más que pueda darla. */
+    /** La persona que eligió el colegio. Vacío: aprueba quien administra la calidad. */
+    approver: QualityPerson | null
+    canManage: boolean
+    canUpdate: boolean
+    canReview: boolean
     canApprove: boolean
+    canReturn: boolean
     /** Si puede sacarlo de Quality. */
     canRemove: boolean
     nextOptions: QualityNextVersion[]
@@ -168,6 +191,8 @@ export interface QualityDocumentVersions {
 export interface PendingQualityDocument {
     document: QualityDocument
     version: QualityDocumentVersion
+    /** El siguiente paso lo puede dar la persona. */
+    awaitsMe: boolean
 }
 
 export interface QualityVersionFile {
@@ -184,11 +209,11 @@ export interface QualityFieldChange {
 
 export interface QualityHistoryEntry {
     id: number
-    action: "Created" | "Updated" | "Retired" | "Restored" | "Activated" | "Paused" | "Assigned" | "Unassigned" | "Submitted" | "Approved" | "Returned" | "Withdrawn" | "Published"
+    action: "Created" | "Updated" | "Retired" | "Restored" | "Activated" | "Paused" | "Assigned" | "Unassigned" | "Submitted" | "Approved" | "Returned" | "Withdrawn" | "Published" | "Reviewed"
     target: "WorkspaceModule" | "WorkspacePosition" | "QualityProcess" | "QualityDocument" | "QualityVersionRule"
     targetName: string | null
     actor: QualityPerson
-    actorCapacity: "Owner" | "Administrator" | "QualityAdministrator"
+    actorCapacity: "Owner" | "Administrator" | "QualityAdministrator" | "ProcessApprover" | "DocumentResponsible"
     occurredAtUtc: string
     changes: QualityFieldChange[]
     reason: string | null

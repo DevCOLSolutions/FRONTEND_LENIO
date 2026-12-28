@@ -5,10 +5,11 @@ import { Loader2 } from "lucide-react"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
 import { ErrorState } from "@workspace/ui/components/error-state"
-import { Field, FieldLabel } from "@workspace/ui/components/field"
+import { Field, FieldDescription, FieldLabel } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { Skeleton } from "@workspace/ui/components/skeleton"
+import { Switch } from "@workspace/ui/components/switch"
 import { useQualityVersionRule, useSaveQualityVersionRule } from "@/hooks/quality/use-quality-version-rule"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { CHANGE_KIND_LABEL, LEVEL_OPTIONS, ruleProblem } from "@/lib/quality-versions"
@@ -87,6 +88,20 @@ function RuleForm({ saved, canEdit }: { saved: QualityVersionRule; canEdit: bool
                         </li>
                     ))}
                 </ul>
+                <Field orientation="horizontal">
+                    <Switch
+                        id="quality-reviews-first"
+                        checked={rule.qualityReviewsFirst}
+                        disabled={!canEdit}
+                        onCheckedChange={(qualityReviewsFirst) => setRule({ ...rule, qualityReviewsFirst })}
+                    />
+                    <div className="space-y-1">
+                        <FieldLabel htmlFor="quality-reviews-first">Calidad revisa antes de aprobar</FieldLabel>
+                        <FieldDescription className="text-xs">
+                            Aplica donde el proceso tiene su propio aprobador. Lo que envía un responsable siempre pasa por aprobación.
+                        </FieldDescription>
+                    </div>
+                </Field>
             </fieldset>
             {canEdit ? (
                 <Button type="submit" disabled={!isDirty || save.isPending}>

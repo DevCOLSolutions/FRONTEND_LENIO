@@ -18,7 +18,7 @@ import { QualitySetup } from "./setup/quality-setup"
 
 const SECTIONS = [
     { path: "", label: "Mapa de procesos", icon: Network },
-    { path: "/pending", label: "Por aprobar", icon: ClipboardCheck },
+    { path: "/pending", label: "Pendientes", icon: ClipboardCheck },
     { path: "/history", label: "Historial", icon: History },
     { path: "/people", label: "Personas y cargos", icon: Users },
     { path: "/settings", label: "Configuración", icon: Settings },
@@ -48,7 +48,8 @@ export function QualityShell({ children }: { children: React.ReactNode }) {
 
     const entry = qualityEntry(status.data)
     if (entry === "setup") return <QualitySetup />
-    if (entry === "member") return <QualityMemberView />
+    // Un docente que responde por un documento, o lo aprueba, también entra a su página
+    if (entry === "member") return pathname.startsWith(`/w/${nanoId}/quality/documents/`) ? <>{children}</> : <QualityMemberView />
     if (entry === "none") {
         return (
             <ListPageTemplate title="Lenio Quality">

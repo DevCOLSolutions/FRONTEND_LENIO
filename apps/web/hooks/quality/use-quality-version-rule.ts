@@ -22,7 +22,7 @@ export const useSaveQualityVersionRule = () =>
         }
         return apiClient.put(
             "/quality/version-rule",
-            { levels: rule.levels, newNeedsApproval: rule.newNeedsApproval, major: change("Major"), minor: change("Minor"), patch: change("Patch") },
+            { levels: rule.levels, newNeedsApproval: rule.newNeedsApproval, major: change("Major"), minor: change("Minor"), patch: change("Patch"), qualityReviewsFirst: rule.qualityReviewsFirst },
             { workspaceId }
         )
     })

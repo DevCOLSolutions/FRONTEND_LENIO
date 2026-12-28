@@ -32,7 +32,7 @@ describe("versiones de un documento", () => {
     })
 
     it("no guarda una regla sin explicar", () => {
-        const rule: QualityVersionRule = { levels: 1, newNeedsApproval: true, changes: [{ kind: "Major", meaning: " ", needsApproval: true }] }
+        const rule: QualityVersionRule = { levels: 1, newNeedsApproval: true, qualityReviewsFirst: false, changes: [{ kind: "Major", meaning: " ", needsApproval: true }] }
         expect(ruleProblem(rule)).toContain("Cambio mayor")
         expect(ruleProblem({ ...rule, changes: [{ ...rule.changes[0]!, meaning: "Cambia el fondo" }] })).toBeNull()
         expect([1, 2, 3].map(versionExample)).toEqual(["4", "4.5", "4.5.0"])
