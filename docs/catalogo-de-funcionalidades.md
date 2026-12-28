@@ -149,7 +149,8 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Aprobador por proceso y soporte de la aprobación | Hecho | `/quality` y `/quality/documents/[nodeId]` | No |
 | Revisión de calidad antes de aprobar (opcional) | Hecho | `/quality/settings` | No |
 | Avisos por correo de aprobaciones y revisiones | Hecho | — | No |
-| Documentos externos | Pendiente | — | No |
+| Documentos externos: registrarlos y confirmar que el colegio los adopta | Hecho | `/quality` y `/quality/external/[documentId]` | No |
+| Revisar si un externo sigue vigente, si salió otra edición o si ya no aplica | Hecho | `/quality/external/[documentId]` | No |
 
 ## 8. Comunicación y organización
 
