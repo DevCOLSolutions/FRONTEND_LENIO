@@ -1,4 +1,5 @@
 import type { QualityPerson, QualityYearGrouping } from "./quality"
+import type { QualityFormat } from "./quality-forms"
 
 /** Quién ve un registro, además de quienes lo ven por su cargo. */
 export interface QualityRecordSharing {
@@ -24,9 +25,13 @@ export interface QualityRecord {
     visibleToAll: boolean
     /** Cuántas personas elegidas lo ven. Vacío para quien no puede cambiarlo. */
     viewerCount: number | null
-    fileName: string
+    /** Se llenó en Lenio: tiene una hoja en lugar de un archivo. */
+    isFilledForm: boolean
+    fileName: string | null
     mimeType: string | null
     sizeInBytes: number
+    /** El documento del colegio con el que se hizo. `nodeId` solo llega a quien puede abrir su página. */
+    source: { nodeId: string | null; name: string; code: string | null; version: string | null } | null
     addedBy: QualityPerson
     addedAtUtc: string
     voided: { by: QualityPerson; atUtc: string; reason: string } | null
@@ -67,16 +72,21 @@ export interface QualityRecordSummary {
     canAddToClosedYears: boolean
     canLead: boolean
     contributors: QualityPerson[]
+    /** Los formatos vigentes que la persona puede llenar aquí. */
+    formats: QualityFormat[]
 }
 
 export interface QualityRecordFilters {
     processId?: string
+    /** Solo los que se hicieron con ese documento. */
+    documentId?: string
     year?: string
     text?: string
     includeVoided?: boolean
 }
 
-export interface QualityRecordInput {
+/** Lo que se dice de un registro, lo suba la persona o lo haya llenado en Lenio. */
+export interface QualityRecordDetails {
     name: string
     type: string
     occurredOn: string
@@ -86,5 +96,9 @@ export interface QualityRecordInput {
     /** Por qué llega tarde, si el año ya cerró. */
     reason: string
     sharing: QualityRecordSharing
+}
+
+export interface QualityRecordInput extends QualityRecordDetails {
     file?: File
+    documentId: string | null
 }

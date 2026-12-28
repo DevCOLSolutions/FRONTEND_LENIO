@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
+import { useParams } from "next/navigation"
 import { Ban, Eye, UsersRound } from "lucide-react"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
@@ -12,6 +14,7 @@ import { recordFilePath, useQualityRecord } from "@/hooks/quality/use-quality-re
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { formatBytes } from "@/lib/bytesFormat"
 import { formatDate, formatDateTime } from "@/lib/dateFormat"
+import { recordSourceLabel } from "@/lib/quality-records"
 import type { QualityRecordDetail } from "@/types/quality-records"
 import { Datum } from "../quality-process-summary"
 import { QualityRecordAccessForm } from "./quality-record-access-form"
@@ -50,6 +53,7 @@ export function QualityRecordDialog({ recordId, onClose }: { recordId: string; o
 
 function RecordView({ detail, onStep }: { detail: QualityRecordDetail; onStep: (step: Step) => void }) {
     const { record, viewers, canChangeAccess, canVoid } = detail
+    const { nanoId } = useParams<{ nanoId: string }>()
     const open = useOpenQualityFile()
 
     const handleOpen = async () => {
@@ -62,7 +66,7 @@ function RecordView({ detail, onStep }: { detail: QualityRecordDetail; onStep: (
 
     const audience = record.visibleToAll
         ? "Todo el colegio"
-        : [record.isReserved ? "Quien lo subió y el responsable del proceso" : "Quien lo subió, el responsable del proceso y administración de calidad", ...viewers.map((v) => v.name)].join(", ")
+        : [record.isReserved ? "Quien lo agregó y el responsable del proceso" : "Quien lo agregó, el responsable del proceso y administración de calidad", ...viewers.map((v) => v.name)].join(", ")
 
     return (
         <>
@@ -76,15 +80,35 @@ function RecordView({ detail, onStep }: { detail: QualityRecordDetail; onStep: (
             <dl className="grid gap-4 sm:grid-cols-2">
                 <Datum label="Cuándo ocurrió">{formatDate(record.occurredOn)}</Datum>
                 {record.period && <Datum label="Periodo">{record.period}</Datum>}
-                <Datum label="Lo subió">{record.addedBy.name}, el {formatDate(record.addedAtUtc)}</Datum>
-                <Datum label="Archivo">{record.fileName} ({formatBytes(record.sizeInBytes)})</Datum>
+                <Datum label={record.isFilledForm ? "Lo llenó" : "Lo subió"}>{record.addedBy.name}, el {formatDate(record.addedAtUtc)}</Datum>
+                {!record.isFilledForm && <Datum label="Archivo">{record.fileName} ({formatBytes(record.sizeInBytes)})</Datum>}
+                {record.source && (
+                    <Datum label={record.isFilledForm ? "Formato" : "Se hizo con"}>
+                        {record.source.nodeId ? (
+                            <Link href={`/w/${nanoId}/quality/documents/${record.source.nodeId}`} className="underline underline-offset-4 hover:text-foreground">
+                                {recordSourceLabel(record.source)}
+                            </Link>
+                        ) : (
+                            recordSourceLabel(record.source)
+                        )}
+                    </Datum>
+                )}
                 {canChangeAccess && <Datum label="Quién lo ve" className="sm:col-span-2">{audience}</Datum>}
             </dl>
             <div className="flex flex-wrap gap-2">
-                <Button size="sm" onClick={handleOpen}>
-                    <Eye className="size-4" />
-                    Abrir archivo
-                </Button>
+                {record.isFilledForm ? (
+                    <Button size="sm" asChild>
+                        <Link href={`/w/${nanoId}/quality/records/${record.publicId}`}>
+                            <Eye className="size-4" />
+                            Abrir
+                        </Link>
+                    </Button>
+                ) : (
+                    <Button size="sm" onClick={handleOpen}>
+                        <Eye className="size-4" />
+                        Abrir archivo
+                    </Button>
+                )}
                 {canChangeAccess && (
                     <Button variant="outline" size="sm" onClick={() => onStep("access")}>
                         <UsersRound className="size-4" />

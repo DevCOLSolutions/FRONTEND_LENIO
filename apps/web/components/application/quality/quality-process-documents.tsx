@@ -10,6 +10,8 @@ import { Skeleton } from "@workspace/ui/components/skeleton"
 import { RepositoryPickerDialog } from "@/components/application/classes/details/homeworks/repository-picker-dialog"
 import { useQualityProcesses } from "@/hooks/quality/use-quality"
 import { useQualityDocuments } from "@/hooks/quality/use-quality-documents"
+import { useFillQualityFormat } from "@/hooks/quality/use-quality-forms"
+import { useQualityRecordSummary } from "@/hooks/quality/use-quality-records"
 import { useQualityExternalDocuments } from "@/hooks/quality/use-quality-external"
 import { usePreviewNode } from "@/hooks/repository/use-preview-node"
 import { getApiErrorMessage } from "@/lib/api/translator"
@@ -36,6 +38,12 @@ export function QualityProcessDocuments({ processId, canEdit = false }: Document
     const externalPageOf = (documentId: string) => `/w/${nanoId}/quality/external/${documentId}`
     const documents = useQualityDocuments(processId)
     const external = useQualityExternalDocuments(processId)
+    const formats = useQualityRecordSummary(processId).data?.formats ?? []
+    const { fill, isOpening } = useFillQualityFormat()
+    const fillerOf = (nodeId: string) => {
+        const format = formats.find((f) => f.nodeId === nodeId)
+        return format && (() => !isOpening && fill(format))
+    }
     const { data: processes } = useQualityProcesses(false)
     const below = useMemo(() => processesBelow(processes ?? [], processId), [processes, processId])
     const originOf = (document: { processes: QualityDocumentProcess[] }) => documentOrigin(document.processes, processId, below)
@@ -98,7 +106,7 @@ export function QualityProcessDocuments({ processId, canEdit = false }: Document
                 <ul className="divide-y divide-border rounded-lg border border-border bg-card">
                     {ownFirst(documents.data).map((document) => (
                         <li key={document.nodeId}>
-                            <QualityDocumentRow document={document} origin={originOf(document)} href={pageOf(document.nodeId)} onPreview={preview} />
+                            <QualityDocumentRow document={document} origin={originOf(document)} href={pageOf(document.nodeId)} onPreview={preview} onFill={fillerOf(document.nodeId)} />
                         </li>
                     ))}
                     {ownFirst(external.data).map((document) => (

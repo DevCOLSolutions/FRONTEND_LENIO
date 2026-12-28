@@ -49,8 +49,8 @@ export function QualityShell({ children }: { children: React.ReactNode }) {
     const entry = qualityEntry(status.data)
     if (entry === "setup") return <QualitySetup />
     const base = `/w/${nanoId}/quality`
-    const isDocument = ["documents", "external"].some((kind) => pathname.startsWith(`${base}/${kind}/`))
-    // Un docente que responde por un documento, o lo aprueba, también entra a su página
+    const isDocument = ["documents", "external", "forms", "records"].some((kind) => pathname.startsWith(`${base}/${kind}/`))
+    // Un docente que responde por un documento, o lo aprueba, también entra a su página; igual quien llena un formato
     if (entry === "member") return isDocument ? <>{children}</> : <QualityMemberView />
     if (entry === "none") {
         return (

@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
+import { Button } from "@workspace/ui/components/button"
 import { formatDate } from "@/lib/dateFormat"
 import { accessNote, toRepoNode } from "@/lib/quality-documents"
 import { RepoIcon } from "@/lib/repositorio-icons"
@@ -14,10 +15,12 @@ interface RowProps {
     origin: string | null
     href: string
     onPreview: (node: RepoNode) => void
+    /** Si es un formato que la persona puede llenar. */
+    onFill?: () => void
 }
 
 /** Un documento propio en una lista. Quien trabaja en él entra a su página; los demás abren la versión vigente. */
-export function QualityDocumentRow({ document, origin, href, onPreview }: RowProps) {
+export function QualityDocumentRow({ document, origin, href, onPreview, onFill }: RowProps) {
     const node = toRepoNode(document)
     const content = (
         <>
@@ -38,14 +41,23 @@ export function QualityDocumentRow({ document, origin, href, onPreview }: RowPro
             </span>
         </>
     )
-    return document.takesPart ? (
-        <Link href={href} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40">
+    const main = document.takesPart ? (
+        <Link href={href} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 hover:bg-muted/40">
             {content}
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
         </Link>
     ) : (
-        <button type="button" onClick={() => onPreview(node)} className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-muted/40">
+        <button type="button" onClick={() => onPreview(node)} className="flex w-full min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-muted/40">
             {content}
         </button>
+    )
+    if (!onFill) return main
+    return (
+        <div className="flex items-center gap-2 pr-3">
+            {main}
+            <Button variant="outline" size="sm" onClick={onFill} aria-label={`Llenar ${displayName(node)}`}>
+                Llenar
+            </Button>
+        </div>
     )
 }

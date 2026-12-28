@@ -2,13 +2,15 @@
 
 import { useState } from "react"
 import { useParams } from "next/navigation"
-import { Archive, Eye, FolderInput, RefreshCw, RotateCcw } from "lucide-react"
+import { Archive, Eye, FilePenLine, FolderInput, RefreshCw, RotateCcw } from "lucide-react"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
 import { ErrorState } from "@workspace/ui/components/error-state"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { ListPageTemplate } from "@/components/application/layouts"
 import { useQualityVersions, useRestoreQualityDocument } from "@/hooks/quality/use-quality-approvals"
+import { useFillQualityFormat } from "@/hooks/quality/use-quality-forms"
+import { useQualityRecordSummary } from "@/hooks/quality/use-quality-records"
 import { useQualityStatus } from "@/hooks/quality/use-quality"
 import { useQualityReturn } from "@/hooks/quality/use-quality-search"
 import { usePreviewNode } from "@/hooks/repository/use-preview-node"
@@ -24,6 +26,7 @@ import { QualityDocumentStatus } from "./quality-document-status"
 import { QualityUpdateDialog } from "./quality-update-dialog"
 import { QualityVersionList } from "./quality-version-list"
 import { QualityVersionReview } from "./quality-version-review"
+import { QualityRecordList } from "./records/quality-record-list"
 
 /** La página de un documento, para quien trabaja en él: en qué va, qué puede hacer y todas sus versiones. */
 export function QualityDocumentPage() {
@@ -65,6 +68,12 @@ export function QualityDocumentPage() {
                 <h2 className="text-sm font-medium text-foreground">Versiones</h2>
                 <QualityVersionList data={versions.data} />
             </section>
+            {document.currentVersion && (
+                <section className="space-y-3">
+                    <h2 className="text-sm font-medium text-foreground">Registros hechos con este documento</h2>
+                    <QualityRecordList filters={{ documentId: nodeId }} emptyText="Aún no hay ninguno. Aquí aparecen los formatos que se llenan y los archivos que se suben diciendo que salieron de este documento." />
+                </section>
+            )}
         </ListPageTemplate>
     )
 }
@@ -78,6 +87,9 @@ function DocumentActions({ data, isActive, onRemoved }: { data: QualityDocumentV
     const preview = usePreviewNode()
     const restore = useRestoreQualityDocument()
     const [dialog, setDialog] = useState<OpenDialog>(null)
+    const formats = useQualityRecordSummary(isActive ? document.processes.find((p) => p.isMain)?.publicId : undefined).data?.formats
+    const format = formats?.find((f) => f.nodeId === document.nodeId)
+    const { fill, isOpening } = useFillQualityFormat()
     const inReview = data.versions.find((v) => v.status === "InReview")
     const close = () => setDialog(null)
 
@@ -103,6 +115,12 @@ function DocumentActions({ data, isActive, onRemoved }: { data: QualityDocumentV
                     <Button onClick={handleRestore} disabled={restore.isPending}>
                         <RotateCcw className="size-4" />
                         Restaurar
+                    </Button>
+                )}
+                {format && (
+                    <Button variant="outline" onClick={() => fill(format)} disabled={isOpening}>
+                        <FilePenLine className="size-4" />
+                        Llenar
                     </Button>
                 )}
                 <Button variant="outline" onClick={() => preview(toRepoNode(document))}>

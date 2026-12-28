@@ -10,12 +10,12 @@ const PAGE_SIZE = 50
 const inProcess = (processId: string) => `/quality/processes/${processId}/records`
 
 /** Los años con registros de un proceso y qué puede hacer la persona ahí. */
-export function useQualityRecordSummary(processId: string) {
+export function useQualityRecordSummary(processId: string | undefined) {
     const workspaceId = useActiveWorkspaceId()
     return useQuery({
-        queryKey: queryKeys.quality.recordSummary(workspaceId, processId),
-        queryFn: () => apiClient.get<QualityRecordSummary>(`${inProcess(processId)}/summary`, { workspaceId }),
-        enabled: Boolean(workspaceId),
+        queryKey: queryKeys.quality.recordSummary(workspaceId, processId ?? ""),
+        queryFn: () => apiClient.get<QualityRecordSummary>(`${inProcess(processId!)}/summary`, { workspaceId }),
+        enabled: Boolean(workspaceId && processId),
     })
 }
 
@@ -54,6 +54,7 @@ export const useAddQualityRecord = () =>
         form.append("IsReserved", String(record.sharing.isReserved))
         form.append("VisibleToAll", String(record.sharing.visibleToAll))
         record.sharing.viewerUserIds.forEach((id) => form.append("ViewerUserIds", id))
+        if (record.documentId) form.append("DocumentId", record.documentId)
         if (record.file) await appendQualityFile(form, record.file)
         return apiClient.upload(inProcess(processId), form, { workspaceId })
     })

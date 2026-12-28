@@ -33,6 +33,10 @@ export const queryKeys = {
         externalAttention: (workspaceId: string | undefined) => ["quality", workspaceId, "external-attention"] as const,
         recordSummary: (workspaceId: string | undefined, processId: string) => ["quality", workspaceId, "record-summary", processId] as const,
         records: (workspaceId: string | undefined, filters: object) => ["quality", workspaceId, "records", filters] as const,
+        allForms: (workspaceId: string | undefined) => ["quality", workspaceId, "forms"] as const,
+        forms: (workspaceId: string | undefined, processId: string) => ["quality", workspaceId, "forms", processId] as const,
+        form: (workspaceId: string | undefined, formId: string) => ["quality", workspaceId, "form", formId] as const,
+        recordSheet: (workspaceId: string | undefined, recordId: string) => ["quality", workspaceId, "record-sheet", recordId] as const,
         record: (workspaceId: string | undefined, recordId: string) => ["quality", workspaceId, "record", recordId] as const,
         history: (workspaceId: string | undefined, processId: string | undefined) =>
             ["quality", workspaceId, "history", processId] as const,

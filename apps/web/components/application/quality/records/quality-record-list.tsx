@@ -61,7 +61,7 @@ export function QualityRecordList({ filters, processId, emptyText }: ListProps) 
 function RecordRow({ record, origin, onOpen }: { record: QualityRecord; origin: string | null; onOpen: () => void }) {
     return (
         <button type="button" onClick={onOpen} className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-muted/40">
-            <RepoIcon type="document" file={{ name: record.fileName, mimeType: record.mimeType ?? undefined }} size={24} />
+            <RepoIcon type="document" file={{ name: record.fileName ?? record.name, mimeType: record.mimeType ?? undefined, origin: record.isFilledForm ? "lenio" : undefined }} size={24} />
             <span className="min-w-0 flex-1 space-y-1">
                 <span className="block text-sm font-medium break-words text-foreground">{record.name}</span>
                 <QualityRecordBadges record={record} />

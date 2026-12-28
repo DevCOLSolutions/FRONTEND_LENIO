@@ -8,13 +8,13 @@ import { QualityPeoplePicker } from "../quality-people-picker"
 const CHOSEN: QualityChoiceOption<RecordAudience> = {
     value: "chosen",
     title: "Los responsables y a quien elijas",
-    description: "Quien lo sube, el responsable del proceso y administración de calidad.",
+    description: "Quien lo agrega, el responsable del proceso y administración de calidad.",
 }
 const ALL: QualityChoiceOption<RecordAudience> = { value: "all", title: "Todo el colegio", description: "Cualquier miembro del espacio." }
 const RESERVED: QualityChoiceOption<RecordAudience> = {
     value: "reserved",
     title: "Reservado",
-    description: "Para asuntos delicados, como salud o convivencia. Tampoco lo ve administración de calidad: solo quien lo sube, el responsable del proceso y a quien elijas.",
+    description: "Para asuntos delicados, como salud o convivencia. Tampoco lo ve administración de calidad: solo quien lo agrega, el responsable del proceso y a quien elijas.",
 }
 
 interface AccessFieldsProps {
