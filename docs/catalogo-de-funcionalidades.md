@@ -137,6 +137,12 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Cada nivel muestra los documentos de los niveles que contiene, con su origen | Hecho | `/quality` | No |
 | Buscador de Quality: documentos y procesos por nombre o código, con filtros por proceso, tipo y estado | Hecho | `/quality` | No |
 | Lista completa de los documentos de Quality | Hecho | `/quality` | No |
+| Registros de cada proceso por año, con los de sus subprocesos | Hecho | `/quality` | No |
+| Subir un registro con su fecha, tipo, periodo y quién lo ve | Hecho | `/quality` | No |
+| Registros reservados y con datos de estudiantes | Hecho | `/quality` | No |
+| Anular un registro con motivo, sin borrarlo | Hecho | `/quality` | No |
+| Autorizar a otras personas a subir registros | Hecho | `/quality` | No |
+| Registros en el buscador de Quality | Hecho | `/quality` | No |
 | Los miembros ven los procesos que tienen un documento vigente para ellos | Hecho | `/quality` | No |
 | Historial de cambios de Quality | Hecho | `/quality/history` | No |
 | Administradores de calidad | Hecho | `/quality/people` | No |
