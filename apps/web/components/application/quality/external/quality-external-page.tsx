@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useParams, useRouter } from "next/navigation"
+import { useParams } from "next/navigation"
 import { Archive, Pencil, RefreshCw, RotateCcw } from "lucide-react"
 import { sileo } from "sileo"
 import { Badge } from "@workspace/ui/components/badge"
@@ -10,6 +10,7 @@ import { ErrorState } from "@workspace/ui/components/error-state"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { ListPageTemplate } from "@/components/application/layouts"
 import { useQualityStatus } from "@/hooks/quality/use-quality"
+import { useQualityReturn } from "@/hooks/quality/use-quality-search"
 import { useQualityExternalDocument, useRestoreQualityExternal } from "@/hooks/quality/use-quality-external"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { formatDate } from "@/lib/dateFormat"
@@ -25,15 +26,14 @@ import { QualityExternalRetireDialog, QualityExternalReview } from "./quality-ex
 /** La página de un documento externo, para quien trabaja en él: si el colegio lo adopta, si sigue vigente y sus ediciones. */
 export function QualityExternalPage() {
     const { nanoId, documentId } = useParams<{ nanoId: string; documentId: string }>()
-    const router = useRouter()
     const detail = useQualityExternalDocument(documentId)
     const isActive = useQualityStatus().data?.status === "Active"
     const main = detail.data?.document.processes.find((p) => p.isMain)
-    const goBack = () => router.push(`/w/${nanoId}/quality${main ? `?process=${main.publicId}&tab=documents` : ""}`)
+    const { goBack, backLabel } = useQualityReturn(nanoId, main)
 
     if (!detail.data) {
         return (
-            <ListPageTemplate title="Documento externo" onBack={goBack} backLabel="Mapa de procesos">
+            <ListPageTemplate title="Documento externo" onBack={goBack} backLabel={backLabel}>
                 {detail.isError ? (
                     <ErrorState description={getApiErrorMessage(detail.error)} onRetry={() => detail.refetch()} />
                 ) : (
@@ -48,7 +48,7 @@ export function QualityExternalPage() {
             title={document.name}
             description={[document.issuer, document.processes.map((p) => p.name).join(", ")].filter(Boolean).join(" · ")}
             onBack={goBack}
-            backLabel={main?.name ?? "Mapa de procesos"}
+            backLabel={backLabel}
         >
             <span className="flex flex-wrap gap-1.5">
                 <Badge variant="outline">Externo</Badge>

@@ -14,6 +14,7 @@ import { QualityPending } from "./quality-pending-page"
 import { QualityProcessPanel } from "./quality-process-panel"
 import { QualityProcessTree } from "./quality-process-tree"
 import { QualitySplit } from "./quality-split"
+import { QualityFinder } from "./search/quality-finder"
 
 /** Lo que ve un miembro del colegio: lo que le toca hacer, si algo le toca, y los procesos con documentos para él. */
 export function QualityMemberView() {
@@ -31,13 +32,15 @@ export function QualityMemberView() {
             ) : processes.isLoading ? (
                 <Skeleton className="h-96 w-full rounded-lg" />
             ) : (
-                <QualitySplit selectedId={selected?.publicId} tree={<QualityProcessTree nodes={tree} selectedId={selected?.publicId} onSelect={select} />}>
-                    {selected ? (
-                        <QualityProcessPanel key={selected.publicId} process={selected} tab={tab} onTabChange={setTab} onSelect={select} />
-                    ) : (
-                        <EmptyState title="Elige un proceso" description="Aquí verás sus documentos y su ficha." />
-                    )}
-                </QualitySplit>
+                <QualityFinder onSelectProcess={select}>
+                    <QualitySplit selectedId={selected?.publicId} tree={<QualityProcessTree nodes={tree} selectedId={selected?.publicId} onSelect={select} />}>
+                        {selected ? (
+                            <QualityProcessPanel key={selected.publicId} process={selected} tab={tab} onTabChange={setTab} onSelect={select} />
+                        ) : (
+                            <EmptyState title="Elige un proceso" description="Aquí verás sus documentos y su ficha." />
+                        )}
+                    </QualitySplit>
+                </QualityFinder>
             )}
         </ListPageTemplate>
     )

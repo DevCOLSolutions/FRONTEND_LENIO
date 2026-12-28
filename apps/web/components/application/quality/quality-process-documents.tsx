@@ -1,9 +1,8 @@
 "use client"
 
 import { useMemo, useRef, useState } from "react"
-import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import { ChevronRight, FolderOpen, Landmark, Plus, Upload } from "lucide-react"
+import { FolderOpen, Landmark, Plus, Upload } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { ErrorState } from "@workspace/ui/components/error-state"
@@ -14,16 +13,12 @@ import { useQualityDocuments } from "@/hooks/quality/use-quality-documents"
 import { useQualityExternalDocuments } from "@/hooks/quality/use-quality-external"
 import { usePreviewNode } from "@/hooks/repository/use-preview-node"
 import { getApiErrorMessage } from "@/lib/api/translator"
-import { formatDate } from "@/lib/dateFormat"
-import { accessNote, toRepoNode } from "@/lib/quality-documents"
 import { documentOrigin, processesBelow } from "@/lib/quality-profile"
-import { RepoIcon } from "@/lib/repositorio-icons"
-import { displayName } from "@/lib/repository/file-kind"
 import type { QualityDocumentProcess } from "@/types/quality"
 import { QualityExternalCreateDialog } from "./external/quality-external-create-dialog"
 import { QualityExternalRow } from "./external/quality-external-row"
 import { QualityDocumentDialog, type DocumentDialogTarget } from "./quality-document-dialog"
-import { QualityDocumentStatus } from "./quality-document-status"
+import { QualityDocumentRow } from "./quality-document-row"
 
 interface DocumentsProps {
     processId: string
@@ -101,48 +96,11 @@ export function QualityProcessDocuments({ processId, canEdit = false }: Document
                 <Skeleton className="h-16 w-full rounded-lg" />
             ) : documents.data.length + external.data.length > 0 ? (
                 <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-                    {ownFirst(documents.data).map((document) => {
-                        const node = toRepoNode(document)
-                        const content = (
-                            <>
-                                <RepoIcon type={node.type} file={node} size={24} />
-                                <span className="min-w-0 flex-1 space-y-1">
-                                    <span className="block text-sm font-medium break-words text-foreground">
-                                        {[document.code, displayName(node)].filter(Boolean).join(" · ")}
-                                    </span>
-                                    {document.takesPart && <QualityDocumentStatus document={document} />}
-                                    <span className="block text-xs break-words text-muted-foreground">
-                                        {[
-                                            !document.takesPart && `Versión ${document.currentVersion}`,
-                                            document.currentSinceUtc ? `Vigente desde ${formatDate(document.currentSinceUtc)}` : formatDate(document.modifiedAtUtc),
-                                            originOf(document),
-                                            document.takesPart && accessNote(document),
-                                        ]
-                                            .filter(Boolean)
-                                            .join(" · ")}
-                                    </span>
-                                </span>
-                            </>
-                        )
-                        return (
-                            <li key={document.nodeId}>
-                                {document.takesPart ? (
-                                    <Link href={pageOf(document.nodeId)} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40">
-                                        {content}
-                                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                                    </Link>
-                                ) : (
-                                    <button
-                                        type="button"
-                                        onClick={() => preview(node)}
-                                        className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-muted/40"
-                                    >
-                                        {content}
-                                    </button>
-                                )}
-                            </li>
-                        )
-                    })}
+                    {ownFirst(documents.data).map((document) => (
+                        <li key={document.nodeId}>
+                            <QualityDocumentRow document={document} origin={originOf(document)} href={pageOf(document.nodeId)} onPreview={preview} />
+                        </li>
+                    ))}
                     {ownFirst(external.data).map((document) => (
                         <li key={document.publicId}>
                             <QualityExternalRow document={document} origin={originOf(document)} href={externalPageOf(document.publicId)} />

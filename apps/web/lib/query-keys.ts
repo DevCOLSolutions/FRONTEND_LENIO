@@ -28,6 +28,7 @@ export const queryKeys = {
         profile: (workspaceId: string | undefined, processId: string) => ["quality", workspaceId, "profile", processId] as const,
         externalDocuments: (workspaceId: string | undefined, processId: string | undefined) => ["quality", workspaceId, "external-documents", processId] as const,
         externalDocument: (workspaceId: string | undefined, documentId: string) => ["quality", workspaceId, "external-document", documentId] as const,
+        search: (workspaceId: string | undefined, filters: object, take: number) => ["quality", workspaceId, "search", filters, take] as const,
         externalAttention: (workspaceId: string | undefined) => ["quality", workspaceId, "external-attention"] as const,
         history: (workspaceId: string | undefined, processId: string | undefined) =>
             ["quality", workspaceId, "history", processId] as const,

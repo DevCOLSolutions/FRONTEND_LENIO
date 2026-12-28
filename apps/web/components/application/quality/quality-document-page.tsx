@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useParams, useRouter } from "next/navigation"
+import { useParams } from "next/navigation"
 import { Archive, Eye, FolderInput, RefreshCw, RotateCcw } from "lucide-react"
 import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
@@ -10,6 +10,7 @@ import { Skeleton } from "@workspace/ui/components/skeleton"
 import { ListPageTemplate } from "@/components/application/layouts"
 import { useQualityVersions, useRestoreQualityDocument } from "@/hooks/quality/use-quality-approvals"
 import { useQualityStatus } from "@/hooks/quality/use-quality"
+import { useQualityReturn } from "@/hooks/quality/use-quality-search"
 import { usePreviewNode } from "@/hooks/repository/use-preview-node"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { formatDate } from "@/lib/dateFormat"
@@ -27,15 +28,14 @@ import { QualityVersionReview } from "./quality-version-review"
 /** La página de un documento, para quien trabaja en él: en qué va, qué puede hacer y todas sus versiones. */
 export function QualityDocumentPage() {
     const { nanoId, nodeId } = useParams<{ nanoId: string; nodeId: string }>()
-    const router = useRouter()
     const versions = useQualityVersions(nodeId)
     const isActive = useQualityStatus().data?.status === "Active"
     const main = versions.data?.document.processes.find((p) => p.isMain)
-    const goBack = () => router.push(`/w/${nanoId}/quality${main ? `?process=${main.publicId}&tab=documents` : ""}`)
+    const { goBack, backLabel } = useQualityReturn(nanoId, main)
 
     if (!versions.data) {
         return (
-            <ListPageTemplate title="Documento" onBack={goBack} backLabel="Mapa de procesos">
+            <ListPageTemplate title="Documento" onBack={goBack} backLabel={backLabel}>
                 {versions.isError ? (
                     <ErrorState description={getApiErrorMessage(versions.error)} onRetry={() => versions.refetch()} />
                 ) : (
@@ -56,7 +56,7 @@ export function QualityDocumentPage() {
                 .filter(Boolean)
                 .join(" · ")}
             onBack={goBack}
-            backLabel={main?.name ?? "Mapa de procesos"}
+            backLabel={backLabel}
         >
             <QualityDocumentStatus document={document} />
             <DocumentActions data={versions.data} isActive={isActive} onRemoved={goBack} />

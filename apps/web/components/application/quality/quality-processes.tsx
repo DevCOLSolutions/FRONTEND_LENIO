@@ -15,6 +15,7 @@ import { QualityProcessDetail } from "./quality-process-detail"
 import { QualityProcessDialog, type ProcessDialogTarget } from "./quality-process-dialog"
 import { QualityProcessTree } from "./quality-process-tree"
 import { QualitySplit } from "./quality-split"
+import { QualityFinder } from "./search/quality-finder"
 
 /** El mapa de procesos de quien administra: a la izquierda el árbol y a la derecha el proceso elegido. */
 export function QualityProcesses() {
@@ -55,25 +56,27 @@ export function QualityProcesses() {
             ) : tree.length === 0 ? (
                 <EmptyState title="Aún no tienes procesos" description="Crea un macroproceso, por ejemplo «Procesos misionales», y agrega sus procesos dentro." action={newGroup} />
             ) : (
-                <QualitySplit
-                    selectedId={selected?.publicId}
-                    tree={<QualityProcessTree nodes={tree} selectedId={selected?.publicId} onSelect={select} />}
-                >
-                    {selected ? (
-                        <QualityProcessDetail
-                            key={selected.publicId}
-                            process={selected}
-                            canEdit={canEdit}
-                            tab={tab}
-                            onTabChange={setTab}
-                            onSelect={select}
-                            onEdit={() => setDialog({ process: selected })}
-                            onAddChild={() => setDialog({ parent: selected })}
-                        />
-                    ) : (
-                        <EmptyState title="Elige un proceso" description="Aquí verás su ficha y sus documentos." />
-                    )}
-                </QualitySplit>
+                <QualityFinder manages onSelectProcess={select}>
+                    <QualitySplit
+                        selectedId={selected?.publicId}
+                        tree={<QualityProcessTree nodes={tree} selectedId={selected?.publicId} onSelect={select} />}
+                    >
+                        {selected ? (
+                            <QualityProcessDetail
+                                key={selected.publicId}
+                                process={selected}
+                                canEdit={canEdit}
+                                tab={tab}
+                                onTabChange={setTab}
+                                onSelect={select}
+                                onEdit={() => setDialog({ process: selected })}
+                                onAddChild={() => setDialog({ parent: selected })}
+                            />
+                        ) : (
+                            <EmptyState title="Elige un proceso" description="Aquí verás su ficha y sus documentos." />
+                        )}
+                    </QualitySplit>
+                </QualityFinder>
             )}
             {dialog && <QualityProcessDialog target={dialog} onClose={() => setDialog(null)} />}
         </ListPageTemplate>
