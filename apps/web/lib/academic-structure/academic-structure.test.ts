@@ -212,4 +212,11 @@ describe("borrador", () => {
         clearDraft("a")
         expect(memory.size).toBe(0)
     })
+
+    it("se descarta si empezó con un servidor que no enviaba dónde se ofrece cada asignatura", () => {
+        const draft = draftWith("Jardín")
+        const old = draft.areas.map((a) => ({ ...a, subjects: a.subjects.map((s) => ({ ...s, offeredIn: undefined as never })) }))
+        saveDraft("a", { ...draft, areas: old })
+        expect(loadDraft("a", structure)).toBeNull()
+    })
 })

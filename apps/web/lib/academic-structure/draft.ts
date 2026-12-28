@@ -88,10 +88,15 @@ export function toPayload(draft: StructureDraft): AcademicStructurePayload {
 const VERSION = 2
 const storageKey = (workspaceId: string) => `lenio-academic-structure:${workspaceId}`
 
+/** Un borrador que empezó con un servidor anterior no trae los grados sugeridos: es mejor empezar de nuevo que mostrarlo incompleto. */
+const isComplete = (draft: StructureDraft) =>
+    draft.grades.every((g) => typeof g.number === "number") &&
+    draft.areas.every((a) => a.subjects.every((s) => Array.isArray(s.suggested) && Array.isArray(s.offeredIn)))
+
 export function loadDraft(workspaceId: string, structure: AcademicStructure): StructureDraft | null {
     try {
         const saved = JSON.parse(localStorage.getItem(storageKey(workspaceId)) ?? "null") as { version: number; draft: StructureDraft } | null
-        if (saved?.version !== VERSION) return null
+        if (saved?.version !== VERSION || !isComplete(saved.draft)) return null
         // El año elegido pudo cerrarse o borrarse mientras tanto.
         const { existingId } = saved.draft.year
         return existingId && !structure.years.some((y) => y.id === existingId) ? null : saved.draft
