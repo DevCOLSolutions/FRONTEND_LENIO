@@ -34,7 +34,7 @@ export default function SignatureRenderer({ node }: SignatureRendererProps) {
                         readOnly={!editable}
                         value={String(fill.values[node.id] ?? "")}
                         onChange={editable ? (e) => fill.setValue(node.id, e.target.value) : undefined}
-                        placeholder="Escribe tu nombre para firmar"
+                        placeholder={editable ? "Escribe tu nombre para firmar" : undefined}
                         className="mb-1 w-full bg-transparent text-center font-serif italic text-slate-800 outline-none placeholder:text-xs placeholder:not-italic placeholder:text-muted-foreground/50 print:placeholder:text-transparent"
                     />
                 ) : (

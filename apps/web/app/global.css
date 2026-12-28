@@ -50,17 +50,35 @@
 ::-webkit-scrollbar-corner {
     background: transparent;
 }
-/* Al imprimir un documento (planeaciones, vista previa de formatos) solo sale el papel, sin menús ni barras. */
+/*
+ * Al imprimir sale solo la hoja ([data-print-area]), completa y con sus propios márgenes. Lo demás se quita, y lo que la
+ * contiene deja de recortarla: si no, saldría corrida y sin sus páginas siguientes.
+ */
+@page {
+    margin: 0;
+}
 @media print {
-    body * {
-        visibility: hidden;
+    body *:not([data-print-area], [data-print-area] *, :has([data-print-area])) {
+        display: none !important;
     }
-    [data-print-area],
-    [data-print-area] * {
-        visibility: visible;
+    :has([data-print-area]) {
+        display: block !important;
+        position: static !important;
+        width: auto !important;
+        max-width: none !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        overflow: visible !important;
+        transform: none !important;
+        translate: none !important;
+        background: none !important;
     }
     [data-print-area] {
-        position: absolute;
-        inset: 0;
+        display: block !important;
+        overflow: visible !important;
     }
 }

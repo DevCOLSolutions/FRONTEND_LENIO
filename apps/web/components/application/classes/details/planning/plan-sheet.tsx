@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Check, Eraser, Loader2, MoreHorizontal, Printer, Trash2 } from "lucide-react"
@@ -12,13 +12,15 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
-import { FillContext, type FillContextValue } from "@/components/application/builderTemplates/renderer/fill-context"
-import TemplatePaper from "@/components/application/builderTemplates/renderer/template-paper"
+import type { FillContextValue } from "@/components/application/builderTemplates/renderer/fill-context"
+import { FillSheet } from "@/components/application/builderTemplates/renderer/fill-sheet"
 import { LenioLoader } from "@/components/application/icons/lenio-loader"
+import { useFillValues } from "@/hooks/builderTemplate/use-fill-values"
 import { useTemplateVersions } from "@/hooks/builderTemplate/use-template-versions"
 import { usePlan } from "@/hooks/planning/use-class-planning"
 import { useToday } from "@/hooks/use-today"
 import { planApi } from "@/lib/builderTemplate/document-api"
+import { resolveFillVariables } from "@/lib/builderTemplate/fill-variables"
 import { formatDate, formatSavedAt } from "@/lib/dateFormat"
 import { planningNotices } from "@/lib/planning-notices"
 import { hasPlanContent } from "@/lib/plan-content"
@@ -26,40 +28,7 @@ import { useAuthStore } from "@/store/auth-store"
 import { useClaseStore } from "@/store/class-store"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import type { TemplateFieldValueData } from "@/types/builderTemplate/template-instance"
-import type { TemplateVariable } from "@/types/builderTemplate/template-variable"
 import type { ClassPlan } from "@/types/planning"
-
-const AUTOSAVE_MS = 600
-
-/** Valor de cada variable del formato según de dónde sale (docente, clase, periodo, institución, fecha). */
-function resolvePlanVariables(
-    variables: TemplateVariable[],
-    context: { teacher: string; className: string; institution: string; period: string; today: string }
-) {
-    const result: Record<string, string> = {}
-    for (const variable of variables) {
-        switch (variable.fuente) {
-            case "docente":
-                result[variable.key] = context.teacher
-                break
-            case "curso":
-                result[variable.key] = context.className
-                break
-            case "institucion":
-                result[variable.key] = context.institution
-                break
-            case "periodo":
-                result[variable.key] = context.period
-                break
-            case "fecha":
-                result[variable.key] = context.today
-                break
-            default:
-                break
-        }
-    }
-    return result
-}
 
 interface PlanSheetProps {
     classId: string
@@ -128,14 +97,10 @@ function Sheet({ classId, templateId, period, planId, lastSavedAt, initialValues
     const user = useAuthStore((s) => s.user)
     const workspace = useWorkspaceStore((s) => s.active)
     const today = useToday()
-    const [values, setValues] = useState(initialValues)
-    const [dirty, setDirty] = useState(false)
     const readOnly = Boolean(period.isClosed)
 
     const id = useRef(planId)
     const creating = useRef<Promise<string> | null>(null)
-    const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-    const pending = useRef<Record<string, TemplateFieldValueData> | null>(null)
 
     const save = useMutation({
         mutationFn: async (next: Record<string, TemplateFieldValueData>) => {
@@ -163,43 +128,14 @@ function Sheet({ classId, templateId, period, planId, lastSavedAt, initialValues
     })
     const { mutate } = save
 
-    const flush = useCallback(() => {
-        if (timer.current) clearTimeout(timer.current)
-        timer.current = null
-        if (!pending.current) return
-        const next = pending.current
-        pending.current = null
-        setDirty(false)
-        mutate(next)
-    }, [mutate])
-
-    // Si se cambia de periodo o de pantalla con algo sin guardar, se guarda al salir.
-    const flushRef = useRef(flush)
-    useEffect(() => {
-        flushRef.current = flush
-    }, [flush])
-    useEffect(() => () => flushRef.current(), [])
-
-    const setValue = useCallback(
-        (nodeId: string, value: TemplateFieldValueData) => {
-            setValues((prev) => {
-                const next = { ...prev, [nodeId]: value }
-                pending.current = next
-                return next
-            })
-            setDirty(true)
-            if (timer.current) clearTimeout(timer.current)
-            timer.current = setTimeout(flush, AUTOSAVE_MS)
-        },
-        [flush]
-    )
+    const { values, setValues, setValue, dirty, discardPending } = useFillValues(initialValues, mutate)
 
     const fill: FillContextValue = useMemo(
         () => ({
             values,
             setValue,
             readOnly,
-            variables: resolvePlanVariables(version.variables ?? [], {
+            variables: resolveFillVariables(version.variables ?? [], {
                 teacher: user?.name ?? "",
                 className: clase?.nombre ?? "",
                 institution: workspace?.name ?? "",
@@ -212,14 +148,6 @@ function Sheet({ classId, templateId, period, planId, lastSavedAt, initialValues
 
     const [confirm, setConfirm] = useState<"clear" | "delete" | null>(null)
     const written = hasPlanContent(values)
-
-    /** Lo que estaba por guardarse ya no interesa. */
-    const discardPending = () => {
-        if (timer.current) clearTimeout(timer.current)
-        timer.current = null
-        pending.current = null
-        setDirty(false)
-    }
 
     const clear = () => {
         discardPending()
@@ -310,14 +238,7 @@ function Sheet({ classId, templateId, period, planId, lastSavedAt, initialValues
                     remove.mutate()
                 }}
             />
-            <div data-print-area className="overflow-x-auto rounded-lg bg-muted/40 p-4 sm:p-8 print:overflow-visible print:bg-white print:p-0">
-                <FillContext.Provider value={fill}>
-                    {/* w-max + mx-auto: se centra cuando cabe y, si no, se puede desplazar sin recortar el borde izquierdo. */}
-                    <div className="mx-auto flex w-max flex-col gap-8 print:gap-0">
-                        <TemplatePaper root={version.root} canvas={version.canvas} />
-                    </div>
-                </FillContext.Provider>
-            </div>
+            <FillSheet root={version.root} canvas={version.canvas} fill={fill} />
         </>
     )
 }
