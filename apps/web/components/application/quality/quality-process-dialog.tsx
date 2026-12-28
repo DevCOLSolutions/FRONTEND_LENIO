@@ -10,6 +10,7 @@ import { Input } from "@workspace/ui/components/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { useSaveQualityProcess } from "@/hooks/quality/use-quality"
+import { useQualityYearRule } from "@/hooks/quality/use-quality-year-rule"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { PROCESS_KIND_LABEL, YEAR_GROUPING_LABEL, childKind } from "@/lib/quality"
 import type { QualityProcess, QualityYearGrouping } from "@/types/quality"
@@ -31,6 +32,9 @@ export function QualityProcessDialog({ target, onClose }: { target: ProcessDialo
     const [responsible, setResponsible] = useState(process?.responsible?.userId ?? null)
     const [approver, setApprover] = useState(process?.approver?.userId ?? null)
     const [yearGrouping, setYearGrouping] = useState<QualityYearGrouping>(process?.yearGrouping ?? "CalendarYear")
+    const yearRule = useQualityYearRule(kind === "Process")
+    // Solo se pregunta si el colegio prefirió elegirlo en cada proceso
+    const asksYear = kind === "Process" && yearRule.data?.yearGrouping === null
     const save = useSaveQualityProcess()
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -46,7 +50,7 @@ export function QualityProcessDialog({ target, onClose }: { target: ProcessDialo
                     scope: kind === "Group" ? null : scope.trim() || null,
                     responsibleUserId: responsible,
                     approverUserId: approver,
-                    yearGrouping: kind === "Process" ? yearGrouping : null,
+                    yearGrouping: asksYear ? yearGrouping : (process?.yearGrouping ?? null),
                 },
             })
             sileo.success({ title: process ? "Guardamos los cambios" : `Creamos «${name.trim()}»` })
@@ -117,7 +121,7 @@ export function QualityProcessDialog({ target, onClose }: { target: ProcessDialo
                         />
                     </div>
 
-                    {kind === "Process" && (
+                    {asksYear && (
                         <Field>
                             <FieldLabel htmlFor="quality-year">Agrupar sus registros por</FieldLabel>
                             <Select value={yearGrouping} onValueChange={(v) => setYearGrouping(v as QualityYearGrouping)}>

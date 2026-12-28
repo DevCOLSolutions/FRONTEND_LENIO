@@ -16,7 +16,7 @@ import { SetupStructure } from "./setup-structure"
 const STEPS = [
     { title: "¿Cómo quieres empezar?", description: "Después puedes cambiarlo todo." },
     { title: "Tus procesos", description: "Desmarca lo que no uses, cambia los nombres y agrega los tuyos." },
-    { title: "Personas", description: "Quién administra la calidad y quién puede ver los procesos." },
+    { title: "Personas y año", description: "Quién administra la calidad y cómo se agrupan los registros." },
     { title: "Revisa y crea", description: "Solo al confirmar activamos Lenio Quality y creamos esto." },
 ]
 
@@ -27,7 +27,7 @@ export function QualitySetup() {
     const [step, setStep] = useState(0)
     const [start, setStart] = useState<SetupStartValue>("suggested")
     const [draft, setDraft] = useState<DraftGroup[] | null>(null)
-    const [people, setPeople] = useState<SetupPeopleValue>({ administratorUserId: null })
+    const [people, setPeople] = useState<SetupPeopleValue>({ administratorUserId: null, yearGrouping: "AcademicYear" })
 
     const groups = confirmedGroups(draft ?? [])
     const problem = step === 1 ? draftProblem(draft ?? []) : null

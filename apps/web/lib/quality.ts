@@ -40,6 +40,9 @@ export const YEAR_GROUPING_LABEL: Record<QualityYearGrouping, string> = {
     CalendarYear: "Año calendario",
 }
 
+/** Cómo lo guarda el historial del colegio cuando no hay un año para todos. */
+const yearGroupingText = (value: string) => (value === "PerProcess" ? "Se elige en cada proceso" : (YEAR_GROUPING_LABEL[value as QualityYearGrouping] ?? value))
+
 /** Lo que se crea dentro de cada nivel. Un subproceso no contiene nada más. */
 export function childKind(parent: QualityProcessKind | null): QualityProcessKind | null {
     if (parent === null) return "Group"
@@ -149,6 +152,7 @@ export function historyTitle(entry: QualityHistoryEntry, nameOf: NameOf): string
             return entry.action === "Assigned" ? `Nombró administrador de calidad: ${who}` : `Quitó el cargo de administrador de calidad: ${who}`
         }
         default:
+            if (entry.target === "QualityYearRule") return "Cambió el año de los registros"
             if (entry.target === "QualityVersionRule") return "Cambió la regla de versiones"
             if (entry.target === "QualityDocument") return `${DOCUMENT_VERB[entry.action as keyof typeof DOCUMENT_VERB]} «${entry.targetName ?? "un documento"}»${versionSuffix(entry)}`
             if (entry.target === "QualityExternalDocument") return `${EXTERNAL_VERB[entry.action as keyof typeof EXTERNAL_VERB]} «${entry.targetName ?? "un documento externo"}»${editionSuffix(entry)}`
@@ -168,7 +172,7 @@ export function historyDetails(entry: QualityHistoryEntry, nameOf: NameOf, proce
         if (YES_NO.has(field)) return value === "True" ? "Sí" : "No"
         if (field === "nextReviewOn") return formatDate(value)
         if (field === "mainProcess") return processName(value) ?? "Un proceso"
-        return field === "yearGrouping" ? (YEAR_GROUPING_LABEL[value as QualityYearGrouping] ?? value) : value
+        return field === "yearGrouping" ? yearGroupingText(value) : value
     }
     return entry.changes.map((c) => {
         const id = c.after ?? c.before ?? ""

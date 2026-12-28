@@ -6,6 +6,7 @@ import { ErrorState } from "@workspace/ui/components/error-state"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { useQualityProcesses } from "@/hooks/quality/use-quality"
 import { useQualityProfile } from "@/hooks/quality/use-quality-profile"
+import { useQualityYearRule } from "@/hooks/quality/use-quality-year-rule"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { YEAR_GROUPING_LABEL } from "@/lib/quality"
 import { PROFILE_SECTIONS } from "@/lib/quality-profile"
@@ -28,6 +29,7 @@ const personText = (person: QualityPerson | null) => person && `${person.name}${
 export function QualityProfile({ process, manages, canEdit, onSelect }: ProfileProps) {
     const isGroup = process.kind === "Group"
     const { data: processes = [] } = useQualityProcesses(false)
+    const yearRule = useQualityYearRule(manages)
     const children = processes.filter((p) => p.parentPublicId === process.publicId)
 
     return (
@@ -49,7 +51,7 @@ export function QualityProfile({ process, manages, canEdit, onSelect }: ProfileP
                             {personText(process.approver) ?? (isGroup ? "Quien administra la calidad" : "El del nivel de arriba o quien administra la calidad")}
                         </Datum>
                     )}
-                    {manages && process.yearGrouping && <Datum label="Sus registros se agrupan por">{YEAR_GROUPING_LABEL[process.yearGrouping]}</Datum>}
+                    {manages && process.yearGrouping && yearRule.data?.yearGrouping === null && <Datum label="Sus registros se agrupan por">{YEAR_GROUPING_LABEL[process.yearGrouping]}</Datum>}
                 </dl>
             </section>
             {children.length > 0 && (

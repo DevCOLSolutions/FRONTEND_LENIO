@@ -1,6 +1,7 @@
 "use client"
 
 import { useWorkspaceMembers } from "@/hooks/teams/use-teams"
+import { YEAR_GROUPING_LABEL } from "@/lib/quality"
 import { countProcesses } from "@/lib/quality-setup"
 import type { QualitySetupGroup } from "@/types/quality"
 import type { SetupPeopleValue } from "./setup-people"
@@ -15,6 +16,7 @@ export function SetupReview({ groups, people }: { groups: QualitySetupGroup[]; p
                 <Datum label="Estructura">
                     {groups.length === 0 ? "Vacía, la armas después" : `Macroprocesos: ${groups.length}. Procesos: ${countProcesses(groups)}.`}
                 </Datum>
+                <Datum label="Año de los registros">{people.yearGrouping ? YEAR_GROUPING_LABEL[people.yearGrouping] : "Lo eliges en cada proceso"}</Datum>
                 <Datum label="Administra la calidad">{administrator ? administrator.fullName || administrator.email : "Lo eliges después"}</Datum>
             </dl>
             {groups.length > 0 && (

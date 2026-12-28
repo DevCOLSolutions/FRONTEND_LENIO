@@ -3,10 +3,10 @@
 import { Field, FieldDescription, FieldLabel } from "@workspace/ui/components/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { useWorkspaceMembers } from "@/hooks/teams/use-teams"
+import type { QualitySetupPayload } from "@/types/quality"
+import { QualityYearChoice } from "../quality-year-choice"
 
-export interface SetupPeopleValue {
-    administratorUserId: string | null
-}
+export type SetupPeopleValue = Omit<QualitySetupPayload, "groups">
 
 const LATER = "later"
 
@@ -21,7 +21,7 @@ export function SetupPeople({ value, onChange }: { value: SetupPeopleValue; onCh
                 <FieldLabel htmlFor="quality-setup-admin">¿Quién administra la calidad?</FieldLabel>
                 <Select
                     value={value.administratorUserId ?? LATER}
-                    onValueChange={(v) => onChange({ administratorUserId: v === LATER ? null : v })}
+                    onValueChange={(v) => onChange({ ...value, administratorUserId: v === LATER ? null : v })}
                 >
                     <SelectTrigger id="quality-setup-admin">
                         <SelectValue />
@@ -37,6 +37,7 @@ export function SetupPeople({ value, onChange }: { value: SetupPeopleValue; onCh
                 </Select>
                 <FieldDescription className="text-xs">El propietario y los administradores del espacio ya pueden hacerlo.</FieldDescription>
             </Field>
+            <QualityYearChoice value={value.yearGrouping} onChange={(yearGrouping) => onChange({ ...value, yearGrouping })} />
             <p className="text-sm text-muted-foreground">
                 Los demás miembros solo consultan: verán cada proceso cuando tenga un documento vigente para ellos.
             </p>

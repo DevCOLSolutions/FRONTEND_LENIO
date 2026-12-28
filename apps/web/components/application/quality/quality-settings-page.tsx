@@ -9,8 +9,9 @@ import { SettingsBlock, SettingsGroup, SettingsRow } from "@/components/applicat
 import { useQualityStatus, useSetQualityActive } from "@/hooks/quality/use-quality"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { QualityVersionRuleSettings } from "./quality-version-rule"
+import { QualityYearRuleSettings } from "./quality-year-rule"
 
-/** La regla de versiones y el estado de Quality. Los cambian el propietario y los administradores del espacio. */
+/** La regla de versiones, el año de los registros y el estado de Quality. */
 export function QualitySettingsPage() {
     const { data } = useQualityStatus()
     const setActive = useSetQualityActive()
@@ -28,13 +29,16 @@ export function QualitySettingsPage() {
     }
 
     return (
-        <ListPageTemplate title="Configuración" description="Cómo se actualizan los documentos y el estado de Lenio Quality.">
+        <ListPageTemplate title="Configuración" description="Cómo se actualizan los documentos, cómo se agrupan los registros y el estado de Lenio Quality.">
             <SettingsGroup>
                 <SettingsBlock
                     title="Versiones y aprobación"
                     description="Quien actualiza un documento dice qué tan grande es el cambio. Con eso calculamos su versión y si alguien debe aprobarla."
                 >
                     <QualityVersionRuleSettings canEdit={Boolean(data?.canActivate && isActive)} />
+                </SettingsBlock>
+                <SettingsBlock title="Año de los registros" description="Vale para todos los procesos. Puedes cambiarlo cuando quieras: los registros no se modifican, solo cómo se ven.">
+                    <QualityYearRuleSettings canEdit={isActive} />
                 </SettingsBlock>
                 <SettingsBlock title="Estado">
                     <SettingsRow

@@ -61,6 +61,8 @@ export interface QualitySetupGroup {
 export interface QualitySetupPayload {
     groups: QualitySetupGroup[]
     administratorUserId: string | null
+    /** El año de los registros para todo el colegio. Vacío si se elige en cada proceso. */
+    yearGrouping: QualityYearGrouping | null
 }
 
 export interface QualityDocumentProcess {
@@ -212,7 +214,7 @@ export interface QualityFieldChange {
 export interface QualityHistoryEntry {
     id: number
     action: "Created" | "Updated" | "Retired" | "Restored" | "Activated" | "Paused" | "Assigned" | "Unassigned" | "Submitted" | "Approved" | "Returned" | "Withdrawn" | "Published" | "Reviewed" | "Voided"
-    target: "WorkspaceModule" | "WorkspacePosition" | "QualityProcess" | "QualityDocument" | "QualityVersionRule" | "QualityExternalDocument" | "QualityRecord"
+    target: "WorkspaceModule" | "WorkspacePosition" | "QualityProcess" | "QualityDocument" | "QualityVersionRule" | "QualityExternalDocument" | "QualityRecord" | "QualityYearRule"
     targetName: string | null
     actor: QualityPerson
     actorCapacity: "Owner" | "Administrator" | "QualityAdministrator" | "ProcessApprover" | "DocumentResponsible" | "ProcessResponsible" | "RecordContributor"

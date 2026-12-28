@@ -89,6 +89,12 @@ describe("Lenio Quality", () => {
         ])
     })
 
+    it("dice si el año de los registros se elige en cada proceso", () => {
+        const rule = entry({ target: "QualityYearRule", changes: [{ field: "yearGrouping", before: "PerProcess", after: "AcademicYear" }] })
+        expect(historyTitle(rule, nameOf)).toBe("Cambió el año de los registros")
+        expect(historyDetails(rule, nameOf)).toEqual([{ label: "Agrupación por año", before: "Se elige en cada proceso", after: "Año escolar" }])
+    })
+
     it("cuenta los cambios de un registro sin mostrar el nombre de los reservados", () => {
         const record = { target: "QualityRecord", targetName: "Acta 04" } as const
         expect(historyTitle(entry({ ...record, action: "Voided" }), nameOf)).toBe("Anuló el registro «Acta 04»")
