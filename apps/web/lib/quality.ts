@@ -69,6 +69,8 @@ export const CAPACITY_LABEL: Record<QualityHistoryEntry["actorCapacity"], string
     QualityAdministrator: "Administrador de calidad",
     ProcessApprover: "Aprobador del proceso",
     DocumentResponsible: "Responsable del documento",
+    ProcessResponsible: "Responsable del proceso",
+    RecordContributor: "Autorizado a subir registros",
 }
 
 const ACTION_VERB = { Created: "Creó", Updated: "Cambió", Retired: "Retiró", Restored: "Restauró" } as const
@@ -76,6 +78,8 @@ const ACTION_VERB = { Created: "Creó", Updated: "Cambió", Retired: "Retiró", 
 const DOCUMENT_VERB = { Created: "Guardó el documento", Updated: "Cambió el documento", Retired: "Quitó de Quality el documento", Restored: "Restauró el documento", Submitted: "Pidió aprobar el documento", Approved: "Aprobó el documento", Returned: "Devolvió el documento", Withdrawn: "Retiró el documento", Published: "Publicó el documento", Reviewed: "Revisó el documento" } as const
 
 const EXTERNAL_VERB = { Created: "Registró el documento externo", Updated: "Cambió los datos de", Submitted: "Propuso una edición de", Approved: "Adoptó", Returned: "Devolvió una edición de", Reviewed: "Comprobó que sigue vigente", Withdrawn: "Retiró", Restored: "Restauró" } as const
+
+const RECORD_VERB = { Created: "Agregó", Updated: "Cambió quién ve", Voided: "Anuló" } as const
 
 const FIELD_LABEL: Record<string, string> = {
     name: "Nombre",
@@ -96,6 +100,9 @@ const FIELD_LABEL: Record<string, string> = {
     qualityReviewsFirst: "Revisión de calidad antes de aprobar",
     yearGrouping: "Agrupación por año",
     visibleToMembers: "Quién lo ve",
+    containsStudentData: "Datos de estudiantes",
+    isReserved: "Reservado",
+    visibleToAll: "Todo el colegio",
     mainProcess: "Proceso principal",
     startVersion: "Versión con la que empieza",
     versionLevels: "Números de la versión",
@@ -107,6 +114,11 @@ const FIELD_LABEL: Record<string, string> = {
     PatchMeaning: "Qué es una corrección",
     PatchNeedsApproval: "Corrección",
 }
+
+const YES_NO = new Set(["qualityReviewsFirst", "isCopyrighted", "containsStudentData", "isReserved", "visibleToAll"])
+
+/** Listas de personas: cada cambio dice quién entró o salió. */
+const PEOPLE_LABEL: Record<string, string> = { recordViewer: "también lo ve", recordContributor: "puede subir registros" }
 
 /** Nombre de una persona o de un proceso, por su identificador. */
 type NameOf = (id: string) => string | undefined
@@ -140,11 +152,12 @@ export function historyTitle(entry: QualityHistoryEntry, nameOf: NameOf): string
             if (entry.target === "QualityVersionRule") return "Cambió la regla de versiones"
             if (entry.target === "QualityDocument") return `${DOCUMENT_VERB[entry.action as keyof typeof DOCUMENT_VERB]} «${entry.targetName ?? "un documento"}»${versionSuffix(entry)}`
             if (entry.target === "QualityExternalDocument") return `${EXTERNAL_VERB[entry.action as keyof typeof EXTERNAL_VERB]} «${entry.targetName ?? "un documento externo"}»${editionSuffix(entry)}`
+            if (entry.target === "QualityRecord") return `${RECORD_VERB[entry.action as keyof typeof RECORD_VERB]} ${entry.targetName ? `el registro «${entry.targetName}»` : "un registro reservado"}`
             return `${ACTION_VERB[entry.action as keyof typeof ACTION_VERB]} «${entry.targetName ?? "un proceso"}»`
     }
 }
 
-/** Qué datos cambiaron, solo cuando se modificó un proceso o un documento. */
+/** Qué datos cambiaron, solo cuando se modificó un proceso, un documento o un registro. */
 export function historyDetails(entry: QualityHistoryEntry, nameOf: NameOf, processName: NameOf = () => undefined): { label: string; before: string; after: string }[] {
     if (entry.action !== "Updated") return []
     const show = (field: string, value: QualityFieldChange["before"]) => {
@@ -152,14 +165,16 @@ export function historyDetails(entry: QualityHistoryEntry, nameOf: NameOf, proce
         if (field === "visibleToMembers") return value === "True" ? "Todos los miembros" : entry.target === "QualityDocument" ? "Quien ya tenía acceso" : "Solo la administración"
         if (!value) return "Vacío"
         if (field.endsWith("NeedsApproval")) return value === "True" ? "Con aprobación" : "Directo"
-        if (field === "qualityReviewsFirst" || field === "isCopyrighted") return value === "True" ? "Sí" : "No"
+        if (YES_NO.has(field)) return value === "True" ? "Sí" : "No"
         if (field === "nextReviewOn") return formatDate(value)
         if (field === "mainProcess") return processName(value) ?? "Un proceso"
         return field === "yearGrouping" ? (YEAR_GROUPING_LABEL[value as QualityYearGrouping] ?? value) : value
     }
-    return entry.changes.map((c) =>
-        c.field === "relatedProcess"
-            ? { label: `Relacionado con ${processName(c.after ?? c.before ?? "") ?? "un proceso"}`, before: c.before ? "Sí" : "No", after: c.after ? "Sí" : "No" }
+    return entry.changes.map((c) => {
+        const id = c.after ?? c.before ?? ""
+        const listed = c.field === "relatedProcess" ? `Relacionado con ${processName(id) ?? "un proceso"}` : PEOPLE_LABEL[c.field] && `${nameOf(id) ?? "Alguien que ya no está en el espacio"} ${PEOPLE_LABEL[c.field]}`
+        return listed
+            ? { label: listed, before: c.before ? "Sí" : "No", after: c.after ? "Sí" : "No" }
             : { label: FIELD_LABEL[c.field] ?? c.field, before: show(c.field, c.before), after: show(c.field, c.after) }
-    )
+    })
 }

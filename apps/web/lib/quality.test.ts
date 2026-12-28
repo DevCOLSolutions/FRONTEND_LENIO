@@ -88,4 +88,14 @@ describe("Lenio Quality", () => {
             { label: "Relacionado con Matrículas", before: "Sí", after: "No" },
         ])
     })
+
+    it("cuenta los cambios de un registro sin mostrar el nombre de los reservados", () => {
+        const record = { target: "QualityRecord", targetName: "Acta 04" } as const
+        expect(historyTitle(entry({ ...record, action: "Voided" }), nameOf)).toBe("Anuló el registro «Acta 04»")
+        expect(historyTitle(entry({ ...record, action: "Created", targetName: null }), nameOf)).toBe("Agregó un registro reservado")
+        expect(historyDetails(entry({ ...record, changes: [{ field: "recordViewer", before: null, after: "u1" }, { field: "visibleToAll", before: "True", after: "False" }] }), nameOf)).toEqual([
+            { label: "Ana también lo ve", before: "No", after: "Sí" },
+            { label: "Todo el colegio", before: "Sí", after: "No" },
+        ])
+    })
 })

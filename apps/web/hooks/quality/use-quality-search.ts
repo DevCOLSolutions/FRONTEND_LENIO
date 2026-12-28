@@ -63,7 +63,7 @@ export function useQualitySearch(filters: QualitySearchFilters, take: number) {
                     status: filters.status ?? undefined,
                 },
             }),
-        enabled: Boolean(workspaceId),
+        enabled: Boolean(workspaceId) && filters.type !== "Record",
         placeholderData: keepPreviousData,
     })
 }

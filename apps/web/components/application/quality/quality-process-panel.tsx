@@ -7,6 +7,7 @@ import { QualityProfile } from "./profile/quality-profile"
 import { QualityHistory } from "./quality-history"
 import { QualityProcessDocuments } from "./quality-process-documents"
 import { QualityProcessSummary } from "./quality-process-summary"
+import { QualityProcessRecords } from "./records/quality-process-records"
 
 interface PanelProps {
     process: QualityProcess
@@ -19,7 +20,7 @@ interface PanelProps {
     actions?: React.ReactNode
 }
 
-/** El proceso elegido: su ficha y sus documentos. Lo comparten el panel de control y la vista de los miembros. */
+/** El proceso elegido: su ficha, sus documentos y sus registros. Lo comparten el panel de control y la vista de los miembros. */
 export function QualityProcessPanel({ process, tab, onTabChange, onSelect, manages = false, canEdit = false, actions }: PanelProps) {
     const editable = canEdit && !process.isRetired
     return (
@@ -29,6 +30,7 @@ export function QualityProcessPanel({ process, tab, onTabChange, onSelect, manag
                 <TabsList>
                     <TabsTrigger value="profile">Ficha</TabsTrigger>
                     <TabsTrigger value="documents">Documentos</TabsTrigger>
+                    <TabsTrigger value="records">Registros</TabsTrigger>
                     {manages && <TabsTrigger value="history">Cambios</TabsTrigger>}
                 </TabsList>
                 <TabsContent value="profile" className="pt-3">
@@ -36,6 +38,9 @@ export function QualityProcessPanel({ process, tab, onTabChange, onSelect, manag
                 </TabsContent>
                 <TabsContent value="documents" className="pt-3">
                     <QualityProcessDocuments processId={process.publicId} canEdit={editable && process.kind !== "Group"} />
+                </TabsContent>
+                <TabsContent value="records" className="pt-3">
+                    <QualityProcessRecords key={process.publicId} processId={process.publicId} />
                 </TabsContent>
                 {manages && (
                     <TabsContent value="history" className="pt-3">

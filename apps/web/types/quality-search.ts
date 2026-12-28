@@ -1,7 +1,7 @@
 import type { QualityDocument, QualityProcessKind } from "./quality"
 import type { QualityExternalDocument } from "./quality-external"
 
-export type QualitySearchType = "Own" | "External"
+export type QualitySearchType = "Own" | "External" | "Record"
 export type QualitySearchStatus = "Current" | "Draft" | "InReview" | "Returned" | "ReviewDue" | "Retired"
 
 export interface QualitySearchFilters {

@@ -3,7 +3,7 @@ import type { QualitySearchFilters, QualitySearchStatus, QualitySearchType } fro
 import { buildQualityTree } from "./quality"
 import { processOptions, type ProcessOptionGroup } from "./quality-documents"
 
-export const SEARCH_TYPE_LABEL: Record<QualitySearchType, string> = { Own: "Del colegio", External: "Externos" }
+export const SEARCH_TYPE_LABEL: Record<QualitySearchType, string> = { Own: "Documentos del colegio", External: "Documentos externos", Record: "Registros" }
 
 export const SEARCH_STATUS_LABEL: Record<QualitySearchStatus, string> = {
     Current: "Vigentes",
@@ -13,6 +13,9 @@ export const SEARCH_STATUS_LABEL: Record<QualitySearchStatus, string> = {
     ReviewDue: "Por volver a revisar",
     Retired: "Retirados",
 }
+
+/** Los registros no se mezclan con la lista de documentos: aparecen al escribir algo o al pedirlos. No tienen estado. */
+export const showsRecords = (filters: QualitySearchFilters) => !filters.status && (filters.type === "Record" || (!filters.type && Boolean(filters.text)))
 
 export const SEARCH_PAGE = 50
 /** Lo máximo que entrega la API. */

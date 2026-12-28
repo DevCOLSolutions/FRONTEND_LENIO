@@ -38,7 +38,7 @@ export function QualitySearchFilters({ filters, manages, onChange }: FiltersProp
                     ))}
                 </SelectContent>
             </Select>
-            <Choice label="Tipo" all="Propios y externos" value={filters.type} options={SEARCH_TYPE_LABEL} onChange={(type) => onChange({ type })} />
+            <Choice label="Tipo" all="Todo tipo" value={filters.type} options={SEARCH_TYPE_LABEL} onChange={(type) => onChange({ type })} />
             {manages && <Choice label="Estado" all="Cualquier estado" value={filters.status} options={SEARCH_STATUS_LABEL} onChange={(status) => onChange({ status })} />}
         </div>
     )

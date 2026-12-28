@@ -11,10 +11,11 @@ import { useQualitySearch } from "@/hooks/quality/use-quality-search"
 import { usePreviewNode } from "@/hooks/repository/use-preview-node"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { PROCESS_KIND_LABEL } from "@/lib/quality"
-import { countLabel, placeName, SEARCH_MAX, SEARCH_PAGE, withReturn } from "@/lib/quality-search"
+import { countLabel, placeName, SEARCH_MAX, SEARCH_PAGE, showsRecords, withReturn } from "@/lib/quality-search"
 import type { QualitySearchFilters, QualitySearchProcess } from "@/types/quality-search"
 import { QualityExternalRow } from "../external/quality-external-row"
 import { QualityDocumentRow } from "../quality-document-row"
+import { QualityRecordList } from "../records/quality-record-list"
 
 interface ResultsProps {
     filters: QualitySearchFilters
@@ -22,6 +23,20 @@ interface ResultsProps {
 }
 
 export function QualitySearchResults({ filters, onSelectProcess }: ResultsProps) {
+    return (
+        <div className="space-y-6">
+            {filters.type !== "Record" && <FoundDocuments filters={filters} onSelectProcess={onSelectProcess} />}
+            {showsRecords(filters) && (
+                <section className="space-y-3">
+                    <h2 className="text-sm font-medium text-foreground">Registros</h2>
+                    <QualityRecordList filters={{ processId: filters.processId ?? undefined, text: filters.text || undefined }} emptyText="Ningún registro coincide" />
+                </section>
+            )}
+        </div>
+    )
+}
+
+function FoundDocuments({ filters, onSelectProcess }: ResultsProps) {
     const { nanoId } = useParams<{ nanoId: string }>()
     const query = useSearchParams().toString()
     // Una búsqueda distinta empieza otra vez por los primeros
@@ -34,7 +49,7 @@ export function QualitySearchResults({ filters, onSelectProcess }: ResultsProps)
     if (search.isError) return <ErrorState description={getApiErrorMessage(search.error)} onRetry={() => search.refetch()} />
     if (!search.data) return <Skeleton className="h-64 w-full rounded-lg" />
     const { processes, items, total } = search.data
-    if (processes.length + total === 0) {
+    if (processes.length + total === 0 && !showsRecords(filters)) {
         return <EmptyState icon={<SearchX />} title="No encontramos nada" description="Buscamos por nombre, código y quién lo publica, no dentro de los archivos. Prueba con otra palabra o quita un filtro." />
     }
     const pageOf = (path: string) => withReturn(`/w/${nanoId}/quality/${path}`, query)

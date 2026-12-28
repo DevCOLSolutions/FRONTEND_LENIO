@@ -1,6 +1,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
-export type QualityProcessTab = "profile" | "documents" | "history"
+const TABS = ["profile", "documents", "records", "history"] as const
+export type QualityProcessTab = (typeof TABS)[number]
 
 /** El proceso y la pestaña van en la dirección: al volver de un documento siguen abiertos. */
 export function useQualitySelection(defaultTab: QualityProcessTab) {
@@ -9,7 +10,7 @@ export function useQualitySelection(defaultTab: QualityProcessTab) {
     const pathname = usePathname()
     const processId = params.get("process") ?? undefined
     const saved = params.get("tab")
-    const tab: QualityProcessTab = saved === "profile" || saved === "documents" || saved === "history" ? saved : defaultTab
+    const tab = TABS.find((t) => t === saved) ?? defaultTab
 
     const go = (nextProcess: string, nextTab: QualityProcessTab) => router.replace(`${pathname}?process=${nextProcess}&tab=${nextTab}`, { scroll: false })
     return {
