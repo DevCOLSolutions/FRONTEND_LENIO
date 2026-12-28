@@ -132,12 +132,15 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 |---|---|---|---|
 | Asistente para activar Quality y armar los procesos (sugeridos o desde cero) | Hecho | `/quality` | No |
 | Mapa de procesos: crear, editar, retirar y restaurar | Hecho | `/quality` | No |
+| Ficha de cada proceso y subproceso: objetivo, alcance, entradas, actividades, salidas, recursos y requisitos | Hecho | `/quality` | No |
+| Entradas y salidas conectadas entre procesos, sin escribirlas dos veces | Hecho | `/quality` | No |
+| Cada nivel muestra los documentos de los niveles que contiene, con su origen | Hecho | `/quality` | No |
 | Los miembros ven los procesos que tienen un documento vigente para ellos | Hecho | `/quality` | No |
 | Historial de cambios de Quality | Hecho | `/quality/history` | No |
 | Administradores de calidad | Hecho | `/quality/people` | No |
 | Pausar y reactivar Quality | Hecho | `/quality/settings` | No |
 | Documentos del repositorio en un proceso principal y otros relacionados, sin copias | Hecho | `/quality` y `/repository` | No |
-| Carpetas del repositorio por grupo, proceso y subproceso, creadas solas | Hecho | `/repository` | No |
+| Carpetas del repositorio por macroproceso, proceso y subproceso, creadas solas | Hecho | `/repository` | No |
 | Subir documentos desde Quality a la carpeta de su proceso | Hecho | `/quality` | No |
 | Página de cada documento: actualizar, abrir, cambiar de proceso, retirar y ver sus versiones | Hecho | `/quality/documents/[nodeId]` | No |
 | Actualizar según el tamaño del cambio, aprobar o devolver con motivo | Hecho | `/quality/documents/[nodeId]` | No |
