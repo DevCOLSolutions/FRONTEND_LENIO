@@ -139,6 +139,10 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Lista completa de los documentos de Quality | Hecho | `/quality` | No |
 | Registros de cada proceso por año, con los de sus subprocesos | Hecho | `/quality` | No |
 | Subir un registro con su fecha, tipo, periodo y quién lo ve | Hecho | `/quality` | No |
+| Llenar un formato de Lenio Lab y guardarlo como registro | Hecho | `/quality/forms/[formId]` | No |
+| Formatos sin terminar: se guardan solos y solo los ve quien los empezó | Hecho | `/quality` | No |
+| Ver e imprimir un registro llenado en Lenio | Hecho | `/quality/records/[recordId]` | No |
+| De cada registro, su documento y versión; de cada documento, sus registros | Hecho | `/quality` y `/quality/documents/[nodeId]` | No |
 | Registros reservados y con datos de estudiantes | Hecho | `/quality` | No |
 | Anular un registro con motivo, sin borrarlo | Hecho | `/quality` | No |
 | Autorizar a otras personas a subir registros | Hecho | `/quality` | No |
