@@ -78,6 +78,7 @@ export interface CourseGroup {
 export interface CreateCourseGroupPayload {
     academicGradePublicId: string
     academicYear: number
+    academicYearPublicId?: string
     name: string
     shortCode?: string
     shift?: string
@@ -332,6 +333,7 @@ export interface UpdateStudentPayload {
 }
 
 export interface WithdrawStudentPayload {
+    academicYearPublicId?: string
     withdrawalReason: string
     withdrawalDate?: string
 }

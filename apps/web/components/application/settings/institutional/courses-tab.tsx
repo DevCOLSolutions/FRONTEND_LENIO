@@ -120,9 +120,10 @@ export function CoursesTab() {
     const { selectedYear, activeYear, isLoading: isYearLoading } = useAcademicYears()
     const currentYear = selectedYear ?? activeYear
     const academicYearNumber = currentYear?.yearNumber
+    const yearLabel = currentYear?.name
 
     const { data: grades = [], isLoading: isLoadingGrades } = useAcademicGrades(false, targetWsId)
-    const { data: courses = [], isLoading: isLoadingCourses } = useCourseGroups(academicYearNumber)
+    const { data: courses = [], isLoading: isLoadingCourses } = useCourseGroups(academicYearNumber, currentYear?.id)
     const { data: curriculum } = useCurriculum({
         workspaceId: targetWsId || undefined,
         academicYear: academicYearNumber,
@@ -335,7 +336,7 @@ export function CoursesTab() {
                             {isLoading ? <Skeleton className="h-7 w-12 rounded" /> : stats.totalCourses}
                         </div>
                         <p className="text-xs text-muted-foreground truncate">
-                            Año escolar {academicYearNumber || "—"}
+                            Año lectivo {yearLabel || "—"}
                         </p>
                     </CardContent>
                 </Card>
@@ -507,7 +508,7 @@ export function CoursesTab() {
                     <GraduationCap className="size-6 text-muted-foreground mx-auto" />
                     <div className="space-y-1">
                         <h3 className="text-sm font-semibold text-foreground">
-                            Sin cursos registrados para {academicYearNumber || "este año"}
+                            Sin cursos registrados para {yearLabel || "este año"}
                         </h3>
                         <p className="text-xs text-muted-foreground max-w-md mx-auto">
                             Puedes generar todos los grupos del año en lote (ej. A y B para cada grado) o crear cursos individualmente.
@@ -624,7 +625,7 @@ export function CoursesTab() {
                                     <div className="px-4 py-3 border-b border-border bg-muted/10 space-y-2.5">
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="text-xs font-medium text-foreground">
-                                                Asignaturas por área que cursa {grade.name} en {academicYearNumber || "este año"}
+                                                Asignaturas por área que cursa {grade.name} en {yearLabel || "este año"}
                                             </span>
                                             <Link
                                                 href={`/w/${nanoId}/academic/subjects?grade=${grade.id}&view=grades`}
@@ -636,7 +637,7 @@ export function CoursesTab() {
 
                                         {studyPlan.areaGroups.length === 0 ? (
                                             <p className="text-xs text-muted-foreground">
-                                                Este grado aún no tiene asignaturas asignadas para el año lectivo {academicYearNumber || ""}.
+                                                Este grado aún no tiene asignaturas asignadas para el año lectivo {yearLabel || ""}.
                                             </p>
                                         ) : (
                                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -864,7 +865,7 @@ export function CoursesTab() {
                                     </Table>
                                 ) : (
                                     <div className="p-4 text-center text-xs text-muted-foreground bg-muted/10">
-                                        Sin cursos habilitados para {grade.name} en el año escolar {academicYearNumber || ""}.
+                                        Sin cursos habilitados para {grade.name} en el año lectivo {yearLabel || ""}.
                                     </div>
                                 )}
                             </div>

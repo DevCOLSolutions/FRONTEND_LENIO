@@ -103,7 +103,7 @@ export function QualityProcessRecords({ processId }: { processId: string }) {
                     emptyText="Aún no tenemos registros en este año. Aquí van las actas, los informes y las demás pruebas de lo que se hizo."
                 />
             ) : (
-                <p className="text-sm text-muted-foreground">Este proceso agrupa sus registros por año escolar. Primero crea uno en el espacio.</p>
+                <p className="text-sm text-muted-foreground">Este proceso agrupa sus registros por año lectivo. Primero crea uno en el espacio.</p>
             )}
 
             {(canLead || canAdd) && year && (

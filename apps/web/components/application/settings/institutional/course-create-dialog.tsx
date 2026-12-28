@@ -24,6 +24,7 @@ import { useWorkspaceMembers } from "@/hooks/teams/use-teams"
 import { AcademicGrade, CreateCourseGroupPayload } from "@/types/academic-hierarchy"
 import { Loader2 } from "lucide-react"
 import { sileo } from "sileo"
+import { useSchoolYear } from "@/hooks/academic/use-school-year"
 
 interface CourseCreateDialogProps {
     open: boolean
@@ -42,6 +43,7 @@ export function CourseCreateDialog({
     academicYear,
     onSuccess,
 }: CourseCreateDialogProps) {
+    const { id: academicYearId, label: yearLabel } = useSchoolYear()
     const createCourseMutation = useCreateCourseGroup()
     const { data: members = [] } = useWorkspaceMembers()
 
@@ -65,7 +67,7 @@ export function CourseCreateDialog({
 
         if (!academicYear) {
             sileo.error({
-                title: "Año escolar requerido",
+                title: "Año lectivo requerido",
                 description: "Se requiere un año lectivo activo para crear cursos.",
             })
             return
@@ -92,6 +94,7 @@ export function CourseCreateDialog({
         const payload: CreateCourseGroupPayload = {
             academicGradePublicId: gradeId,
             academicYear,
+            academicYearPublicId: academicYearId,
             name: name.trim(),
             shortCode: shortCode.trim() ? shortCode.trim().toUpperCase() : undefined,
             shift: shift || undefined,
@@ -123,14 +126,14 @@ export function CourseCreateDialog({
                     </DialogTitle>
                     <DialogDescription className="text-xs text-muted-foreground">
                         {academicYear
-                            ? `Habilita un nuevo grupo escolar para el año lectivo ${academicYear}.`
+                            ? `Habilita un nuevo grupo escolar para el año lectivo ${yearLabel}.`
                             : "Habilita un nuevo grupo escolar en la institución."}
                     </DialogDescription>
                 </DialogHeader>
 
                 {!academicYear && (
                     <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-                        No hay año lectivo seleccionado. Configura o activa un año escolar antes de habilitar cursos.
+                        No hay año lectivo seleccionado. Configura o activa un año lectivo antes de habilitar cursos.
                     </div>
                 )}
 

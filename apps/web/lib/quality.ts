@@ -36,7 +36,7 @@ export const PROCESS_KIND_LABEL: Record<QualityProcessKind, string> = {
 }
 
 export const YEAR_GROUPING_LABEL: Record<QualityYearGrouping, string> = {
-    AcademicYear: "Año escolar",
+    AcademicYear: "Año lectivo",
     CalendarYear: "Año calendario",
 }
 

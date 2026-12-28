@@ -59,7 +59,7 @@ export function AcademicPageWrapper({
 
     const resolvedTitle = title || (
         isDetailYear
-            ? (targetYear ? `Año escolar ${targetYear.name}` : isYearLoading ? <Skeleton className="h-6 w-44 rounded" /> : "Año escolar")
+            ? (targetYear ? `Año lectivo ${targetYear.name}` : isYearLoading ? <Skeleton className="h-6 w-44 rounded" /> : "Año lectivo")
             : (meta?.label || "Configuración Académica")
     )
     const resolvedDescription = description !== undefined ? description : (
@@ -92,7 +92,7 @@ export function AcademicPageWrapper({
         ) : isYearSpecificTab ? (
             !currentYear ? (
                 <Badge variant="outline" className="font-normal text-muted-foreground">
-                    No hay año escolar activo
+                    No hay año lectivo activo
                 </Badge>
             ) : (
                 <Badge
@@ -116,7 +116,7 @@ export function AcademicPageWrapper({
                         )}
                     />
                     <span>
-                        Año escolar: <strong className="font-semibold text-foreground ml-0.5">{currentYear.name}</strong>
+                        Año lectivo: <strong className="font-semibold text-foreground ml-0.5">{currentYear.name}</strong>
                         {currentYear.isCurrentActive && (
                             <span className="ml-1.5 text-success">(Oficial)</span>
                         )}
@@ -170,7 +170,7 @@ export function AcademicPageWrapper({
                     badge={resolvedBadge}
                     actions={actions}
                     onBack={resolvedOnBack}
-                    backLabel="Volver a años escolares"
+                    backLabel="Volver a años lectivos"
                 />
 
                 {/* Contenido de la ruta */}
@@ -180,7 +180,7 @@ export function AcademicPageWrapper({
                             <div className="flex items-center gap-2 text-muted-foreground min-w-0">
                                 <span className="size-2 rounded-full bg-warning shrink-0" />
                                 <span>
-                                    <strong className="text-foreground font-medium">No hay año lectivo activo.</strong> Es necesario crear y activar un año escolar para gestionar esta configuración académica.
+                                    <strong className="text-foreground font-medium">No hay año lectivo activo.</strong> Es necesario crear y activar un año lectivo para gestionar esta configuración académica.
                                 </span>
                             </div>
                             <Button
@@ -189,7 +189,7 @@ export function AcademicPageWrapper({
                                 onClick={() => router.push(nanoId ? `/w/${nanoId}/academic/academic-years` : `/w/${activeWorkspace?.nanoId || ""}/academic/academic-years`)}
                                 className="shrink-0 w-fit"
                             >
-                                Configurar año escolar
+                                Configurar año lectivo
                             </Button>
                         </div>
                     )}

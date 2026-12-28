@@ -339,7 +339,7 @@ export function AnnualSubjectsTab() {
             .filter((entry) => !searchQuery.trim() || entry.items.length > 0)
     }, [sortedGrades, areas, selectedGradeFilter, selectedAreaFilter, searchQuery])
 
-    // Métricas generales del año escolar
+    // Métricas generales del año lectivo
     const stats = useMemo(() => {
         let totalAssignments = 0
         const uniqueSubjectKeys = new Set<string>()
@@ -455,6 +455,7 @@ export function AnnualSubjectsTab() {
         gradeId?: string
         weeklyHours: number
         academicYear?: number
+        academicYearId?: string
         weightPercentage?: number | null
         isRequiredForAreaApproval?: boolean
         type: "Obligatoria" | "Optativa"
@@ -469,8 +470,7 @@ export function AnnualSubjectsTab() {
                     order: subjectToEdit.order ?? 1,
                     areaId: updated.areaId,
                     academicYear: updated.academicYear ?? academicYearNumber,
-                    academicYearPublicId:
-                        updated.academicYear === academicYearNumber ? academicYearId : null,
+                    academicYearPublicId: updated.academicYearId ?? academicYearId ?? null,
                     code: updated.code ?? null,
                     description: updated.description ?? null,
                     academicGradeId: updated.gradeId ?? null,
@@ -621,7 +621,7 @@ export function AnnualSubjectsTab() {
                             Primero configura las áreas académicas de la institución
                         </h3>
                         <p className="text-xs text-muted-foreground max-w-md mx-auto">
-                            Las áreas académicas (Matemáticas, Humanidades, Ciencias Naturales, etc.) son institucionales y agrupan las asignaturas que cambian cada año escolar.
+                            Las áreas académicas (Matemáticas, Humanidades, Ciencias Naturales, etc.) son institucionales y agrupan las asignaturas que cambian cada año lectivo.
                         </p>
                     </div>
                     <Button
@@ -756,7 +756,7 @@ export function AnnualSubjectsTab() {
                         <div className="rounded-lg border border-dashed border-border bg-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div className="space-y-1">
                                 <h3 className="text-sm font-medium text-foreground">
-                                    Aún no hay asignaturas registradas para el año escolar {currentYear?.name || ""}
+                                    Aún no hay asignaturas registradas para el año lectivo {currentYear?.name || ""}
                                 </h3>
                                 <p className="text-xs text-muted-foreground max-w-2xl">
                                     Registra las asignaturas de cada área curricular e indica qué grados escolares las cursan este año, o copia la base del plan de estudios desde un año anterior y ajústala.
@@ -1478,21 +1478,21 @@ export function AnnualSubjectsTab() {
                 </DialogContent>
             </Dialog>
 
-            {/* Modal Copiar Plan de Estudios de Otro Año Escolar */}
+            {/* Modal Copiar Plan de Estudios de Otro Año lectivo */}
             <Dialog open={isCloneOpen} onOpenChange={setIsCloneOpen}>
                 <DialogContent className="sm:max-w-md rounded-lg border border-border">
                     <DialogHeader>
                         <DialogTitle className="text-base font-semibold text-foreground">
-                            Copiar asignaturas desde otro año escolar
+                            Copiar asignaturas desde otro año lectivo
                         </DialogTitle>
                         <DialogDescription className="text-xs text-muted-foreground">
-                            Copia todas las asignaturas, grados asignados, horas semanales y ponderaciones hacia el año escolar{" "}
+                            Copia todas las asignaturas, grados asignados, horas semanales y ponderaciones hacia el año lectivo{" "}
                             <strong className="text-foreground">{currentYear?.name}</strong>. Las asignaturas que ya existan en este año no se duplicarán.
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="space-y-2 py-2">
-                        <Label className="text-xs font-medium">Año escolar de origen</Label>
+                        <Label className="text-xs font-medium">Año lectivo de origen</Label>
                         <Select value={sourceYearIdToClone} onValueChange={setSourceYearIdToClone}>
                             <SelectTrigger className="">
                                 <SelectValue placeholder="Selecciona el año de origen" />

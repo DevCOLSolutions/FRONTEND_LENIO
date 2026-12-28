@@ -68,7 +68,7 @@ describe("Lenio Quality", () => {
         )
         expect(details).toEqual([
             { label: "Responsable", before: "Una persona que ya no está en el espacio", after: "Ana" },
-            { label: "Agrupación por año", before: "Año escolar", after: "Año calendario" },
+            { label: "Agrupación por año", before: "Año lectivo", after: "Año calendario" },
             { label: "Quién lo ve", before: "Solo la administración", after: "Todos los miembros" },
         ])
         expect(historyDetails(entry({ target: "QualityDocument", changes: [{ field: "approverUserId", before: null, after: "u1" }, { field: "nextReviewOn", before: null, after: "2027-01-26" }] }), nameOf)).toEqual([
@@ -92,7 +92,7 @@ describe("Lenio Quality", () => {
     it("dice si el año de los registros se elige en cada proceso", () => {
         const rule = entry({ target: "QualityYearRule", changes: [{ field: "yearGrouping", before: "PerProcess", after: "AcademicYear" }] })
         expect(historyTitle(rule, nameOf)).toBe("Cambió el año de los registros")
-        expect(historyDetails(rule, nameOf)).toEqual([{ label: "Agrupación por año", before: "Se elige en cada proceso", after: "Año escolar" }])
+        expect(historyDetails(rule, nameOf)).toEqual([{ label: "Agrupación por año", before: "Se elige en cada proceso", after: "Año lectivo" }])
     })
 
     it("cuenta los cambios de un registro sin mostrar el nombre de los reservados", () => {

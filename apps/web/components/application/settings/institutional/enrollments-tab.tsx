@@ -89,6 +89,7 @@ import {
 import { StudentDetailDrawer } from "./student-detail-drawer"
 import { StudentWithdrawDialog } from "./student-withdraw-dialog"
 import { sileo } from "sileo"
+import { useSchoolYear } from "@/hooks/academic/use-school-year"
 
 type EnrollmentTabSection = "distribution" | "directory" | "promotions"
 
@@ -102,10 +103,11 @@ export function EnrollmentsTab() {
     const { years, selectedYear, activeYear, isLoading: isYearLoading } = useAcademicYears()
     const currentYear = selectedYear ?? activeYear
     const academicYear = currentYear?.yearNumber || (years[0]?.yearNumber ?? 0)
+    const { id: academicYearId, label: yearLabel } = useSchoolYear()
 
     // Datos académicos
     const { data: grades = [], isLoading: isLoadingGrades } = useAcademicGrades(false, targetWsId)
-    const { data: courses = [], isLoading: isLoadingCourses } = useCourseGroups(academicYear)
+    const { data: courses = [], isLoading: isLoadingCourses } = useCourseGroups(academicYear, academicYearId)
 
     // Paginación y búsqueda para estudiantes matriculados
     const [activeSection, setActiveSection] = useState<EnrollmentTabSection>("distribution")
@@ -131,7 +133,8 @@ export function EnrollmentsTab() {
         statusFilter === "all" || statusFilter === "active" ? undefined : statusFilter,
         courseFilter !== "all" ? courseFilter : undefined,
         gradeFilter !== "all" ? gradeFilter : undefined,
-        undefined
+        undefined,
+        academicYearId
     )
 
     const students = useMemo(() => pagedData?.items ?? [], [pagedData])
@@ -238,7 +241,7 @@ export function EnrollmentsTab() {
             // Simulamos o procesamos la asignación de los promovidos
             sileo.success({
                 title: "Promoción masiva registrada",
-                description: `Los estudiantes del ciclo lectivo anterior han sido promovidos a ${academicYear}.`,
+                description: `Los estudiantes del ciclo lectivo anterior han sido promovidos a ${yearLabel}.`,
             })
         } finally {
             setIsExecutingPromotion(false)
@@ -261,7 +264,7 @@ export function EnrollmentsTab() {
                             {isLoading ? <Skeleton className="h-6 w-12 rounded" /> : stats.totalMatriculados}
                         </div>
                         <p className="text-[10px] text-muted-foreground truncate">
-                            Año escolar {academicYear || "—"}
+                            Año lectivo {yearLabel || "—"}
                         </p>
                     </CardContent>
                 </Card>
@@ -345,7 +348,7 @@ export function EnrollmentsTab() {
                                 <div className="space-y-0.5">
                                     <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
                                         <AlertCircle className="size-4 text-amber-500 shrink-0" />
-                                        <span>Hay {stats.sinCurso} estudiante(s) matriculados sin curso asignado para {academicYear}</span>
+                                        <span>Hay {stats.sinCurso} estudiante(s) matriculados sin curso asignado para {yearLabel}</span>
                                     </div>
                                     <p className="text-[11px] text-muted-foreground pl-6">
                                         Selecciona los estudiantes para asignarlos en lote a sus cursos correspondientes.
@@ -425,7 +428,7 @@ export function EnrollmentsTab() {
                     <div className="space-y-4">
                         <div className="flex items-center justify-between gap-3">
                             <div>
-                                <h3 className="text-sm font-semibold text-foreground">Cursos escolares del ciclo {academicYear}</h3>
+                                <h3 className="text-sm font-semibold text-foreground">Cursos escolares del ciclo {yearLabel}</h3>
                                 <p className="text-xs text-muted-foreground">Distribución actual y cupos disponibles por salón</p>
                             </div>
                             <Button
@@ -443,9 +446,9 @@ export function EnrollmentsTab() {
                             <div className="rounded-lg border border-dashed border-border bg-card/40 p-8 text-center space-y-3">
                                 <Building2 className="size-8 text-muted-foreground mx-auto" />
                                 <div className="space-y-1">
-                                    <h4 className="text-sm font-semibold text-foreground">No hay cursos creados en {academicYear}</h4>
+                                    <h4 className="text-sm font-semibold text-foreground">No hay cursos creados en {yearLabel}</h4>
                                     <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                                        Para distribuir a los estudiantes necesitas primero configurar los cursos del año escolar.
+                                        Para distribuir a los estudiantes necesitas primero configurar los cursos del año lectivo.
                                     </p>
                                 </div>
                                 <Button
@@ -701,7 +704,7 @@ export function EnrollmentsTab() {
                                     <h3 className="text-sm font-semibold text-foreground">Asistente de Promoción y Pase de Año</h3>
                                 </div>
                                 <p className="text-xs text-muted-foreground">
-                                    Promueve en lote a los estudiantes de un ciclo anterior hacia el año escolar activo ({academicYear}).
+                                    Promueve en lote a los estudiantes de un ciclo anterior hacia el año lectivo activo ({yearLabel}).
                                 </p>
                             </div>
                         </div>
@@ -720,7 +723,7 @@ export function EnrollmentsTab() {
                                     <SelectContent>
                                         {previousYears.map((y) => (
                                             <SelectItem key={y.id} value={String(y.yearNumber)} className="text-xs">
-                                                Año escolar {y.name} ({y.yearNumber})
+                                                Año lectivo {y.name}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -745,7 +748,7 @@ export function EnrollmentsTab() {
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label className="text-xs font-medium">Destino en {academicYear}</Label>
+                                <Label className="text-xs font-medium">Destino en {yearLabel}</Label>
                                 <Select value={promotionTargetCourseId} onValueChange={setPromotionTargetCourseId}>
                                     <SelectTrigger className="bg-background">
                                         <SelectValue />
@@ -771,7 +774,7 @@ export function EnrollmentsTab() {
                                 className="h-8 text-xs gap-1.5 cursor-pointer"
                             >
                                 {isExecutingPromotion ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
-                                <span>Ejecutar promoción para el ciclo {academicYear}</span>
+                                <span>Ejecutar promoción para el ciclo {yearLabel}</span>
                             </Button>
                         </div>
                     </div>
@@ -784,7 +787,7 @@ export function EnrollmentsTab() {
                     <DialogHeader>
                         <DialogTitle className="text-base font-semibold">Asignar curso escolar</DialogTitle>
                         <DialogDescription className="text-xs text-muted-foreground">
-                            Asigna a los {selectedStudentIds.length} estudiante(s) seleccionados a un curso para el ciclo {academicYear}.
+                            Asigna a los {selectedStudentIds.length} estudiante(s) seleccionados a un curso para el ciclo {yearLabel}.
                         </DialogDescription>
                     </DialogHeader>
 

@@ -79,7 +79,7 @@ export function AcademicSidebarPresentational({
 }: AcademicSidebarPresentationalProps) {
     const titleText = t("title", "Configuración Académica")
 
-    // Determinar año escolar en visualización (únicamente año seleccionado explícitamente o año oficial activo)
+    // Determinar año lectivo en visualización (únicamente año seleccionado explícitamente o año oficial activo)
     const displayYear = selectedYear ?? (years.length > 0 ? years.find((y) => y.isCurrentActive) ?? null : null)
     const displayYearPeriod = displayYear?.currentPeriod ?? null
     const displayYearPeriodsCount = displayYear?.temporality?.periods?.length ?? 0
@@ -122,7 +122,7 @@ export function AcademicSidebarPresentational({
                                             </span>
 
                                             <div className="flex items-center gap-1.5 shrink-0">
-                                                {/* Indicador compacto cuando el grupo 'Año escolar' está colapsado */}
+                                                {/* Indicador compacto cuando el grupo 'Año lectivo' está colapsado */}
                                                 {group.id === "academic_year" && isCollapsed && displayYear && (
                                                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border/60">
                                                         <span
@@ -157,7 +157,7 @@ export function AcademicSidebarPresentational({
                                             </div>
                                         </div>
 
-                                        {/* Selector dropdown interactivo de año escolar (ancho completo, alineado con items) */}
+                                        {/* Selector dropdown interactivo de año lectivo (ancho completo, alineado con items) */}
                                         {!isCollapsed && group.id === "academic_year" && isLoading && !displayYear && (
                                             <div className="px-1.5 pb-1 pt-0.5">
                                                 <Skeleton className="h-8 w-full rounded-md" />
@@ -180,7 +180,7 @@ export function AcademicSidebarPresentational({
                                                                         : displayYearPeriodsCount === 0
                                                                         ? `Año en visualización: ${displayYear.name} · Sin periodos definidos`
                                                                         : `Año en visualización: ${displayYear.name} · Sin periodo activo`
-                                                                    : "No hay año escolar activo"
+                                                                    : "No hay año lectivo activo"
                                                             }
                                                         >
                                                             <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -231,7 +231,7 @@ export function AcademicSidebarPresentational({
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent align="start">
                                                         <div className="px-2 py-1.5 text-[11px] font-mono uppercase tracking-wider text-muted-foreground/70">
-                                                            Año escolar en visualización
+                                                            Año lectivo en visualización
                                                         </div>
                                                         {!isViewingActiveYear && activeYear && (
                                                             <>
@@ -327,7 +327,7 @@ export function AcademicSidebarPresentational({
                                                                 )}
                                                             >
                                                                 <CalendarRange className="size-3.5 text-muted-foreground" />
-                                                                <span>{t("items.academicYears", "Años escolares")}</span>
+                                                                <span>{t("items.academicYears", "Años lectivos")}</span>
                                                             </Link>
                                                         </DropdownMenuItem>
                                                     </DropdownMenuContent>

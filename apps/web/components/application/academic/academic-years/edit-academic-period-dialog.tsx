@@ -79,8 +79,8 @@ export function EditAcademicPeriodDialog({
 
         if (isYearClosed) {
             sileo.error({
-                title: "Año escolar cerrado",
-                description: "No se pueden editar periodos en un año escolar cerrado.",
+                title: "Año lectivo cerrado",
+                description: "No se pueden editar periodos en un año lectivo cerrado.",
             })
             return
         }

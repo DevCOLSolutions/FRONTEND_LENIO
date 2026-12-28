@@ -28,7 +28,7 @@ describe("registros de Quality", () => {
         expect(recordYear(summary("CalendarYear"), "", null).isClosed).toBe(false)
     })
 
-    it("el año escolar sale de la fecha, y se pregunta si hay duda", () => {
+    it("el año lectivo sale de la fecha, y se pregunta si hay duda", () => {
         const years = [year("b", "2026-06-01", "2027-06-01"), year("a", "2026-01-01", "2026-11-30", true)]
         expect(recordYear(summary("AcademicYear", years), "2026-02-01", null)).toMatchObject({ academicYear: { key: "a" }, isClosed: true })
         expect(recordYear(summary("AcademicYear", years), "2026-07-01", null).academicYear).toBeNull()

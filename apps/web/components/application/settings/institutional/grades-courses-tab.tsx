@@ -482,7 +482,7 @@ export function GradesCoursesTab() {
     return (
         <div className="space-y-6">
             {/* Barra de filtros, búsqueda y acciones */}
-            <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 items-center justify-between">
                 <div className="flex flex-col sm:flex-row gap-3 items-center w-full sm:w-auto flex-1">
 
 
@@ -492,7 +492,7 @@ export function GradesCoursesTab() {
                         <Input
                             value={searchGrade}
                             onChange={(e) => setSearchGrade(e.target.value)}
-                            placeholder="Buscar miembro o correo..."
+                            placeholder="Buscar grado..."
                             className="pl-8 pr-2 bg-background"
                         />
                     </div>

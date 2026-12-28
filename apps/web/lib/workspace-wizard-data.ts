@@ -46,12 +46,15 @@ export const INSTITUTION_TYPES = [
     "Otro",
 ]
 
-export const EDUCATIONAL_LEVELS: { value: EducationalLevel; label: string; desc: string }[] = [
-    { value: "K12", label: "K12 (Primaria y Secundaria)", desc: "Educación básica, primaria y bachillerato" },
-    { value: "HigherEducation", label: "Educación Superior", desc: "Universidades, pregrados y posgrados" },
-    { value: "TechnicalBootcamp", label: "Técnico / Laboral", desc: "Institutos técnicos, bootcamps y academias" },
-    { value: "Other", label: "Otro", desc: "Entornos de tutoría, academias libres o consultoría" },
-]
+/**
+ * Clasificación interna según el tipo de institución. La persona nunca la elige: los niveles y grados de un colegio
+ * (Preescolar, Primaria, Secundaria y Media) se definen aparte, en Académico.
+ */
+export function educationalLevelFor(institutionType: string): EducationalLevel {
+    if (institutionType === "Universidad") return "HigherEducation"
+    if (institutionType === "Instituto Técnico") return "TechnicalBootcamp"
+    return institutionType.startsWith("Colegio") ? "K12" : "Other"
+}
 
 export function generateSlug(text: string): string {
     return text

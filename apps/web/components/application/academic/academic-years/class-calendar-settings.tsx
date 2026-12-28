@@ -11,7 +11,7 @@ interface ClassCalendarSettingsProps {
     isClosed: boolean
 }
 
-/** Horario de las clases y días sin clase del colegio, dentro del detalle del año escolar. */
+/** Horario de las clases y días sin clase del colegio, dentro del detalle del año lectivo. */
 export function ClassCalendarSettings({ academicYearId, startDate, endDate, isClosed }: ClassCalendarSettingsProps) {
     const role = (useWorkspaceStore((s) => s.active?.myRole) ?? "").toLowerCase()
     const isOwnerOrAdmin = role === "owner" || role === "admin"

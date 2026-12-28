@@ -58,7 +58,7 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
                 <div className="flex items-center justify-between">
                     <span className="text-muted-foreground flex items-center gap-2">
                         <School className="size-4 text-muted-foreground" />
-                        Año escolar
+                        Año lectivo
                     </span>
                     <span className="font-mono text-muted-foreground">{course.academicYear}</span>
                 </div>

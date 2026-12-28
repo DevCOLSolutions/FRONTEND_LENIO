@@ -324,7 +324,7 @@ export function SchoolScheduleTab() {
         if (!hasAcademicYear) {
             sileo.error({
                 title: "Sin año lectivo activo",
-                description: "Debes configurar y activar un año escolar antes de generar la malla horaria.",
+                description: "Debes configurar y activar un año lectivo antes de generar la malla horaria.",
                 fill: "black",
                 styles: { title: "text-white!", description: "text-white/75!" },
             })

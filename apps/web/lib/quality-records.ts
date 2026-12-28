@@ -34,7 +34,7 @@ export function recordAudienceNote(record: Pick<QualityRecord, "visibleToAll" | 
 }
 
 export interface RecordYearChoice {
-    /** El año escolar que corresponde. Vacío si hay que preguntarlo o si el proceso agrupa por año calendario. */
+    /** El año lectivo que corresponde. Vacío si hay que preguntarlo o si el proceso agrupa por año calendario. */
     academicYear: QualityRecordYear | null
     isClosed: boolean
     /** El año cerró y la persona no puede agregarle registros. */

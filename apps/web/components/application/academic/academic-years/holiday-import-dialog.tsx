@@ -69,7 +69,7 @@ function HolidayImportBody({ academicYearId, onClose }: { academicYearId: string
             <DialogHeader>
                 <DialogTitle>Importar festivos nacionales</DialogTitle>
                 <DialogDescription>
-                    Estos son los festivos de tu país durante el año escolar. Quita los que tu colegio no respeta y
+                    Estos son los festivos de tu país durante el año lectivo. Quita los que tu colegio no respeta y
                     ajusta los nombres si hace falta. Luego podrás agregar recesos y jornadas propias.
                 </DialogDescription>
             </DialogHeader>
@@ -88,7 +88,7 @@ function HolidayImportBody({ academicYearId, onClose }: { academicYearId: string
                     </div>
                 ) : (suggestions ?? []).length === 0 ? (
                     <div className="rounded-lg border border-border p-4 text-sm text-muted-foreground">
-                        No hay festivos nacionales dentro de este año escolar.
+                        No hay festivos nacionales dentro de este año lectivo.
                     </div>
                 ) : (
                     <div className="divide-y divide-border rounded-lg border border-border">

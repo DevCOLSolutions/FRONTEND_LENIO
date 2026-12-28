@@ -18,6 +18,7 @@ import { StudentDirectoryItem } from "@/types/academic-hierarchy"
 import { useWithdrawStudentFromAcademicYear } from "@/hooks/academic/use-academic-hierarchy"
 import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
 import { sileo } from "sileo"
+import { useSchoolYear } from "@/hooks/academic/use-school-year"
 
 interface StudentWithdrawDialogProps {
     student: StudentDirectoryItem | null
@@ -36,6 +37,7 @@ export function StudentWithdrawDialog({
 }: StudentWithdrawDialogProps) {
     const { selectedYearNumber } = useActiveAcademicYear()
     const academicYear = propYear ?? selectedYearNumber ?? new Date().getFullYear()
+    const { id: academicYearId, label: yearLabel } = useSchoolYear()
 
     const [withdrawalDate, setWithdrawalDate] = useState(() => new Date().toISOString().split("T")[0])
     const [withdrawalReason, setWithdrawalReason] = useState("")
@@ -63,12 +65,13 @@ export function StudentWithdrawDialog({
                 payload: {
                     withdrawalReason: withdrawalReason.trim(),
                     withdrawalDate: withdrawalDate || undefined,
+                    academicYearPublicId: academicYearId,
                 },
             })
 
             sileo.success({
                 title: "Retiro registrado",
-                description: `${studentName} ha sido formalmente retirado del año lectivo ${academicYear}.`,
+                description: `${studentName} ha sido formalmente retirado del año lectivo ${yearLabel}.`,
             })
 
             setWithdrawalReason("")
@@ -95,7 +98,7 @@ export function StudentWithdrawDialog({
                                 Retiro Formal de Año Lectivo
                             </DialogTitle>
                             <DialogDescription className="text-xs text-muted-foreground">
-                                Período escolar {academicYear} • Expediente de {studentName}
+                                Período escolar {yearLabel} • Expediente de {studentName}
                             </DialogDescription>
                         </div>
                     </div>
@@ -107,7 +110,7 @@ export function StudentWithdrawDialog({
                         <div className="space-y-0.5 leading-relaxed">
                             <p className="font-medium text-foreground">Preservación de Trayectoria</p>
                             <p className="text-muted-foreground">
-                                El estudiante quedará en estado <strong>Retirado</strong> para el ciclo {academicYear}. Todas sus calificaciones previas, asistencias y notas históricas se conservarán intactas.
+                                El estudiante quedará en estado <strong>Retirado</strong> para el ciclo {yearLabel}. Todas sus calificaciones previas, asistencias y notas históricas se conservarán intactas.
                             </p>
                         </div>
                     </div>

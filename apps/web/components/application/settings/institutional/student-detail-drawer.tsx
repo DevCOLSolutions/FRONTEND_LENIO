@@ -61,6 +61,7 @@ import { apiClient } from "@/lib/api"
 import { ENDPOINTS } from "@/lib/api/endpoints"
 import { getNextStudentCode } from "@/hooks/students/use-next-student-code"
 import { sileo } from "sileo"
+import { useSchoolYear } from "@/hooks/academic/use-school-year"
 
 export const DOCUMENT_TYPES = [
     { value: 0, code: "None", label: "Sin documento oficial" },
@@ -132,6 +133,7 @@ export function StudentDetailDrawer({
 }: StudentDetailDrawerProps) {
     const { selectedYearNumber } = useActiveAcademicYear()
     const academicYear = propYear ?? selectedYearNumber ?? new Date().getFullYear()
+    const { id: academicYearId, label: yearLabel } = useSchoolYear()
 
     const routeParams = useParams<{ nanoId?: string }>()
     const activeWorkspace = useWorkspaceStore((s) => s.active)
@@ -139,7 +141,7 @@ export function StudentDetailDrawer({
 
     const updateStudentMutation = useUpdateStudent()
     const enrollStudentMutation = useEnrollStudentInAcademicYear()
-    const { data: courseGroups = [] } = useCourseGroups(academicYear)
+    const { data: courseGroups = [] } = useCourseGroups(academicYear, academicYearId)
 
     // Local assignment state for immediate feedback
     const [assignedCourseId, setAssignedCourseId] = useState<string | undefined>(student?.currentCourseId)
@@ -693,7 +695,7 @@ export function StudentDetailDrawer({
                             )}
                         </div>
                         <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-mono">Año {academicYear}</span>
+                            <span className="text-[11px] font-mono">Año {yearLabel}</span>
                             <button
                                 type="button"
                                 onClick={() => {
@@ -1688,7 +1690,7 @@ export function StudentDetailDrawer({
                                 {assignedCourseId ? "Cambiar Curso Escolar" : "Asignar Estudiante a Curso"}
                             </DialogTitle>
                             <DialogDescription className="text-xs text-muted-foreground">
-                                Asigna formalmente a <strong>{computedFullName}</strong> en un curso para el año {academicYear}.
+                                Asigna formalmente a <strong>{computedFullName}</strong> en un curso para el año {yearLabel}.
                             </DialogDescription>
                         </DialogHeader>
 
@@ -1705,7 +1707,7 @@ export function StudentDetailDrawer({
                                     <SelectContent className="max-h-60">
                                         {courseGroups.length === 0 ? (
                                             <div className="p-3 text-xs text-center text-muted-foreground">
-                                                No hay cursos escolares registrados para {academicYear}.
+                                                No hay cursos escolares registrados para {yearLabel}.
                                             </div>
                                         ) : (
                                             courseGroups.map((cg) => (
@@ -1744,7 +1746,7 @@ export function StudentDetailDrawer({
                                 <Input
                                     value={enrollmentObservations}
                                     onChange={(e) => setEnrollmentObservations(e.target.value)}
-                                    placeholder={`Ej: Matrícula regular año ${academicYear}`}
+                                    placeholder={`Ej: Matrícula regular año ${yearLabel}`}
                                     className=""
                                 />
                             </div>

@@ -1,8 +1,7 @@
 import type { CreateWorkspacePayload } from "@/hooks/workspace/use-create-workspace"
 import { DEFAULT_WORKSPACE_PALETTE_ID } from "@/lib/palette"
 import { DEFAULT_WORKSPACE_ICON_ID } from "@/lib/icon-catalog/workspace-icon-catalog"
-import { COUNTRIES, generateSlug } from "@/lib/workspace-wizard-data"
-import type { EducationalLevel } from "@/hooks/workspace/use-create-workspace"
+import { COUNTRIES, educationalLevelFor, generateSlug } from "@/lib/workspace-wizard-data"
 
 export type WorkspaceWizardKind = "Personal" | "Institutional"
 export type WorkspaceWizardStepId = "data" | "institution" | "location" | "identity" | "members" | "review"
@@ -23,7 +22,6 @@ export interface WorkspaceWizardState {
     country: string
     timezone: string
     institutionType: string
-    educationalLevel: EducationalLevel
     contactEmail: string
     website: string
     description: string
@@ -40,7 +38,6 @@ export const INITIAL_WORKSPACE_WIZARD_STATE: WorkspaceWizardState = {
     country: "CO",
     timezone: "America/Bogota",
     institutionType: "Colegio Privado",
-    educationalLevel: "K12",
     contactEmail: "",
     website: "",
     description: "",
@@ -132,7 +129,7 @@ export function buildWorkspacePayload(kind: WorkspaceWizardKind, state: Workspac
         payload.institutionName = state.institutionName.trim()
         if (state.slug.trim()) payload.slug = state.slug.trim()
         if (state.institutionType) payload.institutionType = state.institutionType
-        if (state.educationalLevel) payload.educationalLevel = state.educationalLevel
+        payload.educationalLevel = educationalLevelFor(state.institutionType)
         if (state.contactEmail.trim()) payload.contactEmail = state.contactEmail.trim()
         if (state.website.trim()) payload.website = state.website.trim()
         if (state.description.trim()) payload.description = state.description.trim()

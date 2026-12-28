@@ -118,7 +118,7 @@ export const ACADEMIC_SIDEBAR_CONFIG: AcademicSidebarGroupConfig[] = [
         titleKey: "groups.academicYear.title",
         defaultTitle: "Operación Académica",
         descriptionKey: "groups.academicYear.description",
-        defaultDescription: "Filtrado por el año escolar en consulta",
+        defaultDescription: "Filtrado por el año lectivo en consulta",
         items: [
             {
                 id: "subjects",

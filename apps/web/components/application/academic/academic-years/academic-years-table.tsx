@@ -238,7 +238,7 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
         }
     }, [filteredYears, sortBy])
 
-    // Las acciones y sus avisos viven en un solo hook, el mismo de la pantalla de Años escolares.
+    // Las acciones y sus avisos viven en un solo hook, el mismo de la pantalla de Años lectivos.
     const handleSetActive = (year: AcademicYear) => {
         if (!year.isCurrentActive) void runYearAction("activate", year)
     }
@@ -257,7 +257,7 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                     </div>
                     <div className="space-y-1.5 max-w-sm mx-auto">
                         <h3 className="text-sm font-semibold text-foreground">
-                            No hay años escolares registrados
+                            No hay años lectivos registrados
                         </h3>
                         <p className="text-xs text-muted-foreground leading-relaxed">
                             Crea el primer ciclo escolar para comenzar a estructurar el régimen de calendario, los periodos evaluativos y las clases de la institución.
@@ -270,7 +270,7 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                             className="h-8 text-xs gap-1.5 px-3.5 cursor-pointer shadow-none"
                         >
                             <Plus className="size-3.5" />
-                            <span>Nuevo año escolar</span>
+                            <span>Nuevo año lectivo</span>
                         </Button>
                     </div>
                 </div>
@@ -304,7 +304,7 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                         <Input
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Buscar año escolar..."
+                            placeholder="Buscar año lectivo..."
                             className="pl-8 pr-2 bg-background"
                         />
                     </div>
@@ -482,14 +482,14 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                         </Button>
                     </div>
 
-                    {/* Botón de crear año escolar */}
+                    {/* Botón de crear año lectivo */}
                     <Button
                         size="sm"
                         onClick={() => setCreateDialogOpen(true)}
                         className="h-8 gap-1.5 text-xs shrink-0 cursor-pointer"
                     >
                         <Plus className="size-3.5" />
-                        <span>Nuevo año escolar</span>
+                        <span>Nuevo año lectivo</span>
                     </Button>
                 </div>
             </div>
@@ -519,7 +519,7 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                             {isLoading ? (
                                 <TableRow>
                                     <TableCell colSpan={4} className="h-32 text-center text-xs text-muted-foreground">
-                                        Cargando años escolares...
+                                        Cargando años lectivos...
                                     </TableCell>
                                 </TableRow>
                             ) : sortedYears.length === 0 ? (
@@ -653,7 +653,7 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                                     className="gap-2 cursor-pointer"
                                                                 >
                                                                     <Pencil className="size-3.5 text-muted-foreground" />
-                                                                    <span>Editar año escolar</span>
+                                                                    <span>Editar año lectivo</span>
                                                                 </DropdownMenuItem>
                                                             )}
                                                             <DropdownMenuItem
@@ -686,13 +686,13 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                                                 disabled={!hasPeriods}
                                                                                 title={
                                                                                     !hasPeriods
-                                                                                        ? "No se puede iniciar un año escolar sin periodos definidos"
+                                                                                        ? "No se puede iniciar un año lectivo sin periodos definidos"
                                                                                         : undefined
                                                                                 }
                                                                                 className="gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                                                             >
                                                                                 <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                                                                                <span>Iniciar año escolar</span>
+                                                                                <span>Iniciar año lectivo</span>
                                                                             </DropdownMenuItem>
                                                                         )}
 
@@ -710,7 +710,7 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                                                     className="gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                                                                 >
                                                                                     <Lock className="size-3.5 text-muted-foreground" />
-                                                                                    <span>Cerrar año escolar</span>
+                                                                                    <span>Cerrar año lectivo</span>
                                                                                 </DropdownMenuItem>
                                                                                 <DropdownMenuItem
                                                                                     onClick={() => handleRevertToPlanning(year)}
@@ -772,7 +772,7 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {isLoading ? (
                         <div className="col-span-full h-32 flex items-center justify-center text-xs text-muted-foreground rounded-lg border border-border">
-                            Cargando años escolares...
+                            Cargando años lectivos...
                         </div>
                     ) : sortedYears.length === 0 ? (
                         <div className="col-span-full py-12 flex flex-col items-center justify-center text-center space-y-2 rounded-lg border border-border bg-card">
@@ -918,7 +918,7 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                         className="gap-2 cursor-pointer"
                                                     >
                                                         <Pencil className="size-3.5 text-muted-foreground" />
-                                                        <span>Editar año escolar</span>
+                                                        <span>Editar año lectivo</span>
                                                     </DropdownMenuItem>
                                                 )}
                                                 <DropdownMenuItem
@@ -951,13 +951,13 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                                     disabled={!hasPeriods}
                                                                     title={
                                                                         !hasPeriods
-                                                                            ? "No se puede iniciar un año escolar sin periodos definidos"
+                                                                            ? "No se puede iniciar un año lectivo sin periodos definidos"
                                                                             : undefined
                                                                     }
                                                                     className="gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                                                 >
                                                                     <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                                                                    <span>Iniciar año escolar</span>
+                                                                    <span>Iniciar año lectivo</span>
                                                                 </DropdownMenuItem>
                                                             )}
 
@@ -975,7 +975,7 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                                         className="gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                                                     >
                                                                         <Lock className="size-3.5 text-muted-foreground" />
-                                                                        <span>Cerrar año escolar</span>
+                                                                        <span>Cerrar año lectivo</span>
                                                                     </DropdownMenuItem>
                                                                     <DropdownMenuItem
                                                                         onClick={() => handleRevertToPlanning(year)}

@@ -33,6 +33,7 @@ import { useRegisterStudent } from "@/hooks/academic/use-academic-hierarchy"
 import { useNextStudentCode } from "@/hooks/students/use-next-student-code"
 import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
 import { sileo } from "sileo"
+import { useSchoolYear } from "@/hooks/academic/use-school-year"
 
 interface StudentImportExcelDialogProps {
     open: boolean
@@ -106,6 +107,7 @@ export function StudentImportExcelDialog({
 }: StudentImportExcelDialogProps) {
     const { selectedYearNumber } = useActiveAcademicYear()
     const academicYear = propYear ?? selectedYearNumber ?? new Date().getFullYear()
+    const { label: yearLabel } = useSchoolYear()
 
     const fileInputRef = useRef<HTMLInputElement>(null)
     const [fileName, setFileName] = useState<string>("")
@@ -196,7 +198,7 @@ export function StudentImportExcelDialog({
                 "No",
                 "Ninguna",
                 "Alérgica a penicilina",
-                `Matrícula ordinaria año lectivo ${academicYear}`,
+                `Matrícula ordinaria año lectivo ${yearLabel}`,
             ],
             [
                 "",
@@ -233,7 +235,7 @@ export function StudentImportExcelDialog({
                 "Sí",
                 "Baja visión",
                 "Uso permanente de lentes",
-                `Estudiante nuevo para el año ${academicYear}`,
+                `Estudiante nuevo para el año ${yearLabel}`,
             ],
         ]
 
@@ -242,11 +244,11 @@ export function StudentImportExcelDialog({
 
         const wb = XLSX.utils.book_new()
         XLSX.utils.book_append_sheet(wb, ws, "Estudiantes")
-        XLSX.writeFile(wb, `Plantilla_Estudiantes_Lenio_${academicYear}.xlsx`)
+        XLSX.writeFile(wb, `Plantilla_Estudiantes_Lenio_${yearLabel}.xlsx`)
 
         sileo.success({
             title: "Plantilla descargada",
-            description: `Se descargó la plantilla oficial para el año escolar ${academicYear}.`,
+            description: `Se descargó la plantilla oficial para el año lectivo ${yearLabel}.`,
         })
     }
 
@@ -529,7 +531,7 @@ export function StudentImportExcelDialog({
         if (successCount > 0) {
             sileo.success({
                 title: "Importación completada",
-                description: `Se registraron exitosamente ${successCount} estudiantes en el directorio institucional (${academicYear}).`,
+                description: `Se registraron exitosamente ${successCount} estudiantes en el directorio institucional (${yearLabel}).`,
             })
             onOpenChange(false)
             handleClearFile()
@@ -556,7 +558,7 @@ export function StudentImportExcelDialog({
                                     Importación Rápida desde Excel
                                 </DialogTitle>
                                 <DialogDescription className="text-xs text-muted-foreground">
-                                    Carga masiva de expedientes para el año lectivo {academicYear}
+                                    Carga masiva de expedientes para el año lectivo {yearLabel}
                                 </DialogDescription>
                             </div>
                         </div>

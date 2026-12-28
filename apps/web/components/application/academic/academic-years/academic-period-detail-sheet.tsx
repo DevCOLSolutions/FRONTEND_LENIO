@@ -89,7 +89,7 @@ export function AcademicPeriodDetailSheet({
                                     {period.name || `Periodo ${period.periodNumber}`}
                                 </SheetTitle>
                                 <SheetDescription className="">
-                                    {yearName ? `Año escolar ${yearName}` : "Ciclo lectivo"}
+                                    {yearName ? `Año lectivo ${yearName}` : "Ciclo lectivo"}
                                 </SheetDescription>
                             </div>
                             {isOpen ? (
@@ -134,7 +134,7 @@ export function AcademicPeriodDetailSheet({
                         <p className="text-xs text-muted-foreground leading-relaxed">
                             Este periodo equivale al{' '}
                             <strong className="text-foreground font-medium">{period.weightPercentage}%</strong>{' '}
-                            del año escolar completo, en todas las asignaturas.
+                            del año lectivo completo, en todas las asignaturas.
                         </p>
                     </div>
 
@@ -314,7 +314,7 @@ export function AcademicPeriodDetailSheet({
                                         disabled={!isYearActive || hasActivePeriod}
                                         title={
                                             !isYearActive
-                                                ? "Debes iniciar el año escolar para poder abrir un periodo."
+                                                ? "Debes iniciar el año lectivo para poder abrir un periodo."
                                                 : hasActivePeriod
                                                 ? "Ya existe un periodo en curso. Debes cerrarlo antes de abrir otro."
                                                 : undefined

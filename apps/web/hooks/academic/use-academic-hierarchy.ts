@@ -410,19 +410,23 @@ export function useDeleteAcademicGrade() {
 }
 
 /**
- * Hook para listar Cursos / Grupos por Año Escolar
+ * Hook para listar Cursos / Grupos por Año lectivo
  */
-export function useCourseGroups(academicYear?: number) {
+export function useCourseGroups(academicYear?: number, academicYearId?: string) {
     const activeWorkspace = useWorkspaceStore((s) => s.active)
     const wsId = activeWorkspace?.publicId || activeWorkspace?.nanoId
 
     return useQuery<CourseGroup[]>({
-        queryKey: ["course-groups", wsId, academicYear],
+        queryKey: ["course-groups", wsId, academicYear, academicYearId],
         queryFn: async () => {
             if (!wsId) return []
             try {
                 const res = await apiClient.get<UnknownRecord>("/course-groups", {
-                    params: academicYear ? { academicYear: String(academicYear) } : undefined,
+                    params: academicYearId
+                        ? { academicYearId }
+                        : academicYear
+                          ? { academicYear: String(academicYear) }
+                          : undefined,
                     workspaceId: wsId,
                     headers: {
                         "X-Workspace-Id": wsId,
@@ -642,7 +646,8 @@ export function useStudentsDirectory(
     status?: string,
     courseGroupId?: string,
     gradeId?: string,
-    onlyEnrolledInYear?: boolean
+    onlyEnrolledInYear?: boolean,
+    academicYearId?: string
 ) {
     const activeWorkspace = useWorkspaceStore((s) => s.active)
     const wsId = activeWorkspace?.publicId || activeWorkspace?.nanoId
@@ -662,6 +667,7 @@ export function useStudentsDirectory(
             courseGroupId,
             gradeId,
             onlyEnrolledInYear,
+            academicYearId,
         ],
         queryFn: async () => {
             const emptyResult: PagedResult<StudentDirectoryItem> = {
@@ -682,7 +688,9 @@ export function useStudentsDirectory(
                     pageNumber: String(page || 1),
                     pageSize: String(pageSize || 10),
                 }
-                if (academicYear) {
+                if (academicYearId) {
+                    params.academicYearId = academicYearId
+                } else if (academicYear) {
                     params.academicYear = String(academicYear)
                 }
                 if (typeof activeOnly === "boolean") {
@@ -939,14 +947,16 @@ export function useBulkCreateCourseGroups() {
     return useMutation({
         mutationFn: async ({
             academicYear,
+            academicYearPublicId,
             courses,
         }: {
             academicYear: number
+            academicYearPublicId?: string
             courses: CreateCourseGroupPayload[]
         }) => {
             const res = await apiClient.post<UnknownRecord>(
                 "/course-groups/bulk",
-                { academicYear, courses },
+                { academicYear, academicYearPublicId, courses },
                 {
                     workspaceId: wsId,
                     headers: {
@@ -962,7 +972,7 @@ export function useBulkCreateCourseGroups() {
             const count = Array.isArray(createdList) ? createdList.length : "Varios"
             sileo.success({
                 title: "Cursos creados en lote",
-                description: `Se han creado exitosamente ${count} cursos/grupos para el año escolar.`,
+                description: `Se han creado exitosamente ${count} cursos/grupos para el año lectivo.`,
             })
         },
         onError: (err: ApiErrorLike) => {

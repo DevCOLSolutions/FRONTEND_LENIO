@@ -196,7 +196,7 @@ export function AcademicYearTemporalityDetail({
         if (!wsTemplate?.periods || wsTemplate.periods.length === 0) {
             sileo.info({
                 title: "Plantilla institucional no configurada",
-                description: "Configura primero la plantilla institucional para poder aplicarla a este año escolar.",
+                description: "Configura primero la plantilla institucional para poder aplicarla a este año lectivo.",
                 fill: "black",
                 styles: {
                     title: "text-white!",
@@ -387,9 +387,9 @@ export function AcademicYearTemporalityDetail({
                     <CalendarRange className="size-5 text-muted-foreground" />
                 </div>
                 <div className="space-y-1">
-                    <h3 className="text-sm font-semibold text-foreground">Año escolar no encontrado</h3>
+                    <h3 className="text-sm font-semibold text-foreground">Año lectivo no encontrado</h3>
                     <p className="text-xs text-muted-foreground">
-                        El año escolar seleccionado no existe o fue eliminado recientemente.
+                        El año lectivo seleccionado no existe o fue eliminado recientemente.
                     </p>
                 </div>
                 <Button size="sm" variant="outline" onClick={onBack} className="text-xs cursor-pointer mt-2">
@@ -609,11 +609,11 @@ export function AcademicYearTemporalityDetail({
         const target = config.periods.find((p) => p.id === id)
         if (!target) return
 
-        // No se puede abrir un periodo escolar si el año escolar no está iniciado (en curso)
+        // No se puede abrir un periodo escolar si el año lectivo no está iniciado (en curso)
         if (newStatus === "open" && !isYearActive) {
             sileo.error({
-                title: "Año escolar no iniciado",
-                description: `No puedes abrir ${target.name} porque el año escolar ${targetYear?.name || ""} aún no ha sido iniciado. Debes iniciar el año escolar primero.`,
+                title: "Año lectivo no iniciado",
+                description: `No puedes abrir ${target.name} porque el año lectivo ${targetYear?.name || ""} aún no ha sido iniciado. Debes iniciar el año lectivo primero.`,
                 fill: "black",
                 styles: {
                     title: "text-white!",
@@ -672,7 +672,7 @@ export function AcademicYearTemporalityDetail({
         }
     }
 
-    // Confirmar y procesar cierre oficial del año escolar
+    // Confirmar y procesar cierre oficial del año lectivo
     const handleConfirmCloseAcademicYear = async () => {
         if (!targetYear) return
         try {
@@ -680,7 +680,7 @@ export function AcademicYearTemporalityDetail({
             await updateYear(targetYear.id, { status: "closed" })
             setIsCloseYearDialogOpen(false)
             sileo.success({
-                title: "Año escolar cerrado",
+                title: "Año lectivo cerrado",
                 description: `El ciclo lectivo ${targetYear.name} ha sido cerrado oficialmente y archivado.`,
                 fill: "black",
                 styles: {
@@ -689,20 +689,20 @@ export function AcademicYearTemporalityDetail({
                 },
             })
         } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : "Error al cerrar el año escolar"
+            const msg = err instanceof Error ? err.message : "Error al cerrar el año lectivo"
             sileo.error({ title: "Error al cerrar", description: msg })
         } finally {
             setIsClosingYear(false)
         }
     }
 
-    // Establecer año escolar como activo directamente (sin sheets ni wizards)
+    // Establecer año lectivo como activo directamente (sin sheets ni wizards)
     const handleSetActiveYearDirect = async () => {
         if (!targetYear || targetYear.isCurrentActive) return
         if (!hasPeriods) {
             sileo.error({
                 title: "Sin periodos escolares",
-                description: "No se puede iniciar el año escolar sin tener al menos un periodo académico definido.",
+                description: "No se puede iniciar el año lectivo sin tener al menos un periodo académico definido.",
                 fill: "black",
                 styles: {
                     title: "text-white!",
@@ -715,7 +715,7 @@ export function AcademicYearTemporalityDetail({
             setIsActivatingYear(true)
             await setActiveYear(targetYear.id)
             sileo.success({
-                title: "Año escolar activo",
+                title: "Año lectivo activo",
                 description: `Se estableció el año lectivo ${targetYear.name} como el ciclo activo oficial.`,
                 fill: "black",
                 styles: {
@@ -724,14 +724,14 @@ export function AcademicYearTemporalityDetail({
                 },
             })
         } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : "Error al activar el año escolar"
+            const msg = err instanceof Error ? err.message : "Error al activar el año lectivo"
             sileo.error({ title: "Error al activar", description: msg })
         } finally {
             setIsActivatingYear(false)
         }
     }
 
-    // Revertir año escolar activo a planeación
+    // Revertir año lectivo activo a planeación
     const handleRevertYearToPlanning = async () => {
         if (!targetYear) return
         try {
@@ -801,7 +801,7 @@ export function AcademicYearTemporalityDetail({
         if (!config) return
         if (config.periods.length <= 1) {
             sileo.error({
-                title: "El año escolar debe tener al menos un periodo escolar.",
+                title: "El año lectivo debe tener al menos un periodo escolar.",
                 fill: "black",
                 styles: {
                     title: "text-white!",
@@ -921,7 +921,7 @@ export function AcademicYearTemporalityDetail({
                     {targetYear.status === "closed" ? (
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/40 border border-border px-2.5 py-1.5 rounded-lg">
                             <Lock className="size-3.5 text-muted-foreground" />
-                            <span>Año escolar cerrado</span>
+                            <span>Año lectivo cerrado</span>
                         </div>
                     ) : (
                         <>
@@ -929,7 +929,7 @@ export function AcademicYearTemporalityDetail({
                                 <div className="flex items-center gap-2">
                                     <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1.5 rounded-lg font-medium">
                                         <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                        <span>Año escolar activo</span>
+                                        <span>Año lectivo activo</span>
                                     </div>
                                     <Button
                                         type="button"
@@ -953,8 +953,8 @@ export function AcademicYearTemporalityDetail({
                                     className="h-8 text-xs gap-1.5 cursor-pointer hover:border-primary hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                     title={
                                         !hasPeriods
-                                            ? "No se puede iniciar el año escolar sin periodos definidos"
-                                            : "Establecer como año escolar activo oficial"
+                                            ? "No se puede iniciar el año lectivo sin periodos definidos"
+                                            : "Establecer como año lectivo activo oficial"
                                     }
                                 >
                                     <SquareArrowOutUpRight className="size-3.5 text-muted-foreground" />
@@ -992,7 +992,7 @@ export function AcademicYearTemporalityDetail({
                             Estructura de periodos escolares no definida
                         </h3>
                         <p className="text-xs text-muted-foreground leading-relaxed">
-                            Este año escolar aún no tiene periodos registrados. Selecciona si deseas aplicar la plantilla oficial del colegio o definir un esquema personalizado.
+                            Este año lectivo aún no tiene periodos registrados. Selecciona si deseas aplicar la plantilla oficial del colegio o definir un esquema personalizado.
                         </p>
                     </div>
 
@@ -1050,7 +1050,7 @@ export function AcademicYearTemporalityDetail({
                                     </div>
                                     <h4 className="text-sm font-semibold text-foreground">4 Bimestres</h4>
                                     <p className="text-xs text-muted-foreground leading-relaxed">
-                                        Divide el año escolar en 4 bimestres con ponderación idéntica del 25% cada uno.
+                                        Divide el año lectivo en 4 bimestres con ponderación idéntica del 25% cada uno.
                                     </p>
                                 </div>
                                 <Button
@@ -1280,7 +1280,7 @@ export function AcademicYearTemporalityDetail({
                                                                                 disabled={!isYearActive}
                                                                                 onClick={() => handleQuickToggleStatus(period.id, "open")}
                                                                                 className="gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                                                                                title={!isYearActive ? "Debes iniciar el año escolar para poder abrir un periodo." : undefined}
+                                                                                title={!isYearActive ? "Debes iniciar el año lectivo para poder abrir un periodo." : undefined}
                                                                             >
                                                                                 <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                                                                                 <span>Abrir periodo</span>
@@ -1373,7 +1373,7 @@ export function AcademicYearTemporalityDetail({
                         </Table>
                     </div>
 
-                    {/* Banner: Todos los periodos concluidos - Ofrecer cierre oficial del año escolar */}
+                    {/* Banner: Todos los periodos concluidos - Ofrecer cierre oficial del año lectivo */}
                     {allPeriodsClosed && !isYearClosed && (
                         <div className="rounded-lg border border-border bg-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-2xs">
                             <div className="flex items-start sm:items-center gap-3">
@@ -1388,7 +1388,7 @@ export function AcademicYearTemporalityDetail({
                                         </Badge>
                                     </div>
                                     <p className="text-xs text-muted-foreground">
-                                        Los {config.periods.length} periodos de este ciclo lectivo han sido cerrados formalmente. Puedes proceder a cerrar y asentar de forma definitiva el año escolar {targetYear?.name}.
+                                        Los {config.periods.length} periodos de este ciclo lectivo han sido cerrados formalmente. Puedes proceder a cerrar y asentar de forma definitiva el año lectivo {targetYear?.name}.
                                     </p>
                                 </div>
                             </div>
@@ -1399,12 +1399,12 @@ export function AcademicYearTemporalityDetail({
                                 className="h-8 text-xs gap-1.5 cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 self-end sm:self-center font-medium"
                             >
                                 <Lock className="size-3.5" />
-                                <span>Cerrar año escolar</span>
+                                <span>Cerrar año lectivo</span>
                             </Button>
                         </div>
                     )}
 
-                    {/* Banner: Aviso si el año escolar ya está cerrado */}
+                    {/* Banner: Aviso si el año lectivo ya está cerrado */}
                     {isYearClosed && (
                         <div className="rounded-lg border border-border bg-muted/20 p-4 flex items-center gap-3 text-xs">
                             <div className="size-8 rounded-lg bg-muted text-muted-foreground flex items-center justify-center shrink-0">
@@ -1412,7 +1412,7 @@ export function AcademicYearTemporalityDetail({
                             </div>
                             <div className="space-y-0.5">
                                 <div className="font-semibold text-foreground text-sm flex items-center gap-2">
-                                    <span>Año escolar cerrado</span>
+                                    <span>Año lectivo cerrado</span>
                                     <Badge variant="outline" className="text-[10px] font-normal py-0 px-1.5 text-muted-foreground border-border">
                                         Solo lectura
                                     </Badge>
@@ -1442,7 +1442,7 @@ export function AcademicYearTemporalityDetail({
                                         {isYearActive ? (
                                             <>Te sugerimos abrir el <strong className="text-foreground font-medium">{firstUpcomingPeriod.name}</strong> cuando comiencen oficialmente las clases del ciclo escolar.</>
                                         ) : (
-                                            <>Para abrir el <strong className="text-foreground font-medium">{firstUpcomingPeriod.name}</strong>, primero debes iniciar el año escolar.</>
+                                            <>Para abrir el <strong className="text-foreground font-medium">{firstUpcomingPeriod.name}</strong>, primero debes iniciar el año lectivo.</>
                                         )}
                                     </p>
                                 </div>
@@ -1452,7 +1452,7 @@ export function AcademicYearTemporalityDetail({
                                 size="sm"
                                 onClick={() => handleQuickToggleStatus(firstUpcomingPeriod.id, "open")}
                                 disabled={isSaving || !isYearActive}
-                                title={!isYearActive ? "Debes iniciar el año escolar para poder abrir un periodo." : undefined}
+                                title={!isYearActive ? "Debes iniciar el año lectivo para poder abrir un periodo." : undefined}
                                 className="h-8 text-xs gap-1.5 cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 self-end sm:self-center font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 <CheckCircle2 className="size-3.5" />
@@ -1514,7 +1514,7 @@ export function AcademicYearTemporalityDetail({
                 onStatusChange={handleQuickToggleStatus}
             />
 
-            {/* Diálogo de confirmación para cerrar año escolar */}
+            {/* Diálogo de confirmación para cerrar año lectivo */}
             {/* SECCIÓN 3: Horario de las clases y días sin clase del colegio */}
             {config.startDate && config.endDate && (
                 <ClassCalendarSettings
@@ -1532,17 +1532,17 @@ export function AcademicYearTemporalityDetail({
                             <Lock className="size-5" />
                         </div>
                         <DialogTitle className="text-base font-semibold">
-                            Cerrar año escolar {targetYear?.name}
+                            Cerrar año lectivo {targetYear?.name}
                         </DialogTitle>
                         <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-                            Todos los periodos académicos han concluido. Al cerrar el año escolar, el ciclo lectivo quedará finalizado de manera oficial y pasará al registro histórico del colegio.
+                            Todos los periodos académicos han concluido. Al cerrar el año lectivo, el ciclo lectivo quedará finalizado de manera oficial y pasará al registro histórico del colegio.
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-1.5 text-xs">
                         <div className="font-medium text-foreground">¿Qué implica este cierre?</div>
                         <ul className="list-disc list-inside space-y-1 text-muted-foreground text-[11px]">
-                            <li>Se desactiva como año escolar en curso en la plataforma.</li>
+                            <li>Se desactiva como año lectivo en curso en la plataforma.</li>
                             <li>Los periodos y calificaciones quedan registrados como histórico definitivo.</li>
                             <li>Podrás consultar los informes, actas y boletines en cualquier momento.</li>
                         </ul>

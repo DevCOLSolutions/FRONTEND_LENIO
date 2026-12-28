@@ -40,7 +40,7 @@ export function QualityRecordDetailFields({ details, summary, year: { academicYe
                 </Field>
                 {summary.yearGrouping === "AcademicYear" && (
                     <Field>
-                        <FieldLabel htmlFor="quality-record-year">Año escolar</FieldLabel>
+                        <FieldLabel htmlFor="quality-record-year">Año lectivo</FieldLabel>
                         <Select value={academicYear?.key ?? ""} onValueChange={(academicYearId) => onChange({ academicYearId })}>
                             <SelectTrigger id="quality-record-year">
                                 <SelectValue placeholder="Elige uno" />

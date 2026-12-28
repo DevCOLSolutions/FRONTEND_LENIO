@@ -80,7 +80,7 @@ export function AcademicYearActivationSheet({
     const { data: curriculumData, isLoading: isCurriculumLoading } = useCurriculum()
     const { data: grades = [], isLoading: isGradesLoading } = useAcademicGrades()
     const { data: members = [], isLoading: isMembersLoading } = useWorkspaceMembers()
-    const { data: courses = [], isLoading: isCoursesLoading } = useCourseGroups(year?.yearNumber ?? 2026)
+    const { data: courses = [], isLoading: isCoursesLoading } = useCourseGroups(year?.yearNumber, year?.id)
 
     if (!year) return null
 
@@ -197,7 +197,7 @@ export function AcademicYearActivationSheet({
             setIsActivating(true)
             await setActiveYear(year.id)
             sileo.success({
-                title: "Año escolar abierto en preparación",
+                title: "Año lectivo abierto en preparación",
                 description: `${year.name} está ahora habilitado. Puedes continuar completando salones, docentes y matrículas progresivamente.`,
                 fill: "black",
                 styles: {
@@ -207,9 +207,9 @@ export function AcademicYearActivationSheet({
             })
             onOpenChange(false)
         } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : "No se pudo abrir el año escolar"
+            const msg = err instanceof Error ? err.message : "No se pudo abrir el año lectivo"
             sileo.error({
-                title: "Error al abrir el año escolar",
+                title: "Error al abrir el año lectivo",
                 description: msg,
                 fill: "black",
                 styles: {
@@ -232,7 +232,7 @@ export function AcademicYearActivationSheet({
                 <SheetHeader className="">
                     <div className="">
                         <SheetTitle className="">
-                            Apertura y configuración del año escolar {year?.name}
+                            Apertura y configuración del año lectivo {year?.name}
                         </SheetTitle>
                         <SheetDescription className="">
                             Revisa qué componentes están listos y completa la configuración progresivamente.
@@ -243,7 +243,7 @@ export function AcademicYearActivationSheet({
                 {/* Contenido con Scroll de los 4 Pasos */}
                 <div className="flex-1 overflow-y-auto px-6 py-3 space-y-6">
 
-                    {/* PASO 1: Crear año escolar */}
+                    {/* PASO 1: Crear año lectivo */}
                     <div className="space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
@@ -251,7 +251,7 @@ export function AcademicYearActivationSheet({
                                     1
                                 </span>
                                 <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                                    Paso 1. Crear año escolar
+                                    Paso 1. Crear año lectivo
                                 </h3>
                             </div>
                             <Badge
@@ -469,14 +469,14 @@ export function AcademicYearActivationSheet({
                         </div>
                     </div>
 
-                    {/* PASO 4: Abrir año escolar */}
+                    {/* PASO 4: Abrir año lectivo */}
                     <div className="space-y-2.5">
                         <div className="flex items-center gap-2">
                             <span className="flex items-center justify-center size-5 rounded-full bg-primary/10 text-primary font-mono text-[11px] font-semibold border border-primary/20">
                                 4
                             </span>
                             <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                                Paso 4. Abrir año escolar
+                                Paso 4. Abrir año lectivo
                             </h3>
                         </div>
                         <p className="text-[11px] text-muted-foreground leading-relaxed pl-7">
@@ -491,7 +491,7 @@ export function AcademicYearActivationSheet({
                                 </span>
                             </div>
                             <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                Al abrir el año escolar en estado de preparación, tu equipo podrá comenzar a matricular estudiantes, asignar docentes a cursos y ajustar el plan de estudios a su propio ritmo sin trabas burocráticas.
+                                Al abrir el año lectivo en estado de preparación, tu equipo podrá comenzar a matricular estudiantes, asignar docentes a cursos y ajustar el plan de estudios a su propio ritmo sin trabas burocráticas.
                             </p>
                         </div>
                     </div>
@@ -504,7 +504,7 @@ export function AcademicYearActivationSheet({
                         <div className="w-full text-center py-1">
                             <div className="flex items-center justify-center gap-1.5 text-emerald-600 dark:text-emerald-400 text-xs font-medium">
                                 <CheckCircle2 className="size-3.5" />
-                                <span>Este ciclo ya está establecido como año escolar activo de la institución.</span>
+                                <span>Este ciclo ya está establecido como año lectivo activo de la institución.</span>
                             </div>
                         </div>
                     ) : (
@@ -518,17 +518,17 @@ export function AcademicYearActivationSheet({
                                 {isActivating ? (
                                     <>
                                         <Loader2 className="size-3.5 animate-spin" />
-                                        <span>Abriendo año escolar...</span>
+                                        <span>Abriendo año lectivo...</span>
                                     </>
                                 ) : (
                                     <>
                                         <Sparkles className="size-3.5" />
-                                        <span>Abrir año escolar en preparación</span>
+                                        <span>Abrir año lectivo en preparación</span>
                                     </>
                                 )}
                             </Button>
                             <p className="text-[11px] text-muted-foreground text-center">
-                                Las clases, asistencias y planillas tomarán este año escolar como ciclo activo institucional.
+                                Las clases, asistencias y planillas tomarán este año lectivo como ciclo activo institucional.
                             </p>
                         </div>
                     )}

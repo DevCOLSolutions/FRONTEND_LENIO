@@ -260,7 +260,7 @@ export function CreateAcademicYearDialog({
                 if (new Date(p.startDate) < new Date(startDate) || new Date(p.endDate) > new Date(endDate)) {
                     sileo.error({
                         title: "Fechas fuera de la vigencia del año",
-                        description: `Las fechas de ${p.name} deben estar dentro del rango oficial del año escolar (${startDate} — ${endDate}).`,
+                        description: `Las fechas de ${p.name} deben estar dentro del rango oficial del año lectivo (${startDate} — ${endDate}).`,
                         fill: "black",
                         styles: {
                             title: "text-white!",
@@ -318,7 +318,7 @@ export function CreateAcademicYearDialog({
 
             sileo.success({
                 title: `Año lectivo ${name.trim()} creado`,
-                description: "Haz clic en el año escolar para ver los detalles o configurar sus periodos.",
+                description: "Haz clic en el año lectivo para ver los detalles o configurar sus periodos.",
                 fill: "black",
                 styles: {
                     title: "text-white!",
@@ -348,10 +348,10 @@ export function CreateAcademicYearDialog({
             <DialogContent className="min-w-lg w-[92vw] max-h-[88vh]">
                 <DialogHeader className="">
                     <DialogTitle className="">
-                        Crea un nuevo año escolar
+                        Crea un nuevo año lectivo
                     </DialogTitle>
                     <DialogDescription className="">
-                        Ingresa los datos básicos y define la estructura de periodos de tu nuevo año escolar.
+                        Ingresa los datos básicos y define la estructura de periodos de tu nuevo año lectivo.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -361,7 +361,7 @@ export function CreateAcademicYearDialog({
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1.5">
                                 <Label className="">
-                                    Nombre del año escolar <span className="text-destructive">*</span>
+                                    Nombre del año lectivo <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     value={name}
@@ -545,7 +545,7 @@ export function CreateAcademicYearDialog({
                                         </Badge>
                                     </div>
                                     <p className="text-[11px] text-muted-foreground">
-                                        Ajusta las fechas de inicio, finalización y límites de notas de cada periodo institucional para el año escolar {name || yearNumber}.
+                                        Ajusta las fechas de inicio, finalización y límites de notas de cada periodo institucional para el año lectivo {name || yearNumber}.
                                     </p>
 
                                     <div className="space-y-2.5 max-h-[220px] overflow-y-auto pr-1">
@@ -624,7 +624,7 @@ export function CreateAcademicYearDialog({
                             disabled={isSubmitting}
                             className="text-xs cursor-pointer font-medium"
                         >
-                            {isSubmitting ? "Creando..." : "Crear año escolar"}
+                            {isSubmitting ? "Creando..." : "Crear año lectivo"}
                         </Button>
                     </DialogFooter>
                 </form>

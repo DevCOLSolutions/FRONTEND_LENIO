@@ -45,6 +45,7 @@ interface SubjectEditDialogProps {
         gradeId?: string
         weeklyHours: number
         academicYear?: number
+        academicYearId?: string
         weightPercentage?: number | null
         isRequiredForAreaApproval?: boolean
         type: "Obligatoria" | "Optativa"
@@ -60,7 +61,7 @@ export function SubjectEditDialog({
     availableGrades,
     onSave,
 }: SubjectEditDialogProps) {
-    const { selectedYearNumber, years } = useActiveAcademicYear()
+    const { selectedYearNumber, selectedYear, years } = useActiveAcademicYear()
     const defaultYear = selectedYearNumber || new Date().getFullYear()
 
     const [subFormCode, setSubFormCode] = useState("")
@@ -70,6 +71,7 @@ export function SubjectEditDialog({
     const [subFormGradeId, setSubFormGradeId] = useState("all")
     const [subFormHours, setSubFormHours] = useState(3)
     const [subFormAcademicYear, setSubFormAcademicYear] = useState<number>(defaultYear)
+    const [subFormYearId, setSubFormYearId] = useState("")
     const [subFormWeightPercentage, setSubFormWeightPercentage] = useState<number | "">("")
     const [subFormIsRequiredForAreaApproval, setSubFormIsRequiredForAreaApproval] = useState(false)
     const [subFormType, setSubFormType] = useState<"Obligatoria" | "Optativa">("Obligatoria")
@@ -102,6 +104,7 @@ export function SubjectEditDialog({
             setSubFormGradeId(matched ? matched.id : (rawGradeId || "all"))
             setSubFormHours(subject.weeklyHours || 3)
             setSubFormAcademicYear(subject.academicYear || defaultYear)
+            setSubFormYearId(subject.academicYearPublicId || selectedYear?.id || "")
             setSubFormWeightPercentage(
                 subject.weightPercentage !== null && subject.weightPercentage !== undefined
                     ? Number(subject.weightPercentage)
@@ -207,7 +210,8 @@ export function SubjectEditDialog({
             description: subFormDescription.trim() || undefined,
             gradeId: subFormGradeId === "all" ? undefined : subFormGradeId,
             weeklyHours: subFormHours,
-            academicYear: subFormAcademicYear,
+            academicYear: years.find((y) => y.id === subFormYearId)?.yearNumber ?? subFormAcademicYear,
+            academicYearId: subFormYearId || undefined,
             weightPercentage: subFormWeightPercentage !== "" ? Number(subFormWeightPercentage) : null,
             isRequiredForAreaApproval: subFormIsRequiredForAreaApproval,
             type: subFormType,
@@ -404,16 +408,16 @@ export function SubjectEditDialog({
                             <Label className="text-xs">Año lectivo</Label>
                             {years && years.length > 0 ? (
                                 <Select
-                                    value={String(subFormAcademicYear)}
-                                    onValueChange={(val) => setSubFormAcademicYear(Number(val))}
+                                    value={subFormYearId}
+                                    onValueChange={setSubFormYearId}
                                 >
                                     <SelectTrigger className="">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {years.map((y) => (
-                                            <SelectItem key={y.id} value={String(y.yearNumber)} className="text-xs">
-                                                {y.yearNumber || y.name} {(y.isCurrentActive || y.status === "active") ? "(Vigente)" : ""}
+                                            <SelectItem key={y.id} value={y.id} className="text-xs">
+                                                {y.name} {(y.isCurrentActive || y.status === "active") ? "(Vigente)" : ""}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>

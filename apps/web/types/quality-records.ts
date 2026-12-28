@@ -91,7 +91,7 @@ export interface QualityRecordDetails {
     type: string
     occurredOn: string
     period: string
-    /** Solo si el proceso agrupa por año escolar. */
+    /** Solo si el proceso agrupa por año lectivo. */
     academicYearId: string | null
     /** Por qué llega tarde, si el año ya cerró. */
     reason: string

@@ -471,7 +471,7 @@ export function AcademicWorkloadTab() {
                                 }}
                             >
                                 <SelectTrigger className="w-[110px] bg-background/50">
-                                    <SelectValue placeholder="Año escolar" />
+                                    <SelectValue placeholder="Año lectivo" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {years.map((y) => (

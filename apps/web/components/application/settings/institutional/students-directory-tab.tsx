@@ -69,6 +69,7 @@ import { useNextStudentCode } from "@/hooks/students/use-next-student-code"
 import { useUpdateStudentCodeSettings } from "@/hooks/students/use-update-student-code-settings"
 import { StudentCodeInputWithOnboarding } from "@/components/application/students/student-code-input-with-onboarding"
 import { sileo } from "sileo"
+import { useSchoolYear } from "@/hooks/academic/use-school-year"
 import {
     Select,
     SelectContent,
@@ -143,6 +144,7 @@ export function StudentsDirectoryTab() {
     const { years, activeYear, selectedYear } = useAcademicYears()
     const currentAcademicYear = selectedYear ?? activeYear
     const academicYear = currentAcademicYear?.yearNumber || (years[0]?.yearNumber ?? 0)
+    const { id: academicYearId, label: yearLabel } = useSchoolYear()
     const [selectedCourseFilter, setSelectedCourseFilter] = useState<string>("all")
     const [statusFilter, setStatusFilter] = useState<"active" | "withdrawn" | "transferred" | "inactive" | "all">("active")
 
@@ -188,7 +190,8 @@ export function StudentsDirectoryTab() {
         statusFilter === "active" || statusFilter === "all" ? undefined : statusFilter,
         parsedFilter.courseGroupId,
         parsedFilter.gradeId,
-        parsedFilter.onlyEnrolledInYear
+        parsedFilter.onlyEnrolledInYear,
+        academicYearId
     )
 
     // Consulta del próximo código desde el backend
@@ -224,7 +227,7 @@ export function StudentsDirectoryTab() {
     }
 
     const { data: grades = [] } = useAcademicGrades(false)
-    const { data: courseGroups = [] } = useCourseGroups(academicYear)
+    const { data: courseGroups = [] } = useCourseGroups(academicYear, academicYearId)
 
     // Reiniciar a página 1 al modificar filtros
     useEffect(() => {
@@ -564,7 +567,7 @@ export function StudentsDirectoryTab() {
                                     <DropdownMenuSubContent>
                                         {gradeHierarchy.length === 0 ? (
                                             <div className="p-2 text-xs text-muted-foreground">
-                                                {academicYear ? `No hay cursos configurados en ${academicYear}` : "No hay cursos configurados"}
+                                                {academicYear ? `No hay cursos configurados en ${yearLabel}` : "No hay cursos configurados"}
                                             </div>
                                         ) : (
                                             gradeHierarchy.map((grade) => (
@@ -660,14 +663,14 @@ export function StudentsDirectoryTab() {
                                             onClick={() => setStatusFilter("withdrawn")}
                                             className="text-xs flex items-center justify-between cursor-pointer"
                                         >
-                                            <span>Retirados {academicYear ? `(${academicYear})` : ""}</span>
+                                            <span>Retirados {academicYear ? `(${yearLabel})` : ""}</span>
                                             {statusFilter === "withdrawn" && <Check className="size-3.5 text-primary" />}
                                         </DropdownMenuItem>
                                         <DropdownMenuItem
                                             onClick={() => setStatusFilter("transferred")}
                                             className="text-xs flex items-center justify-between cursor-pointer"
                                         >
-                                            <span>Trasladados {academicYear ? `(${academicYear})` : ""}</span>
+                                            <span>Trasladados {academicYear ? `(${yearLabel})` : ""}</span>
                                             {statusFilter === "transferred" && <Check className="size-3.5 text-primary" />}
                                         </DropdownMenuItem>
                                         <DropdownMenuItem
@@ -763,7 +766,7 @@ export function StudentsDirectoryTab() {
                             {search
                                 ? "Intenta con otro término de búsqueda o limpia los filtros activos."
                                 : academicYear
-                                    ? `Registra a los estudiantes del colegio para organizar sus expedientes y asignarlos a sus respectivos salones para el año ${academicYear}.`
+                                    ? `Registra a los estudiantes del colegio para organizar sus expedientes y asignarlos a sus respectivos salones para el año ${yearLabel}.`
                                     : "Registra a los estudiantes del colegio para organizar sus expedientes y asignarlos a sus respectivos salones escolares."}
                         </p>
                     </div>
@@ -1122,7 +1125,7 @@ export function StudentsDirectoryTab() {
                                     Serie de Códigos de Estudiantes
                                 </DialogTitle>
                                 <DialogDescription className="text-xs text-muted-foreground">
-                                    Configura el formato y correlativo institucional para {academicYear}
+                                    Configura el formato y correlativo institucional para {yearLabel}
                                 </DialogDescription>
                             </div>
                         </div>
@@ -1252,7 +1255,7 @@ export function StudentsDirectoryTab() {
                                     Matrícula de Estudiantes en curso
                                 </DialogTitle>
                                 <DialogDescription className="text-xs text-muted-foreground">
-                                    Asigna a los {selectedStudentIds.length} estudiante(s) seleccionados en un curso para el año escolar {academicYear}.
+                                    Asigna a los {selectedStudentIds.length} estudiante(s) seleccionados en un curso para el año lectivo {yearLabel}.
                                 </DialogDescription>
                             </div>
                         </div>
@@ -1291,7 +1294,7 @@ export function StudentsDirectoryTab() {
                             <Input
                                 value={enrollmentObservation}
                                 onChange={(e) => setEnrollmentObservation(e.target.value)}
-                                placeholder={`Ej: Matrícula regular inicio de año ${academicYear}`}
+                                placeholder={`Ej: Matrícula regular inicio de año ${yearLabel}`}
                                 className=""
                             />
                         </div>

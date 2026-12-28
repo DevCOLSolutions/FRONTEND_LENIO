@@ -30,7 +30,7 @@ import { HolidayImportDialog } from "./holiday-import-dialog"
 
 interface NonSchoolDaysSectionProps {
     academicYearId: string
-    /** Rango del año escolar ("YYYY-MM-DD"); las fechas deben caer dentro */
+    /** Rango del año lectivo ("YYYY-MM-DD"); las fechas deben caer dentro */
     yearStartDate: string
     yearEndDate: string
     canEdit: boolean
@@ -84,7 +84,7 @@ export function NonSchoolDaysSection({ academicYearId, yearStartDate, yearEndDat
                 </div>
             ) : sorted.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                    Aún no hay días sin clase en este año escolar.
+                    Aún no hay días sin clase en este año lectivo.
                     {canEdit && " Importa los festivos de tu país para empezar."}
                 </p>
             ) : (

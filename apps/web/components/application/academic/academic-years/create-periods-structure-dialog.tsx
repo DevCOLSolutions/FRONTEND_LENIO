@@ -286,11 +286,11 @@ export function CreatePeriodsStructureDialog({
                 return
             }
 
-            // Validar que esté dentro de la vigencia del año escolar
+            // Validar que esté dentro de la vigencia del año lectivo
             if (new Date(p.startDate) < new Date(year.startDate) || new Date(p.endDate) > new Date(year.endDate)) {
                 sileo.error({
                     title: "Fechas fuera de la vigencia del año",
-                    description: `Las fechas de ${p.name} deben estar dentro del rango oficial del año escolar (${formatDate(year.startDate)} — ${formatDate(year.endDate)}).`,
+                    description: `Las fechas de ${p.name} deben estar dentro del rango oficial del año lectivo (${formatDate(year.startDate)} — ${formatDate(year.endDate)}).`,
                     fill: "black",
                     styles: {
                         title: "text-white!",
@@ -401,7 +401,7 @@ export function CreatePeriodsStructureDialog({
                                 <CalendarCheck className="size-4 text-primary shrink-0" />
                                 <div>
                                     <span className="font-semibold text-foreground block">
-                                        Vigencia lectiva del año escolar
+                                        Vigencia lectiva del año lectivo
                                     </span>
                                     <span className="text-[11px] text-muted-foreground">
                                         {formatDate(year.startDate)} — {formatDate(year.endDate)}

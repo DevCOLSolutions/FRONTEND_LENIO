@@ -92,7 +92,7 @@ export function AcademicSidebarContainer() {
         })
     }, [])
 
-    // Hook unificado de navegación y estado de años escolares
+    // Hook unificado de navegación y estado de años lectivos
     const {
         years,
         activeYear,

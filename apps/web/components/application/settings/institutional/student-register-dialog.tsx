@@ -44,6 +44,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { StudentCodeConsecutiveConfig } from "@/hooks/students/use-student-code-consecutive"
 import { ApiError } from "@/lib/api"
 import { sileo } from "sileo"
+import { useSchoolYear } from "@/hooks/academic/use-school-year"
 
 interface StudentRegisterDialogProps {
     open: boolean
@@ -73,6 +74,7 @@ export function StudentRegisterDialog({
     academicYear,
     courseGroups = [],
 }: StudentRegisterDialogProps) {
+    const { label: yearLabel } = useSchoolYear()
     const queryClient = useQueryClient()
     const registerStudentMutation = useRegisterStudent()
     const {
@@ -478,7 +480,7 @@ export function StudentRegisterDialog({
                         Registrar Nuevo Estudiante
                     </DialogTitle>
                     <DialogDescription className="text-xs text-muted-foreground">
-                        Completa la ficha integral: identidad, núcleo familiar, salud, PIAR y matrícula para el año {academicYear}.
+                        Completa la ficha integral: identidad, núcleo familiar, salud, PIAR y matrícula para el año {yearLabel}.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -1250,7 +1252,7 @@ export function StudentRegisterDialog({
                                         <h3 className="text-sm font-semibold text-foreground">Matrícula y Asignación de Curso</h3>
                                         <p className="text-xs text-muted-foreground">
                                             {academicYear
-                                                ? `Asignación inmediata de curso escolar y folio de matrícula para el año ${academicYear}.`
+                                                ? `Asignación inmediata de curso escolar y folio de matrícula para el año ${yearLabel}.`
                                                 : "Asignación de curso escolar y folio de matrícula institucional."}
                                         </p>
                                     </div>
@@ -1262,14 +1264,14 @@ export function StudentRegisterDialog({
                                                 <span>No hay periodos vigentes</span>
                                             </div>
                                             <p className="text-[11px] text-amber-700/80 dark:text-amber-400/80">
-                                                No hay un año escolar activo seleccionado en la institución. El estudiante se registrará en el directorio general, pero la asignación de curso quedará pendiente hasta que exista un año lectivo configurado.
+                                                No hay un año lectivo activo seleccionado en la institución. El estudiante se registrará en el directorio general, pero la asignación de curso quedará pendiente hasta que exista un año lectivo configurado.
                                             </p>
                                         </div>
                                     ) : (
                                         <div className="p-3 rounded-lg border border-border bg-muted/20 space-y-1.5">
                                             <div className="flex items-center gap-1.5 font-semibold text-foreground text-xs">
                                                 <School className="size-3.5 text-primary" />
-                                                <span>Asignación Inmediata de Curso (Año Lectivo {academicYear})</span>
+                                                <span>Asignación Inmediata de Curso (Año Lectivo {yearLabel})</span>
                                             </div>
                                             <p className="text-[11px] text-muted-foreground">
                                                 Opcional. Puedes ubicar al estudiante en un curso escolar de inmediato o dejarlo sin curso para asignarlo posteriormente desde la tabla.
@@ -1329,7 +1331,7 @@ export function StudentRegisterDialog({
 
                     <DialogFooter className="px-6 py-3 border-t border-border shrink-0 flex items-center justify-between gap-2 bg-card">
                         <div className="text-[11px] text-muted-foreground">
-                            Año Institucional: <strong className="font-semibold text-foreground">{academicYear}</strong>
+                            Año Institucional: <strong className="font-semibold text-foreground">{yearLabel}</strong>
                         </div>
                         <div className="flex items-center gap-2">
                             <Button

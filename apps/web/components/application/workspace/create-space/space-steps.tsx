@@ -13,8 +13,7 @@ import { IconPicker } from "@/components/application/icons/icon-picker"
 import { WorkspaceAvatar } from "@/components/application/workspace/workspace-avatar"
 import { lenioPalette, resolveWorkspacePalette } from "@/lib/palette"
 import { INSTITUTIONAL_TRIAL_DAYS, INSTITUTIONAL_TRIAL_SEATS } from "@/lib/workspace-creation"
-import { COMMON_TIMEZONES, COUNTRIES, EDUCATIONAL_LEVELS, INSTITUTION_TYPES } from "@/lib/workspace-wizard-data"
-import type { EducationalLevel } from "@/hooks/workspace/use-create-workspace"
+import { COMMON_TIMEZONES, COUNTRIES, INSTITUTION_TYPES } from "@/lib/workspace-wizard-data"
 import { addInvitee, type InviteRole, type WorkspaceWizardKind, type WorkspaceWizardState, type WorkspaceWizardStepId } from "@/lib/workspace-wizard"
 
 export interface SpaceStepProps {
@@ -122,20 +121,6 @@ export function StepInstitution({ state, errors, onChange }: SpaceStepProps) {
                         aria-invalid={Boolean(errors.institutionName)}
                     />
                 </Field>
-                <Field label="Nivel educativo">
-                    <Select value={state.educationalLevel} onValueChange={(educationalLevel: EducationalLevel) => onChange({ educationalLevel })}>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Selecciona el nivel" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {EDUCATIONAL_LEVELS.map((level) => (
-                                <SelectItem key={level.value} value={level.value}>
-                                    {level.label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </Field>
                 <Field label="Tipo de institución">
                     <Select value={state.institutionType} onValueChange={(institutionType) => onChange({ institutionType })}>
                         <SelectTrigger>
@@ -151,6 +136,9 @@ export function StepInstitution({ state, errors, onChange }: SpaceStepProps) {
                     </Select>
                 </Field>
             </div>
+            <p className="text-xs text-muted-foreground">
+                Los niveles y grados que ofreces los eliges después, en Académico.
+            </p>
         </div>
     )
 }

@@ -10,6 +10,7 @@ import {
     validateWizardStep,
     type WorkspaceWizardState,
 } from "./workspace-wizard"
+import { educationalLevelFor } from "./workspace-wizard-data"
 
 const base = (patch: Partial<WorkspaceWizardState> = {}): WorkspaceWizardState => ({ ...INITIAL_WORKSPACE_WIZARD_STATE, ...patch })
 
@@ -117,5 +118,14 @@ describe("ayudas", () => {
     it("conoce la zona horaria de un país", () => {
         expect(timezoneForCountry("MX")).toBe("America/Mexico_City")
         expect(timezoneForCountry("ZZ")).toBeUndefined()
+    })
+})
+
+describe("clasificación de la institución", ()=>{
+    it("sale del tipo de institución, sin preguntarla", () => {
+        expect(educationalLevelFor("Colegio Privado")).toBe("K12")
+        expect(educationalLevelFor("Universidad")).toBe("HigherEducation")
+        expect(educationalLevelFor("Instituto Técnico")).toBe("TechnicalBootcamp")
+        expect(educationalLevelFor("Otro")).toBe("Other")
     })
 })

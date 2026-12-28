@@ -209,7 +209,7 @@ export function ConfigureWorkspaceCalendarTemplateDialog({
                         Configurar Plantilla Institucional de Periodos
                     </DialogTitle>
                     <DialogDescription>
-                        Define la estructura estándar oficial de tu colegio (nombres y ponderaciones) para adaptarla a cualquier año escolar.
+                        Define la estructura estándar oficial de tu colegio (nombres y ponderaciones) para adaptarla a cualquier año lectivo.
                     </DialogDescription>
                 </DialogHeader>
 

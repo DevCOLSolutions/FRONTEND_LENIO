@@ -31,6 +31,7 @@ import {
 } from "@/types/academic-hierarchy"
 import { useBulkCreateCourseGroups } from "@/hooks/academic/use-academic-hierarchy"
 import { sileo } from "sileo"
+import { useSchoolYear } from "@/hooks/academic/use-school-year"
 
 interface CourseBulkCreateDialogProps {
     open: boolean
@@ -75,6 +76,7 @@ export function CourseBulkCreateDialog({
     existingCourses,
     academicYear,
 }: CourseBulkCreateDialogProps) {
+    const { id: academicYearId, label: yearLabel } = useSchoolYear()
     const bulkCreateMutation = useBulkCreateCourseGroups()
 
     const sortedGrades = useMemo(
@@ -207,8 +209,8 @@ export function CourseBulkCreateDialog({
 
         if (!academicYear) {
             sileo.error({
-                title: "Año escolar requerido",
-                description: "Selecciona o activa un año escolar antes de generar cursos.",
+                title: "Año lectivo requerido",
+                description: "Selecciona o activa un año lectivo antes de generar cursos.",
             })
             return
         }
@@ -216,7 +218,7 @@ export function CourseBulkCreateDialog({
         if (creatablePayloads.length === 0) {
             sileo.error({
                 title: "Sin cursos nuevos por crear",
-                description: "Selecciona al menos un grado con grupos que aún no existan en este año escolar.",
+                description: "Selecciona al menos un grado con grupos que aún no existan en este año lectivo.",
             })
             return
         }
@@ -224,6 +226,7 @@ export function CourseBulkCreateDialog({
         try {
             await bulkCreateMutation.mutateAsync({
                 academicYear,
+                academicYearPublicId: academicYearId,
                 courses: creatablePayloads,
             })
             onOpenChange(false)
@@ -240,7 +243,7 @@ export function CourseBulkCreateDialog({
                         Generar cursos en lote
                     </DialogTitle>
                     <DialogDescription className="text-xs text-muted-foreground">
-                        Habilita múltiples grupos escolares por grado para el año lectivo {academicYear || "actual"} usando una nomenclatura uniforme.
+                        Habilita múltiples grupos escolares por grado para el año lectivo {yearLabel || "actual"} usando una nomenclatura uniforme.
                     </DialogDescription>
                 </DialogHeader>
 

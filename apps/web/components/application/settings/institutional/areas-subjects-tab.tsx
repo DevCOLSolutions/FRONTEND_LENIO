@@ -136,7 +136,7 @@ export function AreasSubjectsTab() {
 
     return (
         <div className="space-y-6">
-            {/* Puente informativo hacia Asignaturas por Año Escolar */}
+            {/* Puente informativo hacia Asignaturas por Año lectivo */}
             {nanoId && (
                 <div className="rounded-lg border border-border bg-muted/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-start gap-3">
