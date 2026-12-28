@@ -135,6 +135,8 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Ficha de cada proceso y subproceso: objetivo, alcance, entradas, actividades, salidas, recursos y requisitos | Hecho | `/quality` | No |
 | Entradas y salidas conectadas entre procesos, sin escribirlas dos veces | Hecho | `/quality` | No |
 | Cada nivel muestra los documentos de los niveles que contiene, con su origen | Hecho | `/quality` | No |
+| Buscador de Quality: documentos y procesos por nombre o código, con filtros por proceso, tipo y estado | Hecho | `/quality` | No |
+| Lista completa de los documentos de Quality | Hecho | `/quality` | No |
 | Los miembros ven los procesos que tienen un documento vigente para ellos | Hecho | `/quality` | No |
 | Historial de cambios de Quality | Hecho | `/quality/history` | No |
 | Administradores de calidad | Hecho | `/quality/people` | No |
