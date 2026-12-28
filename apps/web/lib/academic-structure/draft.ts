@@ -1,15 +1,15 @@
 import type { AcademicStructure, AcademicStructurePayload } from "@/types/academic-structure"
 import { applyTemplate, confirmedCourses, coursesProblem, withMissingGrades, type DraftCourses } from "./courses"
 import { chosenGrades, confirmedAreas, draftAreas, draftGrades, gradesProblem, planProblem, type DraftArea, type DraftGrade } from "./plan"
-import { SCALE_PRESETS, confirmedScale, scaleProblem, type DraftScale } from "./scale"
+import { DEFAULT_SCALE, confirmedScale, scaleProblem, type DraftScale } from "./scale"
 import { defaultStartYear, fromOpenYear, newYear, parseDecimal, yearProblem, type DraftYear } from "./year"
 
 export const STEPS = [
     { title: "Año lectivo", description: "Cuándo empieza, cuándo termina y en cuántos periodos se divide." },
     { title: "Niveles y grados", description: "Marca solo los que ofrece tu colegio. Pueden ser todos o uno solo." },
-    { title: "Plan de estudios", description: "Las áreas y las asignaturas de cada grado. Quita, agrega o cambia lo que necesites." },
+    { title: "Plan de estudios", description: "Abre un nivel y toca un grado para quitar o poner la asignatura en él." },
     { title: "Cursos", description: "Cuántos cursos hay por grado. Usa la plantilla y desmarca los que no tengas." },
-    { title: "Escala de valoración", description: "Con qué notas valora tu colegio y desde cuál se aprueba." },
+    { title: "Escala de valoración", description: "Elige cómo se llaman tus niveles y define el rango de notas." },
     { title: "Revisa y crea", description: "Todavía no hemos guardado nada. Al confirmar, creamos todo." },
 ] as const
 
@@ -36,7 +36,7 @@ export function newDraft(structure: AcademicStructure, today: Date): StructureDr
         grades,
         areas: draftAreas(structure, grades),
         courses: applyTemplate([], 2, "6A"),
-        scale: SCALE_PRESETS.five,
+        scale: DEFAULT_SCALE,
     }
 }
 
@@ -85,7 +85,7 @@ export function toPayload(draft: StructureDraft): AcademicStructurePayload {
 
 // ——— Seguir después: el borrador queda en este navegador hasta confirmar. ———
 
-const VERSION = 1
+const VERSION = 2
 const storageKey = (workspaceId: string) => `lenio-academic-structure:${workspaceId}`
 
 export function loadDraft(workspaceId: string, structure: AcademicStructure): StructureDraft | null {

@@ -4,6 +4,7 @@ import { DatePicker } from "@/components/ui/date-picker"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
+import { useAcademicYears } from "@/hooks/academic/use-academic-years"
 import { startYearOptions } from "@/lib/academic/onboarding-school-year"
 import { fromOpenYear, newYear, splitPeriods, type DraftPeriod, type DraftYear } from "@/lib/academic-structure/year"
 import type { CalendarType } from "@/types/academic-year"
@@ -21,6 +22,8 @@ interface StepYearProps {
 export function StepYear({ year, openYears, onChange }: StepYearProps) {
     const count = year.periods.length || 4
     const isNew = year.existingId === null
+    const { activeYear } = useAcademicYears()
+    const isStarted = !isNew && year.existingId === activeYear?.id
 
     const pickYear = (id: string) => {
         const open = openYears.find((y) => y.id === id)
@@ -94,10 +97,13 @@ export function StepYear({ year, openYears, onChange }: StepYearProps) {
                 </div>
             )}
 
-            <p className="text-sm text-muted-foreground">
-                {isNew ? "Tu año lectivo se llamará " : "Vamos a organizar el año lectivo "}
-                <strong className="font-medium text-foreground">{year.name}</strong>.
-            </p>
+            <div className="rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">
+                    Año lectivo {year.name}
+                    {isStarted ? "" : ": queda en planeación"}
+                </p>
+                {!isStarted && <p>Lo inicias tú cuando el colegio esté listo: docentes, clases, horarios y equipos. Mientras tanto puedes organizar todo.</p>}
+            </div>
 
             <section className="space-y-3 rounded-lg border border-border bg-card p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">

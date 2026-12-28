@@ -5,6 +5,8 @@ import { useParams } from "next/navigation"
 import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/react-query"
 import { apiClient } from "@/lib/api"
 import { ENDPOINTS } from "@/lib/api/endpoints"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
+import { yearInPlanning } from "@/lib/academic/year-in-planning"
 import { buildCreateYearBody } from "@/lib/academic/create-year-body"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { useAcademicYearStore } from "@/store/academic-year-store"
@@ -381,6 +383,7 @@ function mapApiToAcademicYear(
 
 export function useAcademicYears() {
     const activeWorkspace = useWorkspaceStore((s) => s.active)
+    const isInstitutional = useIsInstitutionalWorkspace()
     const routeParams = useParams()
     const routeNanoId = typeof routeParams?.nanoId === "string" ? routeParams.nanoId : ""
     const wsId = routeNanoId || activeWorkspace?.publicId || activeWorkspace?.nanoId || ""
@@ -480,12 +483,13 @@ export function useAcademicYears() {
             const found = years.find((y) => y.id === selectedYearId || y.name === selectedYearId)
             if (found) return found
         }
-        return activeYear
-    }, [selectedYearId, years, activeYear])
+        // Un colegio organiza su año antes de iniciarlo: mientras no haya uno activo, trabaja en el que está en planeación.
+        return activeYear ?? (isInstitutional ? yearInPlanning(years) : null)
+    }, [selectedYearId, years, activeYear, isInstitutional])
 
     const selectedYearNumber = selectedYear?.yearNumber ?? null
     const hasActiveYear = Boolean(activeYear?.isCurrentActive)
-    const hasAcademicYear = Boolean(hasActiveYear && selectedYear)
+    const hasAcademicYear = Boolean((hasActiveYear || isInstitutional) && selectedYear)
 
     const getYearById = useCallback(
         (id: string): AcademicYear | undefined => {

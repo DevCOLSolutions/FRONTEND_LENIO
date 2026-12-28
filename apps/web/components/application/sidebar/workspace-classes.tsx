@@ -20,6 +20,7 @@ import { lenioPalette } from "@/lib/palette"
 import { WorkspaceIcon } from "@/components/application/workspace/workspace-icons"
 import { useClases } from "@/hooks/classes/use-clases"
 import { useAcademicYearNavigation } from "@/hooks/academic/use-academic-year-navigation"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import { NewClassTrigger } from "@/components/application/classes/new-class-trigger"
 import { useWorkspaceNav, type NavLink } from "./workspace-nav"
 
@@ -32,7 +33,7 @@ interface ClassesSectionProps {
     yearName: string
     /** `true` si ese año es el activo del espacio. */
     isCurrentYear?: boolean
-    /** `true` si el año aún está en planeación: se activa solo con su primera clase. */
+    /** `true` si el año aún está en planeación: en un espacio personal se activa solo con su primera clase. */
     isPlanningYear?: boolean
     isYearLoading?: boolean
 }
@@ -41,6 +42,7 @@ function ClassesSection({ link, yearId, yearLabel, yearName, isCurrentYear, isPl
     const [open, setOpen] = useState(true)
     const pathname = usePathname()
     const { nanoId } = useWorkspaceNav()
+    const isInstitutional = useIsInstitutionalWorkspace()
     const { data, isLoading: isClassesLoading } = useClases({ academicYearPublicId: yearId ?? undefined, enabled: Boolean(yearId) })
 
     const classes = yearId
@@ -124,7 +126,7 @@ function ClassesSection({ link, yearId, yearLabel, yearName, isCurrentYear, isPl
                                     <PencilCaseIcon className="size-14 shrink-0" />
                                     <span className="min-w-0">
                                         <span className="block text-sm font-medium text-foreground">Agrega tu primera clase</span>
-                                        <span className="nav-label block text-xs">{isPlanningYear ? `Con tu primera clase se activa ${yearName}` : `Crea una clase para ${yearName}`}</span>
+                                        <span className="nav-label block text-xs">{isPlanningYear && !isInstitutional ? `Con tu primera clase se activa ${yearName}` : `Crea una clase para ${yearName}`}</span>
                                     </span>
                                 </button>
                                 </NewClassTrigger>

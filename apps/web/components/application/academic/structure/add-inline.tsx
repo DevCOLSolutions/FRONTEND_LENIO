@@ -12,11 +12,18 @@ interface AddInlineProps {
     initial?: string
     maxLength: number
     onAdd: (name: string) => void
+    /** Empieza con el campo abierto; `onClose` avisa cuando termina. */
+    isOpen?: boolean
+    onClose?: () => void
 }
 
 /** Un botón que se vuelve un campo para escribir el nombre y agregarlo sin salir de la lista. */
-export function AddInline({ label, placeholder, initial = "", maxLength, onAdd }: AddInlineProps) {
-    const [name, setName] = useState<string | null>(null)
+export function AddInline({ label, placeholder, initial = "", maxLength, onAdd, isOpen = false, onClose }: AddInlineProps) {
+    const [name, setName] = useState<string | null>(isOpen ? initial : null)
+    const close = () => {
+        setName(null)
+        onClose?.()
+    }
 
     if (name === null)
         return (
@@ -28,7 +35,7 @@ export function AddInline({ label, placeholder, initial = "", maxLength, onAdd }
 
     const add = () => {
         if (name.trim()) onAdd(name.trim())
-        setName(null)
+        close()
     }
 
     return (
@@ -47,12 +54,12 @@ export function AddInline({ label, placeholder, initial = "", maxLength, onAdd }
                 aria-label={placeholder}
                 className="h-8 w-52"
                 onChange={(e) => setName(e.target.value)}
-                onKeyDown={(e) => e.key === "Escape" && setName(null)}
+                onKeyDown={(e) => e.key === "Escape" && close()}
             />
             <Button type="submit" size="sm" disabled={!name.trim()}>
                 Agregar
             </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setName(null)}>
+            <Button type="button" size="sm" variant="ghost" onClick={close}>
                 Cancelar
             </Button>
         </form>

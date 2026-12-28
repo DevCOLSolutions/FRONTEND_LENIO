@@ -22,10 +22,20 @@ import { SaveScaleDialog } from "@/components/application/classes/details/settin
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { Calculator, Award, Bookmark, Check, ChevronDown, Info, RotateCcw, SlidersHorizontal, Trash2 } from "lucide-react"
 
+type ScaleFields = Pick<
+    WizardFormState,
+    "evaluationType" | "minGrade" | "maxGrade" | "passingGrade" | "decimalPlaces" | "roundingMethod" | "performanceLevels"
+>
+
 interface StepEvaluationProps {
-    formData: WizardFormState
-    onChange: (updates: Partial<WizardFormState>) => void
+    formData: ScaleFields
+    onChange: (updates: Partial<ScaleFields>) => void
+    /** `school`: la escala de todo el colegio. La guarda su asistente, y la aproximación la define cada clase. */
+    audience?: "class" | "school"
 }
+
+/** La plantilla de la que salieron los niveles, para volver a marcarla al regresar a este paso. */
+const templateIdOf = (levels: PerformanceLevelItem[]) => /^lvl-(.+)-\d+$/.exec(levels[0]?.id ?? "")?.[1]
 
 interface DecimalNumberInputProps extends Omit<React.ComponentProps<typeof Input>, "onChange" | "value"> {
     value: number
@@ -259,9 +269,10 @@ function computeRedistributedLevels(
     })
 }
 
-export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
+export function StepEvaluation({ formData, onChange, audience = "class" }: StepEvaluationProps) {
+    const isSchool = audience === "school"
     const { data: gradingTemplates = [] } = useGradingTemplates()
-    const [levelsTemplateId, setLevelsTemplateId] = useState<string>(NATIONAL_TEMPLATE_ID)
+    const [levelsTemplateId, setLevelsTemplateId] = useState<string>(() => (isSchool && templateIdOf(formData.performanceLevels)) || NATIONAL_TEMPLATE_ID)
     const [saveOpen, setSaveOpen] = useState(false)
     // La configuración a mano se abre sola cuando no hay una plantilla con rango que la reemplace.
     const [manualOpen, setManualOpen] = useState(true)
@@ -574,6 +585,8 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
     // Si el espacio ya tiene escalas guardadas, la clase parte de la predeterminada (o la primera).
     useEffect(() => {
         if (autoApplied.current) return
+        // En el colegio se puede volver a este paso: no pisamos lo que ya ajustó.
+        if (isSchool && formData.performanceLevels !== DEFAULT_PERFORMANCE_LEVELS) return
         const saved = templateOptions.filter((o) => o.range && o.range.minGrade < o.range.maxGrade)
         if (saved.length === 0) return
         autoApplied.current = true
@@ -586,9 +599,9 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
     return (
         <TooltipProvider delayDuration={150}>
             <div className="mx-auto max-w-4xl space-y-4">
-                <StepHeader title="Escala de valoración" description="Elige cómo se llaman tus niveles y define el rango de notas." />
+                {!isSchool && <StepHeader title="Escala de valoración" description="Elige cómo se llaman tus niveles y define el rango de notas." />}
 
-                <WizardCard title="Niveles de desempeño" subtitle="Elige los nombres con los que vas a valorar esta clase." icon={Award}>
+                <WizardCard title="Niveles de desempeño" subtitle={isSchool ? "Elige los nombres con los que valora tu colegio." : "Elige los nombres con los que vas a valorar esta clase."} icon={Award}>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {templateOptions.map((option) => {
                             const isSelected = option.id === levelsTemplateId
@@ -700,7 +713,7 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                                         </SelectContent>
                                     </Select>
                                 </Field>
-                                <Field>
+                                {!isSchool && <Field>
                                     <div className="flex items-center gap-1">
                                         <FieldLabel>
                                             Aproximación <span className="text-destructive">*</span>
@@ -751,7 +764,7 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                                             <SelectItem value="truncate">No aproximar</SelectItem>
                                         </SelectContent>
                                     </Select>
-                                </Field>
+                                </Field>}
                             </div>
                             <ScaleVisualizer
                                 minGrade={formData.minGrade}
@@ -770,7 +783,7 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                                     />
                                 )}
                             />
-                            <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+                            {!isSchool && <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
                                 {alreadySaved ? (
                                     <p className="flex items-center gap-2 text-sm text-muted-foreground">
                                         <Check className="size-4 text-primary" />
@@ -787,7 +800,7 @@ export function StepEvaluation({ formData, onChange }: StepEvaluationProps) {
                                         </Button>
                                     </>
                                 )}
-                            </div>
+                            </div>}
                         </CollapsibleContent>
                     </Collapsible>
                 </WizardCard>

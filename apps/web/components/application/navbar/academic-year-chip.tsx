@@ -10,7 +10,7 @@ import {
 interface AcademicYearChipProps {
     isLoading: boolean
     isPeriodsLoading: boolean
-    year?: { name: string; currentPeriod?: { name: string } | null } | null
+    year?: { name: string; status?: string; currentPeriod?: { name: string } | null } | null
 }
 
 const chipClass =
@@ -40,6 +40,22 @@ export function AcademicYearChip({ isLoading, isPeriodsLoading, year }: Academic
             </Tooltip>
         )
     }
+
+    if (year.status === "planning")
+        return (
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <div className={chipClass}>
+                        <span className="size-2 rounded-full bg-warning shrink-0" />
+                        <span className="font-semibold text-foreground">{year.name}</span>
+                        <span className="text-muted-foreground">En planeación</span>
+                    </div>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" align="end" className="max-w-xs p-3 text-xs">
+                    El año lectivo {year.name} todavía no empieza. Organiza el colegio e inícialo cuando esté listo.
+                </TooltipContent>
+            </Tooltip>
+        )
 
     const period = year.currentPeriod
 

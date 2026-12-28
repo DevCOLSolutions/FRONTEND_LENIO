@@ -2,31 +2,45 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { AcademicStructure } from "@/types/academic-structure"
 import { applyTemplate, courseName, coursesProblem, nextCourseName, withMissingGrades } from "./courses"
 import { clearDraft, firstBrokenStep, goToStep, loadDraft, newDraft, saveDraft, toPayload } from "./draft"
-import { addGrade, chosenGrades, confirmedAreas, missingBasicAreas, nameKey, planProblem } from "./plan"
-import { SCALE_PRESETS, scaleLevels, scaleProblem } from "./scale"
+import { addArea, addGrade, addSubject, chosenGrades, chosenLevels, confirmedAreas, levelSummary, missingBasicAreas, nameKey, planProblem } from "./plan"
+import { DEFAULT_SCALE, confirmedScale, scaleProblem } from "./scale"
 import { defaultStartYear, newYear, splitPeriods, yearProblem } from "./year"
 
 const structure: AcademicStructure = {
     isSetUp: false,
     years: [],
     grades: [
-        { name: "Jardín", shortCode: "JARD", stage: "EarlyChildhood", isExisting: false },
-        { name: "6° Sexto", shortCode: "6°", stage: "Secondary", isExisting: false },
-        { name: "10° Décimo", shortCode: "10°", stage: "HighSchool", isExisting: false },
+        { name: "Jardín", shortCode: "JARD", stage: "EarlyChildhood", number: 0, isExisting: false },
+        { name: "6° Sexto", shortCode: "6°", stage: "Secondary", number: 6, isExisting: false },
+        { name: "8° Octavo", shortCode: "8°", stage: "Secondary", number: 8, isExisting: false },
+        { name: "10° Décimo", shortCode: "10°", stage: "HighSchool", number: 10, isExisting: false },
     ],
     areas: [
-        { name: "Dimensión Corporal", code: "DCOR", isBasic: true, stages: ["EarlyChildhood"], subjects: [{ name: "Dimensión Corporal", code: null, suggested: ["EarlyChildhood"] }] },
+        {
+            name: "Dimensión Corporal",
+            code: "DCOR",
+            isBasic: true,
+            stages: ["EarlyChildhood"],
+            subjects: [{ name: "Dimensión Corporal", code: null, suggested: [0], offeredIn: ["EarlyChildhood"] }],
+        },
         {
             name: "Matemáticas",
             code: "MAT",
             isBasic: true,
             stages: ["Primary", "Secondary", "HighSchool"],
             subjects: [
-                { name: "Matemáticas", code: "MATE", suggested: ["Primary", "Secondary", "HighSchool"] },
-                { name: "Cálculo", code: "CALC", suggested: [] },
+                { name: "Matemáticas", code: "MATE", suggested: [1, 2, 3, 4, 5, 6, 7], offeredIn: ["Primary", "Secondary", "HighSchool"] },
+                { name: "Álgebra", code: "ALGE", suggested: [8, 9], offeredIn: ["Secondary"] },
+                { name: "Trigonometría", code: "TRIG", suggested: [10], offeredIn: ["HighSchool"] },
             ],
         },
-        { name: "Filosofía", code: "FIL", isBasic: true, stages: ["HighSchool"], subjects: [{ name: "Filosofía", code: "FILO", suggested: ["HighSchool"] }] },
+        {
+            name: "Filosofía",
+            code: "FIL",
+            isBasic: true,
+            stages: ["HighSchool"],
+            subjects: [{ name: "Filosofía", code: "FILO", suggested: [10, 11], offeredIn: ["HighSchool"] }],
+        },
     ],
 }
 const today = new Date(2026, 11, 28)
@@ -90,6 +104,26 @@ describe("plan de estudios", () => {
         expect(planProblem(areas, draft.grades)).toBeNull()
     })
 
+    it("cada grado recibe la matemática que le toca", () => {
+        const draft = draftWith("6° Sexto", "8° Octavo", "10° Décimo")
+        const math = confirmedAreas(draft.areas, draft.grades).find((a) => a.name === "Matemáticas")!
+        expect(math.subjects.map((s) => [s.name, s.gradeKeys])).toEqual([
+            ["Matemáticas", ["g1"]],
+            ["Álgebra", ["g2"]],
+            ["Trigonometría", ["g3"]],
+        ])
+        expect(chosenLevels(draft.grades).map((l) => levelSummary(draft.areas, l.grades))).toEqual(["1 área · 2 asignaturas", "2 áreas · 2 asignaturas"])
+    })
+
+    it("un área propia en dos niveles es la misma, y una asignatura repetida solo suma grados", () => {
+        const twice = addArea(addArea(draftWith().areas, "Formación católica", "Primary"), "formacion catolica", "Secondary")
+        const own = twice.filter((a) => !a.isBasic)
+        expect(own).toHaveLength(1)
+        expect(own[0]!.stages).toEqual(["Primary", "Secondary"])
+        const area = addSubject(addSubject(own[0]!, "Catequesis", ["g1"]), "catequesis", ["g2"])
+        expect(area.subjects.map((s) => s.gradeKeys)).toEqual([["g1", "g2"]])
+    })
+
     it("reconoce el mismo nombre escrito distinto", () => {
         expect(nameKey("1° Primero")).toBe(nameKey("primero"))
         expect(nameKey("Pre-jardín")).toBe(nameKey("Prejardín"))
@@ -123,16 +157,27 @@ describe("cursos", () => {
 })
 
 describe("escala", () => {
-    it("muestra qué notas caen en cada desempeño", () => {
-        expect(scaleLevels(SCALE_PRESETS.five).map((l) => l.range)).toEqual(["1,0 a 2,9", "3,0 a 3,9", "4,0 a 4,5", "4,6 a 5,0"])
-        expect(scaleLevels(SCALE_PRESETS.hundred)[0]!.range).toBe("0 a 59")
-        for (const preset of Object.values(SCALE_PRESETS)) expect(scaleProblem(preset)).toBeNull()
+    const withLevel = (i: number, patch: object) => ({
+        ...DEFAULT_SCALE,
+        performanceLevels: DEFAULT_SCALE.performanceLevels.map((l, n) => (n === i ? { ...l, ...patch } : l)),
     })
 
-    it("rechaza notas en desorden o con decimales de más", () => {
-        expect(scaleProblem({ ...SCALE_PRESETS.five, high: "2" })).toContain("de menor a mayor")
-        expect(scaleProblem({ ...SCALE_PRESETS.five, basic: "3,25" })).toContain("un decimal")
-        expect(scaleProblem({ ...SCALE_PRESETS.five, max: "" })).toContain("Escribe todas")
+    it("acepta la de las clases y explica los errores", () => {
+        expect(scaleProblem(DEFAULT_SCALE)).toBeNull()
+        expect(scaleProblem(withLevel(1, { maxGrade: 3.5 }))).toContain("huecos")
+        expect(scaleProblem(withLevel(1, { maxGrade: 4.2 }))).toContain("cruzan")
+        expect(scaleProblem({ ...DEFAULT_SCALE, passingGrade: 1 })).toContain("mayor que la mínima")
+    })
+
+    it("envía el rango y los niveles del colegio", () => {
+        const scale = confirmedScale(DEFAULT_SCALE)!
+        expect(scale.passingGrade).toBe(3)
+        expect(scale.performanceLevels.map((l) => [l.name, l.minScore, l.maxScore])).toEqual([
+            ["Bajo", 1, 2.9],
+            ["Básico", 3, 3.9],
+            ["Alto", 4, 4.5],
+            ["Superior", 4.6, 5],
+        ])
     })
 })
 

@@ -181,9 +181,15 @@ export function AcademicPageWrapper({
                         <div className="rounded-lg border border-border bg-muted/30 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                             <div className="flex items-center gap-2 text-muted-foreground min-w-0">
                                 <span className="size-2 rounded-full bg-warning shrink-0" />
-                                <span>
-                                    <strong className="text-foreground font-medium">No hay año lectivo activo.</strong> Es necesario crear y activar un año lectivo para gestionar esta configuración académica.
-                                </span>
+                                {currentYear?.status === "planning" ? (
+                                    <span>
+                                        <strong className="text-foreground font-medium">El año lectivo {currentYear.name} está en planeación.</strong> Organiza el colegio con calma e inícialo cuando esté listo.
+                                    </span>
+                                ) : (
+                                    <span>
+                                        <strong className="text-foreground font-medium">No hay año lectivo activo.</strong> Es necesario crear y activar un año lectivo para gestionar esta configuración académica.
+                                    </span>
+                                )}
                             </div>
                             <Button
                                 variant="outline"
@@ -191,7 +197,7 @@ export function AcademicPageWrapper({
                                 onClick={() => router.push(nanoId ? `/w/${nanoId}/academic/academic-years` : `/w/${activeWorkspace?.nanoId || ""}/academic/academic-years`)}
                                 className="shrink-0 w-fit"
                             >
-                                Configurar año lectivo
+                                {currentYear?.status === "planning" ? "Ver el año lectivo" : "Configurar año lectivo"}
                             </Button>
                         </div>
                     )}

@@ -8,6 +8,7 @@ import { sileo } from "sileo"
 import { Button } from "@workspace/ui/components/button"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { ListPageTemplate } from "@/components/application/layouts"
+import { StepEvaluation } from "@/components/application/modals/new-class/steps/step-evaluation"
 import { useAcademicStructure, useSetUpAcademicStructure } from "@/hooks/academic/use-academic-structure"
 import {
     STEPS,
@@ -29,7 +30,6 @@ import { StepCourses } from "./step-courses"
 import { StepGrades } from "./step-grades"
 import { StepPlan } from "./step-plan"
 import { StepReview } from "./step-review"
-import { StepScale } from "./step-scale"
 import { StepYear } from "./step-year"
 
 /** Asistente «Estructura académica»: el colegio arma su año, grados, plan de estudios, cursos y escala, y lo crea todo junto. */
@@ -96,7 +96,7 @@ function Wizard({ structure, workspaceId, nanoId }: { structure: AcademicStructu
             const result = await setUp.mutateAsync(toPayload(draft))
             clearDraft(workspaceId)
             useAcademicYearStore.getState().setSelectedYearId(result.academicYearId)
-            sileo.success({ title: "Tu colegio está listo", description: `Creamos ${result.courses} cursos en ${result.academicYearName}.` })
+            sileo.success({ title: "Creamos la estructura", description: `Creamos ${result.courses} cursos. El año ${result.academicYearName} queda en planeación.` })
             router.push(`/w/${nanoId}/academic/courses`)
         } catch (err) {
             sileo.error({ title: "No pudimos crear la estructura", description: getApiErrorMessage(err) })
@@ -131,7 +131,13 @@ function Wizard({ structure, workspaceId, nanoId }: { structure: AcademicStructu
             {step === 1 && <StepGrades grades={draft.grades} areas={draft.areas} onChange={change} />}
             {step === 2 && <StepPlan areas={draft.areas} grades={draft.grades} onChange={(areas) => change({ areas })} />}
             {step === 3 && <StepCourses courses={draft.courses} grades={chosenGrades(draft.grades)} onChange={(courses) => change({ courses })} />}
-            {step === 4 && <StepScale scale={draft.scale} onChange={(scale) => change({ scale })} />}
+            {step === 4 && (
+                <StepEvaluation
+                    audience="school"
+                    formData={draft.scale}
+                    onChange={(scale) => setDraft((d) => ({ ...d, scale: { ...d.scale, ...scale } }))}
+                />
+            )}
             {step === 5 && <StepReview draft={draft} onEdit={goTo} />}
 
             {problem && (

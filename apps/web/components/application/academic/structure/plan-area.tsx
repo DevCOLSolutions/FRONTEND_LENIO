@@ -1,108 +1,149 @@
 "use client"
 
+import { useRef, useState, type ReactNode } from "react"
 import { Plus, X } from "lucide-react"
-import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
-import { Checkbox } from "@workspace/ui/components/checkbox"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { cn } from "@workspace/ui/lib/utils"
-import type { DraftArea, DraftGrade, DraftSubject } from "@/lib/academic-structure/plan"
+import { addSubject, gradeLabel, nameKey, type DraftArea, type DraftGrade, type DraftSubject } from "@/lib/academic-structure/plan"
+import type { SchoolStage } from "@/types/academic-structure"
 import { AddInline } from "./add-inline"
 
 interface PlanAreaProps {
     area: DraftArea
-    /** Los grados del colegio donde aplica esta área. */
+    stage: SchoolStage
+    /** Los grados del nivel abierto. */
     grades: DraftGrade[]
     onChange: (area: DraftArea) => void
+    /** Solo en las áreas propias. */
+    onRemove?: () => void
 }
 
-/** «6°» si el grado tiene número; si no, su nombre: «Jardín». */
-const gradeLabel = (g: DraftGrade) => (g.shortCode && /\d/.test(g.shortCode) ? g.shortCode : g.name)
+/** Un área dentro de un nivel: sus asignaturas y en qué grados van. Nada de aquí cambia los otros niveles. */
+export function PlanArea({ area, stage, grades, onChange, onRemove }: PlanAreaProps) {
+    const [isNaming, setIsNaming] = useState(false)
+    const wantsOther = useRef(false)
+    const isHere = (s: DraftSubject) => grades.some((g) => s.gradeKeys.includes(g.key))
+    const chosen = area.subjects.filter(isHere)
+    const available = area.subjects.filter((s) => !isHere(s) && s.offeredIn.includes(stage))
+    const only = chosen.length === 1 && nameKey(chosen[0]!.name) === nameKey(area.name) ? chosen[0]! : null
 
-export function PlanArea({ area, grades, onChange }: PlanAreaProps) {
-    const inGrades = (s: DraftSubject) => grades.filter((g) => s.gradeKeys.includes(g.key))
-    const chosen = area.subjects.filter((s) => inGrades(s).length > 0)
-    const available = area.subjects.filter((s) => inGrades(s).length === 0)
-
-    const setSubject = (id: string, gradeKeys: string[]) =>
+    const setKeys = (id: string, gradeKeys: string[]) =>
         onChange({ ...area, subjects: area.subjects.map((s) => (s.id === id ? { ...s, gradeKeys } : s)) })
-    const without = (s: DraftSubject) => s.gradeKeys.filter((k) => !grades.some((g) => g.key === k))
-    const addToGrades = (s: DraftSubject) => {
-        const suggested = grades.filter((g) => s.suggested.includes(g.stage))
-        setSubject(s.id, [...without(s), ...(suggested.length > 0 ? suggested : grades).map((g) => g.key)])
+    const add = (s: DraftSubject) => {
+        const suggested = grades.filter((g) => s.suggested.includes(g.number))
+        setKeys(s.id, [...s.gradeKeys, ...(suggested.length > 0 ? suggested : grades).map((g) => g.key)])
     }
-    const toggle = (s: DraftSubject, key: string) =>
-        setSubject(s.id, s.gradeKeys.includes(key) ? s.gradeKeys.filter((k) => k !== key) : [...s.gradeKeys, key])
+
+    const addMenu = (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Agregar una asignatura a ${area.name}`} title="Agregar una asignatura">
+                    <Plus className="size-4" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+                align="end"
+                onCloseAutoFocus={(e) => {
+                    // El campo se abre cuando el menú ya soltó el foco, para poder escribir de una vez.
+                    if (!wantsOther.current) return
+                    e.preventDefault()
+                    wantsOther.current = false
+                    setIsNaming(true)
+                }}
+            >
+                {available.map((s) => (
+                    <DropdownMenuItem key={s.id} onSelect={() => add(s)}>
+                        {s.name}
+                    </DropdownMenuItem>
+                ))}
+                {available.length > 0 && <DropdownMenuSeparator />}
+                <DropdownMenuItem onSelect={() => (wantsOther.current = true)}>Otra asignatura</DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    )
+
+    const chips = (s: DraftSubject) => (
+        <span className="flex flex-1 flex-wrap items-center gap-1">
+            {grades.map((g) => {
+                const on = s.gradeKeys.includes(g.key)
+                return (
+                    <Button
+                        key={g.key}
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        aria-pressed={on}
+                        aria-label={`${s.name} en ${g.name}`}
+                        onClick={() => setKeys(s.id, on ? s.gradeKeys.filter((k) => k !== g.key) : [...s.gradeKeys, g.key])}
+                        className={cn("h-7 px-2 text-xs", on ? "border-primary bg-accent" : "text-muted-foreground")}
+                    >
+                        {gradeLabel(g)}
+                    </Button>
+                )
+            })}
+        </span>
+    )
+    const removeSubject = (s: DraftSubject) => (
+        <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Quitar ${s.name}`}
+            onClick={() => setKeys(s.id, s.gradeKeys.filter((k) => !grades.some((g) => g.key === k)))}
+        >
+            <X className="size-3.5" />
+        </Button>
+    )
 
     return (
-        <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-            <div className="flex items-center gap-3">
-                {!area.isBasic && (
-                    <Checkbox
-                        checked={area.included}
-                        aria-label={`Incluir ${area.name}`}
-                        onCheckedChange={(checked) => onChange({ ...area, included: checked === true })}
-                    />
-                )}
-                <h3 className="min-w-0 text-sm font-medium break-words text-foreground">{area.name}</h3>
-                {area.isBasic && <Badge variant="secondary">Básica</Badge>}
-            </div>
-
-            {area.included && (
-                <>
-                    <ul className="space-y-2">
-                        {chosen.map((s) => (
-                            <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                                <span className="w-full text-sm break-words text-foreground sm:w-56">{s.name}</span>
-                                <span className="flex flex-1 flex-wrap gap-1">
-                                    {grades.map((g) => {
-                                        const on = s.gradeKeys.includes(g.key)
-                                        return (
-                                            <Button
-                                                key={g.key}
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                aria-pressed={on}
-                                                aria-label={`${s.name} en ${g.name}`}
-                                                onClick={() => toggle(s, g.key)}
-                                                className={cn("h-7 px-2 text-xs", on ? "border-primary bg-accent" : "text-muted-foreground")}
-                                            >
-                                                {gradeLabel(g)}
-                                            </Button>
-                                        )
-                                    })}
-                                </span>
-                                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Quitar ${s.name}`} onClick={() => setSubject(s.id, without(s))}>
-                                    <X className="size-3.5" />
-                                </Button>
-                            </li>
-                        ))}
-                        {chosen.length === 0 && <li className="text-sm text-muted-foreground">Agrega al menos una asignatura.</li>}
-                    </ul>
-                    <div className="flex flex-wrap items-center gap-1 border-t border-border pt-3">
-                        {available.map((s) => (
-                            <Button key={s.id} type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => addToGrades(s)}>
-                                <Plus className="size-3.5" />
-                                {s.name}
-                            </Button>
-                        ))}
-                        <AddInline
-                            label="Otra asignatura"
-                            placeholder="Nombre de la asignatura"
-                            maxLength={150}
-                            onAdd={(name) =>
-                                onChange({
-                                    ...area,
-                                    subjects: [
-                                        ...area.subjects,
-                                        { id: crypto.randomUUID(), name, code: null, suggested: [], gradeKeys: grades.map((g) => g.key) },
-                                    ],
-                                })
-                            }
-                        />
-                    </div>
-                </>
+        <li className="space-y-1.5 py-3">
+            <Row name={area.name} isArea actions={<>{only ? removeSubject(only) : onRemove && <RemoveArea name={area.name} onRemove={onRemove} />}{addMenu}</>}>
+                {only && chips(only)}
+            </Row>
+            {!only &&
+                chosen.map((s) => (
+                    <Row key={s.id} name={s.name} actions={removeSubject(s)}>
+                        {chips(s)}
+                    </Row>
+                ))}
+            {chosen.length === 0 && !isNaming && <p className="text-sm text-muted-foreground">Sin asignaturas. Agrégalas con el botón +.</p>}
+            {isNaming && (
+                <AddInline
+                    isOpen
+                    label="Otra asignatura"
+                    placeholder="Nombre de la asignatura"
+                    maxLength={150}
+                    onAdd={(name) => onChange(addSubject(area, name, grades.map((g) => g.key)))}
+                    onClose={() => setIsNaming(false)}
+                />
             )}
-        </section>
+        </li>
+    )
+}
+
+function Row({ name, isArea, actions, children }: { name: string; isArea?: boolean; actions: ReactNode; children?: ReactNode }) {
+    return (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span
+                className={cn(
+                    "min-w-0 flex-1 text-sm break-words",
+                    children ? "sm:w-64 sm:flex-none" : "",
+                    isArea ? "font-medium text-foreground" : "text-muted-foreground sm:pl-4"
+                )}
+            >
+                {name}
+            </span>
+            {children && <span className="order-last flex w-full sm:order-0 sm:w-auto sm:flex-1">{children}</span>}
+            <span className="flex shrink-0 items-center">{actions}</span>
+        </div>
+    )
+}
+
+function RemoveArea({ name, onRemove }: { name: string; onRemove: () => void }) {
+    return (
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Quitar el área ${name}`} onClick={onRemove}>
+            <X className="size-3.5" />
+        </Button>
     )
 }

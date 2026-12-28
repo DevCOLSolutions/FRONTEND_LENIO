@@ -61,7 +61,7 @@ function Navbar() {
         isLoading: isYearsLoading,
         isPeriodsLoading,
     } = useAcademicYearNavigation()
-    const { getYearById } = useAcademicYears()
+    const { getYearById, selectedYear: selectedAcademicYear } = useAcademicYears()
     const yearIdFromUrl = segments.findIndex((s) => s === "academic-years" || s === "temporality") !== -1 && segments.length > segments.findIndex((s) => s === "academic-years" || s === "temporality") + 1
         ? segments[segments.findIndex((s) => s === "academic-years" || s === "temporality") + 1]
         : undefined
@@ -189,7 +189,7 @@ function Navbar() {
                         <AcademicYearChip
                             isLoading={isYearsLoading}
                             isPeriodsLoading={isPeriodsLoading}
-                            year={activeAcademicYear}
+                            year={activeAcademicYear ?? selectedAcademicYear}
                         />
                     )}
                     <Tooltip>

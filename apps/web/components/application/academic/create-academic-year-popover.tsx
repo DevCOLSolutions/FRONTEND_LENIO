@@ -8,6 +8,7 @@ import { Label } from "@workspace/ui/components/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import { DatePicker, parseLocalDate } from "@/components/ui/date-picker"
 import { NEW_SCHOOL_YEAR_START, schoolYearNameReason } from "@/lib/academic/new-school-year"
 import { formatDateRange } from "@/lib/dateFormat"
@@ -27,6 +28,7 @@ interface CreateYearFormProps {
  */
 function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
     const { createYear, activeYear } = useActiveAcademicYear()
+    const isInstitutional = useIsInstitutionalWorkspace()
 
     // El año actual se lee una sola vez, al abrir el formulario.
     const [currentYear] = useState(() => new Date().getFullYear())
@@ -78,7 +80,7 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
                 title: "Año escolar creado",
                 description: activeYear
                     ? `"${created.name}" quedó en planeación. El año activo sigue siendo ${activeYear.name}.`
-                    : `"${created.name}" quedó en planeación y se activará con tu primera clase.`,
+                    : `"${created.name}" quedó en planeación${isInstitutional ? ". Inícialo cuando el colegio esté listo." : " y se activará con tu primera clase."}`,
                 duration: 4000,
             })
             onDone()
@@ -161,6 +163,8 @@ function CreateYearForm({ onDone, onCancel }: CreateYearFormProps) {
                         <>
                             Ya tienes un año activo (<span className="font-medium text-foreground">{activeYear.name}</span>). Este quedará en planeación; lo inicias cuando cierres o regreses a planeación el actual.
                         </>
+                    ) : isInstitutional ? (
+                        "El año lectivo quedará en planeación. Lo inicias tú cuando el colegio esté listo."
                     ) : (
                         "Tu año escolar quedará en planeación y se activa solo cuando agregues tu primera clase."
                     )}
