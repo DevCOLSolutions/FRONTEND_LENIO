@@ -67,6 +67,8 @@ export interface CourseGroup {
     classroom?: string
     directorTeacherId?: string
     directorTeacherName?: string
+    /** A quién eligieron, si aún no acepta la invitación al colegio. */
+    directorInvitationId?: string | null
     capacity?: number
     enrolledStudentsCount?: number
     subjectsCount?: number

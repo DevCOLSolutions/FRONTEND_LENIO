@@ -6,20 +6,13 @@ import {
     Crown,
     ShieldCheck,
     UserCheck,
-    Plus,
-    Mail,
-    Loader2,
     User,
-    Trash2,
-    Clock,
-    UserPlus,
     MoreHorizontal,
     Copy,
 } from "lucide-react"
 import { cn } from "@workspace/ui/lib/utils"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
-import { Label } from "@workspace/ui/components/label"
 import { Badge } from "@workspace/ui/components/badge"
 import {
     Select,
@@ -37,15 +30,6 @@ import {
     TableRow,
 } from "@workspace/ui/components/table"
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@workspace/ui/components/dialog"
-import {
     Tooltip,
     TooltipContent,
     TooltipProvider,
@@ -57,12 +41,11 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
-import {
-    useWorkspaceMembers,
-    useWorkspaceInvitations,
-    useInviteWorkspaceMember,
-    useRevokeWorkspaceInvitation,
-} from "@/hooks/teams/use-teams"
+import { InvitationActions } from "@/components/application/academic/teachers/invitation-actions"
+import { InviteTeachersDialog } from "@/components/application/academic/teachers/invite-teachers-dialog"
+import { PendingBadge } from "@/components/application/academic/teachers/pending-badge"
+import { useSchoolTeachers } from "@/hooks/academic/use-school-teachers"
+import { useWorkspaceMembers } from "@/hooks/teams/use-teams"
 import { useCurriculum } from "@/hooks/curriculum/use-curriculum"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { sileo } from "sileo"
@@ -89,33 +72,6 @@ export const ROLE_OPTIONS: InstitutionalRole[] = [
     "Secretaría Académica",
     "Administrativo / Tesorería",
 ]
-
-export const WORKSPACE_TO_INSTITUTIONAL_ROLES: Record<
-    "Admin" | "Member",
-    {
-        label: string
-        description: string
-        roles: InstitutionalRole[]
-    }
-> = {
-    Member: {
-        label: "Roles pedagógicos y docentes (Colaborador)",
-        description: "Acceso a clases asignadas, registro de notas, asistencia y planeador pedagógico.",
-        roles: ["Docente de Área", "Director de Grupo", "Orientador Escolar"],
-    },
-    Admin: {
-        label: "Roles directivos y administrativos (Administrador)",
-        description: "Gestión académica, planes de estudio, asignaturas, miembros y calendarios escolares.",
-        roles: [
-            "Rector",
-            "Coordinador Académico",
-            "Coordinador General",
-            "Coordinador de Convivencia",
-            "Secretaría Académica",
-            "Administrativo / Tesorería",
-        ],
-    },
-}
 
 export const DEPARTMENT_DEFAULTS: Record<InstitutionalRole, string> = {
     "Rector": "Rectoría / Dirección General",
@@ -170,25 +126,16 @@ export function MembersRolesTab() {
 
     // Queries
     const { data: serverMembers, isLoading: isLoadingServerMembers } = useWorkspaceMembers()
-    const { data: invitations = [] } = useWorkspaceInvitations()
+    const { teachers, seats } = useSchoolTeachers()
+    const waiting = teachers.filter((t) => t.status !== "active")
     const { data: curriculum } = useCurriculum()
 
     const curriculumAreas = useMemo(() => curriculum?.areas || [], [curriculum])
-
-    // Mutations
-    const inviteMutation = useInviteWorkspaceMember()
-    const revokeMutation = useRevokeWorkspaceInvitation()
 
     // UI States
     const [search, setSearch] = useState("")
     const [roleFilter, setRoleFilter] = useState<string>("all")
     const [workspaceRoleFilter, setWorkspaceRoleFilter] = useState<string>("all")
-    const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false)
-    const [inviteEmail, setInviteEmail] = useState("")
-    const [inviteWorkspaceRole, setInviteWorkspaceRole] = useState<"Admin" | "Member" | "">("")
-    const [inviteEducationalRole, setInviteEducationalRole] = useState<InstitutionalRole | "">("")
-    const [inviteArea, setInviteArea] = useState("")
-
     // Storage key for local role overrides
     const storageKey = `lenio_workspace_${wsId}_staff_roles`
 
@@ -245,15 +192,11 @@ export function MembersRolesTab() {
     }, [serverMembers, localOverrides])
 
     // Seat capacity calculations
-    const maxSeats = activeWorkspace?.maxSeats && activeWorkspace.maxSeats > 0 ? activeWorkspace.maxSeats : 5
+    const maxSeats = seats.max
     const occupiedSeats = staff.length
-    const pendingInvitations = useMemo(
-        () => invitations.filter((i) => i.status?.toLowerCase() === "pending"),
-        [invitations]
-    )
-    const pendingCount = pendingInvitations.length
-    const totalCommitted = occupiedSeats + pendingCount
-    const availableSeats = Math.max(0, maxSeats - totalCommitted)
+    const totalCommitted = seats.taken
+    const pendingCount = Math.max(0, totalCommitted - occupiedSeats)
+    const availableSeats = seats.free
     const utilizationPercentage = Math.min(100, Math.round((totalCommitted / maxSeats) * 100))
     const isSeatsExhausted = availableSeats === 0
 
@@ -324,100 +267,6 @@ export function MembersRolesTab() {
         })
     }
 
-    const handleSendInvitation = async (e: React.FormEvent) => {
-        e.preventDefault()
-        const trimmedEmail = inviteEmail.trim().toLowerCase()
-        if (!trimmedEmail) return
-
-        if (!inviteWorkspaceRole) {
-            sileo.error({
-                title: "Selección requerida",
-                description: "Por favor selecciona el rol en el espacio de trabajo.",
-            })
-            return
-        }
-
-        if (!inviteEducationalRole) {
-            sileo.error({
-                title: "Selección requerida",
-                description: "Por favor selecciona el rol en la institución.",
-            })
-            return
-        }
-
-        if (inviteEducationalRole === "Docente de Área" && !inviteArea.trim()) {
-            sileo.error({
-                title: "Área requerida",
-                description: "Por favor selecciona o ingresa el área académica del docente.",
-            })
-            return
-        }
-
-        if (isSeatsExhausted) {
-            sileo.error({
-                title: "Sin plazas disponibles",
-                description: "Has alcanzado el límite de plazas contratadas para tu espacio institucional.",
-            })
-            return
-        }
-
-        try {
-            await inviteMutation.mutateAsync({
-                email: trimmedEmail,
-                role: inviteWorkspaceRole,
-            })
-
-            const assignedDept =
-                inviteEducationalRole === "Docente de Área"
-                    ? inviteArea
-                    : DEPARTMENT_DEFAULTS[inviteEducationalRole] || "Docencia y Áreas Académicas"
-
-            setLocalOverrides((prev) => {
-                const next = {
-                    ...prev,
-                    [trimmedEmail]: {
-                        role: inviteEducationalRole,
-                        department: assignedDept,
-                        workspaceRole: inviteWorkspaceRole,
-                    },
-                }
-                if (typeof window !== "undefined" && wsId) {
-                    try {
-                        localStorage.setItem(storageKey, JSON.stringify(next))
-                    } catch {
-                        // ignore
-                    }
-                }
-                return next
-            })
-
-            setIsInviteDialogOpen(false)
-            setInviteEmail("")
-            setInviteWorkspaceRole("")
-            setInviteEducationalRole("")
-            setInviteArea("")
-        } catch {
-            // Handled in onError
-        }
-    }
-
-    const handleRevokeInvitation = async (invitationId: string) => {
-        await revokeMutation.mutateAsync(invitationId)
-    }
-
-    const formatDate = (dateStr?: string) => {
-        if (!dateStr) return null
-        try {
-            return new Date(dateStr).toLocaleDateString("es-ES", {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-            })
-        } catch {
-            return null
-        }
-    }
-
     // Filter staff
     const filteredStaff = useMemo(() => {
         const q = search.trim().toLowerCase()
@@ -437,12 +286,6 @@ export function MembersRolesTab() {
             return matchesSearch && matchesRole && matchesWsRole
         })
     }, [staff, search, roleFilter, workspaceRoleFilter])
-
-    const isInviteFormValid =
-        Boolean(inviteEmail.trim()) &&
-        Boolean(inviteWorkspaceRole) &&
-        Boolean(inviteEducationalRole) &&
-        (inviteEducationalRole !== "Docente de Área" || Boolean(inviteArea.trim()))
 
     return (
         <TooltipProvider delayDuration={200}>
@@ -510,324 +353,23 @@ export function MembersRolesTab() {
                         </div>
                     </div>
 
-                    <Dialog open={isInviteDialogOpen} onOpenChange={(open) => {
-                        setIsInviteDialogOpen(open)
-                        if (!open) {
-                            setInviteEmail("")
-                            setInviteWorkspaceRole("")
-                            setInviteEducationalRole("")
-                            setInviteArea("")
-                        }
-                    }}>
-                        <DialogTrigger asChild>
-                            <Button
-                                disabled={isSeatsExhausted}
-                                className="text-xs gap-1.5 self-start sm:self-auto shrink-0"
-                            >
-                                <UserPlus className="size-3.5" />
-                                <span>Invitar miembro</span>
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="sm:max-w-lg w-full  overflow-hidden">
-                            <DialogHeader className="">
-                                <DialogTitle className="flex gap-2 items-center ">
-
-                                    Invita un nuevo miembro a la institución
-                                </DialogTitle>
-                                <DialogDescription className="">
-                                    Envía una invitación formal. El usuario podrá acceder al espacio institucional con los roles asignados.
-                                </DialogDescription>
-                            </DialogHeader>
-
-                            <form onSubmit={handleSendInvitation} className="flex flex-col flex-1 min-h-0">
-                                <div className="flex-1 overflow-y-auto">
-                                    {/* Large Circular Gauge for Available Seats */}
-                                    <div className="rounded-lg border border-border bg-muted/20 p-4 flex items-center gap-4">
-                                        <div className="relative size-16 shrink-0 flex items-center justify-center">
-                                            <svg className="size-full -rotate-90" viewBox="0 0 36 36">
-                                                <circle
-                                                    cx="18"
-                                                    cy="18"
-                                                    r="15"
-                                                    className="stroke-muted"
-                                                    strokeWidth="3.2"
-                                                    fill="none"
-                                                />
-                                                <circle
-                                                    cx="18"
-                                                    cy="18"
-                                                    r="15"
-                                                    className={cn(
-                                                        "transition-all duration-500 ease-out",
-                                                        isSeatsExhausted ? "stroke-amber-500" : "stroke-foreground"
-                                                    )}
-                                                    strokeWidth="3.2"
-                                                    strokeDasharray={2 * Math.PI * 15}
-                                                    strokeDashoffset={
-                                                        2 * Math.PI * 15 * (1 - utilizationPercentage / 100)
-                                                    }
-                                                    strokeLinecap="round"
-                                                    fill="none"
-                                                />
-                                            </svg>
-                                            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                                <span className="text-sm font-bold text-foreground leading-none">
-                                                    {totalCommitted}
-                                                </span>
-                                                <span className="text-[10px] text-muted-foreground font-medium leading-tight">
-                                                    /{maxSeats}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div className="space-y-1">
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-xs font-semibold text-foreground">
-                                                    Plazas disponibles
-                                                </span>
-                                                <Badge
-                                                    variant="outline"
-                                                    className={cn(
-                                                        "text-[10px] font-normal px-2 py-0.5",
-                                                        isSeatsExhausted
-                                                            ? "border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10"
-                                                            : "border-border text-foreground bg-background"
-                                                    )}
-                                                >
-                                                    {isSeatsExhausted ? "Capacidad máxima" : `${availableSeats} disponibles`}
-                                                </Badge>
-                                            </div>
-                                            <p className="text-xs text-muted-foreground leading-relaxed">
-                                                {occupiedSeats} {occupiedSeats === 1 ? "miembro activo" : "miembros activos"}
-                                                {pendingCount > 0 ? ` · ${pendingCount} pendiente${pendingCount === 1 ? "" : "s"}` : ""}
-                                                {" "}de un total de {maxSeats} plazas contratadas.
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    {/* Email */}
-                                    <div className="space-y-1.5 mt-4">
-                                        <Label htmlFor="invite-email" className="">
-                                            Correo electrónico <span className="text-destructive">*</span>
-                                        </Label>
-                                        <Input
-                                            id="invite-email"
-                                            type="email"
-                                            required
-                                            value={inviteEmail}
-                                            onChange={(e) => setInviteEmail(e.target.value)}
-                                            placeholder="docente@colegio.edu.co"
-                                            className=""
-                                        />
-                                    </div>
-
-                                    {/* 1. Workspace Role (Selected FIRST) */}
-                                    <div className="space-y-1.5 mt-4">
-                                        <div className="flex items-center justify-between">
-                                            <Label htmlFor="invite-ws-role" className="">
-                                                Rol en el espacio de trabajo <span className="text-destructive">*</span>
-                                            </Label>
-                                            <span className="text-[11px] text-muted-foreground">
-                                                Nivel de permisos
-                                            </span>
-                                        </div>
-                                        <Select
-                                            value={inviteWorkspaceRole}
-                                            onValueChange={(val) => {
-                                                const wsRole = val as "Admin" | "Member"
-                                                setInviteWorkspaceRole(wsRole)
-                                                setInviteEducationalRole("")
-                                                setInviteArea("")
-                                            }}
-                                        >
-                                            <SelectTrigger id="invite-ws-role" className="">
-                                                <SelectValue placeholder="Seleccionar rol en el espacio" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="Member" className="text-xs">
-                                                    Colaborador (Docente / Personal pedagógico)
-                                                </SelectItem>
-                                                <SelectItem value="Admin" className="text-xs">
-                                                    Administrador (Directivo / Coordinación)
-                                                </SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                        {inviteWorkspaceRole && (
-                                            <p className="text-[11px] text-muted-foreground">
-                                                {WORKSPACE_TO_INSTITUTIONAL_ROLES[inviteWorkspaceRole].description}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    {/* 2. Educational Role (Classified according to Workspace Role) */}
-                                    <div className="space-y-1.5 mt-4 ">
-                                        <div className="flex items-center justify-between">
-                                            <Label htmlFor="invite-edu-role" className="">
-                                                Rol en la institución <span className="text-destructive">*</span>
-                                            </Label>
-                                            {inviteWorkspaceRole && (
-                                                <p className="text-[11px] text-muted-foreground">
-                                                    {inviteWorkspaceRole === "Admin" ? "Cargos directivos" : "Cargos pedagógicos"}
-                                                </p>
-                                            )}
-                                        </div>
-                                        <Select
-                                            disabled={!inviteWorkspaceRole}
-                                            value={inviteEducationalRole}
-                                            onValueChange={(val) => {
-                                                const role = val as InstitutionalRole
-                                                setInviteEducationalRole(role)
-                                                if (role !== "Docente de Área") {
-                                                    setInviteArea("")
-                                                }
-                                            }}
-                                        >
-                                            <SelectTrigger id="invite-edu-role" className="">
-                                                <SelectValue placeholder={inviteWorkspaceRole ? "Seleccionar rol en la institución" : "Primero selecciona rol de espacio"} />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {inviteWorkspaceRole &&
-                                                    WORKSPACE_TO_INSTITUTIONAL_ROLES[inviteWorkspaceRole].roles.map((r) => (
-                                                        <SelectItem key={r} value={r} className="text-xs">
-                                                            {r}
-                                                        </SelectItem>
-                                                    ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-
-                                    {/* 3. If Docente de Área, select specific Area */}
-                                    {inviteEducationalRole === "Docente de Área" && (
-                                        <div className="space-y-1.5 mt-4">
-                                            <Label htmlFor="invite-area" className="text-xs font-medium">
-                                                Área académica <span className="text-destructive">*</span>
-                                            </Label>
-                                            {curriculumAreas.length > 0 ? (
-                                                <Select
-                                                    value={inviteArea}
-                                                    onValueChange={setInviteArea}
-                                                >
-                                                    <SelectTrigger id="invite-area" className="">
-                                                        <SelectValue placeholder="Seleccionar área académica" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {curriculumAreas.map((area) => (
-                                                            <SelectItem key={area.id} value={area.name} className="text-xs">
-                                                                {area.name}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                            ) : (
-                                                <Input
-                                                    id="invite-area"
-                                                    value={inviteArea}
-                                                    onChange={(e) => setInviteArea(e.target.value)}
-                                                    placeholder="Ej. Matemáticas, Humanidades..."
-                                                    className=""
-                                                />
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-
-                                <DialogFooter className="mt-4">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => setIsInviteDialogOpen(false)}
-                                        className="text-xs"
-                                    >
-                                        Cancelar
-                                    </Button>
-                                    <Button
-                                        type="submit"
-                                        size="sm"
-                                        disabled={inviteMutation.isPending || !isInviteFormValid}
-                                        className="text-xs gap-1.5"
-                                    >
-                                        {inviteMutation.isPending && <Loader2 className="size-3.5 animate-spin" />}
-                                        <span>Enviar Invitación</span>
-                                    </Button>
-                                </DialogFooter>
-                            </form>
-                        </DialogContent>
-                    </Dialog>
+                    <InviteTeachersDialog />
                 </div>
 
                 {/* 2. PENDING INVITATIONS (If any) */}
-                {pendingInvitations.length > 0 && (
-                    <div className="rounded-lg border border-border bg-card p-4 shadow-2xs space-y-3">
-                        <div className="flex items-center gap-2">
-                            <Clock className="size-4 text-muted-foreground" />
-                            <h4 className="text-xs font-semibold text-foreground">
-                                Invitaciones pendientes de aceptación
-                            </h4>
-                            <Badge variant="outline" className="text-[10px]">
-                                {pendingInvitations.length}
-                            </Badge>
-                        </div>
-
-                        <div className="border border-border rounded-lg overflow-hidden text-xs">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow className="bg-muted/20 border-b border-border">
-                                        <TableHead className="font-semibold text-foreground text-xs py-2.5">
-                                            Correo invitado
-                                        </TableHead>
-                                        <TableHead className="font-semibold text-foreground text-xs py-2.5 text-center">
-                                            Rol en el espacio de trabajo
-                                        </TableHead>
-                                        <TableHead className="font-semibold text-foreground text-xs py-2.5">
-                                            Expira
-                                        </TableHead>
-                                        <TableHead className="font-semibold text-foreground text-xs py-2.5 text-right">
-                                            Acción
-                                        </TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {pendingInvitations.map((inv) => {
-                                        const roleMeta =
-                                            inv.role === "Admin"
-                                                ? WORKSPACE_ROLES_INFO.Admin
-                                                : WORKSPACE_ROLES_INFO.Member
-
-                                        const expiresFormatted = formatDate(inv.expiresAtUtc)
-
-                                        return (
-                                            <TableRow key={inv.publicId} className="border-b border-border last:border-b-0">
-                                                <TableCell className="py-2.5 font-mono text-xs text-foreground">
-                                                    {inv.email}
-                                                </TableCell>
-                                                <TableCell className="py-2.5 text-center">
-                                                    <Badge variant="outline" className={`text-[10px] px-2 py-0.5 ${roleMeta.badgeClass}`}>
-                                                        {roleMeta.label}
-                                                    </Badge>
-                                                </TableCell>
-                                                <TableCell className="py-2.5 text-muted-foreground text-xs">
-                                                    {expiresFormatted ? `Expira el ${expiresFormatted}` : "En espera"}
-                                                </TableCell>
-                                                <TableCell className="py-2.5 text-right">
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        onClick={() => handleRevokeInvitation(inv.publicId)}
-                                                        disabled={revokeMutation.isPending}
-                                                        className="text-xs text-destructive hover:bg-destructive/10 h-7 px-2"
-                                                    >
-                                                        <Trash2 className="size-3 mr-1" />
-                                                        Revocar
-                                                    </Button>
-                                                </TableCell>
-                                            </TableRow>
-                                        )
-                                    })}
-                                </TableBody>
-                            </Table>
-                        </div>
-                    </div>
+                {waiting.length > 0 && (
+                    <section className="rounded-lg border border-border bg-card p-4">
+                        <h4 className="text-sm font-medium text-foreground">Aún no aceptan la invitación · {waiting.length}</h4>
+                        <ul className="mt-2 divide-y divide-border">
+                            {waiting.map((t) => (
+                                <li key={t.id} className="flex flex-wrap items-center gap-2 py-2">
+                                    <span className="min-w-0 flex-1 truncate text-sm text-foreground">{t.email}</span>
+                                    <PendingBadge status={t.status} />
+                                    <InvitationActions teacher={t} />
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
                 )}
 
                 {/* 3. MAIN MEMBERS & ROLES TABLE */}

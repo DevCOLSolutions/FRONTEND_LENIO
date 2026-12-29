@@ -377,14 +377,14 @@ export function useWorkspaceInvitations() {
         queryFn: async () => {
             if (!wsId) return []
             try {
-                const res = await apiClient.get<UnknownRecord>(`/workspaces/${wsId}/invitations`, {
+                const res = await apiClient.get<UnknownRecord>("/workspaces/invitations", {
                     workspaceId: wsId,
                     headers: {
                         "X-Workspace-Id": wsId,
                     },
                 })
-                const list = extractData<WorkspaceInvitation[]>(res)
-                if (Array.isArray(list)) return list
+                const list = extractData<(WorkspaceInvitation & { id: string })[]>(res)
+                if (Array.isArray(list)) return list.map((i) => ({ ...i, publicId: i.id }))
             } catch {
                 // Silencioso
             }
@@ -451,14 +451,13 @@ export function useRevokeWorkspaceInvitation() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: queryKeys.workspaces.invitations(wsId) })
-            sileo.success({
-                title: "Invitación revocada",
-                description: "La invitación pendiente ha sido cancelada.",
-            })
+            // Lo que le habían asignado queda libre.
+            queryClient.invalidateQueries({ queryKey: queryKeys.classes.all() })
+            queryClient.invalidateQueries({ queryKey: ["course-groups"] })
+            sileo.success({ title: "Invitación cancelada", description: "El enlace que recibió ya no sirve." })
         },
         onError: (err: any) => {
-            const { title, message } = parseTeamError(err)
-            sileo.error({ title: "Error al revocar", description: message })
+            sileo.error({ title: "No pudimos cancelar la invitación", description: parseTeamError(err).message })
         },
     })
 }

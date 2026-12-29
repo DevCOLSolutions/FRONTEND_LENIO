@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@workspace/ui/components/input"
 import { cn } from "@workspace/ui/lib/utils"
 import { useAssignClassTeachers } from "@/hooks/academic/use-school-classes"
-import { bySubject, teacherChanges, type WorkloadClass } from "@/lib/academic/workload"
+import { bySubject, loadText, teacherChanges, type WorkloadClass } from "@/lib/academic/workload"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { normalizeText } from "@/lib/normalizeText"
 
@@ -82,7 +82,10 @@ export function AssignClassesDialog({ teacher, classes, teacherNames, onClose }:
                         </li>
                     ))}
                 </ul>
-                <DialogFooter>
+                <DialogFooter className="sm:items-center">
+                    <p className="text-sm text-muted-foreground sm:mr-auto" aria-live="polite">
+                        {loadText(classes.filter((c) => chosen.has(c.id)))}
+                    </p>
                     <Button variant="outline" onClick={onClose} disabled={assign.isPending}>
                         Cancelar
                     </Button>

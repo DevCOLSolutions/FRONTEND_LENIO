@@ -41,6 +41,8 @@ export interface ClassDto {
     grade: string
     academicYear: number
     teacherId: string
+    teacherInvitationId?: string | null
+    weeklyHours?: number | null
     description?: string | null
     colorHex: string
     icon?: string | null
@@ -207,6 +209,10 @@ export interface Clase {
     workspaceId: string
     /** Vacío mientras el colegio no le asigne docente. */
     teacherId?: string | null
+    /** A quién se la asignaron, si aún no acepta la invitación al colegio. */
+    teacherInvitationId?: string | null
+    /** Horas a la semana de su asignatura en el plan de estudios. */
+    weeklyHours?: number | null
 
     // Carpetas del repositorio
     folderNodePublicId?: string
@@ -235,6 +241,8 @@ export interface Clase {
  * respuestas envueltas en `{ data: ... }` y campos alternativos de la UI.
  */
 interface ClassDtoLegacy {
+    teacherInvitationId?: string | null
+    weeklyHours?: number | null
     courseIdentifier?: string | null
     id?: string
     classId?: string
@@ -354,6 +362,8 @@ export function mapClassDtoToClase(dto: ClassDtoLegacy | string): Clase {
         isArchived: dto.isArchived ?? (dto.estado === "archivada"),
         workspaceId: dto.workspaceId || dto.workspacePublicId || "",
         teacherId: dto.teacherId,
+        teacherInvitationId: dto.teacherInvitationId ?? null,
+        weeklyHours: dto.weeklyHours ?? null,
         folderNodePublicId: dto.folderNodePublicId,
         sharedFolderNodePublicId: dto.sharedFolderNodePublicId,
         privateFolderNodePublicId: dto.privateFolderNodePublicId,

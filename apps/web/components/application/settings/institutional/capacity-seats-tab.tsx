@@ -1,25 +1,11 @@
 "use client"
 
 import React, { useState } from "react"
-import { Users, Sparkles, Copy, Check, UserPlus, Loader2, CheckCircle2 } from "lucide-react"
+import { Users, Sparkles, Copy, Check, CheckCircle2 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@workspace/ui/components/select"
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@workspace/ui/components/dialog"
+import { InviteTeachersDialog } from "@/components/application/academic/teachers/invite-teachers-dialog"
 import { sileo } from "sileo"
 
 interface CapacitySeatsTabProps {
@@ -44,11 +30,6 @@ export function CapacitySeatsTab({
     slug,
 }: CapacitySeatsTabProps) {
     const [copiedSlug, setCopiedSlug] = useState(false)
-    const [isAddMemberOpen, setIsAddMemberOpen] = useState(false)
-    const [inviteEmail, setInviteEmail] = useState("")
-    const [inviteRole, setInviteRole] = useState("Member")
-    const [isInviting, setIsInviting] = useState(false)
-
     const handleCopySlug = () => {
         const fullUrl = `${window.location.origin}/w/${slug || wsId}`
         navigator.clipboard.writeText(fullUrl)
@@ -58,22 +39,6 @@ export function CapacitySeatsTab({
             description: "El enlace público del espacio institucional ha sido copiado al portapapeles.",
         })
         setTimeout(() => setCopiedSlug(false), 2000)
-    }
-
-    const handleInviteSubmit = (e: React.FormEvent) => {
-        e.preventDefault()
-        if (!inviteEmail.trim()) return
-
-        setIsInviting(true)
-        setTimeout(() => {
-            setIsInviting(false)
-            setIsAddMemberOpen(false)
-            sileo.success({
-                title: "Invitación enviada",
-                description: `Se ha enviado un enlace de invitación a ${inviteEmail} con rol de ${inviteRole}.`,
-            })
-            setInviteEmail("")
-        }, 500)
     }
 
     return (
@@ -89,14 +54,7 @@ export function CapacitySeatsTab({
                 </div>
 
                 <div className="flex items-center gap-2">
-                    <Button
-                        onClick={() => setIsAddMemberOpen(true)}
-                        size="sm"
-                        className="text-xs gap-1.5 h-8 font-medium"
-                    >
-                        <UserPlus className="size-3.5" />
-                        <span>Añadir Miembro al Workspace</span>
-                    </Button>
+                    <InviteTeachersDialog />
                 </div>
             </div>
 
@@ -117,7 +75,7 @@ export function CapacitySeatsTab({
                         <Users className="size-4" />
                     </div>
                     <p className="text-2xl font-bold text-foreground leading-none">{membersCount}</p>
-                    <p className="text-[10px] text-muted-foreground">Usuarios activos en el espacio</p>
+                    <p className="text-[10px] text-muted-foreground">Miembros e invitaciones pendientes</p>
                 </div>
 
                 <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1">
@@ -160,85 +118,7 @@ export function CapacitySeatsTab({
                     </div>
                 </div>
 
-                <Button
-                    onClick={() => setIsAddMemberOpen(true)}
-                    size="sm"
-                    variant="outline"
-                    className="text-xs shrink-0 gap-1.5"
-                >
-                    <UserPlus className="size-3.5" />
-                    <span>Agregar otro usuario</span>
-                </Button>
             </div>
-
-            {/* Diálogo Modal: Añadir Miembro al Workspace */}
-            <Dialog open={isAddMemberOpen} onOpenChange={setIsAddMemberOpen}>
-                <DialogContent className="sm:max-w-md bg-card border border-border">
-                    <DialogHeader>
-                        <DialogTitle className="text-base font-semibold">
-                            Añadir Miembro al Workspace
-                        </DialogTitle>
-                        <DialogDescription className="text-xs text-muted-foreground">
-                            Envía una invitación formal para que un docente o directivo se una a este espacio institucional.
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <form onSubmit={handleInviteSubmit} className="space-y-4 py-2">
-                        <div className="space-y-1.5">
-                            <Label className="text-xs font-medium">Correo Electrónico *</Label>
-                            <Input
-                                type="email"
-                                value={inviteEmail}
-                                onChange={(e) => setInviteEmail(e.target.value)}
-                                placeholder="docente@colegio.edu.co"
-                                className=""
-                                required
-                            />
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <Label className="text-xs font-medium">Rol en el Espacio de Trabajo</Label>
-                            <Select value={inviteRole} onValueChange={setInviteRole}>
-                                <SelectTrigger className="">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="Member" className="text-xs">
-                                        Miembro (Docente / Colaborador)
-                                    </SelectItem>
-                                    <SelectItem value="Admin" className="text-xs">
-                                        Administrador (Coordinación / Directivo)
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <p className="text-[10px] text-muted-foreground">
-                                Los miembros podrán dictar clases, registrar calificaciones y participar en sus equipos asignados.
-                            </p>
-                        </div>
-
-                        <DialogFooter className="pt-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setIsAddMemberOpen(false)}
-                                className="text-xs"
-                            >
-                                Cancelar
-                            </Button>
-                            <Button
-                                type="submit"
-                                size="sm"
-                                disabled={isInviting || !inviteEmail.trim()}
-                                className="text-xs gap-1.5"
-                            >
-                                {isInviting && <Loader2 className="size-3.5 animate-spin" />}
-                                <span>Enviar Invitación</span>
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
 
             {/* Enlace público institucional */}
             <div className="pt-2 border-t border-border/60 space-y-2">
