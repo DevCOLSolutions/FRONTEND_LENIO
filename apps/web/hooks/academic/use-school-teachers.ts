@@ -7,7 +7,7 @@ import { apiClient } from "@/lib/api"
 import { queryKeys } from "@/lib/query-keys"
 import { useWorkspaceStore } from "@/store/workspace-store"
 
-const DEFAULT_SEATS = 5
+const DEFAULT_SEATS = 50
 
 /** A quién se le pueden asignar clases y cursos: los miembros y quienes aún no aceptan la invitación. */
 export function useSchoolTeachers() {
