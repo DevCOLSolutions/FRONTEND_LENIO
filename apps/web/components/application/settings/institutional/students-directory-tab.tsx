@@ -115,8 +115,8 @@ import { GradeCreateDialog } from "./grade-create-dialog"
 import { CourseCreateDialog } from "./course-create-dialog"
 import { StudentRegisterDialog } from "./student-register-dialog"
 
-const StudentImportExcelDialog = dynamic(
-    () => import("./student-import-excel-dialog").then((m) => m.StudentImportExcelDialog),
+const StudentRosterDialog = dynamic(
+    () => import("@/components/application/academic/roster/student-roster-dialog").then((m) => m.StudentRosterDialog),
     { ssr: false }
 )
 
@@ -487,7 +487,7 @@ export function StudentsDirectoryTab() {
                         title="Carga masiva desde archivo Excel (.xlsx)"
                     >
                         <FileSpreadsheet className="size-3.5" />
-                        <span>Importar</span>
+                        <span>Cargar desde Excel</span>
                     </Button>
 
                     <Button
@@ -779,7 +779,7 @@ export function StudentsDirectoryTab() {
                                 className="text-xs gap-1.5"
                             >
                                 <FileSpreadsheet className="size-3.5" />
-                                <span>Importar</span>
+                                <span>Cargar desde Excel</span>
                             </Button>
                             <Button
                                 onClick={handleOpenRegister}
@@ -1324,18 +1324,8 @@ export function StudentsDirectoryTab() {
                 </DialogContent>
             </Dialog>
 
-            {/* Modal: Importación Rápida desde Excel */}
-            {isImportExcelOpen && (
-                <StudentImportExcelDialog
-                    open={isImportExcelOpen}
-                    onOpenChange={setIsImportExcelOpen}
-                    academicYear={academicYear}
-                    onSuccess={() => {
-                        queryClient.invalidateQueries({ queryKey: ["students-directory"] })
-                        queryClient.invalidateQueries({ queryKey: ["students"] })
-                        queryClient.invalidateQueries({ queryKey: ["students", "next-code"] })
-                    }}
-                />
+            {isImportExcelOpen && currentAcademicYear && (
+                <StudentRosterDialog year={{ id: currentAcademicYear.id, name: currentAcademicYear.name }} onClose={() => setIsImportExcelOpen(false)} />
             )}
 
             {/* Modal: Gestión de Estado, Retiro y Eliminación de Estudiante */}

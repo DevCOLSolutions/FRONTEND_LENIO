@@ -234,7 +234,7 @@ export async function exportStudentsToExcel({
         throw new Error("No hay estudiantes para exportar.")
     }
 
-    const XLSX = await import("xlsx")
+    const { createXlsx } = await import("@/lib/xlsx-writer")
 
     const activeCols = resolveActiveColumns(selectedColumns)
     const todayStr = new Date().toLocaleDateString("es-CO", {
@@ -261,23 +261,22 @@ export async function exportStudentsToExcel({
         return activeCols.map((c) => getColumnValue(s, c.id, idx))
     })
 
-    // 4. Crear hoja de cálculo con AOA (Array of Arrays)
-    const allRows = [...headerMetadata, tableHeaders, ...dataRows]
-    const worksheet = XLSX.utils.aoa_to_sheet(allRows)
+    // 4. Crear el libro con el ancho de cada columna
+    const workbook = createXlsx("Estudiantes", [...headerMetadata, tableHeaders, ...dataRows], activeCols.map((c) => c.excelWidth))
 
-    // 5. Configurar ancho óptimo de columnas
-    worksheet["!cols"] = activeCols.map((c) => ({ wch: c.excelWidth }))
-
-    // 6. Crear libro y anexar la hoja
-    const workbook = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Estudiantes")
-
-    // 7. Descargar archivo .xlsx
+    // 5. Descargar archivo .xlsx
     const cleanClassName = className.replace(/[/\\?%*:|"<>]/g, "_").trim() || "Clase"
     const dateStamp = new Date().toISOString().slice(0, 10)
     const filename = `Lista_Estudiantes_${cleanClassName}_${dateStamp}.xlsx`
 
-    XLSX.writeFile(workbook, filename)
+    const url = URL.createObjectURL(new Blob([workbook], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }))
+    const link = document.createElement("a")
+    link.href = url
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
 }
 
 /**
