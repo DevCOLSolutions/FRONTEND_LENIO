@@ -1,3 +1,5 @@
+import { queryKeys } from "@/lib/query-keys"
+import { toCourseCapacity } from "@/lib/academic/course-capacity"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { apiClient, ApiError } from "@/lib/api"
 import { ENDPOINTS } from "@/lib/api/endpoints"
@@ -501,7 +503,7 @@ export function useUpdateCourseGroup() {
                 directorTeacherId: payload.directorTeacherId && payload.directorTeacherId !== "none"
                     ? payload.directorTeacherId
                     : null,
-                capacity: payload.capacity !== undefined ? Number(payload.capacity) : 35,
+                capacity: toCourseCapacity(payload.capacity),
                 isActive: payload.isActive !== undefined ? Boolean(payload.isActive) : true,
             }
 
@@ -514,6 +516,8 @@ export function useUpdateCourseGroup() {
             return extractData<CourseGroup>(res)
         },
         onSuccess: (updatedCourse) => {
+            // Si cambió el nombre del curso, también cambió el de sus clases.
+            queryClient.invalidateQueries({ queryKey: queryKeys.classes.all() })
             queryClient.invalidateQueries({ queryKey: ["course-groups"] })
             queryClient.invalidateQueries({ queryKey: ["course-group-detail"] })
             queryClient.invalidateQueries({ queryKey: ["academic-grades"] })

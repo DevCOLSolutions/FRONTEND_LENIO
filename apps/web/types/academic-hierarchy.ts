@@ -93,7 +93,8 @@ export interface UpdateCourseGroupPayload {
     shift?: string | null
     classroom?: string | null
     directorTeacherId?: string | null
-    capacity?: number
+    /** Vacío: sin límite. */
+    capacity?: number | null
     isActive?: boolean
 }
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { toCourseCapacity } from "@/lib/academic/course-capacity"
 import React, { useState, useEffect } from "react"
 import {
     Dialog,
@@ -80,8 +81,6 @@ export function CourseEditDialog({
             return
         }
 
-        const parsedCapacity = capacity.trim() ? Number(capacity) : undefined
-
         try {
             await updateCourseMutation.mutateAsync({
                 courseId: course.id || course.publicId || "",
@@ -91,7 +90,7 @@ export function CourseEditDialog({
                     shift: shift || null,
                     classroom: classroom.trim() || null,
                     directorTeacherId: directorTeacherId && directorTeacherId !== "none" ? directorTeacherId : null,
-                    capacity: parsedCapacity && parsedCapacity > 0 ? parsedCapacity : course.capacity,
+                    capacity: toCourseCapacity(capacity),
                     isActive,
                 },
             })

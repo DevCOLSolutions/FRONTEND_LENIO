@@ -1,5 +1,6 @@
 "use client"
 
+import { toCourseCapacity } from "@/lib/academic/course-capacity"
 import React, { useState, useEffect } from "react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
@@ -49,7 +50,7 @@ export function CourseEditDialog({
     const [shift, setShift] = useState("Mañana")
     const [classroom, setClassroom] = useState("")
     const [directorTeacherId, setDirectorTeacherId] = useState("none")
-    const [capacity, setCapacity] = useState(35)
+    const [capacity, setCapacity] = useState("")
     const [isActive, setIsActive] = useState(true)
 
     const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
@@ -63,7 +64,7 @@ export function CourseEditDialog({
             setShift(course.shift || "Mañana")
             setClassroom(course.classroom || "")
             setDirectorTeacherId(course.directorTeacherId || "none")
-            setCapacity(typeof course.capacity === "number" ? course.capacity : 35)
+            setCapacity(course.capacity ? String(course.capacity) : "")
             setIsActive(course.isActive !== false)
             setIsConfirmingDelete(false)
             setPermanentDelete(false)
@@ -96,11 +97,11 @@ export function CourseEditDialog({
                     shift: shift || "Mañana",
                     classroom: classroom.trim() || null,
                     directorTeacherId: directorTeacherId && directorTeacherId !== "none" ? directorTeacherId : null,
-                    capacity: Number(capacity) || 35,
+                    capacity: toCourseCapacity(capacity),
                     isActive,
                 },
             })
-            onSuccess?.(updated || { ...course, name, shortCode, shift, classroom, capacity, isActive })
+            onSuccess?.(updated || { ...course, name, shortCode, shift, classroom, capacity: toCourseCapacity(capacity) ?? undefined, isActive })
             onOpenChange(false)
         } catch {
             // Error manejado en hook
