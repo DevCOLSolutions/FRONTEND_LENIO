@@ -77,7 +77,9 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Escala de valoración institucional | Hecho | `/academic/grading-scale` | Sí (`create_grading_template`) |
 | Plantillas de evaluación (nacional y propias; pueden definir solo niveles, sin rango fijo, y se guardan desde el asistente de nueva clase) | Hecho | Ajustes de clase y escala | Sí |
 | Calificaciones por curso | Por confirmar (pantalla mínima) | `/academic/grades` | No |
-| Horario del colegio | Parcial (pantalla mínima; horario de clase sí existe) | `/academic/schedule` | No |
+| Jornada del colegio: días, hora de entrada, duración de cada clase y descansos; una para todos o distinta por nivel | Hecho | Desde 2026-12-29. Pasa al año siguiente al copiarlo. `/academic/schedule`, «Jornada» | No |
+| Horas semanales por asignatura y grado en una sola tabla; avisa si no caben en la jornada | Hecho | Desde 2026-12-29. `/academic/schedule`, «Horas por asignatura» | No |
+| Horario del colegio: generar el de cada curso | Parcial (solo con una jornada; no reconoce docentes con invitación pendiente y lo generado no se recupera al volver) | `/academic/schedule`, «Horario» | No |
 | Cupos | Por confirmar | `/academic/seats` | No |
 | Miembros de la institución | Por confirmar | `/academic/members` | No |
 | Calendario académico por plantilla | Hecho | API `AcademicCalendarTemplates` | Lee |
