@@ -65,6 +65,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | El año lectivo del colegio queda «en planeación» hasta que el colegio lo inicia; lo avisamos en la barra superior y en Académico | Hecho | Desde 2026-12-28. Solo colegios: en el espacio personal se sigue activando con la primera clase. Falta avisar qué requisitos quedan para iniciarlo | No |
 | Áreas, asignaturas y cursos | Hecho | `/academic/areas`, `/subjects`, `/courses` | Lee |
 | Grupos de curso | Hecho | `/academic/courses/[id]` | Lee |
+| Cargar estudiantes desde Excel: plantilla con una hoja por curso, revisión con hoja y fila de cada error, y creación de todos o ninguno | Hecho | Desde 2026-12-28. `/academic/students`. El servidor lee el archivo; el navegador ya no | No |
 | Estudiantes (alta, edición, foto) | Hecho | `/academic/students` | No |
 | Matrículas | Por confirmar (pantalla mínima) | `/academic/enrollments` | No |
 | Escala de valoración institucional | Hecho | `/academic/grading-scale` | Sí (`create_grading_template`) |
