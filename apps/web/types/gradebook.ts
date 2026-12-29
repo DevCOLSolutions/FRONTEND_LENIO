@@ -296,6 +296,8 @@ export interface GradebookColumn {
     dueDate?: string | null
     description?: string | null
     isClosed?: boolean
+    /** Lo decidió el área y el docente no lo cambia */
+    isLockedByArea?: boolean
     color?: string | null
     colorHex?: string
     paletteId?: string

@@ -1001,17 +1001,21 @@ export function GradebookSpreadsheet({
         },
     })
 
+    // Si el área ya fijó los instrumentos de este eje, no se agregan otros
+    const hasAreaInstruments = (rootGroup: GradebookColumn) =>
+        gridData.columns.some((c) => c.isLockedByArea && (c.parentId || c.parentNodeId) === rootGroup.id)
+
     const ejeActions = (rootGroup: GradebookColumn): NodeAction[] => [
-        editAction(rootGroup, "Editar eje de evaluación"),
-        ...(onAddSubcomponent ? [{ key: "add-instrumento", group: 1, icon: InstrumentoIcon, label: "Agregar instrumento", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
+        ...(rootGroup.isLockedByArea ? [] : [editAction(rootGroup, "Editar eje de evaluación")]),
+        ...(onAddSubcomponent && !hasAreaInstruments(rootGroup) ? [{ key: "add-instrumento", group: 1, icon: InstrumentoIcon, label: "Agregar instrumento", onSelect: () => onAddSubcomponent(rootGroup.id) }] : []),
         ...summaryActions(rootGroup).map((a) => ({ ...a, group: 2 })),
-        { key: "delete", group: 3, icon: Trash2, label: "Eliminar eje de evaluación", destructive: true, onSelect: () => handleDeleteColumn(rootGroup) },
+        ...(rootGroup.isLockedByArea ? [] : [{ key: "delete", group: 3, icon: Trash2, label: "Eliminar eje de evaluación", destructive: true, onSelect: () => handleDeleteColumn(rootGroup) }]),
     ]
 
     const instrumentoActions = (_rootGroup: GradebookColumn, subgroup: GradebookColumn): NodeAction[] => [
-        editAction(subgroup, "Editar instrumento de evaluación"),
+        ...(subgroup.isLockedByArea ? [] : [editAction(subgroup, "Editar instrumento de evaluación")]),
         ...(onAddActivityInGroup ? [{ key: "add-actividad", group: 1, icon: ActividadIcon, label: "Agregar actividad", onSelect: () => onAddActivityInGroup(subgroup.id, subgroup.colorHex || getNodeColorTheme(subgroup.colorHex).hex) }] : []),
-        { key: "delete", group: 3, icon: Trash2, label: "Eliminar instrumento de evaluación", destructive: true, onSelect: () => handleDeleteColumn(subgroup) },
+        ...(subgroup.isLockedByArea ? [] : [{ key: "delete", group: 3, icon: Trash2, label: "Eliminar instrumento de evaluación", destructive: true, onSelect: () => handleDeleteColumn(subgroup) }]),
     ]
 
     const actividadActions = (col: DisplayCol, parentGroupId?: string | null): NodeAction[] => [

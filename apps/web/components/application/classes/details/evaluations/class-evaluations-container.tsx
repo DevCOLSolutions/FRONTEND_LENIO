@@ -458,7 +458,8 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const currentScheme = allSchemes.find((s) => s.id === gridData?.schemeId)
     // La cuadrícula trae el origen de la estructura que se ve; la lista de estructuras puede llegar atrasada
     const sourceTemplate = gridData?.sourceTemplate ?? currentScheme?.sourceTemplate
-    const originLine = hasScheme ? structureOrigin(sourceTemplate) : null
+    const isDecidedByArea = Boolean(gridData?.columns?.some((c) => c.isLockedByArea))
+    const originLine = isDecidedByArea ? "Los ejes y porcentajes los decidió el área" : hasScheme ? structureOrigin(sourceTemplate) : null
     // Ya hay una plantilla igual (se guardó antes o en esta sesión) o la estructura viene de una: no se ofrece guardarla otra vez.
     const savedAsTemplate =
         (gridData?.schemeId ? savedAsTemplateIds.has(gridData.schemeId) : false) ||
@@ -499,7 +500,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                               : undefined
                     }
                     originLine={hasColumns ? originLine : null}
-                    onDeleteStructure={() => setIsDeleteStructureOpen(true)}
+                    onDeleteStructure={isDecidedByArea ? undefined : () => setIsDeleteStructureOpen(true)}
                     onSaveAsTemplate={alreadySavedAsTemplate ? undefined : () => setIsSaveStructureOpen(true)}
                 />
             </div>
@@ -533,7 +534,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     onRecordGrade={handleRecordGrade}
                     onAddActivityInGroup={(groupId, colorHex) => handleOpenAddActivity(groupId, colorHex)}
                     onAddSubcomponent={(groupId) => handleOpenAddComponent(groupId)}
-                    onAddRootGroup={() => {
+                    onAddRootGroup={isDecidedByArea ? undefined : () => {
                         if (!hasScheme) {
                             setIsCreateSchemeOpen(true)
                         } else {

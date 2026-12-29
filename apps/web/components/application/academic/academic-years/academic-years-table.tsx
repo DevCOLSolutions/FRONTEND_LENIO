@@ -6,6 +6,7 @@ import {
     Calendar,
     CalendarRange,
     CalendarPlus,
+    CopyPlus,
     Plus,
     CheckCircle2,
     Star,
@@ -59,9 +60,13 @@ import { cn } from "@workspace/ui/lib/utils"
 import { sileo } from "sileo"
 import type { AcademicYear } from "@/types/academic-year"
 import { CreateAcademicYearDialog } from "./create-academic-year-dialog"
+import { CopyYearDialog } from "./copy-year-dialog"
 import { EditAcademicYearDialog } from "./edit-academic-year-dialog"
 import { useAcademicYearActions } from "@/hooks/academic/use-academic-year-actions"
 import { useAcademicYears } from "@/hooks/academic/use-academic-years"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
+import { canManageAcademicYears } from "@/lib/academic/year-actions"
+import { useWorkspaceStore } from "@/store/workspace-store"
 import { Card, CardFooter, CardHeader } from "@workspace/ui/components/card"
 
 interface AcademicYearsTableProps {
@@ -134,6 +139,9 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
         updateYear,
     } = useAcademicYears()
     const { run: runYearAction } = useAcademicYearActions()
+    const isInstitutional = useIsInstitutionalWorkspace()
+    const canCopy = canManageAcademicYears(useWorkspaceStore((s) => s.active?.myRole)) && isInstitutional
+    const [copyingYear, setCopyingYear] = useState<AcademicYear | null>(null)
 
     const [createDialogOpen, setCreateDialogOpen] = useState(false)
     const [editDialogOpen, setEditDialogOpen] = useState(false)
@@ -670,6 +678,12 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                                 <Calendar className="size-3.5 text-muted-foreground" />
                                                                 <span>Ver calendario académico</span>
                                                             </DropdownMenuItem>
+                                                            {canCopy && (year.groupsCount ?? 0) > 0 && (
+                                                                <DropdownMenuItem onClick={() => setCopyingYear(year)} className="gap-2 cursor-pointer">
+                                                                    <CopyPlus className="size-3.5 text-muted-foreground" />
+                                                                    <span>Copiar al año siguiente</span>
+                                                                </DropdownMenuItem>
+                                                            )}
 
                                                             {/* Submenú Estado */}
                                                             {year.status !== "closed" && year.status !== "archived" && (
@@ -935,6 +949,12 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                     <Calendar className="size-3.5 text-muted-foreground" />
                                                     <span>Ver calendario académico</span>
                                                 </DropdownMenuItem>
+                                                {canCopy && (year.groupsCount ?? 0) > 0 && (
+                                                    <DropdownMenuItem onClick={() => setCopyingYear(year)} className="gap-2 cursor-pointer">
+                                                        <CopyPlus className="size-3.5 text-muted-foreground" />
+                                                        <span>Copiar al año siguiente</span>
+                                                    </DropdownMenuItem>
+                                                )}
 
                                                 {/* Submenú Estado */}
                                                 {year.status !== "closed" && year.status !== "archived" && (
@@ -1045,6 +1065,7 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
             />
 
             {/* Modal de Edición (PUT /api/v1/academic-years/{publicId}) */}
+            {copyingYear && <CopyYearDialog year={copyingYear} onClose={() => setCopyingYear(null)} />}
             <EditAcademicYearDialog
                 year={editingYear}
                 open={editDialogOpen}

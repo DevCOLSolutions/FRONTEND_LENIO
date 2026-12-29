@@ -269,6 +269,7 @@ export function useGradebookGrid(classId?: string, periodId?: string, specificSc
                             totalLeavesCount: c.totalLeavesCount !== undefined ? Number(c.totalLeavesCount) : existing?.totalLeavesCount,
                             directChildrenCount: c.directChildrenCount !== undefined ? Number(c.directChildrenCount) : existing?.directChildrenCount,
                             averageLeafGlobalWeightPercentage: c.averageLeafGlobalWeightPercentage !== undefined ? Number(c.averageLeafGlobalWeightPercentage) : existing?.averageLeafGlobalWeightPercentage,
+                            isLockedByArea: Boolean(c.isLockedByArea),
                             orderIndex: c.orderIndex ?? existing?.orderIndex ?? idx,
                             dueDate: c.dueDate || existing?.dueDate || null,
                             description: c.description || existing?.description || null,
