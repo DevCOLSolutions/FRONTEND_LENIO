@@ -59,7 +59,9 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Años académicos y su temporalidad | Hecho | `/academic/academic-years`, `/academic/temporality` | Lee |
 | Año lectivo con su nombre completo (`2026-2027`) en las pantallas del colegio; cursos, estudiantes y matrículas se buscan por el año exacto | Hecho | Desde 2026-12-28. `/academic/*`. El espacio personal conserva «año escolar» | No |
 | Niveles y grados elegidos por el colegio (Preescolar, Primaria, Secundaria, Media): el espacio nace sin grados y cada nivel se carga aparte | Hecho | Desde 2026-12-28. `/academic/grades` | No |
-| Asistente «Estructura académica»: año lectivo y periodos, grados, plan de estudios por niveles (con las asignaturas usuales de cada grado en Colombia), cursos y escala (la misma pantalla de las clases); se crea todo junto al confirmar | Hecho | Desde 2026-12-28. `/academic/structure`, ofrecido en el inicio y en Académico mientras el colegio no tenga cursos. El borrador queda en el navegador. Falta crear las clases | No |
+| Asistente «Estructura académica»: año lectivo y periodos, grados, plan de estudios por niveles (con las asignaturas usuales de cada grado en Colombia), cursos y escala (la misma pantalla de las clases); se crea todo junto al confirmar | Hecho | Desde 2026-12-28. `/academic/structure`, ofrecido en el inicio y en Académico mientras el colegio no tenga cursos. El borrador queda en el navegador | No |
+| Clases del colegio creadas desde la estructura: una por cada asignatura de cada curso, con los periodos y la escala del colegio, «Sin docente» hasta asignarlas. Si después agregan un curso o una asignatura, ofrecemos crear solo las que faltan | Hecho | Desde 2026-12-28. Resumen del asistente, `/academic/workload` y «Clases» | No |
+| Asignación académica: elegir las clases de cada docente por asignatura y curso. El docente ve la clase mientras la tenga asignada | Hecho | Desde 2026-12-28. `/academic/workload`. Reemplaza la pantalla anterior, que mostraba profesores inventados y guardaba solo en el navegador. Falta la intensidad horaria | No |
 | El año lectivo del colegio queda «en planeación» hasta que el colegio lo inicia; lo avisamos en la barra superior y en Académico | Hecho | Desde 2026-12-28. Solo colegios: en el espacio personal se sigue activando con la primera clase. Falta avisar qué requisitos quedan para iniciarlo | No |
 | Áreas, asignaturas y cursos | Hecho | `/academic/areas`, `/subjects`, `/courses` | Lee |
 | Grupos de curso | Hecho | `/academic/courses/[id]` | Lee |
@@ -68,7 +70,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Escala de valoración institucional | Hecho | `/academic/grading-scale` | Sí (`create_grading_template`) |
 | Plantillas de evaluación (nacional y propias; pueden definir solo niveles, sin rango fijo, y se guardan desde el asistente de nueva clase) | Hecho | Ajustes de clase y escala | Sí |
 | Calificaciones por curso | Por confirmar (pantalla mínima) | `/academic/grades` | No |
-| Horario y carga académica | Parcial (pantallas mínimas; horario de clase sí existe) | `/academic/schedule`, `/workload` | No |
+| Horario del colegio | Parcial (pantalla mínima; horario de clase sí existe) | `/academic/schedule` | No |
 | Cupos | Por confirmar | `/academic/seats` | No |
 | Miembros de la institución | Por confirmar | `/academic/members` | No |
 | Calendario académico por plantilla | Hecho | API `AcademicCalendarTemplates` | Lee |
