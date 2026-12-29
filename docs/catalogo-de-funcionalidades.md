@@ -64,6 +64,8 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Asignación académica: elegir las clases de cada docente por asignatura y curso. El docente ve la clase mientras la tenga asignada | Hecho | Desde 2026-12-28. `/academic/workload`. Reemplaza la pantalla anterior, que mostraba profesores inventados y guardaba solo en el navegador. Falta la intensidad horaria | No |
 | El año lectivo del colegio queda «en planeación» hasta que el colegio lo inicia; lo avisamos en la barra superior y en Académico | Hecho | Desde 2026-12-28. Solo colegios: en el espacio personal se sigue activando con la primera clase. Falta avisar qué requisitos quedan para iniciarlo | No |
 | Áreas, asignaturas y cursos | Hecho | `/academic/areas`, `/subjects`, `/courses` | Lee |
+| Cómo evalúa cada área: ejes, porcentajes e instrumentos que reciben sus clases, y jefe de área que los decide | Hecho | Desde 2026-12-28. Pestaña «Cómo evalúan» de `/academic/areas`. En la planilla, lo que decidió el área no se edita, salvo que el área lo permita | No |
+| Copiar un año lectivo al siguiente, sin estudiantes, notas ni docentes | Hecho | Desde 2026-12-28. Menú de cada año en `/academic/academic-years`. Solo colegios | No |
 | Grupos de curso | Hecho | `/academic/courses/[id]` | Lee |
 | Cargar estudiantes desde Excel: plantilla con una hoja por curso, revisión con hoja y fila de cada error, y creación de todos o ninguno | Hecho | Desde 2026-12-28. `/academic/students`. El servidor lee el archivo; el navegador ya no | No |
 | Estudiantes (alta, edición, foto) | Hecho | `/academic/students` | No |
