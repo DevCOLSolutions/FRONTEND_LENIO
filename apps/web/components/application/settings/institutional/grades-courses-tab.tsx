@@ -63,6 +63,7 @@ import {
     useDeleteAcademicGrade,
     useBulkCreateAcademicGrades,
 } from "@/hooks/academic/use-academic-hierarchy"
+import { STAGE_LABELS } from "@/lib/academic/stages"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { useUpdateWorkspace } from "@/hooks/workspace/use-update-workspace"
 import { sileo } from "sileo"
@@ -250,18 +251,6 @@ export const COLOMBIAN_LEVEL_TEMPLATES: Record<ColombianLevelKey, LevelTemplateC
             },
         ],
     },
-}
-
-const STAGE_LABELS: Record<string, string> = {
-    EarlyChildhood: "Preescolar",
-    Preschool: "Preescolar",
-    Primary: "Básica Primaria",
-    Secondary: "Básica Secundaria",
-    HighSchool: "Educación Media",
-    Middle: "Educación Media",
-    HigherEducation: "Superior",
-    Higher: "Superior",
-    Other: "Otros",
 }
 
 const STAGE_TO_LEVEL_ID: Record<string, ColombianLevelKey> = {
