@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { AcademicStructure } from "@/types/academic-structure"
 import { applyTemplate, courseName, coursesProblem, nextCourseName, withMissingGrades } from "./courses"
-import { clearDraft, firstBrokenStep, goToStep, loadDraft, newDraft, saveDraft, toPayload } from "./draft"
+import { classesCount, clearDraft, firstBrokenStep, goToStep, loadDraft, newDraft, saveDraft, toPayload } from "./draft"
 import { addArea, addGrade, addSubject, chosenGrades, chosenLevels, confirmedAreas, levelSummary, missingBasicAreas, nameKey, planProblem } from "./plan"
 import { DEFAULT_SCALE, confirmedScale, scaleProblem } from "./scale"
 import { defaultStartYear, newYear, splitPeriods, yearProblem } from "./year"
@@ -200,6 +200,8 @@ describe("borrador", () => {
         expect(payload.courses.map((c) => c.name)).toEqual(["6A", "6B"])
         expect(payload.year).toMatchObject({ academicYearPublicId: null, name: "2027" })
         expect(chosenGrades(draft.grades)).toHaveLength(1)
+        // Matemáticas en 6A y en 6B.
+        expect(classesCount(draft)).toBe(2)
     })
 
     it("se retoma por colegio y se descarta si el año ya no existe", () => {

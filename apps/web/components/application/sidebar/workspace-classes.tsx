@@ -38,6 +38,9 @@ interface ClassesSectionProps {
     isYearLoading?: boolean
 }
 
+/** Un colegio puede tener cientos de clases: aquí van unas pocas y el resto en «Ver todas las clases». */
+const MAX_SCHOOL_CLASSES = 8
+
 function ClassesSection({ link, yearId, yearLabel, yearName, isCurrentYear, isPlanningYear, isYearLoading }: ClassesSectionProps) {
     const [open, setOpen] = useState(true)
     const pathname = usePathname()
@@ -131,7 +134,7 @@ function ClassesSection({ link, yearId, yearLabel, yearName, isCurrentYear, isPl
                                 </button>
                                 </NewClassTrigger>
                             )}
-                            {classes.map((clase) => {
+                            {(isInstitutional ? classes.slice(0, MAX_SCHOOL_CLASSES) : classes).map((clase) => {
                                 const claseId = clase.nanoId || clase.id
                                 const color = lenioPalette.find((c) => c.id === clase.paletteId || c.hex === clase.colorHex)
                                 const bg = color?.hex ?? clase.colorHex ?? lenioPalette[0]?.hex

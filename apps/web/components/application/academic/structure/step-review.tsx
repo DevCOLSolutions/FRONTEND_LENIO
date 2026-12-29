@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { Button } from "@workspace/ui/components/button"
 import { ScaleVisualizer } from "@/components/application/modals/new-class/scale-visualizer"
 import { confirmedCourses } from "@/lib/academic-structure/courses"
-import type { StructureDraft } from "@/lib/academic-structure/draft"
+import { classesCount, type StructureDraft } from "@/lib/academic-structure/draft"
 import { chosenGrades, chosenLevels, confirmedAreas, gradeLabel, levelSummary } from "@/lib/academic-structure/plan"
 import { formatDateRange } from "@/lib/dateFormat"
 import { LevelSections } from "./level-sections"
@@ -59,6 +59,9 @@ export function StepReview({ draft, onEdit }: { draft: StructureDraft; onEdit: (
                     </p>
                 ))}
             </Section>
+            <Section title={`Clases: ${classesCount(draft)}`}>
+                <p>Una por cada asignatura de cada curso, con estos periodos y esta escala. Quedan sin docente: los asignas después en Académico.</p>
+            </Section>
             <Section title="Escala de valoración" onEdit={() => onEdit(4)}>
                 <ScaleVisualizer bare {...draft.scale} />
             </Section>
@@ -66,14 +69,16 @@ export function StepReview({ draft, onEdit }: { draft: StructureDraft; onEdit: (
     )
 }
 
-function Section({ title, onEdit, children }: { title: string; onEdit: () => void; children: ReactNode }) {
+function Section({ title, onEdit, children }: { title: string; onEdit?: () => void; children: ReactNode }) {
     return (
         <section className="space-y-2 p-4 text-sm break-words text-muted-foreground">
             <div className="flex items-center justify-between gap-4">
                 <h2 className="font-medium text-foreground">{title}</h2>
-                <Button type="button" variant="outline" size="sm" onClick={onEdit}>
-                    Cambiar
-                </Button>
+                {onEdit && (
+                    <Button type="button" variant="outline" size="sm" onClick={onEdit}>
+                        Cambiar
+                    </Button>
+                )}
             </div>
             {children}
         </section>

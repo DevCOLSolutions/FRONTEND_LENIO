@@ -28,6 +28,7 @@ import {
 import { cn } from "@workspace/ui/lib/utils"
 import { Clase } from "@/types/classes"
 import { lenioPalette } from "@/lib/palette"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { classNotices } from "@/lib/class-notices"
 import { useDeleteClass, useUnarchiveClass } from "@/hooks/classes/use-delete-class"
@@ -54,6 +55,7 @@ export default function ClassRowDetails({ clase, view = "list" }: ClaseRowDetail
     const bgColor = color?.hex ?? clase.colorHex ?? lenioPalette[0]?.hex
     const isActive = clase.estado === "activa"
     const students = clase.cantidadEstudiantes ?? 0
+    const noTeacher = useIsInstitutionalWorkspace() && !clase.teacherId && <Badge variant="outline">Sin docente</Badge>
 
     async function handleDelete() {
         try {
@@ -170,6 +172,7 @@ export default function ClassRowDetails({ clase, view = "list" }: ClaseRowDetail
                     <Users2 className="size-4" aria-hidden="true" />
                     {studentsLabel}
                 </span>
+                {isActive && noTeacher}
                 {!isActive && (
                     <Badge variant="secondary">
                         <Archive className="size-3" aria-hidden="true" />
@@ -210,6 +213,7 @@ export default function ClassRowDetails({ clase, view = "list" }: ClaseRowDetail
                     <Users2 className="size-4" aria-hidden="true" />
                     {studentsLabel}
                 </span>
+                {noTeacher}
                 <Badge variant={isActive ? "success" : "secondary"}>{isActive ? "Activa" : "Archivada"}</Badge>
             </div>
 

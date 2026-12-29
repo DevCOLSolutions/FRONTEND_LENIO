@@ -1,10 +1,10 @@
 import { AcademicPageWrapper } from "@/components/application/academic/academic-page-wrapper"
-import { AcademicWorkloadTab } from "@/components/application/settings/institutional/academic-workload-tab"
+import { WorkloadTab } from "@/components/application/academic/workload/workload-tab"
 
 export default function AcademicWorkloadPage() {
     return (
         <AcademicPageWrapper tabId="workload">
-            <AcademicWorkloadTab />
+            <WorkloadTab />
         </AcademicPageWrapper>
     )
 }

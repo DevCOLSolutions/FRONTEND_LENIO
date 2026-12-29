@@ -96,7 +96,7 @@ function Wizard({ structure, workspaceId, nanoId }: { structure: AcademicStructu
             const result = await setUp.mutateAsync(toPayload(draft))
             clearDraft(workspaceId)
             useAcademicYearStore.getState().setSelectedYearId(result.academicYearId)
-            sileo.success({ title: "Creamos la estructura", description: `Creamos ${result.courses} cursos. El año ${result.academicYearName} queda en planeación.` })
+            sileo.success({ title: "Creamos la estructura", description: `Creamos ${result.courses} cursos y ${result.classes} clases sin docente. El año ${result.academicYearName} queda en planeación.` })
             router.push(`/w/${nanoId}/academic/courses`)
         } catch (err) {
             sileo.error({ title: "No pudimos crear la estructura", description: getApiErrorMessage(err) })

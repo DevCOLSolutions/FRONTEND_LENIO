@@ -1,0 +1,98 @@
+"use client"
+
+import { useMemo, useState } from "react"
+import { Badge } from "@workspace/ui/components/badge"
+import { Button } from "@workspace/ui/components/button"
+import { Input } from "@workspace/ui/components/input"
+import { Skeleton } from "@workspace/ui/components/skeleton"
+import { useAcademicYears } from "@/hooks/academic/use-academic-years"
+import { useClases } from "@/hooks/classes/use-clases"
+import { useWorkspaceMembers } from "@/hooks/teams/use-teams"
+import { bySubject, workloadClasses, type WorkloadClass } from "@/lib/academic/workload"
+import { canManageAcademicYears } from "@/lib/academic/year-actions"
+import { normalizeText } from "@/lib/normalizeText"
+import { useWorkspaceStore } from "@/store/workspace-store"
+import { AssignClassesDialog } from "./assign-classes-dialog"
+import { MissingClassesNotice } from "./missing-classes-notice"
+
+/** Asignación académica: qué clases tiene cada docente y cuáles siguen sin docente. */
+export function WorkloadTab() {
+    const { selectedYear } = useAcademicYears()
+    const canManage = canManageAcademicYears(useWorkspaceStore((s) => s.active?.myRole))
+    const { data: members, isLoading: isLoadingMembers } = useWorkspaceMembers()
+    const { data, isLoading: isLoadingClasses, isError } = useClases({ academicYearPublicId: selectedYear?.id, enabled: Boolean(selectedYear) })
+    const [search, setSearch] = useState("")
+    const [editing, setEditing] = useState<string | null>(null)
+
+    const teachers = useMemo(() => (members ?? []).map((m) => ({ id: m.userId, name: m.fullName || m.email, email: m.email })), [members])
+    const classes = useMemo(() => workloadClasses(data?.items ?? [], teachers.map((t) => t.id)), [data, teachers])
+    const names = useMemo(() => Object.fromEntries(teachers.map((t) => [t.id, t.name])), [teachers])
+
+    if (isLoadingMembers || isLoadingClasses) return <Skeleton className="h-72 w-full rounded-lg" />
+    if (isError) return <p className="rounded-lg border border-border bg-card p-6 text-sm text-foreground">No pudimos cargar las clases. Actualiza la página.</p>
+
+    const query = normalizeText(search.trim())
+    const unassigned = classes.filter((c) => !c.teacherId)
+    const visible = teachers
+        .map((t) => ({ ...t, classes: classes.filter((c) => c.teacherId === t.id) }))
+        .filter((t) => normalizeText([t.name, t.email, ...t.classes.map((c) => c.name)].join(" ")).includes(query))
+    const teacher = teachers.find((t) => t.id === editing)
+
+    return (
+        <div className="space-y-4">
+            <MissingClassesNotice yearId={selectedYear?.id} />
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Buscar docente o clase"
+                    aria-label="Buscar docente o clase"
+                    className="sm:max-w-sm"
+                />
+                <p className="text-sm text-muted-foreground" aria-live="polite">
+                    {classes.length === 0
+                        ? "Aún no hay clases en este año lectivo."
+                        : unassigned.length === 0
+                          ? `Las ${classes.length} clases tienen docente.`
+                          : `${unassigned.length} de ${classes.length} clases sin docente`}
+                </p>
+            </div>
+
+            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                {visible.length === 0 && <li className="p-6 text-sm text-muted-foreground">No encontramos docentes ni clases con eso.</li>}
+                {visible.map((t) => (
+                    <li key={t.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                        <div className="min-w-0 sm:w-60 sm:shrink-0">
+                            <p className="truncate text-sm font-medium text-foreground">{t.name}</p>
+                            <p className="truncate text-xs text-muted-foreground">{t.email}</p>
+                        </div>
+                        <ClassSummary classes={t.classes} />
+                        {canManage && classes.length > 0 && (
+                            <Button variant="outline" size="sm" className="self-start sm:self-center" onClick={() => setEditing(t.id)}>
+                                {t.classes.length > 0 ? "Cambiar" : "Asignar clases"}
+                            </Button>
+                        )}
+                    </li>
+                ))}
+            </ul>
+
+            {teacher && (
+                <AssignClassesDialog key={teacher.id} teacher={teacher} classes={classes} teacherNames={names} onClose={() => setEditing(null)} />
+            )}
+        </div>
+    )
+}
+
+function ClassSummary({ classes }: { classes: WorkloadClass[] }) {
+    if (classes.length === 0) return <p className="flex-1 text-sm text-muted-foreground">Sin clases asignadas</p>
+    return (
+        <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+            {bySubject(classes).map((g) => (
+                <Badge key={g.subject} variant="outline" className="font-normal">
+                    {g.subject}: {g.classes.map((c) => c.course).join(", ")}
+                </Badge>
+            ))}
+        </div>
+    )
+}

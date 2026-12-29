@@ -63,6 +63,15 @@ export function stepProblem(draft: StructureDraft, step: number): string | null 
 /** El primer paso con algo por corregir; útil si se cambió un paso anterior. */
 export const firstBrokenStep = (draft: StructureDraft): number => STEPS.findIndex((_, i) => stepProblem(draft, i) !== null)
 
+/** Una clase por cada asignatura de cada curso. */
+export function classesCount(draft: StructureDraft): number {
+    const subjects = confirmedAreas(draft.areas, draft.grades).flatMap((a) => a.subjects)
+    return confirmedCourses(draft.courses, chosenGrades(draft.grades)).reduce(
+        (sum, course) => sum + subjects.filter((s) => s.gradeKeys.includes(course.gradeKey)).length,
+        0
+    )
+}
+
 export function toPayload(draft: StructureDraft): AcademicStructurePayload {
     const { year } = draft
     const grades = chosenGrades(draft.grades)

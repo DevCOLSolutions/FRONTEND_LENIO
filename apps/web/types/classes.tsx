@@ -1,3 +1,4 @@
+import { suggestClassEmojiId } from "@/lib/icon-catalog/emoji-suggest"
 export * from "./schedule-cycles"
 
 export type NivelEducativo =
@@ -204,7 +205,8 @@ export interface Clase {
 
     // Relaciones
     workspaceId: string
-    teacherId?: string
+    /** Vacío mientras el colegio no le asigne docente. */
+    teacherId?: string | null
 
     // Carpetas del repositorio
     folderNodePublicId?: string
@@ -260,7 +262,7 @@ interface ClassDtoLegacy {
     estado?: EstadoClase
     workspaceId?: string
     workspacePublicId?: string
-    teacherId?: string
+    teacherId?: string | null
     folderNodePublicId?: string
     sharedFolderNodePublicId?: string
     privateFolderNodePublicId?: string
@@ -361,7 +363,8 @@ export function mapClassDtoToClase(dto: ClassDtoLegacy | string): Clase {
         lastModifiedAtUtc: dto.lastModifiedAtUtc || dto.modificadoEn,
         colorHex: dto.colorHex || dto.paletteId || "#3E8B76",
         paletteId: dto.paletteId || dto.colorHex || "forest",
-        iconId: dto.icon || dto.iconId || "book",
+        // Las clases que crea el colegio no eligen ícono: lo sugerimos por la asignatura.
+        iconId: dto.icon || dto.iconId || suggestClassEmojiId(dto.subject) || "book",
         icon: dto.icon || dto.iconId || "book",
         lugar: dto.lugar || dto.room || dto.location || undefined,
         horario: dto.horario || dto.schedules || dto.schedule || undefined,

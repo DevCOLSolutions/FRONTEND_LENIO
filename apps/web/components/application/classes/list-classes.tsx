@@ -6,6 +6,7 @@ import { Button } from "@workspace/ui/components/button"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { useClases } from "@/hooks/classes/use-clases"
 import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
+import { MissingClassesNotice } from "@/components/application/academic/workload/missing-classes-notice"
 import { ListEmptyState } from "@/components/application/layouts"
 import { CalendarYearIcon } from "@/components/application/icons/calendar-year-icon"
 import { PencilCaseIcon } from "@/components/application/icons/pencil-case-icon"
@@ -117,16 +118,19 @@ export default function ListClasses() {
 
     if (allClases.length === 0) {
         return (
-            <ListEmptyState
-                illustration={<PencilCaseIcon />}
-                title={yearNumber ? `Aún no tienes clases en ${yearNumber}` : "Aún no tienes clases"}
-                description="Crea la primera y empieza a organizar a tus estudiantes, tareas y anuncios."
-                action={
-                    <NewClassTrigger>
-                        <Button className="h-10 px-5 text-sm">Crear mi primera clase</Button>
-                    </NewClassTrigger>
-                }
-            />
+            <div className="space-y-4">
+                <MissingClassesNotice yearId={year || undefined} />
+                <ListEmptyState
+                    illustration={<PencilCaseIcon />}
+                    title={yearNumber ? `Aún no tienes clases en ${yearNumber}` : "Aún no tienes clases"}
+                    description="Crea la primera y empieza a organizar a tus estudiantes, tareas y anuncios."
+                    action={
+                        <NewClassTrigger>
+                            <Button className="h-10 px-5 text-sm">Crear mi primera clase</Button>
+                        </NewClassTrigger>
+                    }
+                />
+            </div>
         )
     }
 

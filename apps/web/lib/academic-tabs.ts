@@ -89,7 +89,7 @@ export const ACADEMIC_TABS: AcademicTabConfig[] = [
         label: "Asignación académica",
         icon: GraduationCap,
         category: "organization",
-        description: "Asignación de horas docentes, áreas y salones por curso",
+        description: "Qué clases tiene cada docente y cuáles siguen sin docente",
     },
     {
         id: "schedule",

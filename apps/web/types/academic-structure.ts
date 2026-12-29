@@ -55,4 +55,5 @@ export interface AcademicStructureResult {
     areas: number
     subjects: number
     courses: number
+    classes: number
 }
