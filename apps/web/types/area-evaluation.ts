@@ -5,6 +5,7 @@ export interface AreaInstrument {
 
 /** Un eje de la planilla y, si el área los decide, sus instrumentos. */
 export interface AreaCriterion extends AreaInstrument {
+    colorHex: string | null
     instruments: AreaInstrument[]
 }
 

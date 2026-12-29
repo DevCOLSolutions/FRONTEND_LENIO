@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react"
 import { Loader2 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
+import { Textarea } from "@workspace/ui/components/textarea"
 import { Label } from "@workspace/ui/components/label"
 import {
     Select,
@@ -139,10 +140,12 @@ export function AreaCreateDialog({
 
                     <div className="space-y-1.5">
                         <Label className="text-xs">Descripción</Label>
-                        <Input
+                        <Textarea
+                            rows={3}
+                            maxLength={500}
                             value={areaFormDescription}
                             onChange={(e) => setAreaFormDescription(e.target.value)}
-                            placeholder="Ej. Área obligatoria según Art. 23 Ley 115"
+                            placeholder="Ej. Qué trabaja el área y qué aprenden los estudiantes"
                             className=""
                         />
                     </div>

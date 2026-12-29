@@ -254,68 +254,69 @@ export function useDeleteArea() {
     })
 }
 
+/** Sin descripción: la pone el servidor, que sabe qué trabaja cada área. */
 export const MANDATORY_COLOMBIAN_AREAS: CreateAreaPayload[] = [
     {
         name: "Ciencias Naturales y Educación Ambiental",
         code: "CNAT",
         order: 1,
-        description: "Área fundamental y obligatoria según Art. 23 de la Ley General de Educación (Ley 115 de 1994).",
+        description: null,
         isRequired: true,
     },
     {
         name: "Ciencias Sociales, Historia, Geografía y Democracia",
         code: "CSOC",
         order: 2,
-        description: "Área fundamental y obligatoria según Art. 23 de la Ley General de Educación (Ley 115 de 1994).",
+        description: null,
         isRequired: true,
     },
     {
         name: "Educación Artística y Cultural",
         code: "EART",
         order: 3,
-        description: "Área fundamental y obligatoria según Art. 23 de la Ley General de Educación (Ley 115 de 1994).",
+        description: null,
         isRequired: true,
     },
     {
         name: "Educación Ética y en Valores Humanos",
         code: "EETI",
         order: 4,
-        description: "Área fundamental y obligatoria según Art. 23 de la Ley General de Educación (Ley 115 de 1994).",
+        description: null,
         isRequired: true,
     },
     {
         name: "Educación Física, Recreación y Deportes",
         code: "EFIS",
         order: 5,
-        description: "Área fundamental y obligatoria según Art. 23 de la Ley General de Educación (Ley 115 de 1994).",
+        description: null,
         isRequired: true,
     },
     {
         name: "Educación Religiosa",
         code: "EREL",
         order: 6,
-        description: "Área fundamental y obligatoria según Art. 23 de la Ley General de Educación (Ley 115 de 1994).",
+        description: null,
         isRequired: true,
     },
     {
         name: "Humanidades, Lengua Castellana e Idiomas Extranjeros",
         code: "HUM",
         order: 7,
-        description: "Área fundamental y obligatoria según Art. 23 de la Ley General de Educación (Ley 115 de 1994).",
+        description: null,
         isRequired: true,
     },
     {
         name: "Matemáticas",
         code: "MAT",
         order: 8,
-        description: "Área fundamental y obligatoria según Art. 23 de la Ley General de Educación (Ley 115 de 1994).",
+        description: null,
         isRequired: true,
     },
     {
         name: "Tecnología e Informática",
         code: "TEC",
         order: 9,
-        description: "Área fundamental y obligatoria según Art. 23 de la Ley General de Educación (Ley 115 de 1994).",
+        description: null,
         isRequired: true,
     },
 ]

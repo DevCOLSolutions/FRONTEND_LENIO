@@ -8,10 +8,7 @@ import {
     BookOpen,
     Plus,
     Search,
-    Pencil,
-    Trash2,
     Loader2,
-    MoreHorizontal,
     Sparkles,
     Check,
 } from "lucide-react"
@@ -19,20 +16,8 @@ import { cn } from "@workspace/ui/lib/utils"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Badge } from "@workspace/ui/components/badge"
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@workspace/ui/components/table"
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "@workspace/ui/components/dropdown-menu"
+import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import {
     Dialog,
     DialogContent,
@@ -50,6 +35,12 @@ import {
     MANDATORY_COLOMBIAN_AREAS,
 } from "@/hooks/curriculum/use-curriculum"
 import { AreaItem } from "@/types/curriculum"
+import { AreaDetailSheet } from "@/components/application/academic/areas/area-detail-sheet"
+import { AreaList } from "@/components/application/academic/areas/area-list"
+import { useAreaEvaluations } from "@/hooks/academic/use-area-evaluations"
+import { useAcademicYears } from "@/hooks/academic/use-academic-years"
+import { canManageAcademicYears } from "@/lib/academic/year-actions"
+import { useWorkspaceStore } from "@/store/workspace-store"
 import { AreaCreateDialog } from "./area-create-dialog"
 import { AreaEditDialog } from "./area-edit-dialog"
 
@@ -70,11 +61,23 @@ export function AreasSubjectsTab() {
     const [areaToDelete, setAreaToDelete] = useState<AreaItem | null>(null)
     const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false)
 
+    const [openAreaId, setOpenAreaId] = useState<string | null>(null)
+    const canManage = canManageAcademicYears(useWorkspaceStore((s) => s.active?.myRole))
+
+    // Año del que se muestra cómo evalúan. Sin uno elegido ni activo, el más próximo de los que están en planeación.
+    const { years, activeYear, selectedYear } = useAcademicYears()
+    const [chosenYear, setChosenYear] = useState<string | null>(null)
+    const planned = years.filter((y) => y.status === "planning").sort((a, b) => a.startDate.localeCompare(b.startDate))
+    const year = years.find((y) => y.id === chosenYear) ?? selectedYear ?? activeYear ?? planned[0] ?? years[0]
+    const { data: evaluations } = useAreaEvaluations(year?.id)
+
     // Lista de áreas ordenadas
     const areas = useMemo(() => {
         const list = curriculum?.areas || []
         return [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
     }, [curriculum?.areas])
+
+    const openArea = areas.find((a) => a.id === openAreaId)
 
     // Filtrar áreas según búsqueda
     const filteredAreas = useMemo(() => {
@@ -105,6 +108,7 @@ export function AreasSubjectsTab() {
             areaId: areaToEdit.id,
             payload: {
                 name: updated.name,
+                order: areaToEdit.order,
                 code: updated.code,
                 description: updated.description || null,
                 isRequired: updated.isRequired,
@@ -161,8 +165,8 @@ export function AreasSubjectsTab() {
             )}
 
             {/* Barra de filtros, búsqueda y acciones */}
-            <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
-                <div className="flex flex-col sm:flex-row gap-3 items-center w-full sm:w-auto flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                     <div className="relative w-64 max-w-full">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
                         <Input
@@ -172,9 +176,23 @@ export function AreasSubjectsTab() {
                             className="pl-8 pr-2 bg-background"
                         />
                     </div>
+                    {year && years.length > 1 && (
+                        <Select value={year.id} onValueChange={setChosenYear}>
+                            <SelectTrigger className="w-44" aria-label="Año lectivo">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {years.map((y) => (
+                                    <SelectItem key={y.id} value={y.id}>
+                                        Año lectivo {y.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    )}
                 </div>
 
-                <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                {canManage && <div className="flex items-center gap-2">
                     <Button
                         variant="secondary"
                         onClick={() => setIsTemplateModalOpen(true)}
@@ -187,7 +205,7 @@ export function AreasSubjectsTab() {
                         <Plus className="h-3.5 w-3.5" />
                         Nueva área
                     </Button>
-                </div>
+                </div>}
             </div>
 
             {/* Contenido principal */}
@@ -252,84 +270,14 @@ export function AreasSubjectsTab() {
                     </Button>
                 </div>
             ) : (
-                /* Tabla organizada de áreas académicas */
-                <div className="border rounded-lg overflow-hidden text-xs">
-                    <Table>
-                        <TableHeader>
-                            <TableRow className="bg-muted/20 hover:bg-muted/20 border-b border-border">
-                                <TableHead className="w-28 text-xs font-mono uppercase tracking-wider text-muted-foreground/70 py-3">
-                                    Código
-                                </TableHead>
-                                <TableHead className="text-xs font-mono uppercase tracking-wider text-muted-foreground/70 py-3">
-                                    Área académica
-                                </TableHead>
-                                <TableHead className="text-xs font-mono uppercase tracking-wider text-muted-foreground/70 py-3">
-                                    Descripción
-                                </TableHead>
-                                <TableHead className="w-24 text-right text-xs font-mono uppercase tracking-wider text-muted-foreground/70 py-3 pr-4">
-                                    Opciones
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {filteredAreas.map((area) => (
-                                <TableRow
-                                    key={area.id}
-                                    className="hover:bg-muted/30 transition-colors border-b border-border/40 last:border-0"
-                                >
-                                    <TableCell>
-                                        {area.code ? (
-                                            <Badge
-                                                variant="outline"
-                                                className="text-[11px] font-mono px-1.5 py-0 rounded"
-                                            >
-                                                {area.code}
-                                            </Badge>
-                                        ) : (
-                                            <span className="text-xs text-muted-foreground font-mono">—</span>
-                                        )}
-                                    </TableCell>
-                                    <TableCell className="text-xs font-medium text-foreground">
-                                        {area.name}
-                                    </TableCell>
-                                    <TableCell className="text-xs text-muted-foreground max-w-md truncate">
-                                        {area.description || "—"}
-                                    </TableCell>
-                                    <TableCell className="text-right py-3 pr-4">
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="size-8 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
-                                                >
-                                                    <MoreHorizontal className="size-4" />
-                                                    <span className="sr-only">Opciones de área</span>
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuItem
-                                                    onClick={() => setAreaToEdit(area)}
-                                                    className="text-xs gap-2 cursor-pointer"
-                                                >
-                                                    <Pencil className="size-3.5 text-muted-foreground" />
-                                                    <span>Editar</span>
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                    onClick={() => setAreaToDelete(area)}
-                                                    className="text-xs gap-2 text-destructive focus:text-destructive cursor-pointer"
-                                                >
-                                                    <Trash2 className="size-3.5" />
-                                                    <span>Eliminar</span>
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
+                <AreaList
+                    areas={filteredAreas}
+                    evaluations={evaluations}
+                    canManage={canManage}
+                    onOpen={(area) => setOpenAreaId(area.id)}
+                    onEdit={setAreaToEdit}
+                    onDelete={setAreaToDelete}
+                />
             )}
 
             {/* Modal: Crear Área Manualmente */}
@@ -347,54 +295,32 @@ export function AreasSubjectsTab() {
                 onSave={handleSaveEditArea}
             />
 
-            {/* Modal: Confirmación de Eliminación */}
-            <Dialog open={Boolean(areaToDelete)} onOpenChange={(open) => !open && setAreaToDelete(null)}>
-                <DialogContent className="sm:max-w-md rounded-lg">
-                    <DialogHeader>
-                        <DialogTitle className="text-base font-semibold">
-                            Eliminar área académica
-                        </DialogTitle>
-                        <DialogDescription className="text-xs text-muted-foreground">
-                            ¿Estás seguro de que deseas eliminar el área &quot;{areaToDelete?.name}&quot;?
-                        </DialogDescription>
-                    </DialogHeader>
+            {openArea && (
+                <AreaDetailSheet
+                    key={openArea.id}
+                    area={openArea}
+                    evaluation={evaluations?.find((e) => e.areaId === openArea.id)}
+                    year={year}
+                    canManage={canManage}
+                    onEdit={() => {
+                        setOpenAreaId(null)
+                        setAreaToEdit(openArea)
+                    }}
+                    onClose={() => setOpenAreaId(null)}
+                />
+            )}
 
-                    <div className="py-2">
-                        <div className="rounded-md bg-muted/40 p-3 border border-border/60 text-xs text-muted-foreground">
-                            <p>
-                                El área se eliminará de la estructura curricular de la institución.
-                            </p>
-                        </div>
-                    </div>
-
-                    <DialogFooter className="gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setAreaToDelete(null)}
-                            className="h-8 text-xs cursor-pointer"
-                        >
-                            Cancelar
-                        </Button>
-                        <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={handleConfirmDeleteArea}
-                            disabled={deleteAreaMutation.isPending}
-                            className="h-8 text-xs font-medium cursor-pointer"
-                        >
-                            {deleteAreaMutation.isPending ? (
-                                <>
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
-                                    Eliminando...
-                                </>
-                            ) : (
-                                "Confirmar eliminación"
-                            )}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <ConfirmDialog
+                open={Boolean(areaToDelete)}
+                onOpenChange={(open) => !open && setAreaToDelete(null)}
+                title="¿Eliminar esta área?"
+                description={`Quitaremos «${areaToDelete?.name ?? ""}» de las áreas del colegio.`}
+                tag="Eliminar área"
+                confirmLabel="Eliminar área"
+                variant="destructive"
+                isPending={deleteAreaMutation.isPending}
+                onConfirm={handleConfirmDeleteArea}
+            />
 
             {/* Modal: Plantillas Oficiales Colombianas (Ley 115 de 1994) */}
             <Dialog open={isTemplateModalOpen} onOpenChange={setIsTemplateModalOpen}>

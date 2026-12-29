@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
+import { Textarea } from "@workspace/ui/components/textarea"
 import { Label } from "@workspace/ui/components/label"
 import {
     Select,
@@ -107,7 +108,9 @@ export function AreaEditDialog({
 
                     <div className="space-y-1.5">
                         <Label className="text-xs">Descripción</Label>
-                        <Input
+                        <Textarea
+                            rows={4}
+                            maxLength={500}
                             value={areaFormDescription}
                             onChange={(e) => setAreaFormDescription(e.target.value)}
                             className=""

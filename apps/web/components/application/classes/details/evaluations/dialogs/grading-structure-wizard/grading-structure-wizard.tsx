@@ -33,11 +33,24 @@ import {
     type DraftNode,
     pruneToDepth,
 } from "./structure-utils"
+import { ReviewInstruments, StructureTree } from "./structure-tree"
+
+/** Cuando la estructura la decide un área: no lleva actividades y se guarda para todas sus clases. */
+export interface AreaStructure {
+    /** Lo que ya decidió. Vacío si es la primera vez. */
+    axes: DraftNode[]
+    subtitle: string
+    isSaving: boolean
+    onSave: (axes: DraftNode[]) => void
+    /** Lo que se pregunta al revisar. */
+    options: React.ReactNode
+}
 
 interface GradingStructureWizardProps {
     open: boolean
     onOpenChange: (open: boolean) => void
-    classId: string
+    classId?: string
+    area?: AreaStructure
     className?: string
     /** Esquema del periodo; si aún no existe, el asistente lo crea al finalizar. */
     schemeId?: string | null
@@ -61,6 +74,7 @@ const STEPS = [
     },
 ]
 const LAST_STEP = STEPS.length
+const ACTIVITIES_STEP = 3
 const STEP_ICONS = [EjeIcon, InstrumentoIcon, ActividadIcon, ListChecks]
 
 function newId() {
@@ -211,39 +225,11 @@ function AxisNames({ axes }: { axes: DraftNode[] }) {
     )
 }
 
-/** Instrumentos con sus actividades, para la revisión */
-function ReviewInstruments({ instruments }: { instruments: DraftNode[] }) {
-    return (
-        <ul className="space-y-2">
-            {instruments.map((instrument) => (
-                <li key={instrument.id}>
-                    <div className="flex items-center gap-2 text-sm">
-                        <InstrumentoIcon className="size-4 shrink-0" style={{ color: instrument.colorHex }} />
-                        <span className="min-w-0 flex-1 break-words text-foreground">{instrument.name.trim()}</span>
-                        <span className="text-muted-foreground tabular-nums">{round2(parseWeight(instrument.weight) ?? 0)} %</span>
-                    </div>
-                    {instrument.children.length > 0 && (
-                        <ul className="mt-1 space-y-0.5 pl-6">
-                            {instrument.children.map((activity) => (
-                                <li key={activity.id} className="flex items-center gap-2 text-xs text-muted-foreground">
-                                    <ActividadIcon className="size-3 shrink-0" />
-                                    <span className="min-w-0 flex-1 break-words">{activity.name.trim()}</span>
-                                    <span className="tabular-nums">{round2(parseWeight(activity.weight) ?? 0)} %</span>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </li>
-            ))}
-        </ul>
-    )
-}
-
-function WizardBody({ onOpenChange, classId, className, schemeId, periodId, periodName, setup }: GradingStructureWizardProps) {
+function WizardBody({ onOpenChange, classId, area, className, schemeId, periodId, periodName, setup }: GradingStructureWizardProps) {
     const [step, setStep] = useState(1)
     const [openAxis, setOpenAxis] = useState<string>()
     const [openInstrument, setOpenInstrument] = useState<string>()
-    const [axes, setAxes] = useState<DraftNode[]>(initialAxes)
+    const [axes, setAxes] = useState<DraftNode[]>(() => (area?.axes.length ? area.axes : initialAxes()))
     // Si el profe lo enciende, los instrumentos y actividades se escriben una sola vez para todos los ejes
     const [sameForAll, setSameForAll] = useState(false)
     const [shared, setShared] = useState<DraftNode[]>([])
@@ -255,13 +241,13 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
     const bulkCreate = useBulkCreateEvaluationNodes(classId)
     // Guarda la estructura (ejes, instrumentos, actividades y pesos) como plantilla de estructura, no la escala de valoración.
     const { saveAsTemplate: saveTemplate } = useEvaluationTemplateMutations()
-    const isSubmitting = createScheme.isPending || bulkCreate.isPending || saveTemplate.isPending
+    const isSubmitting = area?.isSaving || createScheme.isPending || bulkCreate.isPending || saveTemplate.isPending
 
     const isShared = sameForAll && axes.length > 1
     /** La estructura tal como se va a crear */
     const tree = useMemo(() => (isShared ? axes.map((axis) => ({ ...axis, children: shared })) : axes), [isShared, axes, shared])
     const validation = useMemo(() => validateStructure(tree), [tree])
-    const canCreateScheme = Boolean(schemeId) || Boolean(setup)
+    const canCreateScheme = Boolean(area) || Boolean(schemeId) || Boolean(setup)
     /** Solo cuenta lo que ya se ha pedido: en el paso de ejes no importa lo que haya más abajo */
     const stepIsValid = useMemo(() => validateStructure(pruneToDepth(tree, step)).isValid, [tree, step])
 
@@ -302,13 +288,16 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
     }
 
     const stepInfo = STEPS[step - 1]!
+    const steps = STEPS.map((_, i) => i + 1).filter((n) => !area || n !== ACTIVITIES_STEP)
+    const position = steps.indexOf(step)
 
     function handleNext() {
-        if (stepIsValid) setStep((s) => Math.min(LAST_STEP, s + 1))
+        if (stepIsValid) setStep(steps[position + 1] ?? LAST_STEP)
     }
 
     async function handleCreate() {
         if (!validation.isValid || !canCreateScheme) return
+        if (area) return area.onSave(tree)
         if (saveAsTemplate && !templateName.trim()) {
             notify.error("Falta el nombre", "Escribe un nombre para la plantilla de estructura.")
             return
@@ -361,7 +350,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
 
     const sameSwitch = axes.length > 1 && (
         <label className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-3 py-2.5 text-sm text-foreground">
-            Todos los ejes llevan los mismos instrumentos y actividades
+            {area ? "Todos los ejes llevan los mismos instrumentos" : "Todos los ejes llevan los mismos instrumentos y actividades"}
             <Switch checked={sameForAll} onCheckedChange={toggleSameForAll} />
         </label>
     )
@@ -373,7 +362,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                     <Row
                         key={instrument.id}
                         node={instrument}
-                        color={axisColor || lenioPalette[0]!.hex}
+                        color={area ? undefined : axisColor || lenioPalette[0]!.hex}
                         nameLabel={`Nombre del instrumento ${index + 1}`}
                         weightLabel={`Porcentaje del instrumento ${index + 1}`}
                         namePlaceholder="Ej: Talleres"
@@ -435,18 +424,18 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                 </div>
                 <div className="space-y-1.5">
                     <h2 className="font-heading text-2xl leading-tight font-medium tracking-tight">Estructura de evaluación</h2>
-                    <p className="text-sm text-muted-foreground">{periodName ? `${periodName} · ` : ""}Completa estos pasos para crearla.</p>
+                    <p className="text-sm text-muted-foreground">{area ? area.subtitle : `${periodName ? `${periodName} · ` : ""}Completa estos pasos para crearla.`}</p>
                 </div>
                 <nav aria-label="Progreso del asistente">
                     <ol className="flex flex-col">
-                        {STEPS.map((info, i) => {
-                            const number = i + 1
+                        {steps.map((number, i) => {
+                            const info = STEPS[number - 1]!
                             const done = number < step
                             const current = number === step
-                            const Icon = STEP_ICONS[i] ?? ListChecks
+                            const Icon = STEP_ICONS[number - 1] ?? ListChecks
                             return (
                                 <li key={info.title} className="relative">
-                                    {i < STEPS.length - 1 && (
+                                    {i < steps.length - 1 && (
                                         <span aria-hidden className={cn("absolute top-9 -bottom-2 left-4.5 w-px -translate-x-1/2", done ? "bg-primary/40" : "bg-border")} />
                                     )}
                                     <button
@@ -479,14 +468,14 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
 
                 {/* Progreso en pantallas pequeñas */}
                 <div className="space-y-2 border-b border-border/60 px-4 py-3 pr-14 text-sm md:hidden">
-                    <p><span className="text-muted-foreground">Paso {step} de {LAST_STEP}</span> <span className="font-medium">{stepInfo.title}</span></p>
-                    <div className="h-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(step / LAST_STEP) * 100}%` }} /></div>
+                    <p><span className="text-muted-foreground">Paso {position + 1} de {steps.length}</span> <span className="font-medium">{stepInfo.title}</span></p>
+                    <div className="h-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${((position + 1) / steps.length) * 100}%` }} /></div>
                 </div>
 
             <div className="flex-1 space-y-6 overflow-x-hidden overflow-y-auto px-6 py-6 sm:px-8">
                 <div className="space-y-1.5 pr-6">
                     <h3 className="font-heading text-xl font-medium tracking-tight">{stepInfo.heading}</h3>
-                    <p className="text-sm text-muted-foreground">{stepInfo.help}</p>
+                    <p className="text-sm text-muted-foreground">{area && step === LAST_STEP ? "La usarán las clases del área. Podrás cambiarla después." : stepInfo.help}</p>
                 </div>
 
                 {step === 1 && (
@@ -591,24 +580,9 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                 {step === 4 && (
                     <div className="space-y-6">
                         <p className="text-sm text-muted-foreground">
-                            {stepSummary(1)} · {stepSummary(2)} · {stepSummary(3)}
+                            {steps.slice(0, -1).map(stepSummary).join(" · ")}
                         </p>
-                        <ul className="divide-y divide-border">
-                            {axes.map((axis) => (
-                                <li key={axis.id} className="space-y-2 py-3">
-                                    <div className="flex items-center gap-2 text-sm font-medium">
-                                        <EjeIcon className="size-4 shrink-0" style={{ color: axis.colorHex }} />
-                                        <span className="min-w-0 flex-1 break-words text-foreground">{axis.name.trim()}</span>
-                                        <span className="text-foreground tabular-nums">{round2(parseWeight(axis.weight) ?? 0)} %</span>
-                                    </div>
-                                    {!isShared && axis.children.length > 0 && (
-                                        <div className="pl-6">
-                                            <ReviewInstruments instruments={axis.children} />
-                                        </div>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
+                        <StructureTree axes={isShared ? axes.map((axis) => ({ ...axis, children: [] })) : axes} />
                         {isShared && shared.length > 0 && (
                             <section className="space-y-2">
                                 <p className="text-sm font-medium text-foreground">Cada eje lleva</p>
@@ -616,6 +590,8 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                             </section>
                         )}
 
+                        {area?.options}
+                        {!area && (
                         <div className="space-y-3 border-t border-border pt-4">
                             <label className="flex items-center justify-between gap-3 text-sm text-foreground">
                                 Guardar como plantilla para otras clases
@@ -632,6 +608,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                                 />
                             )}
                         </div>
+                        )}
 
                         {!canCreateScheme && (
                             <FieldError>No se pudo leer la configuración de la clase para crear la estructura. Recarga la página.</FieldError>
@@ -644,7 +621,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                 <Button
                     type="button"
                     variant="outline"
-                    onClick={() => (step === 1 ? onOpenChange(false) : setStep((s) => s - 1))}
+                    onClick={() => (step === 1 ? onOpenChange(false) : setStep(steps[position - 1] ?? 1))}
                     disabled={isSubmitting}
                 >
                     {step === 1 ? null : <ArrowLeft className="size-4" />}
@@ -657,7 +634,7 @@ function WizardBody({ onOpenChange, classId, className, schemeId, periodId, peri
                     </Button>
                 ) : (
                     <Button type="button" onClick={handleCreate} disabled={isSubmitting || !canCreateScheme || !validation.isValid}>
-                        {isSubmitting ? "Creando..." : "Crear estructura"}
+                        {area ? (isSubmitting ? "Guardando..." : "Guardar") : isSubmitting ? "Creando..." : "Crear estructura"}
                     </Button>
                 )}
             </footer>
