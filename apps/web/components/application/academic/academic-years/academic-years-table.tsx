@@ -247,9 +247,8 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
     }, [filteredYears, sortBy])
 
     // Las acciones y sus avisos viven en un solo hook, el mismo de la pantalla de Años lectivos.
-    const handleSetActive = (year: AcademicYear) => {
-        if (!year.isCurrentActive) void runYearAction("activate", year)
-    }
+    // El año se inicia desde su pantalla, donde el colegio ve qué le falta.
+    const handleSetActive = (year: AcademicYear) => router.push(`/w/${nanoId}/academic/academic-years/${year.id}`)
     const handleCloseYear = (year: AcademicYear) => void runYearAction("close", year)
     const handleRevertToPlanning = (year: AcademicYear) => void runYearAction("revertToPlanning", year)
     const handleDelete = (year: AcademicYear) => void runYearAction("delete", year)
@@ -697,12 +696,6 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                                         {!year.isCurrentActive && year.status === "planning" && (
                                                                             <DropdownMenuItem
                                                                                 onClick={() => handleSetActive(year)}
-                                                                                disabled={!hasPeriods}
-                                                                                title={
-                                                                                    !hasPeriods
-                                                                                        ? "No se puede iniciar un año lectivo sin periodos definidos"
-                                                                                        : undefined
-                                                                                }
                                                                                 className="gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                                                             >
                                                                                 <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -968,12 +961,6 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
                                                             {!year.isCurrentActive && year.status === "planning" && (
                                                                 <DropdownMenuItem
                                                                     onClick={() => handleSetActive(year)}
-                                                                    disabled={!hasPeriods}
-                                                                    title={
-                                                                        !hasPeriods
-                                                                            ? "No se puede iniciar un año lectivo sin periodos definidos"
-                                                                            : undefined
-                                                                    }
                                                                     className="gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                                                 >
                                                                     <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />

@@ -1,7 +1,6 @@
 "use client"
 
 import React, { useState, useEffect, useMemo } from "react"
-import { useParams, useRouter } from "next/navigation"
 import {
     ArrowLeft,
     CalendarRange,
@@ -24,7 +23,6 @@ import {
     ChevronRight,
     Pencil,
     Sparkles,
-    SquareArrowOutUpRight,
     MoreHorizontal,
 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
@@ -145,10 +143,8 @@ export function AcademicYearTemporalityDetail({
     isEditYearOpen: externalIsEditYearOpen,
     onEditYearOpenChange: externalOnEditYearOpenChange,
 }: AcademicYearTemporalityDetailProps) {
-    const { nanoId } = useParams<{ nanoId: string }>()
-    const router = useRouter()
 
-    const { getYearById, updateTemporality, setActiveYear, updateYear, isLoading: isYearLoading } = useAcademicYears()
+    const { getYearById, updateTemporality, updateYear, isLoading: isYearLoading } = useAcademicYears()
     const targetYear = getYearById(yearId)
 
     const {
@@ -179,7 +175,6 @@ export function AcademicYearTemporalityDetail({
         setIsDetailSheetOpen(true)
     }
 
-    const [isActivatingYear, setIsActivatingYear] = useState(false)
     const [isCloseYearDialogOpen, setIsCloseYearDialogOpen] = useState(false)
     const [isClosingYear, setIsClosingYear] = useState(false)
     const [isCreateStructureOpen, setIsCreateStructureOpen] = useState(false)
@@ -316,10 +311,6 @@ export function AcademicYearTemporalityDetail({
             config.periods.length > 0 &&
             config.periods.every((p) => p.status === "closed")
         )
-    }, [config?.periods])
-
-    const hasPeriods = useMemo(() => {
-        return Boolean(config?.periods && config.periods.length > 0)
     }, [config?.periods])
 
     const isYearClosed = Boolean(targetYear?.status === "closed" || targetYear?.status === "archived")
@@ -696,41 +687,6 @@ export function AcademicYearTemporalityDetail({
         }
     }
 
-    // Establecer año lectivo como activo directamente (sin sheets ni wizards)
-    const handleSetActiveYearDirect = async () => {
-        if (!targetYear || targetYear.isCurrentActive) return
-        if (!hasPeriods) {
-            sileo.error({
-                title: "Sin periodos escolares",
-                description: "No se puede iniciar el año lectivo sin tener al menos un periodo académico definido.",
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-            return
-        }
-        try {
-            setIsActivatingYear(true)
-            await setActiveYear(targetYear.id)
-            sileo.success({
-                title: "Año lectivo activo",
-                description: `Se estableció el año lectivo ${targetYear.name} como el ciclo activo oficial.`,
-                fill: "black",
-                styles: {
-                    title: "text-white!",
-                    description: "text-white/75!",
-                },
-            })
-        } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : "Error al activar el año lectivo"
-            sileo.error({ title: "Error al activar", description: msg })
-        } finally {
-            setIsActivatingYear(false)
-        }
-    }
-
     // Revertir año lectivo activo a planeación
     const handleRevertYearToPlanning = async () => {
         if (!targetYear) return
@@ -943,40 +899,11 @@ export function AcademicYearTemporalityDetail({
                                         <span>Regresar a planeación</span>
                                     </Button>
                                 </div>
-                            ) : (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={handleSetActiveYearDirect}
-                                    disabled={isActivatingYear || !hasPeriods}
-                                    className="h-8 text-xs gap-1.5 cursor-pointer hover:border-primary hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                                    title={
-                                        !hasPeriods
-                                            ? "No se puede iniciar el año lectivo sin periodos definidos"
-                                            : "Establecer como año lectivo activo oficial"
-                                    }
-                                >
-                                    <SquareArrowOutUpRight className="size-3.5 text-muted-foreground" />
-                                    <span>Establecer como año activo</span>
-                                </Button>
-                            )}
+                            ) : null}
 
 
                         </>
                     )}
-
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => router.push(`/w/${nanoId}/calendar?view=academic&yearId=${yearId}`)}
-                        className="h-8 text-xs gap-1.5 cursor-pointer hover:border-primary hover:text-primary transition-colors"
-                        title="Ver calendario anual con periodos, recesos y eventos"
-                    >
-                        <Calendar className="size-3.5 text-muted-foreground" />
-                        <span>Calendario académico</span>
-                    </Button>
                 </div>
             </div>
 

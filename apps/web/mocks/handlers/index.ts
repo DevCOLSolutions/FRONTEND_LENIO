@@ -11,7 +11,6 @@ import { curriculumHandlers } from "./curriculum"
 import { evaluationsHandlers } from "./evaluations"
 import { agendaHandlers } from "./agenda"
 import { onboardingHandlers } from "./onboarding"
-import { academicSidebarHandlers } from "./academic-sidebar"
 
 export const handlers = [
     ...authHandlers,
@@ -27,5 +26,4 @@ export const handlers = [
     ...templatesHandlers,
     ...templateVersionsHandlers,
     ...curriculumHandlers,
-    ...academicSidebarHandlers,
 ]

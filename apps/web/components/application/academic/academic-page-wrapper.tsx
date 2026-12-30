@@ -13,6 +13,8 @@ import { cn } from "@workspace/ui/lib/utils"
 import { useAcademicYearStore } from "@/store/academic-year-store"
 import { StructureOffer } from "@/components/application/academic/structure/structure-offer"
 import { useAcademicYears } from "@/hooks/academic/use-academic-years"
+import { useYearReadiness } from "@/hooks/academic/use-year-readiness"
+import { pendingText, readinessTasks } from "@/lib/academic/year-readiness"
 
 interface AcademicPageWrapperProps {
     tabId: AcademicTabId
@@ -40,6 +42,7 @@ export function AcademicPageWrapper({
     const yearId = (params?.yearId as string) || ""
     const { years, activeYear, selectedYear, hasActiveYear, getYearById, isLoading: isYearLoading } = useAcademicYears()
     const currentYear = selectedYear ?? activeYear
+    const { data: readiness } = useYearReadiness(currentYear)
 
     const wsTypeStr = String(activeWorkspace?.type ?? "").toLowerCase()
     const isInstitutional = wsTypeStr === "institutional" || wsTypeStr === "2" || (activeWorkspace?.type as unknown) === 2
@@ -177,13 +180,14 @@ export function AcademicPageWrapper({
                 {/* Contenido de la ruta */}
                 <div className="space-y-6 animate-in fade-in-50">
                     <StructureOffer />
-                    {!hasActiveYear && isYearSpecificTab && (
+                    {!hasActiveYear && isYearSpecificTab && !isDetailYear && (
                         <div className="rounded-lg border border-border bg-muted/30 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                             <div className="flex items-center gap-2 text-muted-foreground min-w-0">
                                 <span className="size-2 rounded-full bg-warning shrink-0" />
                                 {currentYear?.status === "planning" ? (
                                     <span>
-                                        <strong className="text-foreground font-medium">El año lectivo {currentYear.name} está en planeación.</strong> Organiza el colegio con calma e inícialo cuando esté listo.
+                                        <strong className="text-foreground font-medium">El año lectivo {currentYear.name} está en planeación.</strong>{" "}
+                                        {readiness ? pendingText(readinessTasks(readiness)) : "Organiza el colegio con calma e inícialo cuando esté listo."}
                                     </span>
                                 ) : (
                                     <span>
@@ -194,10 +198,10 @@ export function AcademicPageWrapper({
                             <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => router.push(nanoId ? `/w/${nanoId}/academic/academic-years` : `/w/${activeWorkspace?.nanoId || ""}/academic/academic-years`)}
+                                onClick={() => router.push(nanoId ? `/w/${nanoId}/academic/academic-years${readiness ? `/${currentYear?.id}` : ""}` : `/w/${activeWorkspace?.nanoId || ""}/academic/academic-years`)}
                                 className="shrink-0 w-fit"
                             >
-                                {currentYear?.status === "planning" ? "Ver el año lectivo" : "Configurar año lectivo"}
+                                {readiness ? "Ver qué falta" : currentYear?.status === "planning" ? "Ver el año lectivo" : "Configurar año lectivo"}
                             </Button>
                         </div>
                     )}

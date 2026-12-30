@@ -5,6 +5,7 @@ import { Calendar } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { AcademicPageWrapper } from "@/components/application/academic/academic-page-wrapper"
 import { AcademicYearTemporalityDetail } from "@/components/application/academic/academic-years/academic-year-temporality-detail"
+import { YearReadinessCard } from "@/components/application/academic/academic-years/year-readiness-card"
 
 export default function AcademicYearDetailPage() {
     const { nanoId, yearId } = useParams<{ nanoId: string; yearId: string }>()
@@ -27,6 +28,7 @@ export default function AcademicYearDetailPage() {
                 </Button>
             }
         >
+            <YearReadinessCard yearId={yearId} nanoId={nanoId} />
             <AcademicYearTemporalityDetail
                 yearId={yearId}
                 onBack={() => router.push(`/w/${nanoId}/academic/academic-years`)}

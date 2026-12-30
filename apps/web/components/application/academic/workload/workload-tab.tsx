@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
@@ -26,6 +27,7 @@ export function WorkloadTab() {
     const canManage = canManageAcademicYears(useWorkspaceStore((s) => s.active?.myRole))
     const { teachers, isLoading: isLoadingTeachers } = useSchoolTeachers()
     const { data, isLoading: isLoadingClasses, isError } = useClases({ academicYearPublicId: selectedYear?.id, enabled: Boolean(selectedYear) })
+    const opensDirectors = useSearchParams().get("tab") === "directors"
     const [search, setSearch] = useState("")
     const [editing, setEditing] = useState<string | null>(null)
 
@@ -43,7 +45,7 @@ export function WorkloadTab() {
     const teacher = teachers.find((t) => t.id === editing)
 
     return (
-        <Tabs defaultValue="teachers" className="space-y-4">
+        <Tabs defaultValue={opensDirectors ? "directors" : "teachers"} className="space-y-4">
             <MissingClassesNotice yearId={selectedYear?.id} />
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

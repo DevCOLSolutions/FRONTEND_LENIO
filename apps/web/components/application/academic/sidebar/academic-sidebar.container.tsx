@@ -5,7 +5,8 @@ import { useParams, usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { useAcademicYearNavigation } from "@/hooks/academic/use-academic-year-navigation"
-import { useAcademicSidebarPending } from "@/hooks/academic/use-academic-sidebar-pending"
+import { useYearReadiness } from "@/hooks/academic/use-year-readiness"
+import { pendingMenuItems } from "@/lib/academic/year-readiness"
 import {
     ACADEMIC_SIDEBAR_CONFIG,
     AcademicSidebarGroupId,
@@ -104,9 +105,8 @@ export function AcademicSidebarContainer() {
         handleReturnToActiveYear,
     } = useAcademicYearNavigation()
 
-    // Hook mock de items pendientes (alimentado por MSW + TanStack Query)
-    const workspaceId = activeWorkspace?.id || nanoId
-    const { pendingMap } = useAcademicSidebarPending(workspaceId)
+    // El menú señala dónde falta algo por organizar en el año.
+    const { data: readiness } = useYearReadiness(displayYear)
 
     // Cálculo del estado activo según pathname limpio sin query params
     const cleanPath = useMemo(() => {
@@ -202,7 +202,7 @@ export function AcademicSidebarContainer() {
             nanoId={nanoId || ""}
             activeYearInfo={activeYearInfo}
             hasActiveYear={Boolean(activeYear)}
-            pendingItemsMap={pendingMap}
+            pendingItemsMap={pendingMenuItems(readiness)}
             collapsedGroups={collapsedGroups}
             onToggleGroup={toggleGroup}
             isOpen={isOpen}

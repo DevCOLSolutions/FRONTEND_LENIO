@@ -25,7 +25,6 @@ export const ENDPOINTS = {
         byId: (nanoId: string) => `/workspaces/${nanoId}`,
         scheduleSettings: (workspaceId: string) => `/workspaces/${workspaceId}/schedule-settings`,
         nonSchoolDays: (workspaceId: string) => `/workspaces/${workspaceId}/non-school-days`,
-        sidebarPending: (workspaceId: string) => `/workspaces/${workspaceId}/academic/sidebar-pending`,
     },
     classes: {
         list: "/classes",
