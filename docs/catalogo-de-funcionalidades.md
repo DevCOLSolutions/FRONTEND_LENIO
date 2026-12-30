@@ -66,6 +66,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Asignar clases y cursos a quien aún no acepta la invitación: los encuentra listos al aceptar. Si se cancela la invitación, quedan libres | Hecho | Desde 2026-12-29. `/academic/workload` | No |
 | Directores de curso: elegir el de cada curso desde una sola lista | Hecho | Desde 2026-12-29. `/academic/workload`, «Directores de curso» | No |
 | El año lectivo del colegio queda «en planeación» hasta que el colegio lo inicia; lo avisamos en la barra superior y en Académico | Hecho | Desde 2026-12-28. Solo colegios: en el espacio personal se sigue activando con la primera clase. Falta avisar qué requisitos quedan para iniciarlo | No |
+| Qué falta para iniciar el año lectivo: periodos, escala, cursos, clases, docentes, directores, horario y estudiantes, con enlace a cada pendiente | Hecho | Desde 2026-12-30. Pantalla del año en `/academic/academic-years`; el menú de Académico señala lo pendiente. Solo dueño y administradores | No |
 | Panel de cada área: descripción, jefe, cómo evalúa y asignaturas del año | Hecho | `/academic/areas` (desde 2026-12-29) | No |
 | Áreas, asignaturas y cursos | Hecho | `/academic/areas`, `/subjects`, `/courses` | Lee |
 | Cómo evalúa cada área: ejes, porcentajes e instrumentos que reciben sus clases, y jefe de área que los decide | Hecho | Desde 2026-12-28. En el panel de cada área de `/academic/areas`, con el mismo asistente de las clases. En la planilla, lo que decidió el área no se edita, salvo que el área lo permita | No |
