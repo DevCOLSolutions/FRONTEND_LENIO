@@ -169,10 +169,6 @@ export const ENDPOINTS = {
         gradeLevels: "/curriculum/grade-levels",
         gradeLevelById: (id: string) => `/curriculum/grade-levels/${id}`,
     },
-    workspaceSchedule: {
-        generate: (workspaceId: string) => `/workspaces/${workspaceId}/schedule/generate`,
-        apply: (workspaceId: string) => `/workspaces/${workspaceId}/schedule/apply`,
-    },
     students: {
         list: "/students",
         create: "/students",

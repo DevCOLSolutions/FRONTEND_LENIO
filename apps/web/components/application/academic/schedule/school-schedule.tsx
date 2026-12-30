@@ -12,6 +12,7 @@ import type { AcademicGrade, CourseGroup, EducationalStage } from "@/types/acade
 import type { AreaItem } from "@/types/curriculum"
 import { ShiftsEditor } from "./shifts-editor"
 import { TimetableTab } from "./timetable-tab"
+import type { CourseShift } from "./timetable-view"
 import { WeeklyHoursTable } from "./weekly-hours-table"
 
 const gradeOf = (course: CourseGroup & { academicGradePublicId?: string }) => course.academicGradePublicId || course.academicGradeId
@@ -40,7 +41,7 @@ export function SchoolSchedule() {
     if (!yearId || !shifts.data || !allGrades || !courses || curriculum.isLoading) return <Skeleton className="h-64 w-full rounded-lg" />
     if (grades.length === 0) return <Notice>Este año lectivo todavía no tiene cursos. Créalos primero para definir su horario.</Notice>
 
-    return <ScheduleTabs key={yearId} yearId={yearId} shifts={shifts.data} areas={curriculum.data?.areas ?? []} grades={grades} stages={stages} />
+    return <ScheduleTabs key={yearId} yearId={yearId} shifts={shifts.data} areas={curriculum.data?.areas ?? []} grades={grades} stages={stages} courses={courses} />
 }
 
 interface ScheduleTabsProps {
@@ -49,11 +50,24 @@ interface ScheduleTabsProps {
     areas: AreaItem[]
     grades: AcademicGrade[]
     stages: EducationalStage[]
+    courses: CourseGroup[]
 }
 
-function ScheduleTabs({ yearId, shifts, areas, grades, stages }: ScheduleTabsProps) {
+function ScheduleTabs({ yearId, shifts, areas, grades, stages, courses }: ScheduleTabsProps) {
     // Solo la primera vez: al guardar la jornada, la persona sigue donde estaba.
     const [tab, setTab] = useState(shifts.length > 0 ? "timetable" : "shifts")
+
+    // En el orden de los grados, cada curso con la jornada de su nivel.
+    const courseShifts = useMemo<CourseShift[]>(
+        () =>
+            grades.flatMap((g) =>
+                courses
+                    .filter((c) => gradeOf(c) === g.id)
+                    .sort((a, b) => a.name.localeCompare(b.name, "es", { numeric: true }))
+                    .map((c) => ({ name: c.name, room: c.classroom, shift: shifts.find((s) => s.stages.includes(g.stage)) }))
+            ),
+        [grades, courses, shifts]
+    )
 
     return (
         <Tabs value={tab} onValueChange={setTab}>
@@ -69,7 +83,7 @@ function ScheduleTabs({ yearId, shifts, areas, grades, stages }: ScheduleTabsPro
                 <WeeklyHoursTable yearId={yearId} areas={areas} grades={grades} shifts={shifts} />
             </TabsContent>
             <TabsContent value="timetable" forceMount className={PANEL}>
-                <TimetableTab shifts={shifts} onOpenShifts={() => setTab("shifts")} onOpenHours={() => setTab("hours")} />
+                <TimetableTab yearId={yearId} courses={courseShifts} onOpen={setTab} />
             </TabsContent>
         </Tabs>
     )
