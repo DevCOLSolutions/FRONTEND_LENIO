@@ -79,7 +79,8 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Calificaciones por curso | Por confirmar (pantalla mínima) | `/academic/grades` | No |
 | Jornada del colegio: días, hora de entrada, duración de cada clase y descansos; una para todos o distinta por nivel | Hecho | Desde 2026-12-29. Pasa al año siguiente al copiarlo. `/academic/schedule`, «Jornada» | No |
 | Horas semanales por asignatura y grado en una sola tabla; avisa si no caben en la jornada | Hecho | Desde 2026-12-29. `/academic/schedule`, «Horas por asignatura» | No |
-| Horario del colegio: generar el de cada curso | Parcial (solo con una jornada; no reconoce docentes con invitación pendiente y lo generado no se recupera al volver) | `/academic/schedule`, «Horario» | No |
+| Horario del colegio: propone el de todos los cursos sin cruces de curso, docente ni salón, explica lo que no cupo y se guarda al confirmarlo | Hecho | Desde 2026-12-29. Usa la jornada de cada nivel y cuenta a los docentes con invitación pendiente. `/academic/schedule`, «Horario», por curso o por docente | No |
+| Mover clases a mano en el horario y que cada docente vea el suyo | Pendiente | Parte 3 de horarios | No |
 | Cupos | Por confirmar | `/academic/seats` | No |
 | Miembros de la institución | Por confirmar | `/academic/members` | No |
 | Calendario académico por plantilla | Hecho | API `AcademicCalendarTemplates` | Lee |
