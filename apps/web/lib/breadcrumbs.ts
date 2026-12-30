@@ -4,6 +4,7 @@ export const routeLabels: Record<string, string> = {
     calendar: "Agenda",
     agenda: "Agenda",
     classes: "Clases",
+    "my-schedule": "Mi horario",
     teams: "Equipos",
     repository: "Repositorio",
     mensajes: "Mensajes",

@@ -1,15 +1,47 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
 import { isAt, weekGrid, type TimetableLesson } from "@/lib/academic/timetable"
+import { placeOf, type MoveOption, type TimetablePlace } from "@/lib/academic/timetable-moves"
 import type { SchoolShiftDto } from "@/lib/academic/school-shifts"
+import { FreePlace, TimetableCell } from "./timetable-cell"
 
 export interface GridLesson extends TimetableLesson {
     title: string
     subtitle: string
 }
 
+export interface GridAdjust {
+    isPicking: boolean
+    isPicked: (lesson: TimetableLesson) => boolean
+    onPick: (lesson: TimetableLesson) => void
+    optionAt: (place: TimetablePlace) => MoveOption | null
+    onPlace: (place: TimetablePlace) => void
+}
+
+interface TimetableGridProps {
+    shifts: SchoolShiftDto[]
+    lessons: GridLesson[]
+    /** Sin esto, el horario solo se lee. */
+    adjust?: GridAdjust
+}
+
 /** La semana de un curso o de un docente: una fila por hora y una columna por día. */
-export function TimetableGrid({ shifts, lessons }: { shifts: SchoolShiftDto[]; lessons: GridLesson[] }) {
-    const { rows, days } = weekGrid(shifts)
+export function TimetableGrid({ shifts, lessons, adjust }: TimetableGridProps) {
+    const { rows, days } = weekGrid(shifts, lessons)
+
+    const renderPlace = (place: TimetablePlace, here: GridLesson[]) => {
+        const option = adjust?.isPicking ? adjust.optionAt(place) : null
+        if (here.length === 0) return option && <FreePlace option={option} onClick={() => adjust!.onPlace(place)} />
+        return here.map((l) => (
+            <TimetableCell
+                key={l.classId}
+                lesson={l}
+                option={option}
+                isPicked={adjust?.isPicked(l)}
+                onClick={adjust && (() => (option ? adjust.onPlace(place) : adjust.onPick(l)))}
+            />
+        ))
+    }
+
     return (
         <div className="overflow-x-auto rounded-lg border border-border">
             <Table className="min-w-160 table-fixed">
@@ -37,18 +69,7 @@ export function TimetableGrid({ shifts, lessons }: { shifts: SchoolShiftDto[]; l
                             ) : (
                                 days.map((d) => (
                                     <TableCell key={d.number} className="border-l border-border align-top whitespace-normal">
-                                        {lessons
-                                            .filter((l) => isAt(l, d.number, row))
-                                            .map((l) => (
-                                                <div key={l.classId}>
-                                                    <p className="line-clamp-2 text-sm font-medium text-foreground" title={l.title}>
-                                                        {l.title}
-                                                    </p>
-                                                    <p className="truncate text-xs text-muted-foreground" title={l.subtitle}>
-                                                        {l.subtitle}
-                                                    </p>
-                                                </div>
-                                            ))}
+                                        {renderPlace(placeOf(d.number, row), lessons.filter((l) => isAt(l, d.number, row)))}
                                     </TableCell>
                                 ))
                             )}

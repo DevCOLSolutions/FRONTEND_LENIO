@@ -10,6 +10,12 @@ export interface TimetableLesson {
     endTime: string
 }
 
+/** La semana de un docente, con las jornadas donde dicta. */
+export interface MyTimetable {
+    lessons: (TimetableLesson & { subject: string; course: string; room: string | null })[]
+    shifts: SchoolShiftDto[]
+}
+
 export interface UnplacedClass {
     classId: string
     missingHours: number
@@ -40,14 +46,19 @@ export interface UnplacedMessage {
 
 const hourCount = (n: number) => (n === 1 ? "1 hora" : `${n} horas`)
 
-/** Las filas y los días de la semana. Con varias jornadas juntamos sus horas, sin numerarlas. */
-export function weekGrid(shifts: SchoolShiftDto[]): { rows: GridRow[]; days: typeof WEEK_DAYS } {
-    const days = WEEK_DAYS.filter((d) => shifts.some((s) => s.days.includes(d.number)))
-    if (shifts.length === 1) {
+/**
+ * Las filas y los días de la semana. Con varias jornadas juntamos sus horas, sin numerarlas.
+ * Igual si alguna clase está a una hora distinta a la de la jornada: así nunca queda escondida.
+ */
+export function weekGrid(shifts: SchoolShiftDto[], lessons: TimetableLesson[] = []): { rows: GridRow[]; days: typeof WEEK_DAYS } {
+    const days = WEEK_DAYS.filter((d) => shifts.some((s) => s.days.includes(d.number)) || lessons.some((l) => l.day === d.number))
+    const known = new Set(shifts.flatMap((s) => s.blocks.filter((b) => !b.isBreak).map((b) => `${b.startTime}-${b.endTime}`)))
+    const extra = lessons.filter((l) => !known.has(`${l.startTime}-${l.endTime}`))
+    if (shifts.length === 1 && extra.length === 0) {
         return { days, rows: timedBlocks(toDraft(shifts[0]!)).map(({ startTime, endTime, label, isBreak }) => ({ startTime, endTime, label, isBreak })) }
     }
     const rows = new Map<string, GridRow>()
-    for (const b of shifts.flatMap((s) => s.blocks).filter((b) => !b.isBreak)) {
+    for (const b of [...shifts.flatMap((s) => s.blocks).filter((b) => !b.isBreak), ...extra]) {
         const [startTime, endTime] = [b.startTime.slice(0, 5), b.endTime.slice(0, 5)]
         rows.set(`${startTime}-${endTime}`, { startTime, endTime, label: "", isBreak: false })
     }
@@ -79,10 +90,20 @@ export function teachersWithClashes(lessons: TimetableLesson[], classes: Readonl
 }
 
 /** Las clases de un curso que tienen menos horas en el horario que en el plan de estudios. */
-export function missingHours(classes: WorkloadClass[], lessons: TimetableLesson[]): { subject: string; hours: number }[] {
+export function missingHours(classes: WorkloadClass[], lessons: TimetableLesson[]): { class: WorkloadClass; hours: number }[] {
     return classes
-        .map((c) => ({ subject: c.subject, hours: c.weeklyHours - lessons.filter((l) => l.classId === c.id).length }))
+        .map((c) => ({ class: c, hours: c.weeklyHours - lessons.filter((l) => l.classId === c.id).length }))
         .filter((m) => m.hours > 0)
+}
+
+/** Lo que sigue por fuera después de ajustar la propuesta a mano. */
+export function stillUnplaced(unplaced: UnplacedClass[], classes: ReadonlyMap<string, WorkloadClass>, lessons: TimetableLesson[]): UnplacedClass[] {
+    const missing = new Map(missingHours([...classes.values()], lessons).map((m) => [m.class.id, m.hours]))
+    return unplaced.flatMap((u) => {
+        if (u.reason === "NoHours") return [u]
+        const hours = missing.get(u.classId)
+        return hours ? [{ ...u, missingHours: hours }] : []
+    })
 }
 
 /** Qué quedó por fuera y por qué, en una frase por curso o por docente. */

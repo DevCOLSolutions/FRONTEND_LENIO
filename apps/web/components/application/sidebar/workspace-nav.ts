@@ -2,6 +2,7 @@
 
 import {
     BookOpen,
+    CalendarClock,
     CalendarDays,
     CalendarRange,
     GraduationCap,
@@ -50,6 +51,7 @@ const NAV_MODULES: NavModuleDef[] = [
             { label: "Inicio", icon: House, path: "" },
             { label: "Años escolares", icon: CalendarRange, path: "school-years" },
             { label: "Clases", icon: BookOpen, path: "classes" },
+            { label: "Mi horario", icon: CalendarClock, path: "my-schedule", institutionalOnly: true },
             { label: "Académico", icon: GraduationCap, path: "academic", institutionalOnly: true },
         ],
     },

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useActiveWorkspaceId } from "@/hooks/quality/use-quality"
-import type { TimetableLesson, TimetableProposal } from "@/lib/academic/timetable"
+import type { MyTimetable, TimetableLesson, TimetableProposal } from "@/lib/academic/timetable"
 import { apiClient } from "@/lib/api"
 import { queryKeys } from "@/lib/query-keys"
 
@@ -13,6 +13,16 @@ export function useTimetable(yearId: string) {
         queryKey: queryKeys.timetable(workspaceId, yearId),
         queryFn: () => apiClient.get<TimetableLesson[]>(TIMETABLE, { workspaceId, params: { academicYearId: yearId } }),
         enabled: Boolean(workspaceId),
+    })
+}
+
+/** La semana del docente que consulta, solo con sus clases. */
+export function useMyTimetable(yearId: string | undefined) {
+    const workspaceId = useActiveWorkspaceId()
+    return useQuery({
+        queryKey: queryKeys.myTimetable(workspaceId, yearId),
+        queryFn: () => apiClient.get<MyTimetable>(`${TIMETABLE}/mine`, { workspaceId, params: { academicYearId: yearId! } }),
+        enabled: Boolean(workspaceId && yearId),
     })
 }
 

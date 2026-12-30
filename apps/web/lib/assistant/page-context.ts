@@ -35,6 +35,7 @@ export function resolveAssistantContext(path: string, data: AssistantContextData
         return { message: section ? `Estás viendo ${section} tu clase ${withGrade}.` : `Estás en tu clase ${withGrade}.` }
     }
     if (area === "classes") return { message: "Estás viendo tus clases." }
+    if (area === "my-schedule") return { message: "Estás en tu horario de clases." }
     if (area === "calendar" || area === "agenda") return { message: "Estás en tu agenda." }
     if (area === "lab" && segments[3]) {
         return { message: data.documentName ? `Estás en el documento “${data.documentName}”.` : "Estás en un documento de Lenio Lab." }

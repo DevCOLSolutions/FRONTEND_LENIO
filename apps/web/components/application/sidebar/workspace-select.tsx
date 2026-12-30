@@ -93,7 +93,7 @@ function WorkspaceSelect({ workspaces, variant = "full", side }: {
             "inbox",
             "lab",
             "settings",
-            ...(isTargetInstitutional ? ["academic"] : []),
+            ...(isTargetInstitutional ? ["academic", "my-schedule"] : []),
         ]
 
         const targetPath = section && validSections.includes(section)

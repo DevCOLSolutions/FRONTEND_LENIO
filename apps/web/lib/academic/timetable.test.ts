@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { missingHours, outsideShift, teachersWithClashes, unplacedMessages, weekGrid, type TimetableLesson, type UnplacedClass } from "./timetable"
+import { missingHours, outsideShift, stillUnplaced, teachersWithClashes, unplacedMessages, weekGrid, type TimetableLesson, type UnplacedClass } from "./timetable"
 import type { SchoolShiftDto } from "./school-shifts"
 import type { WorkloadClass } from "./workload"
 
@@ -25,6 +25,27 @@ describe("weekGrid", () => {
     })
 })
 
+describe("weekGrid con clases fuera de la jornada", () => {
+    it("agrega su hora y su día para que no queden escondidas", () => {
+        const { rows, days } = weekGrid([morning], [lesson("a", 1, "07:00", "08:00"), lesson("b", 6, "10:00", "11:00")])
+        expect(rows.map((r) => r.startTime)).toEqual(["07:00", "08:30", "10:00"])
+        expect(days.map((d) => d.number)).toEqual([1, 2, 6])
+        expect(weekGrid([], []).rows).toEqual([])
+    })
+})
+
+describe("stillUnplaced", () => {
+    it("deja solo lo que la persona no ha ubicado", () => {
+        const base = { needed: 32, available: 30 }
+        const unplaced: UnplacedClass[] = [
+            { classId: "a", missingHours: 2, reason: "TeacherFull", ...base },
+            { classId: "b", missingHours: 2, reason: "TeacherFull", ...base },
+        ]
+        const lessons = [lesson("a", 1, "07:00", "08:00"), lesson("a", 2, "07:00", "08:00"), lesson("b", 1, "08:30", "09:30")]
+        expect(stillUnplaced(unplaced, classes, lessons)).toEqual([{ ...unplaced[1], missingHours: 1 }])
+    })
+})
+
 describe("horario guardado", () => {
     it("reconoce las horas que la jornada ya no tiene", () => {
         const lessons = [lesson("a", 1, "07:00", "08:00"), lesson("a", 3, "07:00", "08:00"), lesson("a", 1, "08:00", "08:30")]
@@ -37,7 +58,7 @@ describe("horario guardado", () => {
     })
 
     it("cuenta las horas que faltan", () => {
-        expect(missingHours([classes.get("a")!, clase("d", "8A", null, 0)], [lesson("a", 1, "07:00", "08:00")])).toEqual([{ subject: "Álgebra", hours: 1 }])
+        expect(missingHours([classes.get("a")!, clase("d", "8A", null, 0)], [lesson("a", 1, "07:00", "08:00")])).toEqual([{ class: classes.get("a"), hours: 1 }])
     })
 })
 

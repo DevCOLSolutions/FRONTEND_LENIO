@@ -12,9 +12,10 @@ import { useSchoolTeachers } from "@/hooks/academic/use-school-teachers"
 import { useProposeTimetable, useSaveTimetable, useTimetable } from "@/hooks/academic/use-timetable"
 import { useClases } from "@/hooks/classes/use-clases"
 import { teacherLabel } from "@/lib/academic/school-teachers"
-import { outsideShift, teachersWithClashes, unplacedMessages, type TimetableProposal } from "@/lib/academic/timetable"
+import { outsideShift, stillUnplaced, teachersWithClashes, unplacedMessages, type TimetableLesson, type TimetableProposal } from "@/lib/academic/timetable"
 import { workloadClasses } from "@/lib/academic/workload"
 import { getApiErrorMessage } from "@/lib/api/translator"
+import { TimetableDraftBar } from "./timetable-draft-bar"
 import { PendingNotice, UnplacedList } from "./timetable-notices"
 import { TimetableView, type CourseShift } from "./timetable-view"
 
@@ -24,15 +25,22 @@ interface TimetableTabProps {
     onOpen: (tab: "shifts" | "hours") => void
 }
 
-/** Genera el horario de los cursos, lo muestra para revisarlo y lo guarda. */
+/** Lo que se ve y aún no se guarda: una propuesta, o el horario con cambios hechos a mano. */
+interface TimetableDraft extends TimetableProposal {
+    isAdjusted: boolean
+}
+
+/** Genera el horario de los cursos, lo muestra para revisarlo, deja mover clases a mano y lo guarda. */
 export function TimetableTab({ yearId, courses, onOpen }: TimetableTabProps) {
     const { teachers, isLoading: isLoadingTeachers } = useSchoolTeachers()
     const { data, isLoading: isLoadingClasses, isError: classesFailed } = useClases({ academicYearPublicId: yearId })
     const saved = useTimetable(yearId)
     const propose = useProposeTimetable(yearId)
     const save = useSaveTimetable(yearId)
-    const [proposal, setProposal] = useState<TimetableProposal | null>(null)
+    const [draft, setDraft] = useState<TimetableDraft | null>(null)
     const [isConfirming, setIsConfirming] = useState(false)
+    // Se decide al abrir la confirmación: si no, el texto cambia mientras se cierra.
+    const [replaces, setReplaces] = useState(false)
 
     const classes = useMemo(() => {
         const names = new Set(courses.map((c) => c.name))
@@ -52,27 +60,29 @@ export function TimetableTab({ yearId, courses, onOpen }: TimetableTabProps) {
         const teacher = teachers.find((t) => t.id === id)
         return teacher ? teacherLabel(teacher) : "Un docente"
     }
-    const lessons = proposal?.lessons ?? saved.data
-    const outside = courses.reduce(
-        (sum, c) => sum + outsideShift(saved.data.filter((l) => byId.get(l.classId)?.course === c.name), c.shift ? [c.shift] : []).length,
-        0
+    const lessons = draft?.lessons ?? saved.data
+    const outside = courses.filter(
+        (c) => outsideShift(lessons.filter((l) => byId.get(l.classId)?.course === c.name), c.shift ? [c.shift] : []).length > 0
     )
-    const clashes = teachersWithClashes(saved.data, byId)
+    const clashes = teachersWithClashes(lessons, byId)
     const withoutTeacher = classes.filter((c) => !c.teacherId).length
 
     const handlePropose = async () => {
         try {
-            setProposal(await propose.mutateAsync())
+            setDraft({ ...(await propose.mutateAsync()), isAdjusted: false })
         } catch (err) {
             sileo.error({ title: "No pudimos generar el horario", description: getApiErrorMessage(err) })
         }
     }
 
+    const handleAdjust = (next: TimetableLesson[]) =>
+        setDraft({ lessons: next, unplaced: stillUnplaced(draft?.unplaced ?? [], byId, next), isAdjusted: true })
+
     const handleSave = async () => {
-        if (!proposal) return
+        if (!draft) return
         try {
-            await save.mutateAsync(proposal.lessons)
-            setProposal(null)
+            await save.mutateAsync(draft.lessons)
+            setDraft(null)
             sileo.success({ title: "Horario guardado", description: "Cada docente lo ve en su agenda y en la asistencia de sus clases." })
         } catch (err) {
             sileo.error({ title: "No pudimos guardar el horario", description: getApiErrorMessage(err) })
@@ -92,29 +102,20 @@ export function TimetableTab({ yearId, courses, onOpen }: TimetableTabProps) {
         <div className="space-y-4">
             <MissingClassesNotice yearId={yearId} />
 
-            {proposal ? (
+            {draft ? (
                 <>
-                    <section className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-4 lg:flex-row lg:items-center lg:justify-between">
-                        <div className="space-y-0.5" aria-live="polite">
-                            <h2 className="text-sm font-medium text-foreground">Propuesta sin guardar</h2>
-                            <p className="text-sm text-muted-foreground">
-                                {proposal.lessons.length === 0
-                                    ? "No pudimos ubicar ninguna hora. Abajo te contamos qué falta."
-                                    : `Ubicamos ${proposal.lessons.length === 1 ? "1 hora" : `${proposal.lessons.length} horas`} de clase sin cruces de curso, docente ni salón.`}
-                                {withoutTeacher > 0 &&
-                                    ` ${withoutTeacher === 1 ? "Hay 1 clase" : `Hay ${withoutTeacher} clases`} sin docente: cuando se lo asignes puede haber cruces.`}
-                            </p>
-                        </div>
-                        <div className="flex shrink-0 gap-2">
-                            <Button type="button" variant="outline" onClick={() => setProposal(null)} disabled={save.isPending}>
-                                Descartar
-                            </Button>
-                            <Button type="button" onClick={() => setIsConfirming(true)} disabled={save.isPending || proposal.lessons.length === 0}>
-                                Guardar horario
-                            </Button>
-                        </div>
-                    </section>
-                    <UnplacedList messages={unplacedMessages(proposal.unplaced, byId, nameOf)} onFix={onOpen} />
+                    <TimetableDraftBar
+                        title={draft.isAdjusted ? "Cambios sin guardar" : "Propuesta sin guardar"}
+                        description={draftText(draft, withoutTeacher)}
+                        canSave={draft.lessons.length > 0 && outside.length === 0 && clashes.length === 0}
+                        isSaving={save.isPending}
+                        onDiscard={() => setDraft(null)}
+                        onSave={() => {
+                            setReplaces(saved.data.length > 0)
+                            setIsConfirming(true)
+                        }}
+                    />
+                    <UnplacedList messages={unplacedMessages(draft.unplaced, byId, nameOf)} onFix={onOpen} />
                 </>
             ) : (
                 <>
@@ -131,24 +132,27 @@ export function TimetableTab({ yearId, courses, onOpen }: TimetableTabProps) {
                             {generate("Generar de nuevo", "outline")}
                         </div>
                     )}
-                    {outside > 0 && (
-                        <PendingNotice
-                            text={`La jornada cambió y ${outside === 1 ? "1 hora de clase quedó" : `${outside} horas de clase quedaron`} por fuera. Genera el horario de nuevo.`}
-                        />
-                    )}
-                    {clashes.length > 0 && (
-                        <PendingNotice text={`${clashes.map(nameOf).join(", ")}: ${clashes.length === 1 ? "tiene" : "tienen"} dos clases a la misma hora. Genera el horario de nuevo.`} />
-                    )}
                 </>
             )}
 
-            {lessons.length > 0 && <TimetableView lessons={lessons} classes={classes} courses={courses} teachers={teachers} />}
+            {outside.length > 0 && (
+                <PendingNotice
+                    text={`Hay clases por fuera de la jornada en ${outside.map((c) => c.name).join(", ")}. Muévelas a una hora de la jornada o genera el horario de nuevo.`}
+                />
+            )}
+            {clashes.length > 0 && (
+                <PendingNotice
+                    text={`${clashes.map(nameOf).join(", ")}: ${clashes.length === 1 ? "tiene" : "tienen"} dos clases a la misma hora. Mueve una de ellas o genera el horario de nuevo.`}
+                />
+            )}
+
+            {(draft || lessons.length > 0) && <TimetableView lessons={lessons} classes={classes} courses={courses} teachers={teachers} onAdjust={handleAdjust} />}
 
             <ConfirmDialog
                 open={isConfirming}
                 onOpenChange={setIsConfirming}
                 tag="Horario escolar"
-                title={saved.data.length > 0 ? "¿Reemplazas el horario guardado?" : "¿Guardas este horario?"}
+                title={replaces ? "¿Reemplazas el horario guardado?" : "¿Guardas este horario?"}
                 description="Queda para todos los cursos del año. Si algún docente ya puso el horario de su clase, lo cambiamos por este."
                 confirmLabel="Guardar horario"
                 isPending={save.isPending}
@@ -156,4 +160,12 @@ export function TimetableTab({ yearId, courses, onOpen }: TimetableTabProps) {
             />
         </div>
     )
+}
+
+function draftText({ lessons, isAdjusted }: TimetableDraft, withoutTeacher: number): string {
+    if (isAdjusted) return "Moviste clases a mano. Guarda el horario para que cada docente vea los cambios."
+    if (lessons.length === 0) return "No pudimos ubicar ninguna hora. Abajo te contamos qué falta."
+    const placed = `Ubicamos ${lessons.length === 1 ? "1 hora" : `${lessons.length} horas`} de clase sin cruces de curso, docente ni salón.`
+    if (withoutTeacher === 0) return placed
+    return `${placed} ${withoutTeacher === 1 ? "Hay 1 clase" : `Hay ${withoutTeacher} clases`} sin docente: cuando se lo asignes puede haber cruces.`
 }
