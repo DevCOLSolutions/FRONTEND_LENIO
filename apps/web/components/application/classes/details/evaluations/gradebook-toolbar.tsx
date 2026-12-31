@@ -38,7 +38,11 @@ interface GradebookToolbarProps {
     onAddComponent: () => void
     onOpenConsolidatedDialog: () => void
     onClosePeriod: () => void
-    onReopenPeriod: () => void
+    /** Sin ella, la persona no puede reabrir el periodo ni pedirlo */
+    onReopenPeriod?: () => void
+    reopenLabel?: string
+    /** En qué va la solicitud de reabrir el periodo cerrado */
+    closedNote?: string | null
     onOpenDescriptorsDialog?: () => void
     onExportCsv?: () => void
     isEditMode?: boolean
@@ -61,6 +65,8 @@ interface GradebookToolbarProps {
     onOpenHistory?: () => void
     /** Consulta la clase de otro docente: no puede cambiar nada */
     isReadOnly?: boolean
+    /** Aunque la clase sea de otro docente, puede corregir sus notas (con motivo) */
+    isCorrecting?: boolean
 }
 
 export function GradebookToolbar({
@@ -75,6 +81,8 @@ export function GradebookToolbar({
     onOpenConsolidatedDialog,
     onClosePeriod,
     onReopenPeriod,
+    reopenLabel = "Reabrir periodo",
+    closedNote,
     onOpenDescriptorsDialog,
     onExportCsv,
     isEditMode = false,
@@ -91,12 +99,14 @@ export function GradebookToolbar({
     onDeleteStructure,
     onOpenHistory,
     isReadOnly = false,
+    isCorrecting = false,
 }: GradebookToolbarProps) {
+    const editLabel = isCorrecting ? "Corregir notas" : "Ingresar Valoraciones"
     const activePeriod = React.useMemo(() => findCurrentAcademicPeriod(periods), [periods])
     const effectiveSelectedId = selectedPeriodId || activePeriod?.id || periods[0]?.id || "all"
     const currentPeriod = periods.find((p) => p.id === effectiveSelectedId)
     const isCurrentClosed = Boolean(currentPeriod?.isClosed)
-    const canEditGrades = hasScheme && hasColumns && !isCurrentClosed && !isReadOnly
+    const canEditGrades = hasScheme && hasColumns && !isCurrentClosed && (!isReadOnly || isCorrecting)
 
     // Sincronizar selección inicial si el padre aún no definió selectedPeriodId
     React.useEffect(() => {
@@ -139,6 +149,8 @@ export function GradebookToolbar({
 
                 {originLine && selectedPeriodId !== "all" && <p className="text-xs text-muted-foreground">{originLine}</p>}
             </div>
+
+            {isCurrentClosed && selectedPeriodId !== "all" && closedNote && <p className="text-sm break-words text-muted-foreground">{closedNote}</p>}
 
             {/* Fila 2: Buscador en vivo de estudiantes y guía de modo edición */}
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -189,7 +201,7 @@ export function GradebookToolbar({
                                             <span tabIndex={0} className="cursor-not-allowed">
                                                 <Button type="button" disabled className="h-10 px-4 text-sm">
                                                     <Edit3 className="size-4" />
-                                                    <span>Ingresar Valoraciones</span>
+                                                    <span>{editLabel}</span>
                                                 </Button>
                                             </span>
                                         </TooltipTrigger>
@@ -199,7 +211,7 @@ export function GradebookToolbar({
                             ) : !isEditMode ? (
                                 <Button type="button" onClick={onStartEditMode} className="h-10 px-4 text-sm">
                                     <Edit3 className="size-4" />
-                                    <span>Ingresar Valoraciones</span>
+                                    <span>{editLabel}</span>
                                 </Button>
                             ) : (
                                 <div className=" flex items-center gap-2  rounded-lg ">
@@ -272,10 +284,10 @@ export function GradebookToolbar({
                                             <FileChartColumn className="size-4" />
                                             Ver consolidado
                                         </DropdownMenuItem>
-                                        {!isReadOnly && (
+                                        {onReopenPeriod && (
                                             <DropdownMenuItem onSelect={onReopenPeriod}>
                                                 <Unlock className="size-4" />
-                                                Reabrir periodo
+                                                {reopenLabel}
                                             </DropdownMenuItem>
                                         )}
                                     </>

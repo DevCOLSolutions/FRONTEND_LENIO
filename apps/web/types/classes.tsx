@@ -208,6 +208,8 @@ export interface Clase {
 
     /** `false`: la persona la consulta, pero no puede cambiar nada. */
     canEdit?: boolean
+    /** Es la clase de otro docente: puede corregir notas, pero dice por qué. */
+    gradesNeedReason?: boolean
 
     // Relaciones
     workspaceId: string
@@ -246,6 +248,7 @@ export interface Clase {
  */
 interface ClassDtoLegacy {
     canEdit?: boolean
+    gradesNeedReason?: boolean
     teacherInvitationId?: string | null
     weeklyHours?: number | null
     courseIdentifier?: string | null
@@ -367,6 +370,7 @@ export function mapClassDtoToClase(dto: ClassDtoLegacy | string): Clase {
         isArchived: dto.isArchived ?? (dto.estado === "archivada"),
         workspaceId: dto.workspaceId || dto.workspacePublicId || "",
         canEdit: dto.canEdit ?? true,
+        gradesNeedReason: dto.gradesNeedReason ?? false,
         teacherId: dto.teacherId,
         teacherInvitationId: dto.teacherInvitationId ?? null,
         weeklyHours: dto.weeklyHours ?? null,

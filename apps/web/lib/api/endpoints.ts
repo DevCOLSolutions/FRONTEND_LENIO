@@ -101,6 +101,7 @@ export const ENDPOINTS = {
         node: (schemeId: string, nodeId: string) => `/evaluation-schemes/${schemeId}/nodes/${nodeId}`,
         recordGrade: (schemeId: string, nodeId: string) => `/evaluation-schemes/${schemeId}/nodes/${nodeId}/grades`,
         bulkRecordGrades: (schemeId: string) => `/evaluation-schemes/${schemeId}/grades/bulk`,
+        correctGrades: (schemeId: string) => `/evaluation-schemes/${schemeId}/grades/corrections`,
     },
     gradingTemplates: {
         list: "/grading-templates",

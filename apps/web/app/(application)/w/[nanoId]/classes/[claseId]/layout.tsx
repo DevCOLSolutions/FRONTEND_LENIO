@@ -61,7 +61,9 @@ export default function ClassDetailLayout({ children }: { children: React.ReactN
             )}
             {consulting && (
                 <div className="border-b border-border bg-muted px-6 py-2 text-sm text-muted-foreground">
-                    Estás consultando esta clase. Solo su docente puede cambiarla.
+                    {clase.gradesNeedReason
+                        ? "Estás consultando esta clase. Puedes corregir sus notas, con motivo."
+                        : "Estás consultando esta clase. Solo su docente puede cambiarla."}
                 </div>
             )}
             <main data-loader-host className="relative min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">

@@ -55,15 +55,20 @@ const GradingStructureWizard = dynamic(
     () => import("./dialogs/grading-structure-wizard/grading-structure-wizard").then((m) => m.GradingStructureWizard),
     { ssr: false }
 )
+const ReopenPeriodDialog = dynamic(() => import("./dialogs/reopen-period-dialog").then((m) => m.ReopenPeriodDialog), { ssr: false })
 const GradeHistorySheet = dynamic(() => import("./dialogs/grade-history-sheet").then((m) => m.GradeHistorySheet), { ssr: false })
 const PeriodDescriptorsDialog = dynamic(
     () => import("./dialogs/period-descriptors-dialog").then((m) => m.PeriodDescriptorsDialog),
     { ssr: false }
 )
-import { Copy, BookTemplate, Undo2, PencilLine, Unlock, Trash2 } from "lucide-react"
+import { Copy, BookTemplate, Undo2, PencilLine, Trash2 } from "lucide-react"
 import { EjeIcon } from "./evaluation-icons"
 import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog"
-import { useReopenAcademicPeriod } from "@/hooks/evaluations/use-academic-period-actions"
+import { usePeriodHistory, useReopeningWay } from "@/hooks/evaluations/use-period-reopenings"
+import { useUnsavedChanges } from "@/hooks/use-unsaved-changes"
+import { lastEventOf, reopeningNote } from "@/lib/period-history"
+import { ReasonDialog } from "@/components/application/reason-dialog"
+import UnsavedChangesDialog from "@/components/application/builderTemplates/builder/unsaved-changes-dialog"
 import { notify } from "@/store/alert-store"
 import { findCurrentAcademicPeriod, isPeriodActiveDate } from "@/lib/academic-periods"
 import { useRouter } from "next/navigation"
@@ -111,13 +116,18 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const [isReopenOpen, setIsReopenOpen] = useState(false)
     const [isDeleteStructureOpen, setIsDeleteStructureOpen] = useState(false)
     const deleteScheme = useDeleteClassScheme()
-    const reopenPeriod = useReopenAcademicPeriod(classId)
     const [isConsolidatedOpen, setIsConsolidatedOpen] = useState(false)
     const [isDescriptorsOpen, setIsDescriptorsOpen] = useState(false)
     const [isWizardOpen, setIsWizardOpen] = useState(false)
     const [isHistoryOpen, setIsHistoryOpen] = useState(false)
     const isInstitutional = useIsInstitutionalWorkspace()
     const isReadOnly = clase.canEdit === false
+    // Es la clase de otro docente: rectoría, coordinación o administración corrigen, pero dicen por qué.
+    const needsReason = clase.gradesNeedReason === true
+    const [isAskingReason, setIsAskingReason] = useState(false)
+    const reopeningWay = useReopeningWay(!isReadOnly)
+    const { data: periodHistory } = usePeriodHistory(classId)
+    const unsaved = useUnsavedChanges(pendingGrades.size > 0)
     const [isUseStructureOpen, setIsUseStructureOpen] = useState(false)
     const [isSaveStructureOpen, setIsSaveStructureOpen] = useState(false)
     // Estructuras que se guardaron como plantilla en esta sesión (el servidor no enlaza la estructura de la clase con la plantilla creada).
@@ -224,7 +234,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     }
 
     // Enviar todas las calificaciones pendientes a la base de datos
-    const handleSaveGrades = async () => {
+    const handleSaveGrades = async (reason?: string) => {
         if (!gridData?.schemeId) {
             notify.error("Algo salió mal", "No se encontró la estructura de evaluación activa.")
             return
@@ -241,6 +251,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
             await bulkRecordGrades.mutateAsync({
                 schemeId: gridData.schemeId,
                 grades: gradesArray,
+                reason,
             })
 
             notify.success("Guardamos las calificaciones", `${gradesArray.length} ${gradesArray.length === 1 ? "calificación" : "calificaciones"}.`, { icon: <PencilLine className="size-5 text-primary" /> })
@@ -250,6 +261,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         } catch (err: any) {
             notify.error("No pudimos guardar las calificaciones", getApiErrorMessage(err, "Lo que escribiste sigue en la planilla. Revisa tu conexión y guarda de nuevo."))
         }
+        setIsAskingReason(false)
     }
 
     // Inicializar estructura estándar rápida si el calificador está vacío
@@ -343,17 +355,6 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const handleOpenAddComponent = (parentId?: string | null) => {
         setAddGroupParentId(parentId || null)
         setIsAddGroupOpen(true)
-    }
-
-    const handleReopenPeriod = async () => {
-        if (!currentPeriod?.id) return
-        try {
-            await reopenPeriod.mutateAsync({ periodId: currentPeriod.id })
-            notify.success("Reabrimos el periodo", `Ya puedes editar las notas de ${currentPeriod.name}.`, { icon: <Unlock className="size-5 text-primary" /> })
-        } catch (err) {
-            notify.error("No pudimos reabrir el periodo", getApiErrorMessage(err, "Intenta de nuevo."))
-        }
-        setIsReopenOpen(false)
     }
 
     // Exportar a CSV
@@ -457,6 +458,9 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
         )
     }
 
+    const lastPeriodEvent = lastEventOf(periodHistory, currentPeriod?.id)
+    // Con una solicitud pendiente, el docente espera la respuesta.
+    const canReopen = reopeningWay !== null && !(reopeningWay === "request" && lastPeriodEvent?.action === "Submitted")
     const hasScheme = Boolean(gridData?.hasScheme && gridData?.schemeId)
     const hasColumns = (gridData?.columns || []).length > 0
     const currentScheme = allSchemes.find((s) => s.id === gridData?.schemeId)
@@ -477,7 +481,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 <GradebookToolbar
                     periods={periods}
                     selectedPeriodId={selectedPeriodId}
-                    onSelectPeriod={setSelectedPeriodId}
+                    onSelectPeriod={(id) => unsaved.guard(() => setSelectedPeriodId(id))}
                     currentPeriodId={activePeriod?.id}
                     searchTerm={searchTerm}
                     onSearchChange={setSearchTerm}
@@ -485,15 +489,18 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     onAddComponent={() => handleOpenAddComponent()}
                     onOpenConsolidatedDialog={() => setIsConsolidatedOpen(true)}
                     onClosePeriod={() => setIsClosePeriodOpen(true)}
-                    onReopenPeriod={() => setIsReopenOpen(true)}
+                    onReopenPeriod={canReopen ? () => setIsReopenOpen(true) : undefined}
+                    reopenLabel={reopeningWay === "request" ? "Pedir que lo reabran" : "Reabrir periodo"}
+                    closedNote={reopeningNote(lastPeriodEvent)}
                     isReadOnly={isReadOnly}
+                    isCorrecting={needsReason}
                     onOpenHistory={isInstitutional ? () => setIsHistoryOpen(true) : undefined}
                     onOpenDescriptorsDialog={() => setIsDescriptorsOpen(true)}
                     onExportCsv={handleExportCsv}
                     isEditMode={isEditMode}
                     onStartEditMode={handleStartEditMode}
                     onCancelEditMode={handleCancelEditMode}
-                    onSaveGrades={handleSaveGrades}
+                    onSaveGrades={() => (needsReason ? setIsAskingReason(true) : handleSaveGrades())}
                     isSavingGrades={bulkRecordGrades.isPending}
                     pendingChangesCount={pendingGrades.size}
                     hasScheme={hasScheme}
@@ -644,15 +651,31 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 onConfirm={handleDeleteStructure}
             />
 
-            <ConfirmDialog
-                open={isReopenOpen}
-                onOpenChange={setIsReopenOpen}
-                tag="Valoraciones"
-                title={`¿Reabrir ${currentPeriod?.name ?? "el periodo"}?`}
-                description="Las notas vuelven a poder editarse. Las definitivas se fijan de nuevo cuando lo cierres."
-                confirmLabel="Reabrir periodo"
-                isPending={reopenPeriod.isPending}
-                onConfirm={handleReopenPeriod}
+            {isReopenOpen && reopeningWay && currentPeriod?.id && (
+                <ReopenPeriodDialog
+                    classId={classId}
+                    periodId={currentPeriod.id}
+                    periodName={currentPeriod.name}
+                    way={reopeningWay}
+                    onClose={() => setIsReopenOpen(false)}
+                />
+            )}
+            {isAskingReason && (
+                <ReasonDialog
+                    onClose={() => setIsAskingReason(false)}
+                    tag="Corrección"
+                    title={pendingGrades.size === 1 ? "¿Corregir 1 nota?" : `¿Corregir ${pendingGrades.size} notas?`}
+                    description="Esta clase es de otro docente. Tu nombre y el motivo quedan en el historial de notas."
+                    confirmLabel="Guardar corrección"
+                    isPending={bulkRecordGrades.isPending}
+                    onConfirm={handleSaveGrades}
+                />
+            )}
+            <UnsavedChangesDialog
+                open={unsaved.isAsking}
+                onOpenChange={(open) => !open && unsaved.stay()}
+                onDiscard={unsaved.discard}
+                description="Escribiste notas que todavía no están guardadas. Si sales ahora, se perderán."
             />
             <ClosePeriodDialog
                 open={isClosePeriodOpen}
@@ -669,7 +692,12 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                 periodId={currentPeriod?.id}
                 periodName={currentPeriod?.name}
                 decimalPlaces={gridData?.decimalPlaces ?? 1}
-                onRequestClose={() => {
+                reopenLabel={reopeningWay === "request" ? "Pedir que lo reabran" : "Reabrir periodo"}
+                onRequestReopen={canReopen ? () => {
+                    setIsConsolidatedOpen(false)
+                    setIsReopenOpen(true)
+                } : undefined}
+                onRequestClose={isReadOnly ? undefined : () => {
                     setIsConsolidatedOpen(false)
                     setIsClosePeriodOpen(true)
                 }}

@@ -12,10 +12,7 @@ import {
 import { Button } from "@workspace/ui/components/button"
 import { Badge } from "@workspace/ui/components/badge"
 import { Skeleton } from "@workspace/ui/components/skeleton"
-import { usePeriodConsolidated, useReopenAcademicPeriod } from "@/hooks/evaluations/use-academic-period-actions"
-import { getApiErrorMessage } from "@/lib/api/translator"
-import { notify } from "@/store/alert-store"
-import { useIsConsultingClass } from "@/store/class-store"
+import { usePeriodConsolidated } from "@/hooks/evaluations/use-academic-period-actions"
 import { Lock, Unlock } from "lucide-react"
 import { RecoveredMark } from "../recovered-mark"
 
@@ -28,6 +25,9 @@ interface ConsolidatedPeriodDialogProps {
     decimalPlaces?: number
     /** Abre la confirmación para cerrar el periodo (solo se ofrece mientras el periodo está abierto). */
     onRequestClose?: () => void
+    /** Abre la confirmación para reabrirlo o pedirlo (solo se ofrece con el periodo cerrado). */
+    onRequestReopen?: () => void
+    reopenLabel?: string
 }
 
 function Metric({ label, value, tone }: { label: string; value: string; tone?: "success" | "destructive" }) {
@@ -53,22 +53,12 @@ export function ConsolidatedPeriodDialog({
     periodName,
     decimalPlaces = 1,
     onRequestClose,
+    onRequestReopen,
+    reopenLabel = "Reabrir periodo",
 }: ConsolidatedPeriodDialogProps) {
     const { data, isLoading } = usePeriodConsolidated(classId, periodId || undefined)
-    const isConsulting = useIsConsultingClass()
-    const reopenPeriod = useReopenAcademicPeriod(classId)
 
     if (!periodId) return null
-
-    const handleReopen = async () => {
-        try {
-            await reopenPeriod.mutateAsync({ periodId })
-            notify.success("Reabrimos el periodo", `El periodo "${periodName || "seleccionado"}" vuelve a estar editable.`, { icon: <Unlock className="size-5 text-primary" /> })
-            onOpenChange(false)
-        } catch (err: unknown) {
-            notify.error("No pudimos reabrir el periodo", getApiErrorMessage(err, "Intenta de nuevo."))
-        }
-    }
 
     const isClosed = Boolean(data?.isClosed)
     const students = data?.consolidatedStudents ?? []
@@ -183,10 +173,10 @@ export function ConsolidatedPeriodDialog({
 
                 <DialogFooter className="mx-0 mb-0 gap-2 border-t border-border px-6 py-4 sm:justify-between">
                     <div>
-                        {!isLoading && isClosed && !isConsulting && (
-                            <Button type="button" variant="outline" disabled={reopenPeriod.isPending} onClick={handleReopen}>
+                        {!isLoading && isClosed && onRequestReopen && (
+                            <Button type="button" variant="outline" onClick={onRequestReopen}>
                                 <Unlock className="size-4" />
-                                {reopenPeriod.isPending ? "Reabriendo…" : "Reabrir periodo"}
+                                {reopenLabel}
                             </Button>
                         )}
                         {!isLoading && !isClosed && onRequestClose && (

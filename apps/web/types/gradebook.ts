@@ -401,6 +401,8 @@ export interface BulkRecordGradesRequest {
     schemeId: string
     nodeId?: string
     grades: BulkGradeItem[]
+    /** Por qué corrige alguien que no es el docente de la clase. */
+    reason?: string
 }
 
 export interface NodeBreakdownDto {

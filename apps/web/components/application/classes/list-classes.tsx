@@ -16,6 +16,7 @@ import { useClassesViewStore } from "@/store/classes-view-store"
 import ClassRowDetails from "./card-class-row-school"
 import ListClassFilters, { ALL_GRADES, type ClassSort, type ClassStatusFilter } from "./list-class-filters"
 import { NewClassTrigger } from "./new-class-trigger"
+import { ReopeningRequests } from "./reopening-requests"
 
 // Doce tarjetas llenan filas completas con dos, tres o cuatro columnas
 const PAGE_SIZE = { grid: 12, list: 10 }
@@ -139,6 +140,7 @@ export default function ListClasses() {
     if (allClases.length === 0) {
         return (
             <div className="space-y-4">
+                <ReopeningRequests />
                 {scopeTabs}
                 <MissingClassesNotice yearId={year || undefined} />
                 <ListEmptyState
@@ -168,6 +170,7 @@ export default function ListClasses() {
 
     return (
         <div className="@container space-y-6">
+            <ReopeningRequests />
             {scopeTabs}
             <ListClassFilters
                 year={year}

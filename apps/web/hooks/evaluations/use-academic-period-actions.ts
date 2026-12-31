@@ -1,8 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
+import { useActiveWorkspaceId } from "@/hooks/quality/use-quality"
 import { apiClient, ENDPOINTS } from "@/lib/api"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { AcademicPeriodConsolidatedResponse } from "@/types/gradebook"
 import { useParams } from "next/navigation"
+
+/**
+ * Lo que cambia al cerrar o reabrir un periodo. Se espera a que la pantalla se entere antes de dar la acción por
+ * terminada, también si falla: así no se puede repetir sobre un periodo que ya cambió.
+ */
+export const refreshPeriods = (queryClient: QueryClient) =>
+    Promise.all(
+        ["class-gradebook-grid", "annual-gradebook", "class-grading-setup", "period-consolidated", "classes", "period-history", "reopening-requests"].map((key) =>
+            queryClient.invalidateQueries({ queryKey: [key] })
+        )
+    )
 
 export function useCloseAcademicPeriod(classId?: string) {
     const queryClient = useQueryClient()
@@ -50,61 +62,18 @@ export function useCloseAcademicPeriod(classId?: string) {
             })
             return response?.data || response
         },
-        // Se espera a que la pantalla se entere antes de dar la acción por terminada, también si falla:
-        // así no se puede repetir sobre un periodo que ya cambió
-        onSettled: () =>
-            Promise.all(
-                [["class-gradebook-grid", effectiveClassId], ["annual-gradebook", effectiveClassId], ["class-grading-setup", effectiveClassId], ["period-consolidated", effectiveClassId], ["classes"]].map(
-                    (queryKey) => queryClient.invalidateQueries({ queryKey })
-                )
-            ),
+        onSettled: () => refreshPeriods(queryClient),
     })
 }
 
-export function useReopenAcademicPeriod(classId?: string) {
+/** El motivo solo hace falta en un colegio. */
+export function useReopenAcademicPeriod(classId: string) {
     const queryClient = useQueryClient()
-    const routeParams = useParams<{ nanoId?: string; claseId?: string }>()
-    const activeWorkspace = useWorkspaceStore((s) => s.active)
-
-    const effectiveClassId = classId || routeParams?.claseId
-
+    const workspaceId = useActiveWorkspaceId()
     return useMutation({
-        mutationFn: async ({ periodId }: { periodId: string }) => {
-            if (!effectiveClassId) throw new Error("ID de clase no disponible.")
-
-            const currentActive = useWorkspaceStore.getState().active
-            const urlMatch = typeof window !== "undefined" ? window.location.pathname.match(/\/w\/([^\/]+)/) : null
-            const urlWsId = urlMatch ? urlMatch[1] : undefined
-
-            const effectiveWorkspaceId =
-                routeParams?.nanoId ??
-                currentActive?.publicId ??
-                currentActive?.nanoId ??
-                currentActive?.id ??
-                activeWorkspace?.publicId ??
-                activeWorkspace?.nanoId ??
-                urlWsId
-
-            const headers: Record<string, string> = {}
-            if (effectiveWorkspaceId) {
-                headers["X-Workspace-Id"] = effectiveWorkspaceId
-            }
-
-            const endpoint = ENDPOINTS.classes.periods.reopen(effectiveClassId, periodId)
-            const response = await apiClient.post<any>(endpoint, {}, {
-                workspaceId: effectiveWorkspaceId,
-                headers,
-            })
-            return response?.data || response
-        },
-        // Se espera a que la pantalla se entere antes de dar la acción por terminada, también si falla:
-        // así no se puede repetir sobre un periodo que ya cambió
-        onSettled: () =>
-            Promise.all(
-                [["class-gradebook-grid", effectiveClassId], ["annual-gradebook", effectiveClassId], ["class-grading-setup", effectiveClassId], ["period-consolidated", effectiveClassId], ["classes"]].map(
-                    (queryKey) => queryClient.invalidateQueries({ queryKey })
-                )
-            ),
+        mutationFn: ({ periodId, reason }: { periodId: string; reason?: string }) =>
+            apiClient.post<void>(ENDPOINTS.classes.periods.reopen(classId, periodId), { reason }, { workspaceId }),
+        onSettled: () => refreshPeriods(queryClient),
     })
 }
 

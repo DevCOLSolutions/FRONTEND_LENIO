@@ -102,6 +102,7 @@ function GradebookCellComponent({
 
             if (trimmed === "" || localIsExcused) {
                 if (localIsExcused) {
+                    if (isExcused) return
                     setIsSaving(true)
                     try {
                         await onSaveGrade(null, true, localFeedback)
@@ -132,6 +133,8 @@ function GradebookCellComponent({
             }
 
             setHasError(false)
+            // Pasar por la celda sin cambiarla no es un cambio. Se compara también con lo que se ve, que va redondeado.
+            if (numScore !== null && !isExcused && (parsed === numScore || trimmed === numScore.toFixed(decimalPlaces))) return
             setIsSaving(true)
             try {
                 await onSaveGrade(parsed, false, localFeedback)
@@ -141,7 +144,7 @@ function GradebookCellComponent({
                 setIsSaving(false)
             }
         },
-        [localStr, localIsExcused, localFeedback, numScore, onSaveGrade, scaleMin, scaleMax, decimalPlaces]
+        [localStr, localIsExcused, isExcused, localFeedback, numScore, onSaveGrade, scaleMin, scaleMax, decimalPlaces]
     )
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

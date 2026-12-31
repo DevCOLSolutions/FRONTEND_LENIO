@@ -10,4 +10,6 @@ export interface GradeChange {
     changedBy: string
     capacity: string
     changedAtUtc: string
+    /** Por qué la corrigió quien no es el docente de la clase. */
+    reason?: string | null
 }

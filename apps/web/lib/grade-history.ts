@@ -1,7 +1,13 @@
 import { CAPACITY_LABEL } from "@/lib/quality"
 import type { GradeChange } from "@/types/grade-history"
 
-const CAPACITY: Record<string, string> = { Teacher: "Docente", Owner: CAPACITY_LABEL.Owner, Administrator: CAPACITY_LABEL.Administrator }
+const CAPACITY: Record<string, string> = {
+    Teacher: "Docente",
+    Rector: "Rectoría",
+    Coordinator: "Coordinación",
+    Owner: CAPACITY_LABEL.Owner,
+    Administrator: CAPACITY_LABEL.Administrator,
+}
 
 /** «Ana Ruiz · Docente». */
 export function changedByText(change: Pick<GradeChange, "changedBy" | "capacity">): string {

@@ -12,8 +12,10 @@ export function useBulkRecordGrades() {
     const queryClient = useQueryClient()
     const workspaceId = useActiveWorkspaceId()
     return useMutation({
-        mutationFn: ({ schemeId, grades }: BulkRecordGradesRequest) =>
-            apiClient.post<unknown>(ENDPOINTS.evaluationSchemes.bulkRecordGrades(schemeId), { grades }, { workspaceId }),
+        mutationFn: ({ schemeId, grades, reason }: BulkRecordGradesRequest) =>
+            reason
+                ? apiClient.post<unknown>(ENDPOINTS.evaluationSchemes.correctGrades(schemeId), { grades, reason }, { workspaceId })
+                : apiClient.post<unknown>(ENDPOINTS.evaluationSchemes.bulkRecordGrades(schemeId), { grades }, { workspaceId }),
         onSuccess: () => refreshGrades(queryClient),
     })
 }
