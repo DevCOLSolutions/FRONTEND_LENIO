@@ -13,6 +13,7 @@ import {
     scheduleDayLabel,
     ScheduleMode,
 } from "@/types/schedule-cycles"
+import { useIsConsultingClass } from "@/store/class-store"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Badge } from "@workspace/ui/components/badge"
@@ -58,6 +59,7 @@ export default function RecordAttendanceDialog({
     modalData,
 }: RecordAttendanceDialogProps) {
     const { data: studentsData, isLoading: isLoadingStudents } = useEstudiantes(classId)
+    const isConsulting = useIsConsultingClass()
     const recordAttendanceMutation = useRecordClassAttendance(classId)
 
     const [topic, setTopic] = useState("")
@@ -231,7 +233,7 @@ export default function RecordAttendanceDialog({
             >
                 <DialogHeader className="border-b border-border p-6 pb-4">
                     <DialogTitle className="flex flex-wrap items-center gap-2">
-                        <span>Tomar asistencia</span>
+                        <span>{isConsulting ? "Asistencia" : "Tomar asistencia"}</span>
                         {modalData.cycleDayNumber && (
                             <Badge variant="secondary">{scheduleDayLabel(modalData.scheduleMode, modalData.cycleDayNumber)}</Badge>
                         )}
@@ -283,7 +285,7 @@ export default function RecordAttendanceDialog({
                     </div>
 
                     {/* Atajos rápidos */}
-                    <div className="flex flex-wrap items-center gap-2">
+                    {!isConsulting && <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm text-muted-foreground">Atajos:</span>
                         <Button type="button" variant="outline" size="sm" onClick={() => handleSetAllStatus("PRESENT")}>
                             <CheckCheck className="size-4" />
@@ -293,7 +295,7 @@ export default function RecordAttendanceDialog({
                             <X className="size-4" />
                             Todos ausentes
                         </Button>
-                    </div>
+                    </div>}
 
                     <div className="relative">
                         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -340,13 +342,14 @@ export default function RecordAttendanceDialog({
                                 })}
                                 <span />
                             </div>
-                            <div className="divide-y divide-border">
+                            <fieldset disabled={isConsulting} className="divide-y divide-border">
                                 {filteredStudents.map((std) => {
                                     const id = std.id || (std as any).studentId || (std as any).publicId
                                     const fullName = std.nombre
                                         ? `${std.nombre} ${std.apellido || ""}`.trim()
                                         : (std as any).fullName || "Estudiante"
-                                    const currentRecord = attendanceMap[id] || { studentPublicId: id, statusCode: "PRESENT", remarks: "" }
+                                    // En consulta, a quien no tiene registro no lo damos por presente
+                                    const currentRecord = attendanceMap[id] || { studentPublicId: id, statusCode: isConsulting ? "" : "PRESENT", remarks: "" }
                                     const isRemarkOpen = expandedRemarks[id]
 
                                     return (
@@ -399,7 +402,7 @@ export default function RecordAttendanceDialog({
                                         </div>
                                     )
                                 })}
-                            </div>
+                            </fieldset>
                         </div>
                     )}
                 </div>
@@ -411,16 +414,16 @@ export default function RecordAttendanceDialog({
                         onClick={() => onOpenChange(false)}
                         disabled={recordAttendanceMutation.isPending}
                     >
-                        Cancelar
+                        {isConsulting ? "Cerrar" : "Cancelar"}
                     </Button>
-                    <Button
+                    {!isConsulting && <Button
                         type="button"
                         onClick={handleSave}
                         disabled={recordAttendanceMutation.isPending || students.length === 0}
                     >
                         {recordAttendanceMutation.isPending ? <RotateCw className="size-4 animate-spin" /> : <Save className="size-4" />}
                         Guardar asistencia
-                    </Button>
+                    </Button>}
                 </DialogFooter>
             </DialogContent>
         </Dialog>

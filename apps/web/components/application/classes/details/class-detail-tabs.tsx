@@ -36,14 +36,17 @@ export const CLASS_TABS: ClassTab[] = [
     { id: "configuracion", label: "Configuración", icon: Settings, segment: "settings" },
 ]
 
+/** Lo que ve quien consulta la clase de otro docente. */
+export const CONSULT_SEGMENTS = ["students", "evaluations", "attendance"]
+
 /** Pestañas horizontales de la clase. Cada una ocupa solo lo que necesita su texto. */
-export function ClassDetailTabs({ basePath, studentCount }: { basePath: string; studentCount?: number }) {
+export function ClassDetailTabs({ basePath, studentCount, consulting }: { basePath: string; studentCount?: number; consulting?: boolean }) {
     const pathname = usePathname() ?? ""
 
     return (
         <nav aria-label="Secciones de la clase" className="-mb-px overflow-x-auto">
             <ul className="flex w-max min-w-full items-end gap-1">
-                {CLASS_TABS.map(({ id, label, icon: Icon, segment }) => {
+                {CLASS_TABS.filter((tab) => !consulting || CONSULT_SEGMENTS.includes(tab.segment)).map(({ id, label, icon: Icon, segment }) => {
                     const href = segment ? `${basePath}/${segment}` : basePath
                     const active = segment ? pathname.startsWith(href) : pathname === href || pathname === `${href}/`
                     return (

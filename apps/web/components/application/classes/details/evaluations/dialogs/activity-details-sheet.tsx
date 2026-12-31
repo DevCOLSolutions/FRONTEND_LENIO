@@ -18,6 +18,7 @@ import {
 import { useDeleteEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
+import { useIsConsultingClass } from "@/store/class-store"
 import { Calendar, Trash2, type LucideIcon } from "lucide-react"
 import { EjeIcon, InstrumentoIcon, ActividadIcon } from "../evaluation-icons"
 
@@ -64,6 +65,7 @@ export function ActivityDetailsSheet({
     decimalPlaces = 1,
     onDeleteRequest,
 }: ActivityDetailsSheetProps) {
+    const isConsulting = useIsConsultingClass()
     const deleteNode = useDeleteEvaluationNode(classId)
 
     // Métricas estadísticas en tiempo real del grupo en esta actividad
@@ -254,7 +256,7 @@ export function ActivityDetailsSheet({
                 </div>
 
                 <SheetFooter className="flex-row items-center justify-between gap-2 border-t border-border px-6 py-4">
-                    {activity.originalCol ? (
+                    {activity.originalCol && !isConsulting ? (
                         <Button
                             type="button"
                             variant="outline"

@@ -28,6 +28,7 @@ import { StudentAvatar } from "./student-avatar"
 import { getStudentPhotoSource } from "@/hooks/classes/use-student-photo"
 import { useModalStore } from "@/store/modal-store"
 import { useBulkRemoveStudentsFromClass } from "@/hooks/classes/use-remove-student-from-class"
+import { useIsConsultingClass } from "@/store/class-store"
 
 export { desempenoConfig }
 
@@ -117,6 +118,8 @@ export function ClassStudentsList({
             studentNotices.emailCopyFailed()
         }
     }
+
+    const isConsulting = useIsConsultingClass()
 
     const toggleColumn = (key: ColumnKey, visible: boolean) =>
         setColumns((prev) => ({ ...prev, [key]: visible }))
@@ -212,13 +215,13 @@ export function ClassStudentsList({
                 <p className="text-xs text-muted-foreground">
                     Agrega estudiantes, o mira en Filtros a los retirados y trasladados
                 </p>
-                <Button
+                {!isConsulting && <Button
                     className="mt-2"
                     onClick={() => open("add-student-class", { className, claseId })}
                 >
                     <Plus className="size-4" />
                     Agregar estudiantes
-                </Button>
+                </Button>}
             </div>
         )
     }
@@ -372,7 +375,7 @@ export function ClassStudentsList({
                                     className="flex size-8 shrink-0 items-center justify-center"
                                     onClick={(e) => e.stopPropagation()}
                                 >
-                                    <button
+                                    {!isConsulting && <button
                                         type="button"
                                         onClick={() => toggleSelectStudent(studentId)}
                                         aria-label={isSelected ? "Deseleccionar" : "Seleccionar"}
@@ -385,9 +388,9 @@ export function ClassStudentsList({
                                         )}
                                     >
                                         <Check className="size-3.5" />
-                                    </button>
+                                    </button>}
                                     {!isSelected && (
-                                        <span className="select-none text-xs tabular-nums text-muted-foreground group-hover/row:hidden">
+                                        <span className={cn("select-none text-xs tabular-nums text-muted-foreground", !isConsulting && "group-hover/row:hidden")}>
                                             {idx + 1}
                                         </span>
                                     )}
@@ -512,10 +515,10 @@ export function ClassStudentsList({
                                                 <Eye className="size-4" />
                                                 Ver detalles
                                             </DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => setEditingStudent(estudiante)}>
+                                            {!isConsulting && <DropdownMenuItem onClick={() => setEditingStudent(estudiante)}>
                                                 <Pencil className="size-4" />
                                                 Editar datos
-                                            </DropdownMenuItem>
+                                            </DropdownMenuItem>}
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </div>

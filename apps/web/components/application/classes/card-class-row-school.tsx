@@ -54,6 +54,7 @@ export default function ClassRowDetails({ clase, view = "list" }: ClaseRowDetail
     const color = lenioPalette.find((c) => c.id === clase.paletteId || c.hex === clase.colorHex)
     const bgColor = color?.hex ?? clase.colorHex ?? lenioPalette[0]?.hex
     const isActive = clase.estado === "activa"
+    const isConsulting = clase.canEdit === false
     const students = clase.cantidadEstudiantes ?? 0
     const noTeacher = useIsInstitutionalWorkspace() && !clase.teacherId && <Badge variant="outline">Sin docente</Badge>
 
@@ -106,9 +107,10 @@ export default function ClassRowDetails({ clase, view = "list" }: ClaseRowDetail
                     onSelect={() => router.push(`${href}/attendance`)}
                 >
                     <CheckSquare className="size-4" />
-                    Tomar asistencia
+                    {isConsulting ? "Ver asistencia" : "Tomar asistencia"}
                 </DropdownMenuItem>
                 <FavoriteMenuItem type="class" targetPublicId={clase.nanoId || clase.id} name={clase.nombre} />
+                {!isConsulting && <>
                 <DropdownMenuSeparator />
                 {!isActive && (
                     <DropdownMenuItem onSelect={handleRestore} disabled={unarchiveClass.isPending}>
@@ -129,6 +131,7 @@ export default function ClassRowDetails({ clase, view = "list" }: ClaseRowDetail
                     <Trash2 className="size-4" />
                     Eliminar clase
                 </DropdownMenuItem>
+                </>}
             </DropdownMenuContent>
         </DropdownMenu>
     </div>

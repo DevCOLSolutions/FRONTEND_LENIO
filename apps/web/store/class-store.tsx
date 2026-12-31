@@ -10,3 +10,6 @@ export const useClaseStore = create<ClaseStore>((set) => ({
     active: null,
     setActive: (clase) => set({ active: clase }),
 }))
+
+/** La persona puede ver la clase abierta (por su cargo o porque dirige el curso), pero solo su docente la cambia. */
+export const useIsConsultingClass = () => useClaseStore((s) => s.active?.canEdit === false)

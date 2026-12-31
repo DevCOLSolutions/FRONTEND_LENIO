@@ -14,6 +14,7 @@ import { Estudiante } from '@/types/student'
 import { RandomGroupsDialog } from '../tools/random-groups-dialog'
 import { RouletteDialog } from '../tools/roulette-dialog'
 import { lenioPalette } from '@/lib/palette'
+import { useIsConsultingClass } from "@/store/class-store"
 
 /** Difuminado de Lenio (verde, amarillo y azul de la paleta) para la esquina superior derecha del botón */
 const GLOW_COLORS = ['sage', 'sand', 'sky']
@@ -60,6 +61,7 @@ const ClassStudentsToolbar = ({
     onResetFilters,
 }: ClassStudentsToolbarProps) => {
     const open = useModalStore((state) => state.open)
+    const isConsulting = useIsConsultingClass()
     const [showRandomGroups, setShowRandomGroups] = useState(false)
     const [showRoulette, setShowRoulette] = useState(false)
 
@@ -74,7 +76,7 @@ const ClassStudentsToolbar = ({
         <>
             {/* Una sola barra: agregar, búsqueda, filtros y acciones */}
             <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
-                <Button
+                {!isConsulting && <Button
                     size="icon"
                     className="size-10"
                     aria-label="Agregar estudiante"
@@ -82,7 +84,7 @@ const ClassStudentsToolbar = ({
                     onClick={() => open("add-student-class", { claseId })}
                 >
                     <Plus className="size-4" />
-                </Button>
+                </Button>}
 
                 <ClassStudentsFilters
                     search={search}
@@ -113,7 +115,7 @@ const ClassStudentsToolbar = ({
                         hasActiveFilters={hasActiveFilters}
                         periodName={periodName}
                     />
-                    <DropdownMenu>
+                    {!isConsulting && <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="outline" className="group relative h-10 overflow-hidden">
                                 {/* Difuminado Lenio en la esquina superior derecha */}
@@ -142,7 +144,7 @@ const ClassStudentsToolbar = ({
                                 </div>
                             </DropdownMenuItem>
                         </DropdownMenuContent>
-                    </DropdownMenu>
+                    </DropdownMenu>}
                 </div>
             </div>
 

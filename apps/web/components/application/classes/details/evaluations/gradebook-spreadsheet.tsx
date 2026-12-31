@@ -18,6 +18,7 @@ import { EjeIcon, InstrumentoIcon, ActividadIcon } from "./evaluation-icons"
 import { StudentObservationDialog } from "./dialogs/student-observation-dialog"
 import { usePeriodObservations } from "@/hooks/evaluations/use-period-observations"
 import { usePeriodDescriptors } from "@/hooks/evaluations/use-period-descriptors"
+import { useIsConsultingClass } from "@/store/class-store"
 import { notify, useAlertStore } from "@/store/alert-store"
 import { cn } from "@workspace/ui/lib/utils"
 import { TableBody, TableFooter, TableRow, TableCell } from "@workspace/ui/components/table"
@@ -920,7 +921,8 @@ export function GradebookSpreadsheet({
     // 2. Las columnas de notas se ajustan exactamente al espacio disponible restante en el contenedor.
     // 3. Si el número de actividades hace que cada una baje de su ancho mínimo, se activa el scroll horizontal.
     // La estructura solo se edita fuera del modo de ingreso de valoraciones y con el periodo abierto
-    const isStructureLocked = isPeriodClosed || isEditMode
+    const isConsulting = useIsConsultingClass()
+    const isStructureLocked = isPeriodClosed || isEditMode || isConsulting
     const studentColWidth = containerWidth < NARROW_CONTAINER_PX ? STUDENT_COL_COMPACT_WIDTH : STUDENT_COL_WIDTH
     const { columnWidths, totalTableWidth, hasHorizontalOverflow } = useMemo(() => {
         const map = new Map<string, number>()

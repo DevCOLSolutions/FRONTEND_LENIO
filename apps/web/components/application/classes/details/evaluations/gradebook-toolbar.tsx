@@ -20,6 +20,7 @@ import {
     Ellipsis,
     Trash2,
     FileChartColumn,
+    History,
 } from "lucide-react"
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 import { findCurrentAcademicPeriod } from "@/lib/academic-periods"
@@ -56,6 +57,10 @@ interface GradebookToolbarProps {
     originLine?: string | null
     /** Elimina la estructura del periodo que se está viendo */
     onDeleteStructure?: () => void
+    /** Quién cambió cada nota (solo en un colegio) */
+    onOpenHistory?: () => void
+    /** Consulta la clase de otro docente: no puede cambiar nada */
+    isReadOnly?: boolean
 }
 
 export function GradebookToolbar({
@@ -84,12 +89,14 @@ export function GradebookToolbar({
     onSaveAsTemplate,
     originLine,
     onDeleteStructure,
+    onOpenHistory,
+    isReadOnly = false,
 }: GradebookToolbarProps) {
     const activePeriod = React.useMemo(() => findCurrentAcademicPeriod(periods), [periods])
     const effectiveSelectedId = selectedPeriodId || activePeriod?.id || periods[0]?.id || "all"
     const currentPeriod = periods.find((p) => p.id === effectiveSelectedId)
     const isCurrentClosed = Boolean(currentPeriod?.isClosed)
-    const canEditGrades = hasScheme && hasColumns && !isCurrentClosed
+    const canEditGrades = hasScheme && hasColumns && !isCurrentClosed && !isReadOnly
 
     // Sincronizar selección inicial si el padre aún no definió selectedPeriodId
     React.useEffect(() => {
@@ -251,7 +258,7 @@ export function GradebookToolbar({
                     )}
 
                     {/* Lo que se usa de vez en cuando */}
-                    {!isEditMode && selectedPeriodId !== "all" && currentPeriod && (
+                    {!isEditMode && selectedPeriodId !== "all" && currentPeriod && (!isReadOnly || onOpenHistory) && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button type="button" variant="outline" size="icon" className="size-10" aria-label="Más opciones del periodo">
@@ -265,31 +272,39 @@ export function GradebookToolbar({
                                             <FileChartColumn className="size-4" />
                                             Ver consolidado
                                         </DropdownMenuItem>
-                                        <DropdownMenuItem onSelect={onReopenPeriod}>
-                                            <Unlock className="size-4" />
-                                            Reabrir periodo
-                                        </DropdownMenuItem>
+                                        {!isReadOnly && (
+                                            <DropdownMenuItem onSelect={onReopenPeriod}>
+                                                <Unlock className="size-4" />
+                                                Reabrir periodo
+                                            </DropdownMenuItem>
+                                        )}
                                     </>
-                                ) : (
+                                ) : !isReadOnly && (
                                     <DropdownMenuItem onSelect={onClosePeriod}>
                                         <Lock className="size-4" />
                                         Cerrar periodo
                                     </DropdownMenuItem>
                                 )}
-                                {hasScheme && hasColumns && onSaveAsTemplate && (
+                                {onOpenHistory && (
+                                    <DropdownMenuItem onSelect={onOpenHistory}>
+                                        <History className="size-4" />
+                                        Historial de notas
+                                    </DropdownMenuItem>
+                                )}
+                                {!isReadOnly && hasScheme && hasColumns && onSaveAsTemplate && (
                                     <DropdownMenuItem onSelect={onSaveAsTemplate}>
                                         <BookTemplate className="size-4" />
                                         Guardar como plantilla
                                     </DropdownMenuItem>
                                 )}
                                 {/* Provisional: pasará a la configuración de cada periodo */}
-                                {onOpenDescriptorsDialog && (
+                                {!isReadOnly && onOpenDescriptorsDialog && (
                                     <DropdownMenuItem onSelect={onOpenDescriptorsDialog}>
                                         <Award className="size-4" />
                                         Descriptores de desempeño
                                     </DropdownMenuItem>
                                 )}
-                                {!isCurrentClosed && hasScheme && hasColumns && onDeleteStructure && (
+                                {!isReadOnly && !isCurrentClosed && hasScheme && hasColumns && onDeleteStructure && (
                                     <>
                                         <DropdownMenuSeparator />
                                         <DropdownMenuItem variant="destructive" onSelect={onDeleteStructure}>

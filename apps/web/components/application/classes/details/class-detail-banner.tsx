@@ -42,6 +42,7 @@ export function ClassDetailBanner({ clase }: ClassDetailBannerProps) {
     const color = lenioPalette.find((c) => c.id === clase.paletteId || c.hex === clase.colorHex)
     const bgColor = color?.hex ?? clase.colorHex ?? lenioPalette[0]?.hex
     const isActive = clase.estado === "activa"
+    const consulting = clase.canEdit === false
 
     const inviteLink = clase.codigo ? `https://lenio.com.co/join/${clase.codigo}` : null
 
@@ -126,7 +127,7 @@ export function ClassDetailBanner({ clase }: ClassDetailBannerProps) {
                             </Link>
                         </Button>
 
-                        {clase.codigo && (
+                        {clase.codigo && !consulting && (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button type="button" variant="outline" className="h-10 gap-2 bg-card px-4 text-sm">
@@ -158,7 +159,7 @@ export function ClassDetailBanner({ clase }: ClassDetailBannerProps) {
                     </div>
                 </div>
 
-                <ClassDetailTabs basePath={basePath} studentCount={studentCount} />
+                <ClassDetailTabs basePath={basePath} studentCount={studentCount} consulting={consulting} />
             </div>
         </header>
     )

@@ -55,6 +55,7 @@ const GradingStructureWizard = dynamic(
     () => import("./dialogs/grading-structure-wizard/grading-structure-wizard").then((m) => m.GradingStructureWizard),
     { ssr: false }
 )
+const GradeHistorySheet = dynamic(() => import("./dialogs/grade-history-sheet").then((m) => m.GradeHistorySheet), { ssr: false })
 const PeriodDescriptorsDialog = dynamic(
     () => import("./dialogs/period-descriptors-dialog").then((m) => m.PeriodDescriptorsDialog),
     { ssr: false }
@@ -67,6 +68,7 @@ import { notify } from "@/store/alert-store"
 import { findCurrentAcademicPeriod, isPeriodActiveDate } from "@/lib/academic-periods"
 import { useRouter } from "next/navigation"
 import { useWorkspaceStore } from "@/store/workspace-store"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import { useEstudiantes } from "@/hooks/classes/use-students"
 import { AcademicPeriodOption } from "../students/class-students-filters"
 
@@ -114,6 +116,9 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const [isConsolidatedOpen, setIsConsolidatedOpen] = useState(false)
     const [isDescriptorsOpen, setIsDescriptorsOpen] = useState(false)
     const [isWizardOpen, setIsWizardOpen] = useState(false)
+    const [isHistoryOpen, setIsHistoryOpen] = useState(false)
+    const isInstitutional = useIsInstitutionalWorkspace()
+    const isReadOnly = clase.canEdit === false
     const [isUseStructureOpen, setIsUseStructureOpen] = useState(false)
     const [isSaveStructureOpen, setIsSaveStructureOpen] = useState(false)
     // Estructuras que se guardaron como plantilla en esta sesión (el servidor no enlaza la estructura de la clase con la plantilla creada).
@@ -482,6 +487,8 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     onOpenConsolidatedDialog={() => setIsConsolidatedOpen(true)}
                     onClosePeriod={() => setIsClosePeriodOpen(true)}
                     onReopenPeriod={() => setIsReopenOpen(true)}
+                    isReadOnly={isReadOnly}
+                    onOpenHistory={isInstitutional ? () => setIsHistoryOpen(true) : undefined}
                     onOpenDescriptorsDialog={() => setIsDescriptorsOpen(true)}
                     onExportCsv={handleExportCsv}
                     isEditMode={isEditMode}
@@ -508,6 +515,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
             {/* Vista Sábana Anual (Todos los periodos) o Vista de Periodo Individual */}
             {selectedPeriodId !== "all" && !hasColumns ? (
                 <GradebookEmptyState
+                    isReadOnly={isReadOnly}
                     onStartWizard={() => setIsWizardOpen(true)}
                     onUseSavedStructure={savedStructures.length > 0 ? () => setIsUseStructureOpen(true) : undefined}
                 />
@@ -517,7 +525,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                         .filter((c) => c.type === "Group" && !(c.parentId || c.parentNodeId))
                         .sort((a, b) => a.orderIndex - b.orderIndex)
                         .map((c) => c.name)}
-                    onAddStudents={handleGoToStudents}
+                    onAddStudents={isReadOnly ? undefined : handleGoToStudents}
                 />
             ) : selectedPeriodId === "all" ? (
                 <AnnualGradebookSpreadsheet
@@ -543,6 +551,14 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     }}
                 />
             )}
+
+            <GradeHistorySheet
+                open={isHistoryOpen}
+                onOpenChange={setIsHistoryOpen}
+                classId={classId}
+                students={gridData?.students ?? []}
+                decimalPlaces={gradingSetup?.decimalPlaces ?? gridData?.decimalPlaces ?? 1}
+            />
 
             <UseStructureDialog
                 open={isUseStructureOpen}

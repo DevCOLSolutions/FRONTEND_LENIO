@@ -17,6 +17,7 @@ import { useSavePeriodObservations } from "@/hooks/evaluations/use-period-observ
 import { GradebookStudent, PerformanceLevelDto, PerformanceDescriptorDto } from "@/types/gradebook"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
+import { useIsConsultingClass } from "@/store/class-store"
 import { MessageSquareText, Save, ChevronLeft, ChevronRight, BookOpen, Award, Sparkles, MessageSquare } from "lucide-react"
 
 interface StudentObservationDialogProps {
@@ -52,6 +53,7 @@ export function StudentObservationDialog({
     initialObservation,
     onObservationSaved,
 }: StudentObservationDialogProps) {
+    const isConsulting = useIsConsultingClass()
     const saveObservations = useSavePeriodObservations(classId, periodId)
     const [observationText, setObservationText] = useState("")
 
@@ -229,9 +231,10 @@ export function StudentObservationDialog({
                     <Textarea
                         value={observationText}
                         onChange={(e) => setObservationText(e.target.value)}
-                        placeholder="Escribe comentarios formativos, compromisos, aspectos a destacar o notas de seguimiento..."
+                        placeholder={isConsulting ? "Sin observación" : "Escribe comentarios formativos, compromisos, aspectos a destacar o notas de seguimiento..."}
                         className="min-h-[110px] text-xs resize-y rounded-xl bg-background"
                         autoFocus
+                        readOnly={isConsulting}
                     />
                 </div>
 
@@ -245,7 +248,7 @@ export function StudentObservationDialog({
                     >
                         Cerrar
                     </Button>
-                    <Button
+                    {!isConsulting && <Button
                         type="button"
                         size="sm"
                         disabled={saveObservations.isPending}
@@ -254,7 +257,7 @@ export function StudentObservationDialog({
                     >
                         <Save className="size-3.5" />
                         <span>{saveObservations.isPending ? "Guardando..." : "Guardar Observación"}</span>
-                    </Button>
+                    </Button>}
                 </DialogFooter>
             </DialogContent>
         </Dialog>

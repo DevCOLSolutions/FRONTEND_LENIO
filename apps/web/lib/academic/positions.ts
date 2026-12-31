@@ -1,13 +1,13 @@
 /** Los cargos de un colegio. Qué permite cada uno lo decide el servidor (`WorkspacePermissions`). */
 export type SchoolPosition = "Rector" | "Coordinator" | "Secretary" | "Counselor"
 
-export type SchoolPermission = "ManagePeople" | "ManageAcademics" | "ManageEnrollment" | "ViewStudents" | "ViewStudentGrades"
+export type SchoolPermission = "ManagePeople" | "ManageAcademics" | "ManageEnrollment" | "ViewStudents" | "ViewStudentGrades" | "ViewClasses"
 
 export const SCHOOL_POSITIONS: { id: SchoolPosition; label: string; description: string }[] = [
     { id: "Rector", label: "Rectoría", description: "Organiza todo el colegio y da los cargos." },
-    { id: "Coordinator", label: "Coordinación", description: "Organiza el año, los cursos, el horario y las matrículas." },
+    { id: "Coordinator", label: "Coordinación", description: "Organiza el año, los cursos, el horario y las matrículas. Consulta las notas y la asistencia de todas las clases." },
     { id: "Secretary", label: "Secretaría", description: "Matricula, traslada y retira estudiantes. No ve notas." },
-    { id: "Counselor", label: "Orientación", description: "Consulta a todos los estudiantes, sin cambiar sus datos." },
+    { id: "Counselor", label: "Orientación", description: "Consulta a todos los estudiantes, sus notas y su asistencia, sin cambiar nada." },
 ]
 
 /** «Coordinación y Orientación», siempre en el mismo orden. */

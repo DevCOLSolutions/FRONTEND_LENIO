@@ -72,6 +72,8 @@ export default function AttendanceContainer({ clase }: AttendanceContainerProps)
     // Horario del periodo activo (cada periodo tiene el suyo)
     const { data: serverSlots, isLoading: isLoadingSchedule } = useClassSchedule(classId, activePeriodId)
 
+    const isConsulting = clase.canEdit === false
+
     // Estados de Modales
     const [isSetupModalOpen, setIsSetupModalOpen] = useState(false)
     const [isCycleConfigModalOpen, setIsCycleConfigModalOpen] = useState(false)
@@ -99,9 +101,9 @@ export default function AttendanceContainer({ clase }: AttendanceContainerProps)
                         <img src="/iconos-lenio/configsclase/horario.png" alt="" aria-hidden="true" className="h-32 w-auto max-w-none object-contain" />
                     }
                     className="py-16 [&>div:first-child]:size-32"
-                    title="Define el horario para tomar asistencia"
-                    description="Indica los días y horas en que das esta clase. Con eso Lenio prepara cada sesión y puedes pasar lista en un clic."
-                    action={
+                    title={isConsulting ? "Esta clase aún no tiene horario" : "Define el horario para tomar asistencia"}
+                    description={isConsulting ? "La asistencia aparecerá aquí cuando su docente la tome." : "Indica los días y horas en que das esta clase. Con eso Lenio prepara cada sesión y puedes pasar lista en un clic."}
+                    action={!isConsulting &&
                         <Button className="h-10 px-5 text-sm" onClick={() => setIsSetupModalOpen(true)}>
                             Configurar horario
                         </Button>

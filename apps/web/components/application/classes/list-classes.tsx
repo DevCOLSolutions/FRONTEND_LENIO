@@ -4,7 +4,9 @@ import React, { useMemo, useState } from "react"
 import { ChevronLeft, ChevronRight, Search } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Skeleton } from "@workspace/ui/components/skeleton"
+import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 import { useClases } from "@/hooks/classes/use-clases"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import { useActiveAcademicYear } from "@/hooks/academic/use-academic-years"
 import { MissingClassesNotice } from "@/components/application/academic/workload/missing-classes-notice"
 import { ListEmptyState } from "@/components/application/layouts"
@@ -32,6 +34,10 @@ export default function ListClasses() {
     const year = yearFilter ?? selectedYear?.id ?? latestPlanningYear?.id ?? ""
     const yearNumber = years.find((y) => y.id === year)?.yearNumber ?? null
     const { data, isLoading } = useClases({ academicYearPublicId: year || undefined, includeArchived: true, enabled: Boolean(year) || !hasAcademicYear })
+    // Un cargo del colegio o un director de curso también consultan clases de otros docentes.
+    const isInstitutional = useIsInstitutionalWorkspace()
+    const { data: school } = useClases({ academicYearPublicId: year || undefined, includeArchived: true, wholeSchool: true, enabled: isInstitutional && Boolean(year) })
+    const [scope, setScope] = useState<"mine" | "consult">("mine")
 
     const [search, setSearch] = useState("")
     const [grade, setGrade] = useState(ALL_GRADES)
@@ -40,11 +46,16 @@ export default function ListClasses() {
     const [page, setPage] = useState(1)
     const view = useClassesViewStore((state) => state.view)
 
+    const toConsult = useMemo(() => {
+        const mine = new Set((data?.items ?? []).map((c) => c.id))
+        return (school?.items ?? []).filter((c) => !mine.has(c.id)).map((c) => ({ ...c, canEdit: false }))
+    }, [data, school])
+
     const allClases = useMemo(() => {
-        const items = data?.items ?? []
+        const items = scope === "consult" ? toConsult : (data?.items ?? [])
         // Las activas primero, luego las archivadas.
         return [...items.filter((c) => c.estado === "activa"), ...items.filter((c) => c.estado === "archivada")]
-    }, [data])
+    }, [data, scope, toConsult])
 
     const archivedCount = useMemo(() => allClases.filter((c) => c.estado === "archivada").length, [allClases])
 
@@ -116,9 +127,19 @@ export default function ListClasses() {
         )
     }
 
+    const scopeTabs = toConsult.length > 0 && (
+        <Tabs value={scope} onValueChange={(v) => withReset(setScope)(v as typeof scope)}>
+            <TabsList>
+                <TabsTrigger value="mine">Mis clases</TabsTrigger>
+                <TabsTrigger value="consult">Para consultar</TabsTrigger>
+            </TabsList>
+        </Tabs>
+    )
+
     if (allClases.length === 0) {
         return (
             <div className="space-y-4">
+                {scopeTabs}
                 <MissingClassesNotice yearId={year || undefined} />
                 <ListEmptyState
                     illustration={<PencilCaseIcon />}
@@ -147,6 +168,7 @@ export default function ListClasses() {
 
     return (
         <div className="@container space-y-6">
+            {scopeTabs}
             <ListClassFilters
                 year={year}
                 onYearChange={withReset(setYearFilter)}

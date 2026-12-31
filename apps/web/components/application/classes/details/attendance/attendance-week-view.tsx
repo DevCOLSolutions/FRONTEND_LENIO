@@ -23,6 +23,7 @@ import {
     ClassScheduleSlotResponse,
     scheduleDayLabel,
 } from "@/types/schedule-cycles"
+import { useIsConsultingClass } from "@/store/class-store"
 import type { RecordAttendanceModalData } from "./record-attendance-dialog"
 
 interface AttendanceWeekViewProps {
@@ -57,6 +58,8 @@ export default function AttendanceWeekView({
     const date = anchorDate ?? today
     const { data: week, isLoading, isError, isFetching } = useClassAttendanceWeek(classId, date)
     const loadSession = useLoadAttendanceSession(classId)
+
+    const isConsulting = useIsConsultingClass()
 
     // Días visibles: lunes a viernes siempre; sábado y domingo solo si esa semana hay clase
     const days = useMemo(() => (week?.days ?? []).filter((d) => d.dayOfWeek <= 5 || d.slots.length > 0), [week])
@@ -166,7 +169,7 @@ export default function AttendanceWeekView({
                         <ListChecks className="size-4" />
                         Lista de asistencia
                     </Button>
-                    <DropdownMenu>
+                    {!isConsulting && <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="outline" size="icon" className="size-10" aria-label="Ajustes del horario">
                                 <Settings2 className="size-4" />
@@ -182,7 +185,7 @@ export default function AttendanceWeekView({
                                 Días sin clase de esta clase
                             </DropdownMenuItem>
                         </DropdownMenuContent>
-                    </DropdownMenu>
+                    </DropdownMenu>}
                 </div>
             </div>
 
@@ -353,6 +356,8 @@ export default function AttendanceWeekView({
                                                     <Check className="size-3.5 text-success" />
                                                     {present != null ? `${present}/${attendance.totalStudents}` : attendance.totalStudents}
                                                 </Button>
+                                            ) : isConsulting ? (
+                                                <p className="text-xs text-muted-foreground">{day.date <= today ? "Sin tomar" : "Próxima clase"}</p>
                                             ) : day.date <= today ? (
                                                 <Button
                                                     variant={isToday ? "default" : "outline"}

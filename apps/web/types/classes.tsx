@@ -61,6 +61,7 @@ export interface ClassDto {
     enrolledStudentsCount?: number
     assignmentsCount?: number
     announcementsCount?: number
+    canEdit?: boolean
     createdAtUtc: string
     lastModifiedAtUtc?: string | null
 }
@@ -205,6 +206,9 @@ export interface Clase {
     estado: EstadoClase
     isArchived?: boolean
 
+    /** `false`: la persona la consulta, pero no puede cambiar nada. */
+    canEdit?: boolean
+
     // Relaciones
     workspaceId: string
     /** Vacío mientras el colegio no le asigne docente. */
@@ -241,6 +245,7 @@ export interface Clase {
  * respuestas envueltas en `{ data: ... }` y campos alternativos de la UI.
  */
 interface ClassDtoLegacy {
+    canEdit?: boolean
     teacherInvitationId?: string | null
     weeklyHours?: number | null
     courseIdentifier?: string | null
@@ -361,6 +366,7 @@ export function mapClassDtoToClase(dto: ClassDtoLegacy | string): Clase {
         estado: dto.isArchived ? "archivada" : dto.estado || "activa",
         isArchived: dto.isArchived ?? (dto.estado === "archivada"),
         workspaceId: dto.workspaceId || dto.workspacePublicId || "",
+        canEdit: dto.canEdit ?? true,
         teacherId: dto.teacherId,
         teacherInvitationId: dto.teacherInvitationId ?? null,
         weeklyHours: dto.weeklyHours ?? null,

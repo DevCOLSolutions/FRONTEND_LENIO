@@ -15,6 +15,7 @@ import { Skeleton } from "@workspace/ui/components/skeleton"
 import { usePeriodConsolidated, useReopenAcademicPeriod } from "@/hooks/evaluations/use-academic-period-actions"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
+import { useIsConsultingClass } from "@/store/class-store"
 import { Lock, Unlock } from "lucide-react"
 
 interface ConsolidatedPeriodDialogProps {
@@ -53,6 +54,7 @@ export function ConsolidatedPeriodDialog({
     onRequestClose,
 }: ConsolidatedPeriodDialogProps) {
     const { data, isLoading } = usePeriodConsolidated(classId, periodId || undefined)
+    const isConsulting = useIsConsultingClass()
     const reopenPeriod = useReopenAcademicPeriod(classId)
 
     if (!periodId) return null
@@ -177,7 +179,7 @@ export function ConsolidatedPeriodDialog({
 
                 <DialogFooter className="mx-0 mb-0 gap-2 border-t border-border px-6 py-4 sm:justify-between">
                     <div>
-                        {!isLoading && isClosed && (
+                        {!isLoading && isClosed && !isConsulting && (
                             <Button type="button" variant="outline" disabled={reopenPeriod.isPending} onClick={handleReopen}>
                                 <Unlock className="size-4" />
                                 {reopenPeriod.isPending ? "Reabriendo…" : "Reabrir periodo"}

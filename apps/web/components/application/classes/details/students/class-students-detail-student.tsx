@@ -35,6 +35,7 @@ import { EditStudentModal, DOCUMENT_TYPES } from './edit-student-modal'
 import { ENDPOINTS } from '@/lib/api/endpoints'
 import { useIsInstitutionalWorkspace } from '@/hooks/workspace/use-is-institutional-workspace'
 import { studentNotices } from "@/lib/student-notices"
+import { useIsConsultingClass } from "@/store/class-store"
 
 export interface ClassStudentsDetailStudentProps {
     estudiante: Estudiante | null
@@ -99,6 +100,7 @@ const ClassStudentsDetailStudent = ({
     open: controlledOpen,
     onOpenChange: setControlledOpen,
 }: ClassStudentsDetailStudentProps) => {
+    const isConsulting = useIsConsultingClass()
     const isInstitutional = useIsInstitutionalWorkspace()
     const [internalOpen, setInternalOpen] = useState(false)
     const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
@@ -250,7 +252,7 @@ const ClassStudentsDetailStudent = ({
                                 </Avatar>
 
                                 {/* Al pulsar la foto: ver grande, cambiar o quitar */}
-                                <DropdownMenu>
+                                {!isConsulting && <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
                                         <button
                                             type="button"
@@ -287,7 +289,7 @@ const ClassStudentsDetailStudent = ({
                                             </>
                                         )}
                                     </DropdownMenuContent>
-                                </DropdownMenu>
+                                </DropdownMenu>}
 
                                 <input
                                     ref={fileInputRef}
@@ -305,7 +307,7 @@ const ClassStudentsDetailStudent = ({
                                 <SheetDescription className="truncate text-xs text-muted-foreground">
                                     {[isInstitutional ? estudiante.codigo : null, `En la clase desde ${formatDate(estudiante.enrolledAtUtc || estudiante.creadoEn)}`].filter(Boolean).join(" · ")}
                                 </SheetDescription>
-                                <div className="flex flex-wrap items-center gap-2 pt-2">
+                                {!isConsulting && <div className="flex flex-wrap items-center gap-2 pt-2">
                                     <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(true)}>
                                         <Pencil className="size-4" />
                                         Editar
@@ -333,7 +335,7 @@ const ClassStudentsDetailStudent = ({
                                             <Trash2 className="size-4" />
                                         </Button>
                                     )}
-                                </div>
+                                </div>}
                             </div>
                         </div>
                     </SheetHeader>

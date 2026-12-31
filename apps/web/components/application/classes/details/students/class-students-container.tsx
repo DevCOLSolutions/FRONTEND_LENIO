@@ -183,6 +183,7 @@ export default function ClassStudentsContainer({ clase }: ClassStudentsContainer
                 {showSkeleton ? (
                     <ClassStudentsSkeleton withToolbar={items.length === 0} />
                 ) : items.length === 0 ? (
+                    clase.canEdit === false ? <p className="py-16 text-center text-sm text-muted-foreground">Esta clase aún no tiene estudiantes.</p> :
                     <ClassStudentsEmptyState claseId={classId} className={clase.nombre} onRegistered={() => setIsArriving(true)} />
                 ) : (
                     <ClassStudentsList
