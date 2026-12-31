@@ -16,6 +16,8 @@ import { usePublishedVersion } from "@/hooks/builderTemplate/use-published-versi
 import { useTemplates, type TemplateListItem } from "@/hooks/builderTemplate/use-templates"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import type { StudentReportCard } from "@/lib/builderTemplate/report-card/course-report-cards"
+import { issuedSheet, type IssuedReportCard, type ReportCardSheet } from "@/lib/builderTemplate/report-card/issued-report-cards"
+import { useWorkspaceStore } from "@/store/workspace-store"
 import type { CourseGroup } from "@/types/academic-hierarchy"
 import type { AcademicPeriodItem, AcademicYear } from "@/types/academic-year"
 import { LabeledSelect } from "./labeled-select"
@@ -69,9 +71,18 @@ function CourseCards({ year, courses, periods, designs }: CourseCardsProps) {
     const [courseId, setCourseId] = useState(courses[0]!.publicId ?? courses[0]!.id)
     const [period, setPeriod] = useState(year.currentPeriod?.periodNumber ?? periods[0]!.periodNumber)
     const [designId, setDesignId] = useState(designs[0]!.id)
-    const [open, setOpen] = useState<StudentReportCard[]>([])
+    const [open, setOpen] = useState<ReportCardSheet[]>([])
     const cards = useCourseReportCards(courseId, period)
     const design = usePublishedVersion(designId)
+    const workspace = useWorkspaceStore((s) => s.active)
+
+    const openPreview = (students: StudentReportCard[]) => {
+        if (!cards.data || !design.data) return
+        const { root, canvas } = design.data
+        const date = new Date().toLocaleDateString("es-CO")
+        setOpen(students.map((student) => ({ key: student.id, header: cards.data, student, school: workspace, date, root, canvas, isDraft: true })))
+    }
+    const openIssued = (issued: IssuedReportCard[]) => setOpen(issued.map((card) => issuedSheet(cards.data!.issued, card)))
 
     return (
         <>
@@ -88,12 +99,20 @@ function CourseCards({ year, courses, periods, designs }: CourseCardsProps) {
             ) : (
                 <>
                     <ReportCardIssues issues={cards.data.issues} isDraft={cards.data.isDraft} />
-                    {cards.data.students.length === 0 ? (
+                    {cards.data.students.length === 0 && cards.data.issued.cards.length === 0 ? (
                         <EmptyState icon={<GraduationCap />} title="Este curso no tiene estudiantes" description="Matricúlalos en el curso para generar sus boletines." />
                     ) : (
-                        <ReportCardStudents cards={cards.data} disabled={!design.data} onOpen={setOpen} />
+                        <ReportCardStudents
+                            cards={cards.data}
+                            courseId={courseId}
+                            period={period}
+                            design={{ id: designId, name: designs.find((d) => d.id === designId)?.nombre ?? "" }}
+                            canPreview={Boolean(design.data)}
+                            onPreview={openPreview}
+                            onOpenIssued={openIssued}
+                        />
                     )}
-                    {design.data && <ReportCardsDialog cards={cards.data} design={design.data} students={open} onClose={() => setOpen([])} />}
+                    <ReportCardsDialog title={`Boletines de ${cards.data.course} · ${cards.data.period}`} sheets={open} onClose={() => setOpen([])} />
                 </>
             )}
         </>

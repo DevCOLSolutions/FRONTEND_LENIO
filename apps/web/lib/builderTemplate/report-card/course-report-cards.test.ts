@@ -5,7 +5,7 @@ import { REPORT_CARD_VARIABLES } from "./report-card-variables"
 const student = { id: "a1", name: "Ana Mora", document: null, average: 4.1, rank: { position: 1, total: 30 }, areas: [] }
 const cards: CourseReportCards = {
     course: "6A", director: null, academicYear: "2027", period: "Periodo 2", previousPeriods: ["Periodo 1", "Nivelación"],
-    decimals: 1, scale: [], isDraft: false, issues: [], students: [student],
+    decimals: 1, scale: [], isDraft: false, issues: [], students: [student], issued: { deliveries: [], cards: [], pending: [] },
 }
 
 describe("boletines de un curso", () => {

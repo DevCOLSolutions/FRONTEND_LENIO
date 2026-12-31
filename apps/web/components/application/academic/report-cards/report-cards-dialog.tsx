@@ -5,44 +5,37 @@ import { PaperDialog } from "@/components/application/builderTemplates/builder/p
 import { FillContext, type FillContextValue } from "@/components/application/builderTemplates/renderer/fill-context"
 import { ReportCardContext } from "@/components/application/builderTemplates/renderer/report-card/report-card-context"
 import TemplatePaper from "@/components/application/builderTemplates/renderer/template-paper"
-import { reportCardDataOf, reportCardVariablesOf, type CourseReportCards, type StudentReportCard } from "@/lib/builderTemplate/report-card/course-report-cards"
-import { useWorkspaceStore } from "@/store/workspace-store"
-import type { TemplateVersion } from "@/types/builderTemplate/template-version"
+import { reportCardDataOf, reportCardVariablesOf } from "@/lib/builderTemplate/report-card/course-report-cards"
+import type { ReportCardSheet } from "@/lib/builderTemplate/report-card/issued-report-cards"
 
 interface ReportCardsDialogProps {
-    cards: CourseReportCards
-    design: TemplateVersion
+    title: string
     /** Los boletines por mostrar; vacío deja la ventana cerrada. */
-    students: StudentReportCard[]
+    sheets: ReportCardSheet[]
     onClose: () => void
 }
 
 /** Los boletines en su papel, uno detrás de otro. Cada estudiante empieza en una hoja nueva. */
-export function ReportCardsDialog({ cards, design, students, onClose }: ReportCardsDialogProps) {
-    const count = students.length === 1 ? students[0]!.name : `${students.length} estudiantes`
+export function ReportCardsDialog({ title, sheets, onClose }: ReportCardsDialogProps) {
+    const count = sheets.length === 1 ? sheets[0]!.student.name : `${sheets.length} estudiantes`
     return (
-        <PaperDialog
-            isOpen={students.length > 0}
-            onClose={onClose}
-            title={`Boletines de ${cards.course} · ${cards.period}`}
-            description={cards.isDraft ? `${count} · Borrador: faltan notas` : count}
-        >
-            {students.map((student) => <ReportCardPaper key={student.id} cards={cards} design={design} student={student} />)}
+        <PaperDialog isOpen={sheets.length > 0} onClose={onClose} title={title} description={`${count} · ${sheets[0]?.isDraft ? "Borrador" : "Oficial"}`}>
+            {sheets.map((sheet) => <ReportCardPaper key={sheet.key} sheet={sheet} />)}
         </PaperDialog>
     )
 }
 
-function ReportCardPaper({ cards, design, student }: { cards: CourseReportCards; design: TemplateVersion; student: StudentReportCard }) {
-    const workspace = useWorkspaceStore((s) => s.active)
-    const data = useMemo(() => reportCardDataOf(cards, student), [cards, student])
+function ReportCardPaper({ sheet }: { sheet: ReportCardSheet }) {
+    const { header, student, school, date } = sheet
+    const data = useMemo(() => reportCardDataOf(header, student), [header, student])
     const fill = useMemo<FillContextValue>(
-        () => ({ values: {}, setValue: () => {}, readOnly: true, variables: reportCardVariablesOf(cards, student, workspace, new Date().toLocaleDateString("es-CO")) }),
-        [cards, student, workspace]
+        () => ({ values: {}, setValue: () => {}, readOnly: true, variables: reportCardVariablesOf(header, student, school, date) }),
+        [header, student, school, date]
     )
     return (
         <ReportCardContext.Provider value={data}>
             <FillContext.Provider value={fill}>
-                <TemplatePaper root={design.root} canvas={design.canvas} watermark={cards.isDraft ? "BORRADOR" : undefined} />
+                <TemplatePaper root={sheet.root} canvas={sheet.canvas} watermark={sheet.isDraft ? "BORRADOR" : undefined} />
             </FillContext.Provider>
         </ReportCardContext.Provider>
     )

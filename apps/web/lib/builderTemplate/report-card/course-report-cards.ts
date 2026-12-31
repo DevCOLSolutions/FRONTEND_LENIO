@@ -1,6 +1,6 @@
-import type { Workspace } from "@/types/workspace"
 import type { ReportCardArea, ReportCardData } from "./report-card-data"
-import { schoolVariables } from "./report-card-variables"
+import type { IssuedReportCards } from "./issued-report-cards"
+import { schoolVariables, type ReportCardSchool } from "./report-card-variables"
 
 /** Lo que falta para que los boletines de un curso estén completos. */
 export interface ReportCardIssue {
@@ -19,8 +19,8 @@ export interface StudentReportCard {
     areas: ReportCardArea[]
 }
 
-/** Los boletines de un curso en un periodo, como los entrega el servidor. */
-export interface CourseReportCards {
+/** Lo común a todos los boletines de un curso en un periodo. */
+export interface ReportCardHeader {
     course: string
     director: string | null
     academicYear: string
@@ -28,16 +28,21 @@ export interface CourseReportCards {
     previousPeriods: string[]
     decimals: number
     scale: ReportCardData["scale"]
+}
+
+/** Los boletines de un curso en un periodo, como los entrega el servidor. */
+export interface CourseReportCards extends ReportCardHeader {
     /** Alguna clase no ha cerrado el periodo: sus notas van vacías. */
     isDraft: boolean
     issues: ReportCardIssue[]
     students: StudentReportCard[]
+    issued: IssuedReportCards
 }
 
 /** «Periodo 1» no cabe en una columna de notas: queda «P1». */
 const shortPeriod = (name: string) => name.replace(/^periodo\s+(?=\d+$)/i, "P")
 
-export const reportCardDataOf = (cards: CourseReportCards, student: StudentReportCard): ReportCardData => ({
+export const reportCardDataOf = (cards: ReportCardHeader, student: StudentReportCard): ReportCardData => ({
     period: cards.period,
     previousPeriods: cards.previousPeriods.map(shortPeriod),
     decimals: cards.decimals,
@@ -48,7 +53,7 @@ export const reportCardDataOf = (cards: CourseReportCards, student: StudentRepor
 })
 
 export const reportCardVariablesOf = (
-    cards: CourseReportCards, student: StudentReportCard, workspace: Workspace | null | undefined, today: string
+    cards: ReportCardHeader, student: StudentReportCard, workspace: ReportCardSchool | null | undefined, today: string
 ): Record<string, string> => ({
     ...schoolVariables(workspace),
     estudiante: student.name,
