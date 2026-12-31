@@ -149,6 +149,8 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | --- | --- | --- | --- |
 | Plantillas de documentos del espacio | Hecho | `/lab` | No |
 | Constructor de plantillas | Hecho | `/lab/[id]/builder` | No |
+| Boletín del colegio: plantilla lista, bloque «Notas del periodo» configurable, datos que se llenan solos y vista previa con un estudiante de ejemplo (solo para quien organiza lo académico) | Hecho | `/lab` | No |
+| Generar los boletines de un curso con las notas reales | Pendiente | | No |
 | Secciones de biblioteca | Por confirmar | API `LibrarySections` | No |
 
 ## 7.1 Lenio Quality (espacios institucionales)
