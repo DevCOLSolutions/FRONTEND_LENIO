@@ -74,7 +74,9 @@
         border: 0 !important;
         overflow: visible !important;
         transform: none !important;
-        translate: none !important;
+        /* No sirve `translate: none`: el compilador lo une con `transform` y lo pierde. */
+        --tw-translate-x: 0 !important;
+        --tw-translate-y: 0 !important;
         background: none !important;
     }
     [data-print-area] {
