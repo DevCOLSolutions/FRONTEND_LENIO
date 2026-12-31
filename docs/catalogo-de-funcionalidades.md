@@ -84,7 +84,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Ajustar el horario a mano: mover, cambiar entre sí, quitar o ubicar horas de un curso, con aviso si el docente o el salón está ocupado | Hecho | Desde 2026-12-30. `/academic/schedule`, «Horario», «Por curso». Se guarda al confirmarlo | No |
 | Mi horario: la semana de cada docente con sus cursos y salones | Hecho | Desde 2026-12-30. `/my-schedule`, solo en espacios de colegio | No |
 | Cupos | Por confirmar | `/academic/seats` | No |
-| Miembros de la institución | Por confirmar | `/academic/members` | No |
+| Miembros de la institución y sus cargos: rectoría, coordinación, secretaría y orientación | Hecho | Desde 2026-12-31. `/academic/members`. Cada cargo abre solo lo que le corresponde; una persona puede tener varios | No |
 | Calendario académico por plantilla | Hecho | API `AcademicCalendarTemplates` | Lee |
 | Currículo y búsqueda de coincidencias | Hecho | API `Curriculum` | Sí (`get_curriculum`, `find_curriculum_match`) |
 
