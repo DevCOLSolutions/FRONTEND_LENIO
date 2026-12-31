@@ -8,6 +8,7 @@ import { useAnnualGradebook } from "@/hooks/evaluations/use-annual-gradebook"
 import type { AnnualGradebookStudentRow, AnnualStudentPeriodGrade } from "@/lib/annual-gradebook"
 import { normalizeText } from "@/lib/normalizeText"
 import type { AcademicPeriodDto } from "@/types/gradebook"
+import { RecoveredMark } from "./recovered-mark"
 import { StudentPeriodBreakdownDialog } from "./dialogs/student-period-breakdown-dialog"
 
 interface AnnualGradebookSpreadsheetProps {
@@ -90,6 +91,7 @@ const StudentRow = memo(function StudentRow({ student, index, periods, passingSc
                                 } ${canOpen ? "cursor-pointer hover:brightness-95" : "cursor-default"}`}
                             >
                                 {score.toFixed(decimals)}
+                                <RecoveredMark recovery={grade?.recovery} finalGrade={score} decimals={decimals} />
                                 {grade?.isClosed && <Lock className="size-3 opacity-60" />}
                             </button>
                         )}

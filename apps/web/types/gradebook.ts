@@ -1,3 +1,5 @@
+import type { PeriodRecovery, RecoveryRule } from "@/types/period-recovery"
+
 // ==========================================
 // 1. Esquemas de Evaluación Jerárquicos (Evaluation Schemes)
 // ==========================================
@@ -195,7 +197,7 @@ export interface ClassAnnualGradebookResponse {
         lastName: string
         fullName: string
         studentCode: string | null
-        periodGrades: { periodId: string; score: number | null; isPassing: boolean; gradedWeightPercentage: number }[]
+        periodGrades: { periodId: string; score: number | null; isPassing: boolean; gradedWeightPercentage: number; recovery?: PeriodRecovery | null }[]
         annualScore: number | null
         isPassing: boolean
         evaluatedWeightPercentage: number
@@ -324,6 +326,8 @@ export interface GradebookStudent {
     observation?: string | null
     teacherObservation?: string | null
     cells?: GradebookCellEntry[]
+    /** Si presentó recuperación del periodo. `finalGrade` ya la tiene en cuenta. */
+    recovery?: PeriodRecovery | null
 }
 
 export interface GradebookCellEntry {
@@ -357,6 +361,8 @@ export interface ClassGradebookGridResponse {
     grades: GradebookCellEntry[] // Matriz de notas registradas
     academicPeriods?: AcademicPeriodDto[]
     performanceLevels?: PerformanceLevelDto[]
+    /** La regla de recuperación del colegio. Vacía si aquí no se registran recuperaciones. */
+    recoveryRule?: RecoveryRule | null
 }
 
 // ==========================================
@@ -470,6 +476,7 @@ export interface StudentPeriodSummary {
     teacherObservation?: string | null // Observación cualitativa personal del profesor
     consolidatedAtUtc: string
     treeSnapshot?: unknown
+    recovery?: PeriodRecovery | null
 }
 
 export interface AcademicPeriodConsolidatedResponse {
@@ -481,8 +488,7 @@ export interface AcademicPeriodConsolidatedResponse {
     isClosed: boolean
     closedAtUtc?: string
     closedBy?: string
-    students?: StudentPeriodSummary[]
-    studentSummaries?: StudentPeriodSummary[]
+    consolidatedStudents: StudentPeriodSummary[]
 }
 
 // ==========================================

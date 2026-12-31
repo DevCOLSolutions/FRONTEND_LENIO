@@ -12,6 +12,7 @@ export const queryKeys = {
         members: (workspaceId: string | undefined) => ["workspace-members", workspaceId] as const,
         invitations: (workspaceId: string | undefined) => ["workspace-invitations", workspaceId] as const,
     },
+    recoveryRule: (workspaceId: string | undefined) => ["recovery-rule", workspaceId] as const,
     schoolShifts: (workspaceId: string | undefined, yearId: string | undefined) => ["school-shifts", workspaceId, yearId] as const,
     myTimetable: (workspaceId: string | undefined, yearId: string | undefined) => ["timetable", workspaceId, yearId, "mine"] as const,
     timetable: (workspaceId: string | undefined, yearId: string) => ["timetable", workspaceId, yearId] as const,

@@ -1,4 +1,5 @@
 import type { ClassAnnualGradebookResponse, PerformanceLevelDto } from "@/types/gradebook"
+import type { PeriodRecovery } from "@/types/period-recovery"
 
 export interface AnnualStudentPeriodGrade {
     periodId: string
@@ -8,6 +9,7 @@ export interface AnnualStudentPeriodGrade {
     isPassing: boolean
     isClosed: boolean
     schemeId: string | null
+    recovery?: PeriodRecovery | null
 }
 
 export interface AnnualGradebookStudentRow {
@@ -67,6 +69,7 @@ export function mapAnnualGradebook(response: ClassAnnualGradebookResponse, level
                             isPassing: g.isPassing,
                             isClosed: period?.isClosed ?? false,
                             schemeId: period?.schemeId ?? null,
+                            ...(g.recovery && { recovery: g.recovery }),
                         },
                     ]
                 })

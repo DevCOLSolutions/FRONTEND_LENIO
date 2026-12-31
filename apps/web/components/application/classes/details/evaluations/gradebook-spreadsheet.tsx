@@ -15,9 +15,11 @@ import { EditEvaluationGroupDialog } from "./dialogs/edit-evaluation-group-dialo
 import { type NodeAction } from "./gradebook-node-menu"
 import { Copy, Trash2, Pencil, Eye, EyeOff } from "lucide-react"
 import { EjeIcon, InstrumentoIcon, ActividadIcon } from "./evaluation-icons"
+import { PeriodRecoveryDialog } from "./dialogs/period-recovery-dialog"
 import { StudentObservationDialog } from "./dialogs/student-observation-dialog"
 import { usePeriodObservations } from "@/hooks/evaluations/use-period-observations"
 import { usePeriodDescriptors } from "@/hooks/evaluations/use-period-descriptors"
+import { canRecoverPeriod } from "@/lib/period-recovery"
 import { useIsConsultingClass } from "@/store/class-store"
 import { notify, useAlertStore } from "@/store/alert-store"
 import { cn } from "@workspace/ui/lib/utils"
@@ -73,6 +75,7 @@ export function GradebookSpreadsheet({
     const [observationsMap, setObservationsMap] = useState<Map<string, string>>(new Map())
     const [selectedStudentForObs, setSelectedStudentForObs] = useState<GradebookStudent | null>(null)
     const [isObservationDialogOpen, setIsObservationDialogOpen] = useState(false)
+    const [recoveringStudent, setRecoveringStudent] = useState<GradebookStudent | null>(null)
 
     // Sincronizar observaciones remotas o del gridData
     useEffect(() => {
@@ -365,7 +368,8 @@ export function GradebookSpreadsheet({
         const averages = new Map<string, number | null>()
         const decimals = gridData.decimalPlaces ?? 1
         for (const student of filteredStudents) {
-            averages.set(student.id, computeFinalAverage(student.id, studentComponentAverages, rootGroupTree, decimals))
+            // Con recuperación vale la definitiva del servidor, que ya aplicó la regla del colegio
+            averages.set(student.id, student.recovery ? (student.finalGrade ?? null) : computeFinalAverage(student.id, studentComponentAverages, rootGroupTree, decimals))
         }
         return averages
     }, [filteredStudents, rootGroupTree, studentComponentAverages, gridData.decimalPlaces])
@@ -922,6 +926,8 @@ export function GradebookSpreadsheet({
     // 3. Si el número de actividades hace que cada una baje de su ancho mínimo, se activa el scroll horizontal.
     // La estructura solo se edita fuera del modo de ingreso de valoraciones y con el periodo abierto
     const isConsulting = useIsConsultingClass()
+    // También con el periodo cerrado: muchos colegios recuperan después de cerrar
+    const canRecover = Boolean(gridData.recoveryRule) && selectedPeriodId !== "all" && !isConsulting
     const isStructureLocked = isPeriodClosed || isEditMode || isConsulting
     const studentColWidth = containerWidth < NARROW_CONTAINER_PX ? STUDENT_COL_COMPACT_WIDTH : STUDENT_COL_WIDTH
     const { columnWidths, totalTableWidth, hasHorizontalOverflow } = useMemo(() => {
@@ -1192,6 +1198,7 @@ export function GradebookSpreadsheet({
                                         hasRootGroups={hasRootGroups}
                                         observation={observationsMap.get(student.id) || student.observation || student.teacherObservation || null}
                                         onOpenObservation={handleOpenObservation}
+                                        onOpenRecovery={canRecover && canRecoverPeriod(student, gridData.passingScore ?? 3.0, isPeriodClosed) ? setRecoveringStudent : undefined}
                                         onCellFocus={stableOnCellFocus}
                                         onCellMouseDown={stableOnCellMouseDown}
                                         onCellMouseEnter={stableOnCellMouseEnter}
@@ -1327,6 +1334,17 @@ export function GradebookSpreadsheet({
                 initialObservation={selectedStudentForObs ? observationsMap.get(selectedStudentForObs.id) : null}
                 onObservationSaved={handleObservationSaved}
             />
+
+            {gridData.recoveryRule && (
+                <PeriodRecoveryDialog
+                    grid={gridData}
+                    rule={gridData.recoveryRule}
+                    periodId={selectedPeriodId}
+                    periodName={currentPeriodName}
+                    student={recoveringStudent}
+                    onClose={() => setRecoveringStudent(null)}
+                />
+            )}
 
             {/* MODAL DE EDICIÓN DEL COMPONENTE / SUBCOMPONENTE (PALETA LENIO) */}
             <EditEvaluationGroupDialog

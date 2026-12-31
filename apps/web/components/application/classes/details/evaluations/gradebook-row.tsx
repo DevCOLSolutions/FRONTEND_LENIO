@@ -5,6 +5,7 @@ import type { GradebookCellEntry, GradebookStudent } from "@/types/gradebook"
 import { formatPercent, type DisplayCol } from "./gradebook-calculations"
 import { getNodeColorTheme } from "./gradebook-layout"
 import { GradebookCell } from "./gradebook-cell"
+import { RecoveredMark } from "./recovered-mark"
 import { GradebookStudentRowHeader } from "./gradebook-summary-column"
 import { cn } from "@workspace/ui/lib/utils"
 
@@ -43,6 +44,8 @@ interface GradebookRowProps {
     onOpenObservation?: (student: GradebookStudent) => void
     observation?: string | null
     hasRootGroups?: boolean
+    /** Solo a quien puede recuperar el periodo. */
+    onOpenRecovery?: (student: GradebookStudent) => void
 }
 
 function GradebookRowComponent({
@@ -68,6 +71,7 @@ function GradebookRowComponent({
     onOpenObservation,
     observation,
     hasRootGroups = false,
+    onOpenRecovery,
 }: GradebookRowProps) {
     return (
         <tr className="h-9 hover:bg-muted/40 transition-colors">
@@ -204,19 +208,30 @@ function GradebookRowComponent({
                     className="w-20 min-w-[80px] max-w-[80px] h-9 p-0 text-center select-none overflow-hidden border-b border-r border-border bg-muted/20"
                     style={{ width: "80px", minWidth: "80px", maxWidth: "80px" }}
                 >
-                    <div className="w-full h-full flex items-center justify-center px-1">
+                    <div className="w-full h-full flex flex-col items-center justify-center px-1">
                         {finalAverage !== null && finalAverage !== undefined && !isNaN(finalAverage) ? (
                             <span
                                 className={cn(
                                     "text-xs font-semibold tabular-nums",
                                     finalAverage >= passingScore ? "text-foreground" : "text-destructive font-bold"
                                 )}
-                                title={`Nota Definitiva: ${finalAverage.toFixed(decimalPlaces)} (Suma de aportes de ejes de evaluación)`}
+                                title={student.recovery ? undefined : `Nota Definitiva: ${finalAverage.toFixed(decimalPlaces)} (Suma de aportes de ejes de evaluación)`}
                             >
                                 {finalAverage.toFixed(decimalPlaces)}
+                                <RecoveredMark recovery={student.recovery} finalGrade={finalAverage} decimals={decimalPlaces} />
                             </span>
                         ) : (
                             <span className="text-muted-foreground/40 text-xs font-normal">—</span>
+                        )}
+                        {onOpenRecovery && (
+                            <button
+                                type="button"
+                                onClick={() => onOpenRecovery(student)}
+                                aria-label={`Recuperación de ${student.fullName}`}
+                                className="cursor-pointer text-[10px] leading-tight text-primary hover:underline"
+                            >
+                                {student.recovery ? "Editar" : "Recuperación"}
+                            </button>
                         )}
                     </div>
                 </td>
@@ -241,6 +256,9 @@ export const GradebookRow = React.memo(GradebookRowComponent, (prev, next) => {
 
     if (
         prev.student.id === next.student.id &&
+        prev.student.recovery === next.student.recovery &&
+        prev.student.finalGrade === next.student.finalGrade &&
+        prev.onOpenRecovery === next.onOpenRecovery &&
         prev.finalAverage === next.finalAverage &&
         prev.isReadOnly === next.isReadOnly &&
         prev.focusedColIndex === next.focusedColIndex &&

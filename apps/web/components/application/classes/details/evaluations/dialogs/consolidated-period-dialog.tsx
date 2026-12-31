@@ -17,6 +17,7 @@ import { getApiErrorMessage } from "@/lib/api/translator"
 import { notify } from "@/store/alert-store"
 import { useIsConsultingClass } from "@/store/class-store"
 import { Lock, Unlock } from "lucide-react"
+import { RecoveredMark } from "../recovered-mark"
 
 interface ConsolidatedPeriodDialogProps {
     open: boolean
@@ -70,7 +71,7 @@ export function ConsolidatedPeriodDialog({
     }
 
     const isClosed = Boolean(data?.isClosed)
-    const students = data?.studentSummaries || data?.students || []
+    const students = data?.consolidatedStudents ?? []
     // Los estudiantes sin ninguna nota (finalScore null) no cuentan como reprobados ni entran al promedio
     const gradedStudents = students.filter((s) => s.finalScore !== null && s.finalScore !== undefined)
     const passingCount = gradedStudents.filter((s) => s.isPassing).length
@@ -150,6 +151,9 @@ export function ConsolidatedPeriodDialog({
                                                     }`}
                                                 >
                                                     {hasScore ? (student.finalScore as number).toFixed(decimalPlaces) : "–"}
+                                                    {hasScore && (
+                                                        <RecoveredMark recovery={student.recovery} finalGrade={student.finalScore as number} decimals={decimalPlaces} />
+                                                    )}
                                                 </span>
                                             </div>
                                         </div>

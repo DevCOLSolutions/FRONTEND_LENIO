@@ -25,6 +25,7 @@ import {
 import { EjeIcon, ActividadIcon } from "../evaluation-icons"
 import { useParams } from "next/navigation"
 import { NodeGradeBreakdownDto } from "@/types/gradebook"
+import { recoveryText } from "@/lib/period-recovery"
 import { formatPercent } from "../gradebook-calculations"
 
 interface StudentPeriodBreakdownDialogProps {
@@ -161,6 +162,10 @@ export function StudentPeriodBreakdownDialog({
                                 {finalGrade !== null ? Number(finalGrade).toFixed(decimalPlaces) : "—"}
                             </div>
                         </div>
+
+                        {breakdownData?.recovery && finalGrade !== null && (
+                            <p className="text-sm text-muted-foreground">{recoveryText(breakdownData.recovery, Number(finalGrade), decimalPlaces)}.</p>
+                        )}
 
                         {/* LISTA DEL DESGLOSE MATEMÁTICO */}
                         <div className="space-y-2.5">

@@ -324,6 +324,7 @@ export function useGradebookGrid(classId?: string, periodId?: string, specificSc
                                 gradedWeightPercentage: row.gradedWeightPercentage !== undefined ? Number(row.gradedWeightPercentage) : undefined,
                                 performanceLevel: row.performanceLevel,
                                 cells: Array.isArray(row.cells) ? row.cells : undefined,
+                                recovery: row.recovery ?? null,
                             })
                         }
 
@@ -399,6 +400,7 @@ export function useGradebookGrid(classId?: string, periodId?: string, specificSc
                     grades,
                     academicPeriods: gridResult.academicPeriods || periods,
                     performanceLevels: gridResult.performanceLevels || performanceLevels,
+                    recoveryRule: gridResult.recoveryRule ?? null,
                 }
             }
 
