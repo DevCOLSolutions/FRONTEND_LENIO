@@ -39,8 +39,7 @@ import { AreaDetailSheet } from "@/components/application/academic/areas/area-de
 import { AreaList } from "@/components/application/academic/areas/area-list"
 import { useAreaEvaluations } from "@/hooks/academic/use-area-evaluations"
 import { useAcademicYears } from "@/hooks/academic/use-academic-years"
-import { canManageAcademicYears } from "@/lib/academic/year-actions"
-import { useWorkspaceStore } from "@/store/workspace-store"
+import { useSchoolPermission } from "@/hooks/academic/use-positions"
 import { AreaCreateDialog } from "./area-create-dialog"
 import { AreaEditDialog } from "./area-edit-dialog"
 
@@ -62,7 +61,7 @@ export function AreasSubjectsTab() {
     const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false)
 
     const [openAreaId, setOpenAreaId] = useState<string | null>(null)
-    const canManage = canManageAcademicYears(useWorkspaceStore((s) => s.active?.myRole))
+    const canManage = useSchoolPermission("ManageAcademics")
 
     // Año del que se muestra cómo evalúan. Sin uno elegido ni activo, el más próximo de los que están en planeación.
     const { years, activeYear, selectedYear } = useAcademicYears()

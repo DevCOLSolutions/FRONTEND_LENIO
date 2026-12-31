@@ -43,49 +43,15 @@ import {
 } from "@workspace/ui/components/dropdown-menu"
 import { InvitationActions } from "@/components/application/academic/teachers/invitation-actions"
 import { InviteTeachersDialog } from "@/components/application/academic/teachers/invite-teachers-dialog"
+import { PositionsMenu } from "@/components/application/academic/teachers/positions-menu"
 import { PendingBadge } from "@/components/application/academic/teachers/pending-badge"
 import { useSchoolTeachers } from "@/hooks/academic/use-school-teachers"
 import { useWorkspaceMembers } from "@/hooks/teams/use-teams"
-import { useCurriculum } from "@/hooks/curriculum/use-curriculum"
-import { useWorkspaceStore } from "@/store/workspace-store"
+import { useSchoolPermission } from "@/hooks/academic/use-positions"
+import { positionsText, SCHOOL_POSITIONS, type SchoolPosition } from "@/lib/academic/positions"
 import { sileo } from "sileo"
 
-export type InstitutionalRole =
-    | "Rector"
-    | "Coordinador Académico"
-    | "Coordinador de Convivencia"
-    | "Coordinador General"
-    | "Docente de Área"
-    | "Director de Grupo"
-    | "Orientador Escolar"
-    | "Secretaría Académica"
-    | "Administrativo / Tesorería"
-
-export const ROLE_OPTIONS: InstitutionalRole[] = [
-    "Rector",
-    "Coordinador Académico",
-    "Coordinador de Convivencia",
-    "Coordinador General",
-    "Docente de Área",
-    "Director de Grupo",
-    "Orientador Escolar",
-    "Secretaría Académica",
-    "Administrativo / Tesorería",
-]
-
-export const DEPARTMENT_DEFAULTS: Record<InstitutionalRole, string> = {
-    "Rector": "Rectoría / Dirección General",
-    "Coordinador Académico": "Coordinación Académica",
-    "Coordinador de Convivencia": "Coordinación de Convivencia",
-    "Coordinador General": "Coordinación General",
-    "Docente de Área": "Docencia y Áreas Académicas",
-    "Director de Grupo": "Docencia / Tutoría",
-    "Orientador Escolar": "Orientación y Bienestar Escolar",
-    "Secretaría Académica": "Secretaría y Registro Académico",
-    "Administrativo / Tesorería": "Administración y Tesorería",
-}
-
-export const WORKSPACE_ROLES_INFO = {
+const WORKSPACE_ROLES_INFO = {
     Owner: {
         label: "Propietario",
         icon: Crown,
@@ -106,90 +72,22 @@ export const WORKSPACE_ROLES_INFO = {
     },
 } as const
 
-export interface StaffMember {
-    id: string
-    userId?: string
-    publicId?: string
-    name: string
-    email: string
-    workspaceRole: "Owner" | "Admin" | "Member" | string
-    role: InstitutionalRole
-    department: string
-    status: "active" | "invited"
-    joinedAtUtc?: string
-    isWorkspaceUser?: boolean
-}
-
 export function MembersRolesTab() {
-    const activeWorkspace = useWorkspaceStore((s) => s.active)
-    const wsId = activeWorkspace?.publicId || activeWorkspace?.nanoId || ""
-
     // Queries
     const { data: serverMembers, isLoading: isLoadingServerMembers } = useWorkspaceMembers()
     const { teachers, seats } = useSchoolTeachers()
     const waiting = teachers.filter((t) => t.status !== "active")
-    const { data: curriculum } = useCurriculum()
-
-    const curriculumAreas = useMemo(() => curriculum?.areas || [], [curriculum])
+    const canManagePeople = useSchoolPermission("ManagePeople")
 
     // UI States
     const [search, setSearch] = useState("")
-    const [roleFilter, setRoleFilter] = useState<string>("all")
+    const [roleFilter, setRoleFilter] = useState<SchoolPosition | "all" | "none">("all")
     const [workspaceRoleFilter, setWorkspaceRoleFilter] = useState<string>("all")
-    // Storage key for local role overrides
-    const storageKey = `lenio_workspace_${wsId}_staff_roles`
 
-    // Lazy load saved role overrides
-    const [localOverrides, setLocalOverrides] = useState<
-        Record<string, { role?: InstitutionalRole; department?: string; workspaceRole?: string }>
-    >(() => {
-        if (typeof window === "undefined" || !wsId) return {}
-        try {
-            const raw = localStorage.getItem(storageKey)
-            return raw ? JSON.parse(raw) : {}
-        } catch {
-            return {}
-        }
-    })
-
-    // Consolidated staff list derived deterministically from server members and local overrides
-    const staff: StaffMember[] = useMemo(() => {
-        if (!serverMembers || !Array.isArray(serverMembers)) return []
-
-        return serverMembers.map((sm: any) => {
-            const email = (sm.email || "").toLowerCase()
-            const key = sm.userId || sm.publicId || email
-            const override = localOverrides[key] || localOverrides[email]
-
-            const name =
-                sm.fullName?.trim() ||
-                `${sm.firstName || ""} ${sm.lastName || ""}`.trim() ||
-                sm.email ||
-                "Usuario sin nombre"
-
-            // Default role mapping from workspace permissions
-            let defaultRole: InstitutionalRole = "Docente de Área"
-            if (sm.role === "Owner") defaultRole = "Rector"
-            else if (sm.role === "Admin") defaultRole = "Coordinador Académico"
-
-            const effectiveRole = override?.role || (sm.educationalRole as InstitutionalRole) || defaultRole
-            const defaultDept = DEPARTMENT_DEFAULTS[effectiveRole] || "Docencia y Áreas Académicas"
-
-            return {
-                id: sm.userId || sm.publicId || email || `sm-${Math.random()}`,
-                userId: sm.userId,
-                publicId: sm.publicId,
-                name,
-                email: sm.email,
-                workspaceRole: override?.workspaceRole || sm.role || "Member",
-                role: effectiveRole,
-                department: override?.department || sm.department || defaultDept,
-                status: "active",
-                joinedAtUtc: sm.joinedAtUtc,
-                isWorkspaceUser: true,
-            }
-        })
-    }, [serverMembers, localOverrides])
+    const staff = useMemo(
+        () => (serverMembers ?? []).map((m) => ({ ...m, name: m.fullName?.trim() || m.email, positions: m.positions ?? [] })),
+        [serverMembers]
+    )
 
     // Seat capacity calculations
     const maxSeats = seats.max
@@ -200,73 +98,6 @@ export function MembersRolesTab() {
     const utilizationPercentage = Math.min(100, Math.round((totalCommitted / maxSeats) * 100))
     const isSeatsExhausted = availableSeats === 0
 
-    // Automatic role change handling
-    const handleRoleChange = (memberId: string, memberEmail: string, newRole: InstitutionalRole, memberName: string) => {
-        const firstArea = curriculumAreas[0]?.name
-        const defaultDept =
-            newRole === "Docente de Área" && firstArea
-                ? firstArea
-                : DEPARTMENT_DEFAULTS[newRole] || "Docencia y Áreas Académicas"
-
-        setLocalOverrides((prev) => {
-            const next = {
-                ...prev,
-                [memberId]: {
-                    ...prev[memberId],
-                    role: newRole,
-                    department: prev[memberId]?.department || defaultDept,
-                },
-                [memberEmail.toLowerCase()]: {
-                    ...prev[memberEmail.toLowerCase()],
-                    role: newRole,
-                    department: prev[memberEmail.toLowerCase()]?.department || defaultDept,
-                },
-            }
-            if (typeof window !== "undefined" && wsId) {
-                try {
-                    localStorage.setItem(storageKey, JSON.stringify(next))
-                } catch {
-                    // ignore
-                }
-            }
-            return next
-        })
-
-        sileo.success({
-            title: "Rol actualizado",
-            description: `Se asignó el rol "${newRole}" a ${memberName}.`,
-        })
-    }
-
-    const handleDepartmentChange = (memberId: string, memberEmail: string, newDept: string, memberName: string) => {
-        setLocalOverrides((prev) => {
-            const next = {
-                ...prev,
-                [memberId]: {
-                    ...prev[memberId],
-                    department: newDept,
-                },
-                [memberEmail.toLowerCase()]: {
-                    ...prev[memberEmail.toLowerCase()],
-                    department: newDept,
-                },
-            }
-            if (typeof window !== "undefined" && wsId) {
-                try {
-                    localStorage.setItem(storageKey, JSON.stringify(next))
-                } catch {
-                    // ignore
-                }
-            }
-            return next
-        })
-
-        sileo.success({
-            title: "Área asignada",
-            description: `Se actualizó el área de ${memberName}.`,
-        })
-    }
-
     // Filter staff
     const filteredStaff = useMemo(() => {
         const q = search.trim().toLowerCase()
@@ -275,13 +106,11 @@ export function MembersRolesTab() {
                 !q ||
                 m.name.toLowerCase().includes(q) ||
                 m.email.toLowerCase().includes(q) ||
-                m.department.toLowerCase().includes(q) ||
-                m.role.toLowerCase().includes(q) ||
-                (m.workspaceRole || "").toLowerCase().includes(q)
-            const matchesRole = roleFilter === "all" || m.role === roleFilter
+                positionsText(m.positions).toLowerCase().includes(q)
+            const matchesRole = roleFilter === "all" || (roleFilter === "none" ? m.positions.length === 0 : m.positions.includes(roleFilter))
             const matchesWsRole =
                 workspaceRoleFilter === "all" ||
-                m.workspaceRole.toLowerCase() === workspaceRoleFilter.toLowerCase()
+                m.role.toLowerCase() === workspaceRoleFilter.toLowerCase()
 
             return matchesSearch && matchesRole && matchesWsRole
         })
@@ -353,7 +182,7 @@ export function MembersRolesTab() {
                         </div>
                     </div>
 
-                    <InviteTeachersDialog />
+                    {canManagePeople && <InviteTeachersDialog />}
                 </div>
 
                 {/* 2. PENDING INVITATIONS (If any) */}
@@ -365,7 +194,7 @@ export function MembersRolesTab() {
                                 <li key={t.id} className="flex flex-wrap items-center gap-2 py-2">
                                     <span className="min-w-0 flex-1 truncate text-sm text-foreground">{t.email}</span>
                                     <PendingBadge status={t.status} />
-                                    <InvitationActions teacher={t} />
+                                    {canManagePeople && <InvitationActions teacher={t} />}
                                 </li>
                             ))}
                         </ul>
@@ -395,7 +224,7 @@ export function MembersRolesTab() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all" className="text-xs">
-                                        Todos los roles de workspace
+                                        Todos los roles
                                     </SelectItem>
                                     <SelectItem value="owner" className="text-xs">
                                         Propietario
@@ -410,19 +239,22 @@ export function MembersRolesTab() {
                             </Select>
 
                             {/* Filter: Educational Role */}
-                            <Select value={roleFilter} onValueChange={setRoleFilter}>
+                            <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v as typeof roleFilter)}>
                                 <SelectTrigger className="bg-background/50 sm:w-[190px]">
-                                    <SelectValue placeholder="Rol institucional" />
+                                    <SelectValue placeholder="Cargo" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all" className="text-xs">
-                                        Todos los roles institucionales
+                                        Todos los cargos
                                     </SelectItem>
-                                    {ROLE_OPTIONS.map((r) => (
-                                        <SelectItem key={r} value={r} className="text-xs">
-                                            {r}
+                                    {SCHOOL_POSITIONS.map((p) => (
+                                        <SelectItem key={p.id} value={p.id} className="text-xs">
+                                            {p.label}
                                         </SelectItem>
                                     ))}
+                                    <SelectItem value="none" className="text-xs">
+                                        Sin cargo
+                                    </SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -436,7 +268,7 @@ export function MembersRolesTab() {
                     {isLoadingServerMembers ? (
                         <div className="border border-border rounded-lg overflow-hidden">
                             <div className="border-b border-border px-4 py-3 grid grid-cols-[2fr_1fr_2fr_auto] gap-4 bg-muted/20">
-                                {["Miembro", "Rol en el espacio de trabajo", "Rol en la institución", "Opciones"].map((h) => (
+                                {["Miembro", "Rol en el espacio", "Cargos en el colegio", "Opciones"].map((h) => (
                                     <div key={h} className="h-4 bg-muted rounded animate-pulse" />
                                 ))}
                             </div>
@@ -474,10 +306,10 @@ export function MembersRolesTab() {
                                             Miembro
                                         </TableHead>
                                         <TableHead className="text-xs font-mono uppercase tracking-wider text-muted-foreground/70 py-3">
-                                            Rol en el espacio de trabajo
+                                            Rol en el espacio
                                         </TableHead>
                                         <TableHead className="text-xs font-mono uppercase tracking-wider text-muted-foreground/70 py-3">
-                                            Rol en la institución
+                                            Cargos en el colegio
                                         </TableHead>
                                         <TableHead className="text-xs font-mono uppercase tracking-wider text-muted-foreground/70 py-3 text-right">
                                             Opciones
@@ -494,18 +326,13 @@ export function MembersRolesTab() {
                                                 .join("")
                                                 .toUpperCase() || "U"
 
-                                        const wsRoleKey =
-                                            member.workspaceRole === "Owner"
-                                                ? "Owner"
-                                                : member.workspaceRole === "Admin"
-                                                    ? "Admin"
-                                                    : "Member"
+                                        const wsRoleKey = member.role === "Owner" || member.role === "Admin" ? member.role : "Member"
                                         const wsMeta = WORKSPACE_ROLES_INFO[wsRoleKey]
                                         const WsIcon = wsMeta.icon
 
                                         return (
                                             <TableRow
-                                                key={member.id}
+                                                key={member.userId}
                                                 className="hover:bg-muted/30 border-b border-border last:border-b-0 transition-colors"
                                             >
                                                 {/* 1. Member Details */}
@@ -519,12 +346,6 @@ export function MembersRolesTab() {
                                                                 <p className="font-medium text-foreground truncate">
                                                                     {member.name}
                                                                 </p>
-                                                                {member.isWorkspaceUser && (
-                                                                    <span
-                                                                        title="Usuario verificado de Lenio"
-                                                                        className="inline-block size-1.5 rounded-full bg-primary shrink-0"
-                                                                    />
-                                                                )}
                                                             </div>
                                                             <p className="text-[11px] text-muted-foreground font-mono truncate">
                                                                 {member.email}
@@ -551,64 +372,15 @@ export function MembersRolesTab() {
                                                     </Tooltip>
                                                 </TableCell>
 
-                                                {/* 3. Official Institutional Role & Area */}
+                                                {/* 3. Cargos */}
                                                 <TableCell className="py-3">
-                                                    <div className="space-y-1.5 max-w-[280px]">
-                                                        <Select
-                                                            value={member.role}
-                                                            onValueChange={(val) =>
-                                                                handleRoleChange(member.id, member.email, val as InstitutionalRole, member.name)
-                                                            }
-                                                        >
-                                                            <SelectTrigger className="bg-background/50 w-full">
-                                                                <SelectValue />
-                                                            </SelectTrigger>
-                                                            <SelectContent>
-                                                                {ROLE_OPTIONS.map((r) => (
-                                                                    <SelectItem key={r} value={r} className="text-xs">
-                                                                        {r}
-                                                                    </SelectItem>
-                                                                ))}
-                                                            </SelectContent>
-                                                        </Select>
-
-                                                        {/* If Docente de Área, specify and show which area it is */}
-                                                        {member.role === "Docente de Área" && (
-                                                            <div className="flex items-center gap-1.5">
-                                                                <span className="text-[10px] text-muted-foreground shrink-0 font-medium">
-                                                                    Área:
-                                                                </span>
-                                                                {curriculumAreas.length > 0 ? (
-                                                                    <Select
-                                                                        value={member.department}
-                                                                        onValueChange={(val) =>
-                                                                            handleDepartmentChange(member.id, member.email, val, member.name)
-                                                                        }
-                                                                    >
-                                                                        <SelectTrigger className="bg-background/50 flex-1">
-                                                                            <SelectValue placeholder="Seleccionar área" />
-                                                                        </SelectTrigger>
-                                                                        <SelectContent>
-                                                                            {curriculumAreas.map((area) => (
-                                                                                <SelectItem key={area.id} value={area.name} className="text-xs">
-                                                                                    {area.name}
-                                                                                </SelectItem>
-                                                                            ))}
-                                                                        </SelectContent>
-                                                                    </Select>
-                                                                ) : (
-                                                                    <Input
-                                                                        value={member.department}
-                                                                        onChange={(e) =>
-                                                                            handleDepartmentChange(member.id, member.email, e.target.value, member.name)
-                                                                        }
-                                                                        placeholder="Ej. Matemáticas"
-                                                                        className="bg-background/50 flex-1"
-                                                                    />
-                                                                )}
-                                                            </div>
-                                                        )}
-                                                    </div>
+                                                    {wsRoleKey === "Member" && canManagePeople ? (
+                                                        <PositionsMenu userId={member.userId} name={member.name} positions={member.positions} />
+                                                    ) : (
+                                                        <span className="text-sm text-muted-foreground">
+                                                            {positionsText(member.positions) || (wsRoleKey === "Member" ? "Sin cargo" : "Puede todo por su rol")}
+                                                        </span>
+                                                    )}
                                                 </TableCell>
 
                                                 {/* 4. Options */}

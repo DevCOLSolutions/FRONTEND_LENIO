@@ -1,3 +1,4 @@
+import type { SchoolPosition } from "@/lib/academic/positions"
 export type WorkspaceType =
     | "personal"
     | "collaborative"
@@ -15,8 +16,8 @@ export interface WorkspaceMember {
     fullName: string
     role: string
     joinedAtUtc: string
-    educationalRole?: string
-    department?: string
+    /** Sus cargos en el colegio, además del rol en el espacio. */
+    positions?: SchoolPosition[]
 }
 
 export interface WorkspaceInvitation {

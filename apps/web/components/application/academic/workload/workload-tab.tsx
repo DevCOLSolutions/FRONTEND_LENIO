@@ -15,18 +15,18 @@ import { useAcademicYears } from "@/hooks/academic/use-academic-years"
 import { useSchoolTeachers } from "@/hooks/academic/use-school-teachers"
 import { useClases } from "@/hooks/classes/use-clases"
 import { bySubject, loadText, workloadClasses, type WorkloadClass } from "@/lib/academic/workload"
-import { canManageAcademicYears } from "@/lib/academic/year-actions"
+import { useSchoolPermission } from "@/hooks/academic/use-positions"
 import { normalizeText } from "@/lib/normalizeText"
-import { useWorkspaceStore } from "@/store/workspace-store"
 import { AssignClassesDialog } from "./assign-classes-dialog"
 import { MissingClassesNotice } from "./missing-classes-notice"
 
 /** Asignación académica: qué clases tiene cada docente, cuáles siguen sin docente y quién dirige cada curso. */
 export function WorkloadTab() {
     const { selectedYear } = useAcademicYears()
-    const canManage = canManageAcademicYears(useWorkspaceStore((s) => s.active?.myRole))
+    const canManage = useSchoolPermission("ManageAcademics")
+    const canInvite = useSchoolPermission("ManagePeople")
     const { teachers, isLoading: isLoadingTeachers } = useSchoolTeachers()
-    const { data, isLoading: isLoadingClasses, isError } = useClases({ academicYearPublicId: selectedYear?.id, enabled: Boolean(selectedYear) })
+    const { data, isLoading: isLoadingClasses, isError } = useClases({ academicYearPublicId: selectedYear?.id, wholeSchool: true, enabled: Boolean(selectedYear) })
     const opensDirectors = useSearchParams().get("tab") === "directors"
     const [search, setSearch] = useState("")
     const [editing, setEditing] = useState<string | null>(null)
@@ -53,7 +53,7 @@ export function WorkloadTab() {
                     <TabsTrigger value="teachers">Clases por docente</TabsTrigger>
                     <TabsTrigger value="directors">Directores de curso</TabsTrigger>
                 </TabsList>
-                {canManage && <InviteTeachersDialog />}
+                {canInvite && <InviteTeachersDialog />}
             </div>
 
             <TabsContent value="teachers" className="space-y-4">

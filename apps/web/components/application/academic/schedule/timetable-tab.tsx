@@ -33,7 +33,7 @@ interface TimetableDraft extends TimetableProposal {
 /** Genera el horario de los cursos, lo muestra para revisarlo, deja mover clases a mano y lo guarda. */
 export function TimetableTab({ yearId, courses, onOpen }: TimetableTabProps) {
     const { teachers, isLoading: isLoadingTeachers } = useSchoolTeachers()
-    const { data, isLoading: isLoadingClasses, isError: classesFailed } = useClases({ academicYearPublicId: yearId })
+    const { data, isLoading: isLoadingClasses, isError: classesFailed } = useClases({ academicYearPublicId: yearId, wholeSchool: true })
     const saved = useTimetable(yearId)
     const propose = useProposeTimetable(yearId)
     const save = useSaveTimetable(yearId)

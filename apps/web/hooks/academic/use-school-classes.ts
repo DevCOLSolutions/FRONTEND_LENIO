@@ -2,10 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useActiveWorkspaceId } from "@/hooks/quality/use-quality"
 import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import type { CopyYearDraft, CopyYearResult } from "@/lib/academic/copy-school-year"
-import { canManageAcademicYears } from "@/lib/academic/year-actions"
+import { useSchoolPermission } from "@/hooks/academic/use-positions"
 import { apiClient } from "@/lib/api"
 import { queryKeys } from "@/lib/query-keys"
-import { useWorkspaceStore } from "@/store/workspace-store"
 
 const MISSING = "/academic-structure/missing-classes"
 
@@ -13,7 +12,7 @@ const MISSING = "/academic-structure/missing-classes"
 export function useMissingClasses(academicYearId: string | undefined) {
     const workspaceId = useActiveWorkspaceId()
     const isInstitutional = useIsInstitutionalWorkspace()
-    const canManage = canManageAcademicYears(useWorkspaceStore((s) => s.active?.myRole))
+    const canManage = useSchoolPermission("ManageAcademics")
     return useQuery({
         queryKey: queryKeys.missingClasses(workspaceId, academicYearId),
         queryFn: () => apiClient.get<{ count: number }>(MISSING, { workspaceId, params: { academicYearId } }),

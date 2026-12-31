@@ -1,17 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useActiveWorkspaceId } from "@/hooks/quality/use-quality"
 import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
-import { canManageAcademicYears } from "@/lib/academic/year-actions"
+import { useSchoolPermission } from "@/hooks/academic/use-positions"
 import { apiClient } from "@/lib/api"
 import { queryKeys } from "@/lib/query-keys"
-import { useWorkspaceStore } from "@/store/workspace-store"
 import type { AcademicStructure, AcademicStructurePayload, AcademicStructureResult } from "@/types/academic-structure"
 
 /** Solo se pregunta en los colegios, y a quien puede armar la estructura. */
 export function useAcademicStructure() {
     const workspaceId = useActiveWorkspaceId()
     const isInstitutional = useIsInstitutionalWorkspace()
-    const canManage = canManageAcademicYears(useWorkspaceStore((s) => s.active?.myRole))
+    const canManage = useSchoolPermission("ManageAcademics")
     const query = useQuery({
         queryKey: queryKeys.academicStructure(workspaceId),
         queryFn: () => apiClient.get<AcademicStructure>("/academic-structure", { workspaceId }),

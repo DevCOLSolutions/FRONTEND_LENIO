@@ -21,7 +21,6 @@ import {
     Pencil,
     UserMinus,
     RotateCcw,
-    Sparkles,
     Check,
     Loader2,
     Layers,
@@ -91,7 +90,7 @@ import { StudentWithdrawDialog } from "./student-withdraw-dialog"
 import { sileo } from "sileo"
 import { useSchoolYear } from "@/hooks/academic/use-school-year"
 
-type EnrollmentTabSection = "distribution" | "directory" | "promotions"
+type EnrollmentTabSection = "distribution" | "directory"
 
 export function EnrollmentsTab() {
     const { nanoId } = useParams<{ nanoId: string }>()
@@ -153,22 +152,8 @@ export function EnrollmentsTab() {
     const [selectedStudentDetail, setSelectedStudentDetail] = useState<StudentDirectoryItem | null>(null)
     const [studentToWithdraw, setStudentToWithdraw] = useState<StudentDirectoryItem | null>(null)
 
-    // Estado del Wizard de Promoción Masiva
-    const previousYears = useMemo(() => {
-        return years.filter((y) => y.yearNumber < academicYear).sort((a, b) => b.yearNumber - a.yearNumber)
-    }, [years, academicYear])
-
-    const [promotionSourceYear, setPromotionSourceYear] = useState<number>(
-        previousYears[0]?.yearNumber || (academicYear > 0 ? academicYear - 1 : 0)
-    )
-    const [promotionSourceGradeId, setPromotionSourceGradeId] = useState<string>("all")
-    const [promotionResolutions, setPromotionResolutions] = useState<Record<string, "promoted" | "retained" | "graduated" | "withdrawn">>({})
-    const [promotionTargetCourseId, setPromotionTargetCourseId] = useState<string>("unassigned")
-    const [isExecutingPromotion, setIsExecutingPromotion] = useState(false)
-
     // Mutaciones
     const enrollBatchMutation = useEnrollStudentsBatch()
-    const enrollSingleMutation = useEnrollStudentInAcademicYear()
 
     // Métricas
     const stats = useMemo(() => {
@@ -231,20 +216,6 @@ export function EnrollmentsTab() {
             setSelectedStudentIds(unassignedStudents.map((s) => s.id))
         } else {
             setSelectedStudentIds([])
-        }
-    }
-
-    // Ejecutar promoción masiva
-    const handleExecutePromotion = async () => {
-        setIsExecutingPromotion(true)
-        try {
-            // Simulamos o procesamos la asignación de los promovidos
-            sileo.success({
-                title: "Promoción masiva registrada",
-                description: `Los estudiantes del ciclo lectivo anterior han sido promovidos a ${yearLabel}.`,
-            })
-        } finally {
-            setIsExecutingPromotion(false)
         }
     }
 
@@ -332,10 +303,6 @@ export function EnrollmentsTab() {
                     <TabsTrigger value="directory" className="text-xs gap-1.5 rounded-md cursor-pointer">
                         <UserCheck className="size-3.5" />
                         <span>Estudiantes del Ciclo</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="promotions" className="text-xs gap-1.5 rounded-md cursor-pointer">
-                        <Sparkles className="size-3.5 text-primary" />
-                        <span>Promociones y Pase de Año</span>
                     </TabsTrigger>
                 </TabsList>
 
@@ -694,91 +661,6 @@ export function EnrollmentsTab() {
                     </div>
                 </TabsContent>
 
-                {/* 3. SECCIÓN: PROMOCIONES Y PASE DE AÑO (WIZARD BULK) */}
-                <TabsContent value="promotions" className="space-y-6 m-0">
-                    <div className="rounded-lg border border-border bg-card p-6 space-y-5 shadow-xs">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
-                            <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                    <Sparkles className="size-4 text-primary" />
-                                    <h3 className="text-sm font-semibold text-foreground">Asistente de Promoción y Pase de Año</h3>
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    Promueve en lote a los estudiantes de un ciclo anterior hacia el año lectivo activo ({yearLabel}).
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Parámetros de Origen y Destino */}
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div className="space-y-1.5">
-                                <Label className="text-xs font-medium">Ciclo escolar origen</Label>
-                                <Select
-                                    value={String(promotionSourceYear)}
-                                    onValueChange={(v) => setPromotionSourceYear(Number(v))}
-                                >
-                                    <SelectTrigger className="bg-background">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {previousYears.map((y) => (
-                                            <SelectItem key={y.id} value={String(y.yearNumber)} className="text-xs">
-                                                Año lectivo {y.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div className="space-y-1.5">
-                                <Label className="text-xs font-medium">Grado origen</Label>
-                                <Select value={promotionSourceGradeId} onValueChange={setPromotionSourceGradeId}>
-                                    <SelectTrigger className="bg-background">
-                                        <SelectValue placeholder="Seleccionar grado..." />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all" className="text-xs">Todos los grados</SelectItem>
-                                        {grades.map((g) => (
-                                            <SelectItem key={g.id} value={g.id} className="text-xs">
-                                                {g.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div className="space-y-1.5">
-                                <Label className="text-xs font-medium">Destino en {yearLabel}</Label>
-                                <Select value={promotionTargetCourseId} onValueChange={setPromotionTargetCourseId}>
-                                    <SelectTrigger className="bg-background">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="unassigned" className="text-xs">Matricular sin curso por ahora</SelectItem>
-                                        {courses.map((c) => (
-                                            <SelectItem key={c.id} value={c.id} className="text-xs">
-                                                Asignar a {c.name} ({c.academicGradeName || "Grado"})
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-
-                        {/* Botón de ejecución del Asistente */}
-                        <div className="pt-2 flex justify-end">
-                            <Button
-                                size="sm"
-                                onClick={handleExecutePromotion}
-                                disabled={isExecutingPromotion}
-                                className="h-8 text-xs gap-1.5 cursor-pointer"
-                            >
-                                {isExecutingPromotion ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
-                                <span>Ejecutar promoción para el ciclo {yearLabel}</span>
-                            </Button>
-                        </div>
-                    </div>
-                </TabsContent>
             </Tabs>
 
             {/* Modal de asignación masiva a curso */}

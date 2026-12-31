@@ -17,6 +17,8 @@ export interface UseClasesParams {
     workspaceId?: string
     /** Incluye también las clases archivadas (por defecto el servidor solo manda las activas). */
     includeArchived?: boolean
+    /** Todas las clases del colegio, para organizarlas. Sin él, un docente con cargo recibe solo las suyas. */
+    wholeSchool?: boolean
     /** Espera a tener todos los datos antes de pedir (por ejemplo, el año). */
     enabled?: boolean
 }
@@ -34,10 +36,11 @@ export function useClases(params: UseClasesParams = {}) {
                 {
                     workspaceId,
                     params:
-                        params.academicYearPublicId || params.includeArchived
+                        params.academicYearPublicId || params.includeArchived || params.wholeSchool
                             ? {
                                   ...(params.academicYearPublicId ? { academicYearPublicId: params.academicYearPublicId } : {}),
                                   ...(params.includeArchived ? { includeArchived: true } : {}),
+                                  ...(params.wholeSchool ? { wholeSchool: true } : {}),
                               }
                             : undefined,
                 }

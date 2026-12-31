@@ -65,8 +65,7 @@ import { EditAcademicYearDialog } from "./edit-academic-year-dialog"
 import { useAcademicYearActions } from "@/hooks/academic/use-academic-year-actions"
 import { useAcademicYears } from "@/hooks/academic/use-academic-years"
 import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
-import { canManageAcademicYears } from "@/lib/academic/year-actions"
-import { useWorkspaceStore } from "@/store/workspace-store"
+import { useSchoolPermission } from "@/hooks/academic/use-positions"
 import { Card, CardFooter, CardHeader } from "@workspace/ui/components/card"
 
 interface AcademicYearsTableProps {
@@ -140,7 +139,7 @@ export function AcademicYearsTable({ onConfigureTemporality }: AcademicYearsTabl
     } = useAcademicYears()
     const { run: runYearAction } = useAcademicYearActions()
     const isInstitutional = useIsInstitutionalWorkspace()
-    const canCopy = canManageAcademicYears(useWorkspaceStore((s) => s.active?.myRole)) && isInstitutional
+    const canCopy = useSchoolPermission("ManageAcademics") && isInstitutional
     const [copyingYear, setCopyingYear] = useState<AcademicYear | null>(null)
 
     const [createDialogOpen, setCreateDialogOpen] = useState(false)
