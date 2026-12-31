@@ -7,7 +7,7 @@ import { Clase } from "@/types/classes"
 import { AcademicPeriodDto, SiblingWeightAdjustmentDto } from "@/types/gradebook"
 import { useGradebookGrid } from "@/hooks/evaluations/use-gradebook-grid"
 import { useAnnualGradebook } from "@/hooks/evaluations/use-annual-gradebook"
-import { useRecordGrade, useBulkRecordGrades } from "@/hooks/evaluations/use-record-grade"
+import { useBulkRecordGrades } from "@/hooks/evaluations/use-bulk-record-grades"
 import { useCreateEvaluationNode } from "@/hooks/evaluations/use-evaluation-nodes"
 import { useClassGradingSetup } from "@/hooks/evaluations/use-class-grading-setup"
 import { useClassEvaluationSchemes, useCloneEvaluationScheme, useDeleteClassScheme } from "@/hooks/evaluations/use-evaluation-schemes"
@@ -95,8 +95,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
     const { data: allSchemes = [] } = useClassEvaluationSchemes(classId)
     const { data: gridData, isLoading, isError, error } = useGradebookGrid(classId, selectedPeriodId)
 
-    const recordGrade = useRecordGrade(classId)
-    const bulkRecordGrades = useBulkRecordGrades(classId)
+    const bulkRecordGrades = useBulkRecordGrades()
     const createNode = useCreateEvaluationNode(classId)
     const cloneScheme = useCloneEvaluationScheme(classId)
 
@@ -249,7 +248,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
             setPendingGrades(new Map())
             setIsEditMode(false)
         } catch (err: any) {
-            notify.error("No pudimos guardar las calificaciones", getApiErrorMessage(err, "Revisa que las notas estén dentro de la escala."))
+            notify.error("No pudimos guardar las calificaciones", getApiErrorMessage(err, "Lo que escribiste sigue en la planilla. Revisa tu conexión y guarda de nuevo."))
         }
     }
 

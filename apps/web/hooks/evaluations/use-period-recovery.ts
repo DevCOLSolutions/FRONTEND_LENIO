@@ -5,9 +5,9 @@ import { queryKeys } from "@/lib/query-keys"
 import type { RecoveryRule } from "@/types/period-recovery"
 
 /** La definitiva aparece en la planilla, la sábana anual, el consolidado, la lista de estudiantes y el historial. */
-const refreshGrades = (queryClient: QueryClient) =>
+export const refreshGrades = (queryClient: QueryClient) =>
     Promise.all(
-        ["class-gradebook-grid", "annual-gradebook", "period-consolidated", "student-final-grade-breakdown", "class-students", "grade-history"].map((key) =>
+        ["class-gradebook-grid", "evaluation-scheme", "annual-gradebook", "period-consolidated", "student-final-grade-breakdown", "class-students", "grade-history"].map((key) =>
             queryClient.invalidateQueries({ queryKey: [key] })
         )
     )

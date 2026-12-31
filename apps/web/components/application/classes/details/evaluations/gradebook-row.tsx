@@ -27,6 +27,8 @@ interface GradebookRowProps {
     /** Solo los aportes calculados de este estudiante */
     summaries: Map<string, number | null>
     finalAverage: number | null
+    /** Qué porcentaje del periodo ya tiene nota */
+    gradedPercentage: number
     scaleMin: number
     scaleMax: number
     passingScore: number
@@ -55,6 +57,7 @@ function GradebookRowComponent({
     grades,
     summaries,
     finalAverage,
+    gradedPercentage,
     scaleMin,
     scaleMax,
     passingScore,
@@ -73,6 +76,7 @@ function GradebookRowComponent({
     hasRootGroups = false,
     onOpenRecovery,
 }: GradebookRowProps) {
+    const isPartial = gradedPercentage < 100
     return (
         <tr className="h-9 hover:bg-muted/40 transition-colors">
             {/* Columna fija: Información del estudiante */}
@@ -202,7 +206,7 @@ function GradebookRowComponent({
                 })
             )}
 
-            {/* Columna Definitiva: suma ponderada de todos los ejes de evaluación */}
+            {/* Columna Definitiva: promedio ponderado de lo ya calificado */}
             {hasRootGroups && (
                 <td
                     className="w-20 min-w-[80px] max-w-[80px] h-9 p-0 text-center select-none overflow-hidden border-b border-r border-border bg-muted/20"
@@ -215,13 +219,16 @@ function GradebookRowComponent({
                                     "text-xs font-semibold tabular-nums",
                                     finalAverage >= passingScore ? "text-foreground" : "text-destructive font-bold"
                                 )}
-                                title={student.recovery ? undefined : `Nota Definitiva: ${finalAverage.toFixed(decimalPlaces)} (Suma de aportes de ejes de evaluación)`}
+                                title={student.recovery || !isPartial ? undefined : `Promedio de lo calificado hasta ahora: ${formatPercent(gradedPercentage)} del periodo`}
                             >
                                 {finalAverage.toFixed(decimalPlaces)}
                                 <RecoveredMark recovery={student.recovery} finalGrade={finalAverage} decimals={decimalPlaces} />
                             </span>
                         ) : (
                             <span className="text-muted-foreground/40 text-xs font-normal">—</span>
+                        )}
+                        {finalAverage !== null && isPartial && !onOpenRecovery && (
+                            <span className="text-[10px] leading-tight text-muted-foreground">{Math.floor(gradedPercentage)}% evaluado</span>
                         )}
                         {onOpenRecovery && (
                             <button
@@ -260,6 +267,7 @@ export const GradebookRow = React.memo(GradebookRowComponent, (prev, next) => {
         prev.student.finalGrade === next.student.finalGrade &&
         prev.onOpenRecovery === next.onOpenRecovery &&
         prev.finalAverage === next.finalAverage &&
+        prev.gradedPercentage === next.gradedPercentage &&
         prev.isReadOnly === next.isReadOnly &&
         prev.focusedColIndex === next.focusedColIndex &&
         isSelEqual &&

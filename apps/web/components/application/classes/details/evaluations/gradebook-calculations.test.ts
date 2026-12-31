@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { GradebookCellEntry, GradebookColumn } from "@/types/gradebook"
 import {
     computeColumnAverages,
-    computeFinalAverage,
+    computePeriodGrade,
     computeStudentSummaries,
     findGradeEntry,
     validScore,
@@ -193,35 +193,52 @@ describe("nota definitiva", () => {
         rootGroup("e2", 50, { direct: [leaf("a2", { globalWeightPercentage: 50 })] }),
     ]
 
-    it("suma los aportes de los ejes", () => {
-        const summaries = computeStudentSummaries(student, gradesOf(grade("a1", 4), grade("a2", 2)), tree)
-        expect(computeFinalAverage("s1", summaries, tree, 1)).toBe(3)
+    it("con todo calificado, es la suma de los aportes de los ejes", () => {
+        const grades = gradesOf(grade("a1", 4), grade("a2", 2))
+        const summaries = computeStudentSummaries(student, grades, tree)
+        expect(computePeriodGrade(student, grades, tree, 1)).toEqual({ grade: 3, gradedPercentage: 100 })
+        expect(summaries.get("summary_e1_s1")! + summaries.get("summary_e2_s1")!).toBe(3)
     })
 
-    it("cuenta solo los ejes con nota", () => {
-        const summaries = computeStudentSummaries(student, gradesOf(grade("a1", 4)), tree)
-        expect(computeFinalAverage("s1", summaries, tree, 1)).toBe(2)
+    it("promedia solo lo calificado: lo que falta o está excusado no cuenta como cero", () => {
+        const partial = { grade: 4, gradedPercentage: 50 }
+        expect(computePeriodGrade(student, gradesOf(grade("a1", 4)), tree, 1)).toEqual(partial)
+        expect(computePeriodGrade(student, gradesOf(grade("a1", 4), grade("a2", null, true)), tree, 1)).toEqual(partial)
     })
 
-    it("es null si ningún eje tiene nota", () => {
-        const summaries = computeStudentSummaries(student, gradesOf(), tree)
-        expect(computeFinalAverage("s1", summaries, tree, 1)).toBeNull()
+    it("dentro de un instrumento incompleto pesa lo calificado, como en el servidor", () => {
+        const half = { localWeightPercentage: 50, globalWeightPercentage: 25 }
+        const t = [
+            rootGroup("e", 100, {
+                subgroups: [
+                    subgroup("i1", 50, [leaf("a", half), leaf("b", half)]),
+                    subgroup("i2", 50, [leaf("c", { localWeightPercentage: 100, globalWeightPercentage: 50 })]),
+                ],
+            }),
+        ]
+        // (5*25 + 2*50) / 75 = 3
+        expect(computePeriodGrade(student, gradesOf(grade("a", 5), grade("c", 2)), t, 1)).toEqual({ grade: 3, gradedPercentage: 75 })
+    })
+
+    it("sin peso del servidor, lo obtiene de los grupos", () => {
+        const t = [rootGroup("e", 40, { subgroups: [subgroup("i1", 50, [leaf("a", { localWeightPercentage: 100 })])] })]
+        expect(computePeriodGrade(student, gradesOf(grade("a", 4)), t, 1)).toEqual({ grade: 4, gradedPercentage: 20 })
+    })
+
+    it("es null si nada tiene nota", () => {
+        expect(computePeriodGrade(student, gradesOf(), tree, 1)).toBeNull()
     })
 
     it("redondea una sola vez, al final", () => {
-        // 3 actividades de 26%, nota 4: cada aporte es 1.04 y el total 3.12 → 3.1
-        const t = [rootGroup("e", 100, { direct: [leaf("a", { globalWeightPercentage: 26 }), leaf("b", { globalWeightPercentage: 26 }), leaf("c", { globalWeightPercentage: 26 })] })]
-        const summaries = computeStudentSummaries(student, gradesOf(grade("a", 4), grade("b", 4), grade("c", 4)), t)
-        expect(summaries.get("summary_e_s1")).toBeCloseTo(3.12, 10)
-        expect(computeFinalAverage("s1", summaries, t, 1)).toBe(3.1)
+        // La mitad exacta sube, igual que en el servidor: (3.1 + 3.0) / 2 = 3.05 → 3.1
+        const result = computePeriodGrade(student, gradesOf(grade("a1", 3.1), grade("a2", 3)), tree, 1)
+        expect(result?.grade).toBe(3.1)
     })
 
     it("calcula cada estudiante por separado", () => {
         const grades = gradesOf(grade("a1", 5, false, "s1"), grade("a1", 1, false, "s2"))
-        const s1 = computeStudentSummaries({ id: "s1" }, grades, tree)
-        const s2 = computeStudentSummaries({ id: "s2" }, grades, tree)
-        expect(computeFinalAverage("s1", s1, tree, 1)).toBe(2.5)
-        expect(computeFinalAverage("s2", s2, tree, 1)).toBe(0.5)
+        expect(computePeriodGrade({ id: "s1" }, grades, tree, 1)?.grade).toBe(5)
+        expect(computePeriodGrade({ id: "s2" }, grades, tree, 1)?.grade).toBe(1)
     })
 })
 

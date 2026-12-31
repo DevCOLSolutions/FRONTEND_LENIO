@@ -7,7 +7,7 @@ import { GradebookTableHeader } from "./gradebook-table-header"
 import { buildColumnTree } from "./gradebook-column-tree"
 import { GradebookRow, type RowSelectionInfo } from "./gradebook-row"
 import { DEFINITIVE_COL_WIDTH, EMPTY_GRADES, EMPTY_SUMMARIES, MIN_ACTIVITY_COL_WIDTH, MIN_EMPTY_GROUP_WIDTH, NARROW_CONTAINER_PX, STUDENT_COL_COMPACT_WIDTH, STUDENT_COL_WIDTH, VIRTUALIZE_MIN_ROWS, SUMMARY_COL_WIDTH, getNodeColorTheme } from "./gradebook-layout"
-import { computeColumnAverages, computeFinalAverage, computeStudentSummaries as calcStudentSummaries, type DisplayCol } from "./gradebook-calculations"
+import { computeColumnAverages, computePeriodGrade, computeStudentSummaries as calcStudentSummaries, type DisplayCol } from "./gradebook-calculations"
 import { ActivityDetailsSheet } from "./dialogs/activity-details-sheet"
 import { DeleteEvaluationNodeDialog } from "./dialogs/delete-evaluation-node-dialog"
 import { PostDeleteRebalanceDialog } from "./dialogs/post-delete-rebalance-dialog"
@@ -238,9 +238,10 @@ export function GradebookSpreadsheet({
     } | null>(null)
     const [isRebalanceDialogOpen, setIsRebalanceDialogOpen] = useState<boolean>(false)
 
+    // Al salir de la edición se vuelve a lo que hay guardado: lo descartado no puede quedar a la vista como si valiera
     React.useEffect(() => {
         setLocalGrades(gridData.grades || [])
-    }, [gridData.grades])
+    }, [gridData.grades, isEditMode])
 
     const handleSaveCellGrade = useCallback(
         (nodeId: string, studentId: string, score: number | null, isExcused?: boolean, feedback?: string | null) => {
@@ -364,15 +365,18 @@ export function GradebookSpreadsheet({
 
 
     // Cálculo reactivo 100% en Frontend de la Nota Definitiva del estudiante en tiempo real
-    const studentAverages = useMemo(() => {
+    const { studentAverages, gradedPercentages } = useMemo(() => {
         const averages = new Map<string, number | null>()
+        const percentages = new Map<string, number>()
         const decimals = gridData.decimalPlaces ?? 1
         for (const student of filteredStudents) {
+            const period = computePeriodGrade(student, studentGrades.get(student.id) ?? EMPTY_GRADES, rootGroupTree, decimals)
             // Con recuperación vale la definitiva del servidor, que ya aplicó la regla del colegio
-            averages.set(student.id, student.recovery ? (student.finalGrade ?? null) : computeFinalAverage(student.id, studentComponentAverages, rootGroupTree, decimals))
+            averages.set(student.id, student.recovery ? (student.finalGrade ?? null) : (period?.grade ?? null))
+            if (period) percentages.set(student.id, period.gradedPercentage)
         }
-        return averages
-    }, [filteredStudents, rootGroupTree, studentComponentAverages, gridData.decimalPlaces])
+        return { studentAverages: averages, gradedPercentages: percentages }
+    }, [filteredStudents, rootGroupTree, studentGrades, gridData.decimalPlaces])
 
     // Promedios por columna para el pie de tabla
     const columnAverages = useMemo(
@@ -1188,6 +1192,7 @@ export function GradebookSpreadsheet({
                                         grades={studentSummaries.get(student.id)?.grades ?? EMPTY_GRADES}
                                         summaries={studentSummaries.get(student.id)?.summaries ?? EMPTY_SUMMARIES}
                                         finalAverage={finalAvg}
+                                        gradedPercentage={gradedPercentages.get(student.id) ?? 0}
                                         scaleMin={gridData.scaleMin}
                                         scaleMax={gridData.scaleMax}
                                         passingScore={gridData.passingScore ?? 3.0}

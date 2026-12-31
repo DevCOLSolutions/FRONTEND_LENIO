@@ -10,6 +10,8 @@ import type { GradebookCellEntry, GradebookColumn, GradebookStudent } from "@/ty
  *  - Toda actividad debe tener peso (el backend lo garantiza). Una actividad sin peso no se inventa: se ignora.
  *  - No se redondea en pasos intermedios: los aportes conservan toda su precisión y solo la nota definitiva
  *    se redondea, una única vez, a los decimales de la escala.
+ *  - La definitiva es el promedio ponderado de lo ya calificado, igual que en el servidor (`GradebookCalculator`):
+ *    lo que falta o está excusado no cuenta como cero.
  */
 
 export interface DisplayCol {
@@ -158,23 +160,41 @@ export function computeStudentSummaries(
     return map
 }
 
-/** Nota definitiva: suma de los aportes de los ejes que tengan nota; null si ninguno la tiene. */
-export function computeFinalAverage(
-    studentId: string,
-    summaries: Map<string, number | null>,
+export interface PeriodGrade {
+    grade: number
+    /** Qué porcentaje del periodo ya tiene nota (100 cuando no falta nada) */
+    gradedPercentage: number
+}
+
+/** Peso de una actividad en el periodo; si no llega del servidor, se obtiene de sus grupos. */
+const weightInPeriod = (col: DisplayCol, groups: GradebookColumn[]): number =>
+    col.globalWeightPercentage ??
+    groups.reduce((weight, group) => (weight * (group.localWeightPercentage ?? group.weightPercentage ?? 0)) / 100, col.localWeightPercentage)
+
+/** Como el servidor: la mitad exacta sube (3.05 → 3.1), sin el error de los decimales binarios. */
+const roundHalfUp = (value: number, decimals: number): number => Math.round(Number((value * 10 ** decimals).toFixed(6))) / 10 ** decimals
+
+/** Nota definitiva: promedio ponderado de las actividades con nota; null si ninguna la tiene. */
+export function computePeriodGrade(
+    student: Pick<GradebookStudent, "id" | "studentId">,
+    grades: Map<string, GradebookCellEntry>,
     rootGroupTree: RootGroupTreeItem[],
     decimals: number
-): number | null {
-    let total = 0
-    let hasAnyGrade = false
-    for (const { rootGroup } of rootGroupTree) {
-        const points = summaries.get(`summary_${rootGroup.id}_${studentId}`)
-        if (points !== null && points !== undefined && !isNaN(Number(points))) {
-            hasAnyGrade = true
-            total += points
-        }
+): PeriodGrade | null {
+    let points = 0
+    let graded = 0
+    const add = (col: DisplayCol, groups: GradebookColumn[]) => {
+        const score = col.type === "Leaf" ? validScore(findGradeEntry(grades, col, student)) : null
+        if (score === null) return
+        const weight = weightInPeriod(col, groups)
+        points += score * weight
+        graded += weight
     }
-    return hasAnyGrade ? Number(total.toFixed(decimals)) : null
+    for (const { rootGroup, subgroups, directLeaves } of rootGroupTree) {
+        for (const { subgroup, leaves } of subgroups) leaves.forEach((col) => add(col, [subgroup, rootGroup]))
+        directLeaves.forEach((col) => add(col, [rootGroup]))
+    }
+    return graded > 0 ? { grade: roundHalfUp(points / graded, decimals), gradedPercentage: Number(graded.toFixed(1)) } : null
 }
 
 /** Muestra un peso sin decimales infinitos (33.333… → 33.3%, 25 → 25%) */

@@ -175,7 +175,7 @@ export function GradebookTableHeader({ actividadActions, areAllSummariesHidden, 
                         })
                     )}
 
-                    {/* Columna Definitiva del Periodo (Suma ponderada de los Ejes de Evaluación) */}
+                    {/* Columna Definitiva del Periodo (promedio ponderado de lo ya calificado) */}
                     {hasRootGroups && (
                         <TableHead
                             rowSpan={effectiveHeaderRowSpan}
