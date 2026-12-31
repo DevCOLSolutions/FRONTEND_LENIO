@@ -152,6 +152,9 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Boletín del colegio: plantilla lista, bloque «Notas del periodo» configurable, datos que se llenan solos y vista previa con un estudiante de ejemplo (solo para quien organiza lo académico) | Hecho | `/lab` | No |
 | Boletines de un curso con las notas reales: qué clases faltan por cerrar, borradores marcados e impresión de todo el curso (solo para quien organiza lo académico) | Hecho | `/academic/report-cards` | No |
 | Boletines oficiales: quedan guardados como se entregaron, con quién y cuándo, y una versión nueva para quien tenga una corrección | Hecho | `/academic/report-cards` | No |
+| Cierre de año: definitivas de cada curso por área, qué falta por cerrar y quién perdió qué | Hecho | `/academic/year-closing` | No |
+| Recuperación final en la sábana anual, con la definitiva original guardada | Hecho | `/classes/[id]/evaluations` | No |
+| Promoción de estudiantes al siguiente grado | Pendiente | | No |
 | Secciones de biblioteca | Por confirmar | API `LibrarySections` | No |
 
 ## 7.1 Lenio Quality (espacios institucionales)
