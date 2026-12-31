@@ -4,7 +4,7 @@ import {
     ImageProps, QrProps,
     InputProps, TextareaProps, CheckboxProps, DateProps, SignatureProps,
     TableProps, CodigoNumeracionProps,
-    ChoiceProps, TrueFalseProps, ClozeProps, LinesProps, CalloutProps,
+    ChoiceProps, TrueFalseProps, ClozeProps, LinesProps, CalloutProps, NotasPeriodoProps,
 } from "./node/template-node-props"
 
 export interface TemplateNodePropsMap {
@@ -29,4 +29,5 @@ export interface TemplateNodePropsMap {
     cloze: ClozeProps
     lines: LinesProps
     callout: CalloutProps
+    notasPeriodo: NotasPeriodoProps
 }

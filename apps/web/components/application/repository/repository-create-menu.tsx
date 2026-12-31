@@ -18,7 +18,7 @@ import { Input } from "@workspace/ui/components/input"
 import { useModalStore } from "@/store/modal-store"
 import { useCreateFolder, useRepositoryNodeDetail } from "@/hooks/repository/use-repository-nodes"
 import { useCreateBlankDocument } from "@/hooks/builderTemplate/use-create-blank-document"
-import { TEMPLATE_KINDS } from "@/lib/builderTemplate/template-kind"
+import { useTemplateKinds } from "@/hooks/builderTemplate/use-template-kinds"
 import { ColorPicker } from "../color-picker"
 
 interface RepositoryCreateMenuProps {
@@ -40,6 +40,7 @@ export function RepositoryCreateMenu({ parentId, trigger, align = "end", showUpl
     const openModal = useModalStore((state) => state.open)
     const createFolder = useCreateFolder()
     const { data: parentNode } = useRepositoryNodeDetail(parentId)
+    const kinds = useTemplateKinds()
     const { create: createDocument, isCreating: isCreatingDocument } = useCreateBlankDocument()
 
     const [menuOpen, setMenuOpen] = useState(false)
@@ -115,7 +116,7 @@ export function RepositoryCreateMenu({ parentId, trigger, align = "end", showUpl
                         <DropdownMenuSeparator />
                         <DropdownMenuLabel>Lenio Lab</DropdownMenuLabel>
                         {/* Cada clase de documento con su color; se abre directo en el lienzo. */}
-                        {TEMPLATE_KINDS.map((k) => (
+                        {kinds.map((k) => (
                             <DropdownMenuItem key={k.value} disabled={isCreatingDocument} onClick={() => createDocument(k.value, parentId)} className={cn(k.hoverClass)}>
                                 <k.icon className={cn("size-4", k.accent.text)} />
                                 {k.label}

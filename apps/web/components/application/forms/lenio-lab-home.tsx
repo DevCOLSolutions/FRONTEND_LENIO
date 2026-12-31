@@ -21,6 +21,7 @@ import { useMinimumLoader } from "@/components/application/icons/lenio-lab-loade
 import { useCanManageDocument } from "@/hooks/builderTemplate/use-document-permissions"
 import { useLabCreate } from "@/hooks/builderTemplate/use-lab-create"
 import type { DocumentSummary } from "@/lib/builderTemplate/document-api"
+import { useTemplateKinds } from "@/hooks/builderTemplate/use-template-kinds"
 import { TEMPLATE_KINDS, templateKindOf } from "@/lib/builderTemplate/template-kind"
 import type { TemplateKind } from "@/types/builderTemplate/template"
 import { ListEmptyState } from "@/components/application/layouts/list-empty-state"
@@ -54,6 +55,7 @@ export function LenioLabHome() {
   const showArchived = archivedRequested && archivedDocs.length > 0
 
   // Con ?tipo=taller (desde la portada) la lista abre ya filtrada.
+  const kinds = useTemplateKinds()
   const [filter, setFilter] = useState<TemplateKind | "all">(() => {
     const tipo = searchParams.get("tipo")
     return TEMPLATE_KINDS.some((k) => k.value === tipo) ? (tipo as TemplateKind) : "all"
@@ -120,7 +122,7 @@ export function LenioLabHome() {
       </FirstTimeHint>
 
       <div className="flex flex-wrap items-center gap-2">
-        {[{ value: "all" as const, label: "Todos" }, ...TEMPLATE_KINDS].map((k) => (
+        {[{ value: "all" as const, label: "Todos" }, ...kinds].map((k) => (
           <button
             key={k.value}
             type="button"
@@ -183,7 +185,8 @@ export function LenioLabHome() {
         isOpen={modalOpen}
         onClose={closeModal}
         onSubmit={async (config) => {
-          if (await createFromConfig(config)) closeModal()
+          // Al crear ya vamos camino al lienzo: volver a la lista cancelaría ese paso.
+          if (await createFromConfig(config)) setModalOpen(false)
         }}
       />
     </div>

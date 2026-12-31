@@ -1,4 +1,5 @@
 import { RepoNode } from "./RepoNode"
+import type { TemplateKind } from "./builderTemplate/template"
 
 export type RepositoryNodeType = "Folder" | "File" | "Document" | "Note" | "Format"
 
@@ -61,7 +62,7 @@ export interface RepositoryNodeDto {
     materializedPath?: string | null
     /** Solo en documentos de Lenio Lab: id de la plantilla para abrir el lienzo. */
     documentTemplateId?: string | null
-    documentKind?: "formato" | "guia" | "taller" | "tarea" | null
+    documentKind?: TemplateKind | null
     isArchived?: boolean | null
     /** Carpeta de origen; solo viene en la lista de archivados. */
     parentName?: string | null

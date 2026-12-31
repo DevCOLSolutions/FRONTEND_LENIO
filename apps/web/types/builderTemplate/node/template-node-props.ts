@@ -60,7 +60,8 @@ export interface TextProps {
     verticalAlign?: VerticalAlign
 }
 
-export type ImagenFuente = "gallery" | "upload" | "url"
+/** `escudo`: el del colegio, tomado de sus datos institucionales. */
+export type ImagenFuente = "gallery" | "upload" | "url" | "escudo"
 export type ImagenAjuste = "contain" | "cover" | "stretch"
 
 export interface ImageProps {
@@ -208,6 +209,26 @@ export interface CalloutProps {
     texto: string
 }
 
+export type NotasPeriodoContenido = "areas-asignaturas" | "asignaturas" | "areas"
+
+/** Tabla del boletín que se llena sola con las notas del estudiante. */
+export interface NotasPeriodoProps {
+    contenido: NotasPeriodoContenido
+    mostrarNota: boolean
+    mostrarDesempeno: boolean
+    mostrarDescriptores: boolean
+    mostrarObservacion: boolean
+    mostrarDocente: boolean
+    mostrarFallas: boolean
+    mostrarPeriodosAnteriores: boolean
+    mostrarPromedio: boolean
+    mostrarPuesto: boolean
+    mostrarEscala: boolean
+    colorEncabezado: string
+    /** Solo al imprimir: el área que dibuja este tramo de la tabla. Nunca se guarda. */
+    tramo?: number
+}
+
 export type TemplateNodeProps =
     | SectionProps
     | SpacerProps
@@ -230,3 +251,4 @@ export type TemplateNodeProps =
     | ClozeProps
     | LinesProps
     | CalloutProps
+    | NotasPeriodoProps

@@ -1,8 +1,12 @@
 "use client"
 
-import React from "react"
+import React, { useMemo } from "react"
 import { TemplateCanvas } from "@/types/builderTemplate/canvas/template-canvas"
 import { TemplateNode } from "@/types/builderTemplate/template-node"
+import type { TemplateKind } from "@/types/builderTemplate/template"
+import { exampleReportCardVariables } from "@/lib/builderTemplate/report-card/example-report-card"
+import { useWorkspaceStore } from "@/store/workspace-store"
+import { FillContext, type FillContextValue } from "../renderer/fill-context"
 import TemplatePaper from "../renderer/template-paper"
 import { Button } from "@workspace/ui/components/button"
 import { Printer, Eye, Pencil } from "lucide-react"
@@ -16,6 +20,7 @@ interface TemplatePreviewDialogProps {
   isOpen: boolean
   onClose: () => void
   nombreTemplate: string
+  tipo?: TemplateKind
   root: TemplateNode | null
   canvas: TemplateCanvas
   onEdit?: () => void
@@ -25,10 +30,19 @@ export default function TemplatePreviewDialog({
   isOpen,
   onClose,
   nombreTemplate,
+  tipo,
   root,
   canvas,
   onEdit,
 }: TemplatePreviewDialogProps) {
+  const isReportCard = tipo === "boletin"
+  const workspace = useWorkspaceStore((s) => s.active)
+  // El boletín se ve lleno, con los datos del colegio y un estudiante de ejemplo; los demás, como formato vacío.
+  const fill = useMemo<FillContextValue | null>(
+    () => (isReportCard ? { values: {}, setValue: () => {}, readOnly: true, variables: exampleReportCardVariables(workspace, new Date().toLocaleDateString("es-CO")) } : null),
+    [isReportCard, workspace]
+  )
+
   if (!root) return null
 
   const page = canvas.page
@@ -51,7 +65,7 @@ export default function TemplatePreviewDialog({
                 Vista previa: {nombreTemplate}
               </DialogTitle>
               <p className="text-[11px] text-muted-foreground">
-                Hoja {page.tamano.toUpperCase()} ({page.orientacion === "landscape" ? "Horizontal" : "Vertical"})
+                Hoja {page.tamano.toUpperCase()} ({page.orientacion === "landscape" ? "Horizontal" : "Vertical"}){isReportCard && " · con un estudiante de ejemplo"}
               </p>
             </div>
           </div>
@@ -87,7 +101,9 @@ export default function TemplatePreviewDialog({
 
         {/* Paper Container con soporte multi-hoja y print:break-after-page */}
         <div data-print-area className="flex-1 overflow-auto p-8 flex flex-col items-center justify-start gap-8 bg-slate-100/90 print:p-0 print:bg-white print:gap-0">
-          <TemplatePaper root={root} canvas={canvas} />
+          <FillContext.Provider value={fill}>
+            <TemplatePaper root={root} canvas={canvas} />
+          </FillContext.Provider>
         </div>
       </DialogContent>
     </Dialog>

@@ -80,6 +80,15 @@ export default function TextRenderer({ node }: TextRendererProps) {
     const fontSize = node.style.fontSize ?? DEFAULT_BLOCK_FONT_SIZE
     const fontFamily = node.style.fontFamily ? `'${node.style.fontFamily}', sans-serif` : "inherit"
 
+    // La caja alinea en vertical y el texto va dentro: si la caja fuera el propio texto, cada parte en negrita saltaría de línea.
+    const boxStyle: React.CSSProperties = {
+        height: "100%",
+        width: "100%",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: verticalAlignMap[vertical],
+    }
+
     const baseStyle: React.CSSProperties = {
         margin: 0,
         padding: "2px",
@@ -90,11 +99,7 @@ export default function TextRenderer({ node }: TextRendererProps) {
         textDecoration: node.style.underline ? "underline" : undefined,
         color: node.style.color,
         textAlign: align,
-        height: "100%",
         width: "100%",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: verticalAlignMap[vertical],
         outline: "none",
         cursor: isEditable ? "text" : "default",
         overflowWrap: "break-word",
@@ -219,14 +224,16 @@ export default function TextRenderer({ node }: TextRendererProps) {
             )
         }
         return (
-            <div style={baseStyle} className={richClasses}
-                dangerouslySetInnerHTML={{ __html: fill ? resolveVariables(node.props.value || "", fill.variables, true) : node.props.value || "" }}
-            />
+            <div style={boxStyle}>
+                <div style={baseStyle} className={richClasses}
+                    dangerouslySetInnerHTML={{ __html: fill ? resolveVariables(node.props.value || "", fill.variables, true) : node.props.value || "" }}
+                />
+            </div>
         )
     }
 
     return (
-        <>
+        <div style={boxStyle}>
             {toolbar && <FloatingToolbar pos={toolbar} onCmd={execCmd} />}
             <div
                 ref={editorRef}
@@ -246,6 +253,6 @@ export default function TextRenderer({ node }: TextRendererProps) {
                 ].join(" ")}
                 data-placeholder="Haz clic y escribe..."
             />
-        </>
+        </div>
     )
 }

@@ -7,7 +7,8 @@ import { Label } from "@workspace/ui/components/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { Switch } from "@workspace/ui/components/switch"
 import { Button } from "@workspace/ui/components/button"
-import { AlignLeft, AlignCenter, AlignRight, Images, ImageIcon, ImageOff, Maximize } from "lucide-react"
+import { AlignLeft, AlignCenter, AlignRight, Images, ImageIcon, ImageOff, Maximize, Shield } from "lucide-react"
+import { useIsInstitutionalWorkspace } from "@/hooks/workspace/use-is-institutional-workspace"
 import { useImageUrl } from "@/hooks/builderTemplate/use-image-url"
 import GalleryPickerDialog from "../../gallery/gallery-picker-dialog"
 import { useImageGallery } from "../../gallery/use-image-gallery"
@@ -26,6 +27,7 @@ export default function ImageFields({ nodeId, props, onChange }: ImageFieldsProp
   const galleryImage = images.find((img) => img.id === props.galleryImageId)
   const [pickerOpen, setPickerOpen] = useState(false)
   const image = useImageUrl(props)
+  const isInstitutional = useIsInstitutionalWorkspace()
   const hasImage = Boolean(props.galleryImageId || props.src)
   // Solo las direcciones externas se editan aquí; las de la galería o las incrustadas (documentos antiguos) no.
   const isExternalUrl = props.fuente === "url" && !props.galleryImageId
@@ -49,6 +51,17 @@ export default function ImageFields({ nodeId, props, onChange }: ImageFieldsProp
         <Images className="size-4" />
         {hasImage ? "Cambiar imagen" : "Elegir de la galería"}
       </Button>
+      {isInstitutional && props.fuente !== "escudo" && (
+        <Button type="button" variant="outline" className="w-full gap-2" onClick={() => onChange({ fuente: "escudo", galleryImageId: undefined, src: "" })}>
+          <Shield className="size-4" />
+          Usar el escudo del colegio
+        </Button>
+      )}
+      {props.fuente === "escudo" && (
+        <p className="text-xs text-muted-foreground">
+          {image.status === "ready" ? "Es el escudo del colegio. Si lo cambias en los datos de la institución, cambia aquí." : "Sube el escudo en Ajustes, en los datos de la institución, y aparecerá aquí."}
+        </p>
+      )}
       {galleryImage && galleryImage.width > 0 && (
         <Button type="button" variant="outline" className="w-full gap-2" onClick={() => ajustarImagenATamano(nodeId, galleryImage)}>
           <Maximize className="size-4" />

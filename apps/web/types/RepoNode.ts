@@ -31,7 +31,7 @@ export interface RepoNode {
     materializedPath?: string | null
     /** Solo en documentos de Lenio Lab: id de la plantilla para abrir el lienzo. */
     documentTemplateId?: string | null
-    documentKind?: "formato" | "guia" | "taller" | "tarea" | null
+    documentKind?: import("./builderTemplate/template").TemplateKind | null
     isArchived?: boolean | null
     /** Carpeta de origen; solo viene en la lista de archivados. */
     parentName?: string | null

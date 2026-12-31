@@ -250,7 +250,7 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
           autoFallido.current = null
           setErrorGuardado(false)
           setGuardadoA(new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }))
-          if (publish) sileo.success({ title: "Documento publicado", description: "Ya se puede elegir para las planeaciones de las clases." })
+          if (publish) sileo.success({ title: "Documento publicado", description: template.tipo === "boletin" ? "Este diseño quedó listo para los boletines del colegio." : "Ya se puede elegir para las planeaciones de las clases." })
         },
         onError: (error) => {
           setErrorGuardado(true)
@@ -353,6 +353,7 @@ export default function BuilderContainer({ templateNanoId }: BuilderContainerPro
         isOpen={isPreviewOpen}
         onClose={() => setIsPreviewOpen(false)}
         nombreTemplate={template.nombre}
+        tipo={template.tipo}
         root={root}
         canvas={canvas}
       />

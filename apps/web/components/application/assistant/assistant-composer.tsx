@@ -17,7 +17,7 @@ import {
 } from "@workspace/ui/components/dropdown-menu"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { cn } from "@workspace/ui/lib/utils"
-import { TEMPLATE_KINDS, templateKindOf } from "@/lib/builderTemplate/template-kind"
+import { GENERAL_TEMPLATE_KINDS, templateKindOf } from "@/lib/builderTemplate/template-kind"
 import { useAiModels } from "@/hooks/ai/use-ai-queries"
 import type { TemplateKind } from "@/types/builderTemplate/template"
 
@@ -223,7 +223,7 @@ export default function AssistantComposer({ onSubmit, seed, compact = false, inC
                   {kindDef ? kindDef.label : "Tipo de documento"}
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  {TEMPLATE_KINDS.map((k) => (
+                  {GENERAL_TEMPLATE_KINDS.map((k) => (
                     <DropdownMenuItem key={k.value} onClick={() => setKind(k.value)} className={cn("items-start", k.hoverClass)}>
                       <k.icon className="mt-0.5 size-4" />
                       <span className="flex max-w-60 flex-col">
@@ -329,7 +329,7 @@ export default function AssistantComposer({ onSubmit, seed, compact = false, inC
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              {TEMPLATE_KINDS.map((k) => (
+              {GENERAL_TEMPLATE_KINDS.map((k) => (
                 <DropdownMenuItem key={k.value} onClick={() => setKind(k.value)} className={cn("items-start", k.hoverClass)}>
                   <k.icon className="mt-0.5 size-4" />
                   <span className="flex max-w-60 flex-col">

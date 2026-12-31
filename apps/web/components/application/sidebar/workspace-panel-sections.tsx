@@ -34,10 +34,10 @@ import { useModalStore } from "@/store/modal-store"
 import { useMarkOpened, useRecentNodes } from "@/hooks/repository/use-sharing"
 import { useFavorites } from "@/hooks/favorites/use-favorites"
 import { favoriteToNode } from "@/lib/favorites/favorites-api"
-import type { TemplateKind } from "@/types/builderTemplate/template"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
 import { useCreateBlankDocument } from "@/hooks/builderTemplate/use-create-blank-document"
-import { TEMPLATE_KINDS, templateKindOf } from "@/lib/builderTemplate/template-kind"
+import { useTemplateKinds } from "@/hooks/builderTemplate/use-template-kinds"
+import { templateKindOf } from "@/lib/builderTemplate/template-kind"
 import { useWorkspaceNav } from "./workspace-nav"
 
 interface PanelSectionProps {
@@ -406,6 +406,7 @@ const LAB_ITEMS = 5
 export function LenioLabSection() {
     const { nanoId } = useWorkspaceNav()
     const { data, isLoading } = useTemplates()
+    const kinds = useTemplateKinds()
     const { create, isCreating } = useCreateBlankDocument()
 
     const docs = [...(data ?? [])].sort((a, b) => (b.modificadoEn ?? "").localeCompare(a.modificadoEn ?? "")).slice(0, LAB_ITEMS)
@@ -434,7 +435,7 @@ export function LenioLabSection() {
                     ) : docs.length === 0 ? (
                         <>
                             <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Aún no tienes documentos. Crea el primero:</DropdownMenuLabel>
-                            {TEMPLATE_KINDS.map((k) => (
+                            {kinds.map((k) => (
                                 <DropdownMenuItem key={k.value} disabled={isCreating} onSelect={() => create(k.value)}>
                                     <k.icon className={cn("size-4", k.accent.text)} aria-hidden="true" />
                                     {k.label}

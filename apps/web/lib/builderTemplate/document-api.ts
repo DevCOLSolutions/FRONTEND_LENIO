@@ -80,12 +80,12 @@ export interface ClassPlanDto {
 
 /* ───────── Enums ───────── */
 
-const KIND_TO_API: Record<TemplateKind, string> = { formato: "Formato", guia: "Guia", taller: "Taller", tarea: "Tarea" }
+const KIND_TO_API: Record<TemplateKind, string> = { formato: "Formato", guia: "Guia", taller: "Taller", tarea: "Tarea", boletin: "Boletin" }
 const STRATEGY_TO_API: Record<TemplateGenerationStrategy, string> = { informativo: "Informativo", periodico: "Periodico", unico: "Unico" }
 const PLAN_STATUS_TO_API: Record<TemplateInstanceStatus, string> = { pendiente: "Pendiente", en_progreso: "EnProgreso", finalizada: "Finalizada" }
 const PLAN_STATUS_FROM_API: Record<string, TemplateInstanceStatus> = { pendiente: "pendiente", enprogreso: "en_progreso", finalizada: "finalizada" }
 
-const KINDS: TemplateKind[] = ["formato", "guia", "taller", "tarea"]
+const KINDS: TemplateKind[] = ["formato", "guia", "taller", "tarea", "boletin"]
 const STRATEGIES: TemplateGenerationStrategy[] = ["informativo", "periodico", "unico"]
 const VERSION_STATUSES: TemplateVersionStatus[] = ["draft", "review", "approved", "published", "archived"]
 

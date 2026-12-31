@@ -22,7 +22,7 @@ export function useCreateBlankDocument() {
                 categoria: CATEGORY_BY_KIND[kind],
                 tipo: kind,
                 generationStrategy: "unico",
-                ...buildInitialDocument(),
+                ...buildInitialDocument(kind),
                 parentNodeId,
             })
             // Primero se ve que ya existe y el aviso explica a dónde vamos; un momento después se abre el lienzo.

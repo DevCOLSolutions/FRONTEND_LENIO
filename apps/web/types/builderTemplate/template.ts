@@ -1,5 +1,5 @@
-/** Qué clase de documento es: un formato, una guía, un taller, una tarea... */
-export type TemplateKind = "formato" | "guia" | "taller" | "tarea"
+/** Qué clase de documento es: un formato, una guía, un taller, una tarea, un boletín... */
+export type TemplateKind = "formato" | "guia" | "taller" | "tarea" | "boletin"
 
 export type TemplateGenerationStrategy = "informativo" | "periodico" | "unico"
 

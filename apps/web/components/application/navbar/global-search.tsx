@@ -9,10 +9,12 @@ import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { useClases } from "@/hooks/classes/use-clases"
 import { useTemplates } from "@/hooks/builderTemplate/use-templates"
-import { TEMPLATE_KINDS, templateKindOf } from "@/lib/builderTemplate/template-kind"
+import { useTemplateKinds } from "@/hooks/builderTemplate/use-template-kinds"
+import type { TemplateKind } from "@/types/builderTemplate/template"
+import { TEMPLATE_KINDS, templateKindOf, type TemplateKindDefinition } from "@/lib/builderTemplate/template-kind"
 import { normalizeText } from "@/lib/normalizeText"
 
-type FilterId = "all" | "classes" | "formato" | "guia" | "taller" | "tarea"
+type FilterId = "all" | "classes" | TemplateKind
 
 interface Result {
   id: string
@@ -34,7 +36,7 @@ const SOON_FILTERS = [
 const PER_GROUP = 6
 
 /** Plural de la clase de documento: Formato → Formatos, Taller → Talleres. */
-const pluralOf = (label: string) => (/[rl]$/.test(label) ? `${label}es` : `${label}s`)
+const pluralOf = ({ label, plural }: Pick<TemplateKindDefinition, "label" | "plural">) => plural ?? (/[rl]$/.test(label) ? `${label}es` : `${label}s`)
 
 /** Buscador global: la barra del centro abre un cuadro con filtros rápidos y resultados de clases y documentos de Lenio Lab. */
 export function GlobalSearch() {
@@ -89,7 +91,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     for (const kind of TEMPLATE_KINDS) {
       const ofKind = docs.filter((d) => templateKindOf(d.tipo).value === kind.value).slice(0, PER_GROUP)
       for (const d of ofKind) {
-        out.push({ id: `doc-${d.nanoId}`, group: pluralOf(kind.label), title: d.nombre, subtitle: d.categoria, href: `/w/${nanoId}/lab/${d.nanoId}`, icon: kind.icon, iconClass: kind.accent.text })
+        out.push({ id: `doc-${d.nanoId}`, group: pluralOf(kind), title: d.nombre, subtitle: d.categoria, href: `/w/${nanoId}/lab/${d.nanoId}`, icon: kind.icon, iconClass: kind.accent.text })
       }
     }
     return out
@@ -107,10 +109,11 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     listRef.current?.querySelector<HTMLElement>(`[data-index="${next}"]`)?.scrollIntoView({ block: "nearest" })
   }
 
+  const kinds = useTemplateKinds()
   const filters: { id: FilterId; label: string }[] = [
     { id: "all", label: "Todo" },
     { id: "classes", label: "Clases" },
-    ...TEMPLATE_KINDS.map((k) => ({ id: k.value as FilterId, label: pluralOf(k.label) })),
+    ...kinds.map((k) => ({ id: k.value as FilterId, label: pluralOf(k) })),
   ]
 
   let lastGroup = ""

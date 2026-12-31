@@ -25,6 +25,7 @@ import TrueFalseFields from "./fields/true-false-fields"
 import ClozeFields from "./fields/cloze-fields"
 import LinesFields from "./fields/lines-fields"
 import CalloutFields from "./fields/callout-fields"
+import NotasPeriodoFields from "./fields/notas-periodo-fields"
 import BlockStyleInspector from "./fields/block-style-inspector"
 import { Button } from "@workspace/ui/components/button"
 import { Trash2, Copy, BookmarkPlus } from "lucide-react"
@@ -186,6 +187,9 @@ export default function InspectorContainer({ soloLectura, templateName, template
         )}
         {nodo.type === "callout" && (
           <CalloutFields props={nodo.props} onChange={(props) => actualizarPropsNodo(nodo.id, props)} />
+        )}
+        {nodo.type === "notasPeriodo" && (
+          <NotasPeriodoFields props={nodo.props} onChange={(props) => actualizarPropsNodo(nodo.id, props)} />
         )}
         {nodo.type === "codigoNumeracion" && (
           <CodigoNumeracionFields props={nodo.props} onChange={(props) => actualizarPropsNodo(nodo.id, props)} />

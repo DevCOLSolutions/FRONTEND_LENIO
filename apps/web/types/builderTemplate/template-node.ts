@@ -6,7 +6,7 @@ import {
     ImageProps, QrProps,
     InputProps, TextareaProps, CheckboxProps, DateProps, SignatureProps,
     TableProps, CodigoNumeracionProps,
-    ChoiceProps, TrueFalseProps, ClozeProps, LinesProps, CalloutProps,
+    ChoiceProps, TrueFalseProps, ClozeProps, LinesProps, CalloutProps, NotasPeriodoProps,
 } from "./node/template-node-props"
 import { NodePlacement } from "./node/node-placement"
 
@@ -52,6 +52,7 @@ export interface TrueFalseNode extends BaseNode { type: "trueFalse"; props: True
 export interface ClozeNode extends BaseNode { type: "cloze"; props: ClozeProps }
 export interface LinesNode extends BaseNode { type: "lines"; props: LinesProps }
 export interface CalloutNode extends BaseNode { type: "callout"; props: CalloutProps }
+export interface NotasPeriodoNode extends BaseNode { type: "notasPeriodo"; props: NotasPeriodoProps }
 
 export type TemplateNode =
     | SectionNode
@@ -75,3 +76,4 @@ export type TemplateNode =
     | ClozeNode
     | LinesNode
     | CalloutNode
+    | NotasPeriodoNode

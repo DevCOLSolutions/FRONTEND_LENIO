@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api"
+import type { TemplateKind } from "@/types/builderTemplate/template"
 import type { RepoNode } from "@/types/RepoNode"
 
 /** Lo que se puede marcar como favorito. */
@@ -17,7 +18,7 @@ export interface Favorite {
     fileExtension: string | null
     /** Solo en documentos de Lenio Lab: id de la plantilla para abrir el lienzo. */
     documentTemplateId?: string | null
-    documentKind?: "formato" | "guia" | "taller" | "tarea" | null
+    documentKind?: TemplateKind | null
     createdAtUtc: string
 }
 

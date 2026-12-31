@@ -12,6 +12,7 @@ import { ApiError } from "@/lib/api"
 import SidebarDraggableItem from "./sidebar-draggable-item"
 import SidebarLibraryItem from "./sidebar-library-item"
 import InspectorSection from "../inspector/inspector-section"
+import ReportCardDataList from "./report-card-data-list"
 import GalleryPanel from "../gallery/gallery-panel"
 import { templateKindOf, type BlockGroupId } from "@/lib/builderTemplate/template-kind"
 import type { TemplateKind } from "@/types/builderTemplate/template"
@@ -19,6 +20,7 @@ import { Input } from "@workspace/ui/components/input"
 import { sileo } from "sileo"
 
 const GRUPOS: { id: BlockGroupId; titulo: string; tipos: TemplateNodeType[] }[] = [
+    { id: "boletin", titulo: "Boletín", tipos: ["notasPeriodo"] },
     { id: "estructura", titulo: "Estructura", tipos: ["spacer", "divider", "pageBreak"] },
     { id: "texto", titulo: "Texto", tipos: ["text", "callout", "codigoNumeracion"] },
     { id: "preguntas", titulo: "Preguntas", tipos: ["choice", "trueFalse", "cloze", "lines"] },
@@ -28,7 +30,7 @@ const GRUPOS: { id: BlockGroupId; titulo: string; tipos: TemplateNodeType[] }[] 
 ]
 
 /** Grupos que se abren solos: Texto siempre, y Preguntas cuando el tipo de documento las ofrece. */
-const GRUPOS_ABIERTOS: BlockGroupId[] = ["texto", "preguntas"]
+const GRUPOS_ABIERTOS: BlockGroupId[] = ["boletin", "texto", "preguntas"]
 
 interface BuilderSidebarProps {
     /** Tipo de documento: decide qué grupos de bloques se ofrecen. */
@@ -141,6 +143,7 @@ export default function BuilderSidebar({ tipo }: BuilderSidebarProps) {
                                 </div>
                             </InspectorSection>
                         ))}
+                        {kind.value === "boletin" && <ReportCardDataList />}
                     </div>
                 ) : (
                     <div className="flex flex-col gap-3">

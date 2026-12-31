@@ -21,6 +21,7 @@ import {
     Brackets,
     Rows3,
     Info,
+    GraduationCap,
 } from "lucide-react"
 import { TemplateNodeDefinitions } from "@/types/builderTemplate/template-node-definition"
 
@@ -286,6 +287,28 @@ export const TEMPLATE_NODE_DEFINITIONS: TemplateNodeDefinitions = {
         defaultPlacement: { colSpan: 12, rowSpan: 4 },
         defaultStyle: {},
         defaultProps: { variante: "nota", titulo: "", texto: "" },
+    },
+    notasPeriodo: {
+        type: "notasPeriodo",
+        displayName: "Notas del periodo",
+        icon: GraduationCap,
+        canHaveChildren: false,
+        defaultPlacement: { colSpan: 12, rowSpan: 10 },
+        defaultStyle: { fontSize: 10 },
+        defaultProps: {
+            contenido: "areas-asignaturas",
+            mostrarNota: true,
+            mostrarDesempeno: true,
+            mostrarDescriptores: true,
+            mostrarObservacion: false,
+            mostrarDocente: true,
+            mostrarFallas: true,
+            mostrarPeriodosAnteriores: true,
+            mostrarPromedio: true,
+            mostrarPuesto: false,
+            mostrarEscala: true,
+            colorEncabezado: "#e2e8f0",
+        },
     },
 } as const
 

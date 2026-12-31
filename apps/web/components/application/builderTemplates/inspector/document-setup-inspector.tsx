@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import type { TemplateKind } from "@/types/builderTemplate/template"
-import { TEMPLATE_KINDS, templateKindOf } from "@/lib/builderTemplate/template-kind"
+import { GENERAL_TEMPLATE_KINDS, templateKindOf } from "@/lib/builderTemplate/template-kind"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
 import { cn } from "@workspace/ui/lib/utils"
 import DeleteDocumentDialog from "../builder/delete-document-dialog"
@@ -74,6 +74,8 @@ interface DocumentSetupInspectorProps {
 
 export default function DocumentSetupInspector({ soloLectura = false, templateName, templateKind, onChangeKind, onRenameTemplate }: DocumentSetupInspectorProps) {
   const canvas = useTemplateBuilderStore((s) => s.canvas)
+  // Un boletín nace de su plantilla y con datos propios: no se convierte en otra clase de documento, ni al revés.
+  const canChangeKind = !soloLectura && templateKind !== "boletin"
   const actualizarPage = useTemplateBuilderStore((s) => s.actualizarPage)
 
   const currentFont = (canvas.page.fontFamily ?? "Inter") as DocumentFontValue
@@ -163,13 +165,13 @@ export default function DocumentSetupInspector({ soloLectura = false, templateNa
                 </p>
                 <div className="flex items-center gap-1 text-xs leading-4 text-muted-foreground">
                   <DropdownMenu>
-                    <DropdownMenuTrigger disabled={soloLectura} className={cn("flex items-center gap-0.5 rounded-sm font-medium outline-none hover:underline focus-visible:underline", templateKindOf(templateKind).badgeClass.split(" ").filter((c) => c.startsWith("text-")).join(" "))} title="Cambiar tipo de documento">
+                    <DropdownMenuTrigger disabled={!canChangeKind} className={cn("flex items-center gap-0.5 rounded-sm font-medium outline-none hover:underline focus-visible:underline", templateKindOf(templateKind).badgeClass.split(" ").filter((c) => c.startsWith("text-")).join(" "))} title="Cambiar tipo de documento">
                       {templateKindOf(templateKind).label}
-                      {!soloLectura && <ChevronDown className="size-3" />}
+                      {canChangeKind && <ChevronDown className="size-3" />}
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
                       <DropdownMenuRadioGroup value={templateKindOf(templateKind).value} onValueChange={(value) => onChangeKind(value as TemplateKind)}>
-                        {TEMPLATE_KINDS.map((kind) => (
+                        {GENERAL_TEMPLATE_KINDS.map((kind) => (
                           <DropdownMenuRadioItem key={kind.value} value={kind.value} className={kind.hoverClass}>
                             <kind.icon className="size-4" />
                             {kind.label}

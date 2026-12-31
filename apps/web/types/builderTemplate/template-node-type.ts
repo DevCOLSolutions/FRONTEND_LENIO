@@ -20,6 +20,7 @@ export const TEMPLATE_NODE_TYPES = [
     "cloze",
     "lines",
     "callout",
+    "notasPeriodo",
 ] as const
 
 export type TemplateNodeType = typeof TEMPLATE_NODE_TYPES[number]

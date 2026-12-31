@@ -21,6 +21,7 @@ import TrueFalseRenderer from "./nodes/true-false-renderer"
 import ClozeRenderer from "./nodes/cloze-renderer"
 import LinesRenderer from "./nodes/lines-renderer"
 import CalloutRenderer from "./nodes/callout-renderer"
+import NotasPeriodoRenderer from "./nodes/notas-periodo-renderer"
 
 interface TemplateRendererProps {
     node: TemplateNode
@@ -49,5 +50,6 @@ export default function TemplateRenderer({ node }: TemplateRendererProps) {
         case "cloze": return <ClozeRenderer node={node} />
         case "lines": return <LinesRenderer node={node} />
         case "callout": return <CalloutRenderer node={node} />
+        case "notasPeriodo": return <NotasPeriodoRenderer node={node} />
     }
 }

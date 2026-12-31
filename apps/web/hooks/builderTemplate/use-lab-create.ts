@@ -27,7 +27,7 @@ export function useLabCreate() {
       categoria: CATEGORY_BY_KIND[kind],
       tipo: kind,
       generationStrategy: "unico",
-      ...buildInitialDocument(),
+      ...buildInitialDocument(kind),
     })
     router.push(`/w/${nanoId}/lab/${template.nanoId}`)
     return template.nanoId
@@ -61,7 +61,7 @@ export function useLabCreate() {
         categoria: config.category,
         tipo: config.kind,
         generationStrategy: config.generationStrategy,
-        ...buildInitialDocument({ pageSize: config.pageSize, orientation: config.orientation, margins: config.margins }),
+        ...buildInitialDocument(config.kind, { pageSize: config.pageSize, orientation: config.orientation, margins: config.margins }),
       })
       router.push(`/w/${nanoId}/lab/${template.nanoId}`)
       return true

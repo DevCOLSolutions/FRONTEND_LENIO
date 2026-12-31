@@ -7,7 +7,8 @@ import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/ui/components/dialog"
 import { cn } from "@workspace/ui/lib/utils"
-import { CATEGORY_BY_KIND, DEFAULT_TEMPLATE_KIND, TEMPLATE_KINDS, templateKindOf, type TemplateKindDefinition } from "@/lib/builderTemplate/template-kind"
+import { useTemplateKinds } from "@/hooks/builderTemplate/use-template-kinds"
+import { CATEGORY_BY_KIND, DEFAULT_TEMPLATE_KIND, templateKindOf, type TemplateKindDefinition } from "@/lib/builderTemplate/template-kind"
 import type { TemplateCategory, TemplateGenerationStrategy, TemplateKind } from "./types"
 
 export interface PageSetupConfig {
@@ -91,6 +92,7 @@ function WizardBody({ onClose, onSubmit }: Pick<CreateFormatModalProps, "onClose
   const [name, setName] = useState("")
   const [submitting, setSubmitting] = useState(false)
 
+  const kinds = useTemplateKinds()
   const kindDef = templateKindOf(kind)
   const defaultName = `${kindDef.feminine ? "Nueva" : "Nuevo"} ${kindDef.label.toLowerCase()}`
   const info = STEPS[step - 1]!
@@ -201,7 +203,7 @@ function WizardBody({ onClose, onSubmit }: Pick<CreateFormatModalProps, "onClose
           {step === 1 && (
             <OptionGrid
               columns={2}
-              options={TEMPLATE_KINDS.map((k) => ({ value: k.value, label: k.label, hint: k.description, extra: k.useWhen, icon: k.icon, accent: k }))}
+              options={kinds.map((k) => ({ value: k.value, label: k.label, hint: k.description, extra: k.useWhen, icon: k.icon, accent: k }))}
               value={kind}
               onChange={setKind}
               accent={kindDef}
