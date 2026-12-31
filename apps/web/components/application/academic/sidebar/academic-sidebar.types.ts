@@ -10,6 +10,7 @@ import {
     GraduationCap,
     Clock,
     UserCheck,
+    FileText,
 } from "lucide-react"
 
 export type AcademicSidebarGroupId = "institution" | "academic_year"
@@ -27,6 +28,7 @@ export type AcademicSidebarItemId =
     | "enrollments"
     | "workload"
     | "schedule"
+    | "report_cards"
     | "students"
     | "seats"
 
@@ -44,6 +46,8 @@ export interface AcademicSidebarItemConfig {
      * Si está activo, renderiza un indicador discreto de configuración pendiente
      */
     pending?: boolean
+    /** Solo lo ve quien organiza lo académico. */
+    academicsOnly?: boolean
 }
 
 export interface AcademicSidebarGroupConfig {
@@ -158,6 +162,14 @@ export const ACADEMIC_SIDEBAR_CONFIG: AcademicSidebarGroupConfig[] = [
                 defaultLabel: "Horario escolar",
                 href: (nanoId) => `/w/${nanoId}/academic/schedule`,
                 icon: Clock,
+            },
+            {
+                id: "report_cards",
+                labelKey: "items.reportCards",
+                defaultLabel: "Boletines",
+                href: (nanoId) => `/w/${nanoId}/academic/report-cards`,
+                icon: FileText,
+                academicsOnly: true,
             },
             {
                 id: "grading_scale",

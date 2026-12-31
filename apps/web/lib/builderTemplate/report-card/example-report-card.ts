@@ -1,5 +1,6 @@
 import type { Workspace } from "@/types/workspace"
 import { levelNameOf, type ReportCardArea, type ReportCardData, type ReportCardSubject } from "./report-card-data"
+import { schoolVariables } from "./report-card-variables"
 
 const SCALE = [
     { name: "Bajo", min: 1.0, max: 2.9 },
@@ -46,8 +47,6 @@ export const EXAMPLE_REPORT_CARD: ReportCardData = {
     scale: SCALE,
 }
 
-const NOT_SET = "(sin registrar)"
-
 /** Los datos del colegio son los reales; los del estudiante, de ejemplo. */
 export function exampleReportCardVariables(workspace: Workspace | null | undefined, today: string): Record<string, string> {
     return {
@@ -58,8 +57,6 @@ export function exampleReportCardVariables(workspace: Workspace | null | undefin
         periodo: EXAMPLE_REPORT_CARD.period,
         anio: today.slice(-4),
         fecha: today,
-        institucion: workspace?.institutionName || workspace?.name || NOT_SET,
-        nit: workspace?.nit || NOT_SET,
-        dane: workspace?.daneCode || NOT_SET,
+        ...schoolVariables(workspace),
     }
 }

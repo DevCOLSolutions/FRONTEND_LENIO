@@ -24,6 +24,13 @@ describe("notas del periodo", () => {
         expect([previous(true).value(row!), previous(false).value(row!)]).toEqual(["4.0", "Alto"])
     })
 
+    it("un área con una sola asignatura ocupa una fila y conserva los dos nombres si son distintos", () => {
+        const science = areaNamed("Ciencias Naturales")
+        const named = (area: string, subject: string) => areaRows({ ...science, name: area, subjects: [{ ...science.subjects[0]!, name: subject }] }, "areas-asignaturas").map((r) => r.name)
+        expect(named("Ciencias Naturales", "Biología")).toEqual(["Ciencias Naturales: Biología"])
+        expect(named("Educación Artística y Cultural", "Educación Artística")).toEqual(["Educación Artística y Cultural"])
+    })
+
     it("agrupa por área sin repetir la que tiene una sola asignatura con su nombre", () => {
         expect(areaRows(areaNamed("Humanidades"), "areas-asignaturas").map((r) => [r.kind, r.name])).toEqual([["area", "Humanidades"], ["item", "Lengua Castellana"], ["item", "Inglés"]])
         expect(areaRows(areaNamed("Ciencias Sociales"), "areas-asignaturas").map((r) => r.kind)).toEqual(["item"])

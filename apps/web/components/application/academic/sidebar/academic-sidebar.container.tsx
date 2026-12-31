@@ -5,6 +5,7 @@ import { useParams, usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import { useAcademicYearNavigation } from "@/hooks/academic/use-academic-year-navigation"
+import { useSchoolPermission } from "@/hooks/academic/use-positions"
 import { useYearReadiness } from "@/hooks/academic/use-year-readiness"
 import { pendingMenuItems } from "@/lib/academic/year-readiness"
 import {
@@ -105,6 +106,12 @@ export function AcademicSidebarContainer() {
         handleReturnToActiveYear,
     } = useAcademicYearNavigation()
 
+    const canManageAcademics = useSchoolPermission("ManageAcademics")
+    const groups = useMemo(
+        () => ACADEMIC_SIDEBAR_CONFIG.map((g) => ({ ...g, items: g.items.filter((i) => canManageAcademics || !i.academicsOnly) })),
+        [canManageAcademics]
+    )
+
     // El menú señala dónde falta algo por organizar en el año.
     const { data: readiness } = useYearReadiness(displayYear)
 
@@ -197,7 +204,7 @@ export function AcademicSidebarContainer() {
 
     return (
         <AcademicSidebarPresentational
-            groups={ACADEMIC_SIDEBAR_CONFIG}
+            groups={groups}
             activeItemId={activeItemId}
             nanoId={nanoId || ""}
             activeYearInfo={activeYearInfo}

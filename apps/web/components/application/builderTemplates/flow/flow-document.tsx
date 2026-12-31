@@ -25,10 +25,12 @@ interface FlowDocumentProps {
     /** `edit`: el lienzo. `view`: tal como se imprime (vista previa y diligenciamiento). */
     mode: "edit" | "view"
     zoom?: number
+    /** Palabra que cruza cada hoja, como «BORRADOR». */
+    watermark?: string
 }
 
 /** El documento en flujo, repartido en hojas: lo que no cabe en una hoja pasa solo a la siguiente. */
-export default function FlowDocument({ root, canvas, mode, zoom = 1 }: FlowDocumentProps) {
+export default function FlowDocument({ root, canvas, mode, zoom = 1, watermark }: FlowDocumentProps) {
     const geometry = pageGeometry(canvas)
     const [heights, setHeights] = useState<Record<string, number>>({})
     const onMeasure = useCallback((id: string, height: number) => {
@@ -90,11 +92,20 @@ export default function FlowDocument({ root, canvas, mode, zoom = 1 }: FlowDocum
                         {page.footer?.enabled && (
                             <PageBandView band={page.footer} edge="footer" heightMm={geometry.footerMm} pageNumber={pageIndex + 1} totalPages={pages.length} />
                         )}
+                        {watermark && <Watermark text={watermark} />}
                     </section>
                 ))}
             </div>
             </NumberingContext.Provider>
         </PreviewContext.Provider>
+    )
+}
+
+function Watermark({ text }: { text: string }) {
+    return (
+        <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+            <span className="-rotate-45 text-[80pt] font-bold tracking-widest text-slate-500/15">{text}</span>
+        </div>
     )
 }
 

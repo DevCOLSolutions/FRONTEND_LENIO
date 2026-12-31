@@ -24,6 +24,9 @@ export const formatScore = (score: number | null | undefined, decimals: number) 
 export const scoreText = (score: number | null | undefined, props: Pick<NotasPeriodoProps, "mostrarNota">, data: ReportCardData) =>
     props.mostrarNota ? formatScore(score, data.decimals) : (levelNameOf(score ?? null, data.scale) ?? "—")
 
+/** «Ciencias Naturales: Biología», o solo el área si su nombre ya incluye el de la asignatura. */
+const joinNames = (area: string, subject: string) => (area.toLowerCase().includes(subject.toLowerCase()) ? area : `${area}: ${subject}`)
+
 /** Filas de un área según lo que el colegio eligió mostrar. */
 export function areaRows(area: ReportCardArea, contenido: NotasPeriodoProps["contenido"]): ReportCardRow[] {
     const items = area.subjects.map((subject): ReportCardRow => ({ ...subject, kind: "item" }))
@@ -40,8 +43,8 @@ export function areaRows(area: ReportCardArea, contenido: NotasPeriodoProps["con
             absences: subjects.reduce((sum, s) => sum + s.absences, 0),
         }]
     }
-    // Un área con una sola asignatura del mismo nombre no se repite.
-    if (subjects.length === 1 && subjects[0]!.name === area.name) return items
+    // Un área con una sola asignatura cabe en una fila: su nota es la misma.
+    if (items.length === 1) return [{ ...items[0]!, name: joinNames(area.name, items[0]!.name) }]
     return [{ ...own, kind: "area", descriptors: [], absences: 0 }, ...items]
 }
 

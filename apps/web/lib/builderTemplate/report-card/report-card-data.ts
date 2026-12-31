@@ -1,15 +1,15 @@
 /** Lo que un boletín muestra de un estudiante en un periodo. Lo usan el bloque «Notas del periodo» y el estudiante de ejemplo. */
 export interface ReportCardSubject {
     name: string
-    teacher?: string
+    teacher?: string | null
     score: number | null
-    level?: string
+    level?: string | null
     /** `false` cuando perdió el periodo. */
-    passing?: boolean
+    passing?: boolean | null
     /** La nota ya incluye una recuperación. */
     recovered?: boolean
     descriptors: string[]
-    observation?: string
+    observation?: string | null
     absences: number
     /** Notas de los periodos anteriores, en el orden de `previousPeriods`. */
     previous: (number | null)[]
@@ -18,8 +18,8 @@ export interface ReportCardSubject {
 export interface ReportCardArea {
     name: string
     score: number | null
-    level?: string
-    passing?: boolean
+    level?: string | null
+    passing?: boolean | null
     previous: (number | null)[]
     subjects: ReportCardSubject[]
 }
@@ -30,7 +30,7 @@ export interface ReportCardData {
     decimals: number
     areas: ReportCardArea[]
     average: number | null
-    rank?: { position: number; total: number }
+    rank?: { position: number; total: number } | null
     scale: { name: string; min: number; max: number }[]
 }
 

@@ -11,6 +11,7 @@ import {
     Library,
     BookOpen,
     CalendarRange,
+    FileText,
 } from "lucide-react"
 
 export type AcademicTabId =
@@ -22,6 +23,7 @@ export type AcademicTabId =
     | "subjects"
     | "workload"
     | "schedule"
+    | "report-cards"
     | "academic-years"
     | "temporality"
     | "grading-scale"
@@ -97,6 +99,14 @@ export const ACADEMIC_TABS: AcademicTabConfig[] = [
         icon: Clock,
         category: "organization",
         description: "Jornadas, bloques horarios y descansos semanales",
+    },
+
+    {
+        id: "report-cards",
+        label: "Boletines",
+        icon: FileText,
+        category: "organization",
+        description: "Boletines de cada curso por periodo, con el diseño del colegio",
     },
 
     // 3. Configuración institucional

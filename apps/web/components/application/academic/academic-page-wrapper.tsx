@@ -59,7 +59,8 @@ export function AcademicPageWrapper({
         tabId === "courses" ||
         tabId === "enrollments" ||
         tabId === "workload" ||
-        tabId === "schedule"
+        tabId === "schedule" ||
+        tabId === "report-cards"
 
     const resolvedTitle = title || (
         isDetailYear
