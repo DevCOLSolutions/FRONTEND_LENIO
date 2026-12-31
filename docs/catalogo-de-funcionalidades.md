@@ -151,7 +151,7 @@ Lista viva de **lo que la aplicación puede hacer**, por área y con su estado. 
 | Constructor de plantillas | Hecho | `/lab/[id]/builder` | No |
 | Boletín del colegio: plantilla lista, bloque «Notas del periodo» configurable, datos que se llenan solos y vista previa con un estudiante de ejemplo (solo para quien organiza lo académico) | Hecho | `/lab` | No |
 | Boletines de un curso con las notas reales: qué clases faltan por cerrar, borradores marcados e impresión de todo el curso (solo para quien organiza lo académico) | Hecho | `/academic/report-cards` | No |
-| Guardar los boletines oficiales tal como se entregaron | Pendiente | | No |
+| Boletines oficiales: quedan guardados como se entregaron, con quién y cuándo, y una versión nueva para quien tenga una corrección | Hecho | `/academic/report-cards` | No |
 | Secciones de biblioteca | Por confirmar | API `LibrarySections` | No |
 
 ## 7.1 Lenio Quality (espacios institucionales)
@@ -242,7 +242,7 @@ Herramientas que la IA puede usar hoy (backend, `Features/AI/Tools`):
 | Filtros globales de base de datos por espacio (segunda barrera) | Pendiente | Evaluado y aplazado; informe en `backend/docs/RESUMEN_SISTEMA_Y_ENDPOINTS.md` |
 | Rotación de credenciales y límite de intentos de acceso | Pendiente | Plan de fases, Fase 1, ítems 1 y 3 |
 | Cobro real y planes | Pendiente | `docs/planes-lenio.md` |
-| Boletines | Pendiente | Plan de fases |
+| Boletines | Hecho | Falta enviarlos a las familias |
 
 ---
 
