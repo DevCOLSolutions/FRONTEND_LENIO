@@ -8,20 +8,20 @@ import { Button } from "@workspace/ui/components/button"
 import { EmptyState } from "@workspace/ui/components/empty-state"
 import { ErrorState } from "@workspace/ui/components/error-state"
 import { Skeleton } from "@workspace/ui/components/skeleton"
-import { useCourseGroups } from "@/hooks/academic/use-academic-hierarchy"
+import { useActiveCourses } from "@/hooks/academic/use-active-courses"
 import { useSchoolPermission } from "@/hooks/academic/use-positions"
 import { useCourseReportCards } from "@/hooks/academic/use-report-cards"
 import { useSchoolYear } from "@/hooks/academic/use-school-year"
 import { usePublishedVersion } from "@/hooks/builderTemplate/use-published-version"
 import { useTemplates, type TemplateListItem } from "@/hooks/builderTemplate/use-templates"
 import { getApiErrorMessage } from "@/lib/api/translator"
-import type { StudentReportCard } from "@/lib/builderTemplate/report-card/course-report-cards"
+import { issueText, type StudentReportCard } from "@/lib/builderTemplate/report-card/course-report-cards"
 import { issuedSheet, type IssuedReportCard, type ReportCardSheet } from "@/lib/builderTemplate/report-card/issued-report-cards"
 import { useWorkspaceStore } from "@/store/workspace-store"
 import type { CourseGroup } from "@/types/academic-hierarchy"
 import type { AcademicPeriodItem, AcademicYear } from "@/types/academic-year"
 import { LabeledSelect } from "./labeled-select"
-import { ReportCardIssues } from "./report-card-issues"
+import { CourseIssues } from "./course-issues"
 import { ReportCardStudents } from "./report-card-students"
 import { ReportCardsDialog } from "./report-cards-dialog"
 
@@ -32,18 +32,14 @@ export function ReportCardsView() {
     const { nanoId } = useParams<{ nanoId: string }>()
     const canManage = useSchoolPermission("ManageAcademics")
     const { year } = useSchoolYear()
-    const { data: allCourses } = useCourseGroups(undefined, year?.id)
+    const courses = useActiveCourses(year?.id)
     const templates = useTemplates({ kind: "boletin" })
-    const courses = useMemo(
-        () => (allCourses ?? []).filter((c) => c.isActive !== false).sort((a, b) => a.name.localeCompare(b.name, "es", { numeric: true })),
-        [allCourses]
-    )
     const designs = useMemo(() => (templates.data ?? []).filter((t) => t.tienePublicada), [templates.data])
     const periods = year?.temporality?.periods ?? NO_PERIODS
 
     if (!canManage) return <EmptyState icon={<GraduationCap />} title="Los boletines los genera quien organiza lo académico" description="Rectoría, coordinación o la administración del colegio." />
     if (templates.isError) return <ErrorState description={getApiErrorMessage(templates.error)} onRetry={() => templates.refetch()} />
-    if (!year || !allCourses || !templates.data) return <Skeleton className="h-64 w-full rounded-lg" />
+    if (!year || !courses || !templates.data) return <Skeleton className="h-64 w-full rounded-lg" />
     if (courses.length === 0 || periods.length === 0) {
         return <EmptyState icon={<GraduationCap />} title="Todavía no hay boletines por generar" description="El año lectivo necesita cursos y periodos." />
     }
@@ -98,7 +94,10 @@ function CourseCards({ year, courses, periods, designs }: CourseCardsProps) {
                 <Skeleton className="h-64 w-full rounded-lg" />
             ) : (
                 <>
-                    <ReportCardIssues issues={cards.data.issues} isDraft={cards.data.isDraft} />
+                    <CourseIssues
+                        issues={cards.data.issues.map(issueText)}
+                        note={cards.data.isDraft ? "Mientras tanto, los boletines salen marcados como borrador y esas notas van en blanco." : undefined}
+                    />
                     {cards.data.students.length === 0 && cards.data.issued.cards.length === 0 ? (
                         <EmptyState icon={<GraduationCap />} title="Este curso no tiene estudiantes" description="Matricúlalos en el curso para generar sus boletines." />
                     ) : (

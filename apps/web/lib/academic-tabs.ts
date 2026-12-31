@@ -12,6 +12,7 @@ import {
     BookOpen,
     CalendarRange,
     FileText,
+    FlagTriangleRight,
 } from "lucide-react"
 
 export type AcademicTabId =
@@ -24,6 +25,7 @@ export type AcademicTabId =
     | "workload"
     | "schedule"
     | "report-cards"
+    | "year-closing"
     | "academic-years"
     | "temporality"
     | "grading-scale"
@@ -107,6 +109,13 @@ export const ACADEMIC_TABS: AcademicTabConfig[] = [
         icon: FileText,
         category: "organization",
         description: "Boletines de cada curso por periodo, con el diseño del colegio",
+    },
+    {
+        id: "year-closing",
+        label: "Cierre de año",
+        icon: FlagTriangleRight,
+        category: "organization",
+        description: "Definitivas del año de cada curso: qué falta por cerrar y quién perdió qué",
     },
 
     // 3. Configuración institucional

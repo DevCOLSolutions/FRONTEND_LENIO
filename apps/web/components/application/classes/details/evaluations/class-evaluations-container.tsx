@@ -538,6 +538,7 @@ export function ClassEvaluationsContainer({ clase }: ClassEvaluationsContainerPr
                     classId={classId}
                     periods={periods}
                     searchTerm={searchTerm}
+                    isReadOnly={isReadOnly}
                 />
             ) : (
                 <GradebookSpreadsheet

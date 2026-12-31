@@ -11,6 +11,7 @@ import {
     Clock,
     UserCheck,
     FileText,
+    FlagTriangleRight,
 } from "lucide-react"
 
 export type AcademicSidebarGroupId = "institution" | "academic_year"
@@ -29,6 +30,7 @@ export type AcademicSidebarItemId =
     | "workload"
     | "schedule"
     | "report_cards"
+    | "year_closing"
     | "students"
     | "seats"
 
@@ -169,6 +171,14 @@ export const ACADEMIC_SIDEBAR_CONFIG: AcademicSidebarGroupConfig[] = [
                 defaultLabel: "Boletines",
                 href: (nanoId) => `/w/${nanoId}/academic/report-cards`,
                 icon: FileText,
+                academicsOnly: true,
+            },
+            {
+                id: "year_closing",
+                labelKey: "items.yearClosing",
+                defaultLabel: "Cierre de año",
+                href: (nanoId) => `/w/${nanoId}/academic/year-closing`,
+                icon: FlagTriangleRight,
                 academicsOnly: true,
             },
             {

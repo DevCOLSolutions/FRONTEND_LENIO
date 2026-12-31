@@ -15,7 +15,8 @@ import { EditEvaluationGroupDialog } from "./dialogs/edit-evaluation-group-dialo
 import { type NodeAction } from "./gradebook-node-menu"
 import { Copy, Trash2, Pencil, Eye, EyeOff } from "lucide-react"
 import { EjeIcon, InstrumentoIcon, ActividadIcon } from "./evaluation-icons"
-import { PeriodRecoveryDialog } from "./dialogs/period-recovery-dialog"
+import { RecoveryDialog } from "./dialogs/recovery-dialog"
+import { periodRecoveryPath } from "@/hooks/evaluations/use-period-recovery"
 import { StudentObservationDialog } from "./dialogs/student-observation-dialog"
 import { usePeriodObservations } from "@/hooks/evaluations/use-period-observations"
 import { usePeriodDescriptors } from "@/hooks/evaluations/use-period-descriptors"
@@ -1341,12 +1342,13 @@ export function GradebookSpreadsheet({
             />
 
             {gridData.recoveryRule && (
-                <PeriodRecoveryDialog
-                    grid={gridData}
+                <RecoveryDialog
+                    scale={gridData}
                     rule={gridData.recoveryRule}
-                    periodId={selectedPeriodId}
-                    periodName={currentPeriodName}
-                    student={recoveringStudent}
+                    path={periodRecoveryPath(gridData.classId, selectedPeriodId)}
+                    title={`Recuperación de ${currentPeriodName}`}
+                    lost="el periodo"
+                    student={recoveringStudent && { ...recoveringStudent, grade: recoveringStudent.finalGrade, recovery: recoveringStudent.recovery }}
                     onClose={() => setRecoveringStudent(null)}
                 />
             )}

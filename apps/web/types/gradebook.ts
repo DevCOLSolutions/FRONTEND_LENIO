@@ -179,6 +179,8 @@ export interface PerformanceLevelDto {
 /** Sábana anual ya consolidada por el backend (GET /classes/{id}/gradebook-annual). */
 export interface ClassAnnualGradebookResponse {
     classId: string
+    /** Solo en un colegio: con qué nota queda quien recupera. */
+    recoveryRule?: RecoveryRule | null
     scaleMin: number
     scaleMax: number
     passingScore: number
@@ -198,7 +200,9 @@ export interface ClassAnnualGradebookResponse {
         fullName: string
         studentCode: string | null
         periodGrades: { periodId: string; score: number | null; isPassing: boolean; gradedWeightPercentage: number; recovery?: PeriodRecovery | null }[]
+        /** Ya incluye la recuperación final. */
         annualScore: number | null
+        finalRecovery?: PeriodRecovery | null
         isPassing: boolean
         evaluatedWeightPercentage: number
     }[]

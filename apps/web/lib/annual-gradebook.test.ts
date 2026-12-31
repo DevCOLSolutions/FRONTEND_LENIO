@@ -78,4 +78,10 @@ describe("performanceLevelFor", () => {
         expect(performanceLevelFor(2.95, levels)).toBeNull()
         expect(performanceLevelFor(4.2, levels)?.name).toBe("Alto")
     })
+
+    it("ofrece la recuperación final solo cuando cerraron todos los periodos", () => {
+        const school = { ...response, recoveryRule: "UpToPassing" as const }
+        expect(mapAnnualGradebook(school, levels).finalRecoveryRule).toBeNull()
+        expect(mapAnnualGradebook({ ...school, periods: school.periods.map((p) => ({ ...p, isClosed: true })) }, levels).finalRecoveryRule).toBe("UpToPassing")
+    })
 })

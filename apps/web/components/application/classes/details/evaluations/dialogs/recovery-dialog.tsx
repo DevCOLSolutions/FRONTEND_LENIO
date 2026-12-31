@@ -7,25 +7,36 @@ import { Button } from "@workspace/ui/components/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import { useRemovePeriodRecovery, useSavePeriodRecovery } from "@/hooks/evaluations/use-period-recovery"
+import { useRemoveRecovery, useSaveRecovery } from "@/hooks/evaluations/use-period-recovery"
 import { getApiErrorMessage } from "@/lib/api/translator"
 import { todayLocal } from "@/lib/current-period"
 import { parseScore, resolveRecovery } from "@/lib/period-recovery"
-import type { ClassGradebookGridResponse, GradebookStudent } from "@/types/gradebook"
-import type { RecoveryRule } from "@/types/period-recovery"
+import type { PeriodRecovery, RecoveryRule } from "@/types/period-recovery"
 
-interface PeriodRecoveryDialogProps {
-    grid: ClassGradebookGridResponse
+export interface RecoveringStudent {
+    id: string
+    fullName: string
+    /** La definitiva actual: ya incluye la recuperación, si tiene. */
+    grade: number | null | undefined
+    recovery: PeriodRecovery | null | undefined
+}
+
+interface RecoveryDialogProps {
+    scale: { scaleMin: number; scaleMax: number; passingScore: number; decimalPlaces: number }
     rule: RecoveryRule
-    periodId: string
-    periodName: string
+    /** Dónde se guarda: `periodRecoveryPath` o `finalRecoveryPath`. */
+    path: string
+    /** «Recuperación de Periodo 1» o «Recuperación final». */
+    title: string
+    /** Qué perdió: «el periodo» o «el año en esta asignatura». */
+    lost: string
     /** A quién se le registra. Vacío si está cerrado. */
-    student: GradebookStudent | null
+    student: RecoveringStudent | null
     onClose: () => void
 }
 
-/** La recuperación de todo un periodo: la nota que sacó y la fecha. Las notas de las actividades no se tocan. */
-export function PeriodRecoveryDialog({ student, onClose, ...form }: PeriodRecoveryDialogProps) {
+/** La recuperación de un periodo o de todo el año: la nota que sacó y la fecha. Las demás notas no se tocan. */
+export function RecoveryDialog({ student, onClose, ...form }: RecoveryDialogProps) {
     return (
         <Dialog open={student !== null} onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="sm:max-w-md">{student && <RecoveryForm key={student.id} student={student} onClose={onClose} {...form} />}</DialogContent>
@@ -33,14 +44,14 @@ export function PeriodRecoveryDialog({ student, onClose, ...form }: PeriodRecove
     )
 }
 
-function RecoveryForm({ grid, rule, periodId, periodName, student, onClose }: PeriodRecoveryDialogProps & { student: GradebookStudent }) {
-    const { scaleMin, scaleMax, passingScore, decimalPlaces: decimals } = grid
+function RecoveryForm({ scale, rule, path, title, lost, student, onClose }: RecoveryDialogProps & { student: RecoveringStudent }) {
+    const { scaleMin, scaleMax, passingScore, decimalPlaces: decimals } = scale
     const saved = student.recovery
-    const original = saved?.originalGrade ?? student.finalGrade ?? scaleMin
+    const original = saved?.originalGrade ?? student.grade ?? scaleMin
     const [text, setText] = useState(saved ? saved.score.toFixed(decimals) : "")
     const [date, setDate] = useState(saved?.date ?? todayLocal())
-    const save = useSavePeriodRecovery(grid.classId, periodId)
-    const remove = useRemovePeriodRecovery(grid.classId, periodId)
+    const save = useSaveRecovery(path)
+    const remove = useRemoveRecovery(path)
     const isBusy = save.isPending || remove.isPending
 
     const parsed = parseScore(text, scaleMin, scaleMax)
@@ -72,9 +83,9 @@ function RecoveryForm({ grid, rule, periodId, periodName, student, onClose }: Pe
     return (
         <form onSubmit={handleSubmit} className="space-y-5">
             <DialogHeader>
-                <DialogTitle>Recuperación de {periodName}</DialogTitle>
+                <DialogTitle>{title}</DialogTitle>
                 <DialogDescription>
-                    {student.fullName} perdió el periodo con {original.toFixed(decimals)}. Esa nota queda guardada.
+                    {student.fullName} perdió {lost} con {original.toFixed(decimals)}. Esa nota queda guardada.
                 </DialogDescription>
             </DialogHeader>
 

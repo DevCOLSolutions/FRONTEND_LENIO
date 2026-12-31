@@ -5,16 +5,20 @@ import { memo, useCallback, useMemo, useState } from "react"
 import { Lock, Users } from "lucide-react"
 import { Badge } from "@workspace/ui/components/badge"
 import { useAnnualGradebook } from "@/hooks/evaluations/use-annual-gradebook"
+import { finalRecoveryPath } from "@/hooks/evaluations/use-period-recovery"
 import type { AnnualGradebookStudentRow, AnnualStudentPeriodGrade } from "@/lib/annual-gradebook"
 import { normalizeText } from "@/lib/normalizeText"
 import type { AcademicPeriodDto } from "@/types/gradebook"
 import { RecoveredMark } from "./recovered-mark"
+import { RecoveryDialog } from "./dialogs/recovery-dialog"
 import { StudentPeriodBreakdownDialog } from "./dialogs/student-period-breakdown-dialog"
 
 interface AnnualGradebookSpreadsheetProps {
     classId: string
     periods: AcademicPeriodDto[]
     searchTerm?: string
+    /** Quien solo consulta la clase no registra recuperaciones. */
+    isReadOnly?: boolean
 }
 
 const PASSING_CLASS = "border-success/50 bg-success/10 text-success"
@@ -55,9 +59,11 @@ interface RowProps {
     passingScore: number
     decimals: number
     onOpenBreakdown: (student: AnnualGradebookStudentRow, grade: AnnualStudentPeriodGrade) => void
+    /** Vacío mientras no se pueda registrar la recuperación final. */
+    onOpenRecovery?: (student: AnnualGradebookStudentRow) => void
 }
 
-const StudentRow = memo(function StudentRow({ student, index, periods, passingScore, decimals, onOpenBreakdown }: RowProps) {
+const StudentRow = memo(function StudentRow({ student, index, periods, passingScore, decimals, onOpenBreakdown, onOpenRecovery }: RowProps) {
     const annual = student.annualScore
     const level = student.performanceLevel
 
@@ -105,7 +111,13 @@ const StudentRow = memo(function StudentRow({ student, index, periods, passingSc
                 ) : (
                     <span className={`inline-flex min-w-12 justify-center rounded-md border px-2 py-0.5 text-sm font-semibold ${student.isPassing ? PASSING_CLASS : FAILING_CLASS}`}>
                         {annual.toFixed(decimals)}
+                        <RecoveredMark recovery={student.finalRecovery} finalGrade={annual} decimals={decimals} />
                     </span>
+                )}
+                {onOpenRecovery && annual !== null && (student.finalRecovery || !student.isPassing) && (
+                    <button type="button" onClick={() => onOpenRecovery(student)} className="mx-auto mt-1 block text-xs text-primary hover:underline">
+                        {student.finalRecovery ? "Editar" : "Recuperación"}
+                    </button>
                 )}
             </td>
 
@@ -128,9 +140,10 @@ const StudentRow = memo(function StudentRow({ student, index, periods, passingSc
     )
 })
 
-export function AnnualGradebookSpreadsheet({ classId, periods = [], searchTerm = "" }: AnnualGradebookSpreadsheetProps) {
+export function AnnualGradebookSpreadsheet({ classId, periods = [], searchTerm = "", isReadOnly = false }: AnnualGradebookSpreadsheetProps) {
     const { data, isLoading, isError } = useAnnualGradebook(classId)
     const [breakdown, setBreakdown] = useState<BreakdownTarget | null>(null)
+    const [recovering, setRecovering] = useState<AnnualGradebookStudentRow | null>(null)
 
     const filtered = useMemo(() => {
         const students = data?.students ?? []
@@ -175,7 +188,7 @@ export function AnnualGradebookSpreadsheet({ classId, periods = [], searchTerm =
         )
     }
 
-    const { decimalPlaces, passingScore, stats } = data
+    const { decimalPlaces, passingScore, stats, finalRecoveryRule } = data
 
     return (
         <div className="space-y-4 px-3">
@@ -232,6 +245,7 @@ export function AnnualGradebookSpreadsheet({ classId, periods = [], searchTerm =
                                         passingScore={passingScore}
                                         decimals={decimalPlaces}
                                         onOpenBreakdown={openBreakdown}
+                                        onOpenRecovery={finalRecoveryRule && !isReadOnly ? setRecovering : undefined}
                                     />
                                 ))
                             )}
@@ -258,6 +272,18 @@ export function AnnualGradebookSpreadsheet({ classId, periods = [], searchTerm =
                     </table>
                 </div>
             </div>
+
+            {finalRecoveryRule && (
+                <RecoveryDialog
+                    scale={data}
+                    rule={finalRecoveryRule}
+                    path={finalRecoveryPath(classId)}
+                    title="Recuperación final"
+                    lost="el año en esta asignatura"
+                    student={recovering && { id: recovering.studentId, fullName: recovering.fullName, grade: recovering.annualScore, recovery: recovering.finalRecovery }}
+                    onClose={() => setRecovering(null)}
+                />
+            )}
 
             <StudentPeriodBreakdownDialog
                 open={breakdown !== null}

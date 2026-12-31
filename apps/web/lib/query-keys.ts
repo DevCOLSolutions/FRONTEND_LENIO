@@ -17,6 +17,7 @@ export const queryKeys = {
     myTimetable: (workspaceId: string | undefined, yearId: string | undefined) => ["timetable", workspaceId, yearId, "mine"] as const,
     courseReportCards: (workspaceId: string | undefined, courseId: string | undefined, period: number | undefined) =>
         ["report-cards", workspaceId, courseId, period] as const,
+    courseYearGrades: (workspaceId: string | undefined, courseId: string | undefined) => ["year-closing", workspaceId, courseId] as const,
     timetable: (workspaceId: string | undefined, yearId: string) => ["timetable", workspaceId, yearId] as const,
     yearReadiness: (workspaceId: string | undefined, yearId: string | undefined) => ["year-readiness", workspaceId, yearId] as const,
     myPermissions: (workspaceId: string | undefined) => ["my-permissions", workspaceId] as const,
